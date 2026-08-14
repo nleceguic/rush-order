@@ -82,6 +82,9 @@ public sealed class CreateOrderCommandHandler : IRequestHandler<CreateOrderComma
 
     public async Task<CreateOrderResult> Handle(CreateOrderCommand request, CancellationToken cancellationToken)
     {
+        if (_tenantService.IsQrSession && _tenantService.QrSessionTableId != request.TableId)
+            throw new UnauthorizedAccessException("QR session does not match the requested table.");
+
         // Guests order from the PWA without a JWT: the tenant comes from the table.
         // Authenticated staff may only order into their own tenant's tables.
         var table = await _tableRepository.GetByIdPublicAsync(request.TableId, cancellationToken);
