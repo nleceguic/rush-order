@@ -102,7 +102,7 @@ export default function LandingPage() {
                 loading="eager"
               />
             )}
-            <span className="font-semibold text-sm text-rush-dark truncate">
+            <span className="font-semibold text-sm text-light-text truncate">
               {qrData.restaurantName}
             </span>
           </div>
@@ -111,7 +111,7 @@ export default function LandingPage() {
         {/* User icon → AuthSheet or profile */}
         {isAuthenticated ? (
           <Link to="/profile" aria-label="Perfil" className="flex-shrink-0">
-            <div className="h-8 w-8 rounded-full bg-rush-red flex items-center justify-center text-white text-sm font-bold">
+            <div className="h-8 w-8 rounded-full bg-ember flex items-center justify-center text-on-ember text-sm font-bold">
               {user?.fullName.charAt(0).toUpperCase() ?? '?'}
             </div>
           </Link>

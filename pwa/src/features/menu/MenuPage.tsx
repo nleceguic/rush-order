@@ -42,7 +42,7 @@ export default function MenuPage() {
     <div className="h-dvh bg-gray-50 flex flex-col overflow-hidden">
       {/* Header — fixed, never scrolls */}
       <header className="shrink-0 z-30 bg-gray-50 px-4 pt-8 pb-3 flex flex-col">
-        <h1 className="text-xl font-bold text-rush-red">
+        <h1 className="text-xl font-bold text-ember-text">
           {qrData?.restaurantName}
         </h1>
         <p className="text-xs font-medium text-gray-500 tracking-wide">
@@ -102,7 +102,7 @@ export default function MenuPage() {
         <button
           onClick={() => setCartOpen(true)}
           tabIndex={itemCount > 0 ? 0 : -1}
-          className="flex w-full items-center justify-between gap-3 rounded-xl bg-rush-red px-5 py-3.5 text-white shadow-lg hover:bg-rush-red-hover transition-colors"
+          className="flex w-full items-center justify-between gap-3 rounded-xl bg-ember px-5 py-3.5 text-on-ember shadow-lg hover:brightness-95 transition-colors"
         >
           <span className="flex items-baseline gap-1.5">
             <span className="font-semibold">Ver pedido</span>

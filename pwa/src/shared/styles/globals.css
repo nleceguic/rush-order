@@ -1,3 +1,5 @@
+@import './tokens.css';
+
 @tailwind base;
 @tailwind components;
 @tailwind utilities;
@@ -18,7 +20,7 @@
   }
 
   body {
-    @apply font-sans antialiased;
+    @apply font-sans antialiased bg-light-bg text-light-text;
   }
 
   #root {
@@ -27,7 +29,7 @@
 
   /* WCAG 2.1 AA — visible focus ring for keyboard users */
   *:focus-visible {
-    outline: 2px solid #E63946;
+    outline: 2px solid theme('colors.ember');
     outline-offset: 2px;
     border-radius: 4px;
   }

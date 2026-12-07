@@ -14,7 +14,7 @@ interface SpinnerProps {
 export function Spinner({ size = 'md', className = '' }: SpinnerProps) {
   return (
     <svg
-      className={`animate-spin text-rush-red ${SIZE_MAP[size]} ${className}`}
+      className={`animate-spin text-ember-text ${SIZE_MAP[size]} ${className}`}
       viewBox="0 0 24 24"
       fill="none"
       role="status"

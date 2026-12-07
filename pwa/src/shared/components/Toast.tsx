@@ -37,7 +37,7 @@ export const toast = {
 const TYPE_CLASSES: Record<ToastType, string> = {
   success: 'bg-green-600 text-white',
   error:   'bg-red-600 text-white',
-  info:    'bg-rush-dark text-white',
+  info:    'bg-light-inverse text-white',
   warning: 'bg-yellow-500 text-white',
 }
 

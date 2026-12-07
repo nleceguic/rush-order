@@ -40,7 +40,7 @@ export function SplitBillSheet({
           <div className="h-1 w-10 rounded-full bg-gray-200" aria-hidden />
         </div>
 
-        <h3 className="text-lg font-bold text-rush-dark mb-1 text-center">Dividir la cuenta</h3>
+        <h3 className="text-lg font-bold text-light-text mb-1 text-center">Dividir la cuenta</h3>
         <p className="text-sm text-gray-500 text-center mb-6">
           Cada persona paga su parte desde su móvil
         </p>
@@ -49,14 +49,14 @@ export function SplitBillSheet({
         <div className="space-y-4">
           <div className="flex items-center justify-between text-sm text-gray-600">
             <span>¿Cuántos pagan?</span>
-            <span className="font-bold text-rush-dark text-base">{splits} personas</span>
+            <span className="font-bold text-light-text text-base">{splits} personas</span>
           </div>
           <input
             type="range"
             min="2" max="10"
             value={splits}
             onChange={handleChange}
-            className="w-full accent-rush-red"
+            className="w-full accent-ember"
             aria-label="Número de personas"
           />
           <div className="flex justify-between text-xs text-gray-400">
@@ -65,9 +65,9 @@ export function SplitBillSheet({
         </div>
 
         {/* Per person amount */}
-        <div className="mt-5 rounded-2xl bg-rush-red/5 border border-rush-red/20 p-4 text-center">
+        <div className="mt-5 rounded-2xl bg-ember-soft-light border border-ember-ring p-4 text-center">
           <p className="text-xs text-gray-500 mb-0.5">Cada persona paga</p>
-          <p className="text-2xl font-black text-rush-red">{perPersonEuros}</p>
+          <p className="text-2xl font-black text-ember-text">{perPersonEuros}</p>
         </div>
 
         {/* Paid count (real-time) */}
@@ -89,7 +89,7 @@ export function SplitBillSheet({
 
         <button
           onClick={onClose}
-          className="mt-5 w-full rounded-2xl bg-rush-red py-3.5 font-bold text-white hover:bg-rush-red-hover transition-colors"
+          className="mt-5 w-full rounded-2xl bg-ember py-3.5 font-bold text-on-ember hover:brightness-95 transition-colors"
         >
           Aplicar división
         </button>

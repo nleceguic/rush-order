@@ -29,14 +29,14 @@ export function PushPermissionBanner({ permission, onRequestPermission }: Props)
     <div className="rounded-2xl border border-blue-100 bg-blue-50 px-4 py-3 flex items-start gap-3">
       <span className="text-2xl flex-shrink-0 mt-0.5">🔔</span>
       <div className="flex-1 min-w-0">
-        <p className="text-sm font-semibold text-rush-dark">Activa las notificaciones</p>
+        <p className="text-sm font-semibold text-light-text">Activa las notificaciones</p>
         <p className="text-xs text-gray-500 mt-0.5">
           Te avisaremos cuando tu pedido esté listo, incluso si cierras esta pantalla.
         </p>
         <div className="flex gap-2 mt-2">
           <button
             onClick={handleActivate}
-            className="text-xs font-bold px-3 py-1.5 rounded-full bg-rush-red text-white hover:bg-rush-red-hover transition-colors"
+            className="text-xs font-bold px-3 py-1.5 rounded-full bg-ember text-on-ember hover:brightness-95 transition-colors"
           >
             Activar
           </button>

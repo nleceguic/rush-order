@@ -32,8 +32,8 @@ export function FloatingCartButton({ hidden, onClick }: FloatingCartButtonProps)
       <button
         onClick={onClick}
         className={`
-          pointer-events-auto flex items-center gap-2.5 bg-rush-red text-white font-semibold
-          px-5 py-3.5 rounded-full shadow-2xl hover:bg-rush-red-hover active:scale-95
+          pointer-events-auto flex items-center gap-2.5 bg-ember text-on-ember font-semibold
+          px-5 py-3.5 rounded-full shadow-2xl hover:brightness-95 active:scale-95
           transition-all duration-150 ${bouncing ? 'animate-bounce' : ''}
         `}
         aria-label={`Ver carrito, ${itemCount} ${itemCount === 1 ? 'ítem' : 'ítems'}`}

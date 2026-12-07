@@ -2,6 +2,7 @@ import { useEffect, useRef } from 'react'
 import { useParams, Link } from 'react-router-dom'
 import confetti from 'canvas-confetti'
 import { Spinner } from '@shared/components/Spinner'
+import { colorValues } from '@shared/styles/tokens.tailwind'
 import { useOrderTracking }     from './hooks/useOrderTracking'
 import { usePushNotifications } from './hooks/usePushNotifications'
 import { useRatingTimer }       from './hooks/useRatingTimer'
@@ -52,7 +53,7 @@ export default function TrackingPage() {
       particleCount: 120,
       spread: 80,
       origin: { y: 0.55 },
-      colors: ['#E63946', '#1D3557', '#FFD700', '#ffffff'],
+      colors: [colorValues.ember, colorValues['ember-link'], colorValues['ember-tint'], colorValues['light-inverse']],
     })
 
     if ('vibrate' in navigator) {
@@ -82,7 +83,7 @@ export default function TrackingPage() {
   if (isError || initial === undefined) {
     return (
       <div className="min-h-screen flex flex-col items-center justify-center gap-4 px-6 text-center">
-        <p className="text-rush-red font-semibold">No pudimos cargar tu pedido.</p>
+        <p className="text-red-700 font-semibold">No pudimos cargar tu pedido.</p>
         <Link to="/" className="text-sm text-gray-500 underline">Volver al inicio</Link>
       </div>
     )
@@ -99,13 +100,13 @@ export default function TrackingPage() {
           </svg>
         </Link>
         <div className="flex-1">
-          <h1 className="text-base font-bold text-rush-dark leading-tight">Seguimiento del pedido</h1>
+          <h1 className="text-base font-bold text-light-text leading-tight">Seguimiento del pedido</h1>
           <p className="text-xs text-gray-400">#{initial.number}</p>
         </div>
         {/* Elapsed timer */}
         <div className="text-right">
           <p className="text-xs text-gray-400">Tiempo</p>
-          <p className="text-sm font-mono font-semibold text-rush-dark">{formatElapsed(elapsedSec)}</p>
+          <p className="text-sm font-mono font-semibold text-light-text">{formatElapsed(elapsedSec)}</p>
         </div>
       </header>
 
@@ -129,7 +130,7 @@ export default function TrackingPage() {
         <div className="rounded-2xl border border-gray-100 bg-gray-50 px-5 py-4 flex items-center justify-between">
           <div>
             <p className="text-xs text-gray-400">Tiempo estimado</p>
-            <p className="text-lg font-bold text-rush-dark">
+            <p className="text-lg font-bold text-light-text">
               {estimatedMinutes !== null
                 ? `${estimatedMinutes} min`
                 : status === 'Ready' || status === 'Served'
@@ -139,7 +140,7 @@ export default function TrackingPage() {
           </div>
           <div className="text-right">
             <p className="text-xs text-gray-400">Tiempo transcurrido</p>
-            <p className="text-lg font-bold text-rush-dark font-mono">{formatElapsed(elapsedSec)}</p>
+            <p className="text-lg font-bold text-light-text font-mono">{formatElapsed(elapsedSec)}</p>
           </div>
         </div>
 
@@ -155,7 +156,7 @@ export default function TrackingPage() {
                   key={item.id}
                   className="flex items-center justify-between rounded-xl border border-gray-100 bg-white px-4 py-3"
                 >
-                  <p className="text-sm font-medium text-rush-dark">{item.name}</p>
+                  <p className="text-sm font-medium text-light-text">{item.name}</p>
                   <span className={`text-xs font-semibold px-2.5 py-1 rounded-full ${ITEM_STATUS_COLOR[item.status]}`}>
                     {ITEM_STATUS_LABEL[item.status]}
                   </span>

@@ -226,7 +226,7 @@ export function ProductDetailSheet({ product, onClose }: ProductDetailSheetProps
           <div className="px-5 py-4 space-y-6">
             {/* Name + description */}
             <div>
-              <h2 className="text-xl font-bold text-rush-dark">{displayProduct.name}</h2>
+              <h2 className="text-xl font-bold text-light-text">{displayProduct.name}</h2>
               {displayProduct.description !== undefined && (
                 <p className="mt-2 text-sm text-gray-600 leading-relaxed">{displayProduct.description}</p>
               )}
@@ -296,7 +296,7 @@ export function ProductDetailSheet({ product, onClose }: ProductDetailSheetProps
                   })
                 }}
                 placeholder="Ej: sin cebolla, alergia a la mostaza…"
-                className="w-full rounded-xl border-gray-200 text-sm resize-none focus:ring-rush-red"
+                className="w-full rounded-xl border-gray-200 text-sm resize-none focus:ring-ember"
               />
             </div>
 
@@ -307,7 +307,7 @@ export function ProductDetailSheet({ product, onClose }: ProductDetailSheetProps
                 <button
                   onClick={() => setOpts((p) => ({ ...p, quantity: Math.max(1, p.quantity - 1) }))}
                   disabled={opts.quantity <= 1}
-                  className="h-9 w-9 rounded-full border-2 border-gray-200 flex items-center justify-center text-xl hover:border-rush-red hover:text-rush-red disabled:opacity-40 disabled:hover:border-gray-200 disabled:hover:text-current transition-colors"
+                  className="h-9 w-9 rounded-full border-2 border-gray-200 flex items-center justify-center text-xl hover:border-ember hover:text-ember-text disabled:opacity-40 disabled:hover:border-gray-200 disabled:hover:text-current transition-colors"
                   aria-label="Reducir cantidad"
                 >
                   −
@@ -317,7 +317,7 @@ export function ProductDetailSheet({ product, onClose }: ProductDetailSheetProps
                 </span>
                 <button
                   onClick={() => setOpts((p) => ({ ...p, quantity: p.quantity + 1 }))}
-                  className="h-9 w-9 rounded-full bg-rush-red text-white flex items-center justify-center text-xl hover:bg-rush-red-hover transition-colors"
+                  className="h-9 w-9 rounded-full bg-ember text-on-ember flex items-center justify-center text-xl hover:brightness-95 transition-colors"
                   aria-label="Aumentar cantidad"
                 >
                   +
@@ -342,7 +342,7 @@ export function ProductDetailSheet({ product, onClose }: ProductDetailSheetProps
           <button
             onClick={handleAdd}
             disabled={!displayProduct.isAvailable}
-            className="w-full rounded-2xl bg-rush-red py-4 font-bold text-white text-base hover:bg-rush-red-hover disabled:opacity-50 transition-colors"
+            className="w-full rounded-2xl bg-ember py-4 font-bold text-on-ember text-base hover:brightness-95 disabled:opacity-50 transition-colors"
           >
             Añadir al pedido — {formatCurrency(total)}
           </button>
@@ -361,7 +361,7 @@ function SectionLabel({ children }: { children: React.ReactNode }) {
 function NutriCell({ label, value }: { label: string; value: string | number }) {
   return (
     <div className="text-center bg-gray-50 rounded-xl py-2.5">
-      <p className="text-sm font-bold text-rush-dark">{value}</p>
+      <p className="text-sm font-bold text-light-text">{value}</p>
       <p className="text-[10px] text-gray-400 mt-0.5">{label}</p>
     </div>
   )
@@ -375,7 +375,7 @@ function VariantSection({
       <div className="flex items-center gap-2 mb-3">
         <SectionLabel>{group.name}</SectionLabel>
         {group.required && (
-          <span className="text-[10px] bg-rush-red/10 text-rush-red px-1.5 py-0.5 rounded-full font-medium -mt-2">
+          <span className="text-[10px] bg-ember-tint text-ember-tint-on px-1.5 py-0.5 rounded-full font-medium -mt-2">
             Obligatorio
           </span>
         )}
@@ -390,7 +390,7 @@ function VariantSection({
                 value={opt.id}
                 checked={selected === opt.id}
                 onChange={() => onSelect(opt.id)}
-                className="accent-rush-red"
+                className="accent-ember"
               />
               <span className="text-sm">{opt.name}</span>
             </div>
@@ -434,7 +434,7 @@ function ExtraSection({
                   checked={checked}
                   disabled={atMax}
                   onChange={() => { if (!atMax) onToggle(opt.id) }}
-                  className="accent-rush-red rounded"
+                  className="accent-ember rounded"
                 />
                 <span className="text-sm">{opt.name}</span>
               </div>
