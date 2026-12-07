@@ -1,6 +1,7 @@
 import { defineConfig, type Plugin } from 'vite'
 import { configDefaults } from 'vitest/config'
 import react from '@vitejs/plugin-react'
+import tailwindcss from '@tailwindcss/vite'
 import { VitePWA } from 'vite-plugin-pwa'
 import { visualizer } from 'rollup-plugin-visualizer'
 import { resolve } from 'path'
@@ -8,6 +9,7 @@ import { resolve } from 'path'
 export default defineConfig(({ mode }) => ({
   plugins: [
     react(),
+    tailwindcss(),
 
     VitePWA({
       registerType:   'autoUpdate',

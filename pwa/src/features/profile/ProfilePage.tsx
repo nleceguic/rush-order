@@ -87,7 +87,7 @@ function EditFieldSheet({
           type={type}
           value={val}
           onChange={(e) => setVal(e.target.value)}
-          className="w-full rounded-xl border border-gray-200 px-4 py-3 text-sm focus:outline-none focus:ring-2 focus:ring-ember mb-4"
+          className="w-full rounded-xl border border-gray-200 px-4 py-3 text-sm focus:outline-hidden focus:ring-2 focus:ring-ember mb-4"
           autoFocus
         />
         <div className="flex gap-3">
@@ -219,7 +219,7 @@ function DietaryPrefsSection() {
             prefs.includes(opt.key) ? 'bg-ember' : 'bg-gray-200',
           ].join(' ')}>
             <div className={[
-              'absolute top-0.5 h-4 w-4 rounded-full bg-white shadow transition-transform',
+              'absolute top-0.5 h-4 w-4 rounded-full bg-white shadow-sm transition-transform',
               prefs.includes(opt.key) ? 'translate-x-4' : 'translate-x-0.5',
             ].join(' ')} />
           </div>
@@ -321,7 +321,7 @@ function NotificationSettings() {
             (user?.[item.key] ?? true) ? 'bg-ember' : 'bg-gray-200',
           ].join(' ')}>
             <div className={[
-              'absolute top-0.5 h-4 w-4 rounded-full bg-white shadow transition-transform',
+              'absolute top-0.5 h-4 w-4 rounded-full bg-white shadow-sm transition-transform',
               (user?.[item.key] ?? true) ? 'translate-x-4' : 'translate-x-0.5',
             ].join(' ')} />
           </div>

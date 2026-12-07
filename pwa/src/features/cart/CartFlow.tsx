@@ -157,7 +157,7 @@ export function CartFlow({
     <>
       {/* Backdrop */}
       <div
-        className="fixed inset-0 z-40 bg-black/50 backdrop-blur-sm"
+        className="fixed inset-0 z-40 bg-black/50 backdrop-blur-xs"
         onClick={canDismiss ? onClose : undefined}
         aria-hidden="true"
       />

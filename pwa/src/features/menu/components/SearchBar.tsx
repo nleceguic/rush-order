@@ -73,7 +73,7 @@ export function SearchBar({ value, onChange }: SearchBarProps) {
           onChange={(e) => onChange(e.target.value)}
           placeholder="Buscar…"
           aria-label="Buscar producto"
-          className="w-full pl-8 pr-3 py-1.5 text-sm rounded-full border border-gray-200 focus:outline-none focus:ring-2 focus:ring-ember focus:border-transparent"
+          className="w-full pl-8 pr-3 py-1.5 text-sm rounded-full border border-gray-200 focus:outline-hidden focus:ring-2 focus:ring-ember focus:border-transparent"
         />
       </div>
       <button

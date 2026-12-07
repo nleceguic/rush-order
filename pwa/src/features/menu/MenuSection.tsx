@@ -36,7 +36,7 @@ export function MenuSection({
   return (
     <div id="menu-section">
       {/* Sticky category nav + filter bar */}
-      <div className="sticky top-0 z-20 bg-white border-b shadow-sm">
+      <div className="sticky top-0 z-20 bg-white border-b shadow-xs">
         <CategoryNav
           categories={categories}
           activeId={activeId}

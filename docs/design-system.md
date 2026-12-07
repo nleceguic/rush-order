@@ -32,7 +32,8 @@ La única fuente es [`design/tokens.json`](../design/tokens.json) (formato DTCG)
 Los valores concretos están en los archivos generados, que son legibles:
 
 - [`pwa/src/shared/styles/tokens.css`](../pwa/src/shared/styles/tokens.css): variables CSS (`--brand-ember`, `--light-text`, `--state-new-fg`…).
-- [`pwa/src/shared/styles/tokens.tailwind.ts`](../pwa/src/shared/styles/tokens.tailwind.ts): tema de Tailwind que apunta a esas variables. Las clases quedan como `bg-ember text-on-ember`, `text-light-text`, `bg-state-new-bg`, `rounded-xl`, `min-h-touch`. También exporta `colorValues` con los hex resueltos, para Stripe Elements y el canvas del confeti, que no leen variables CSS.
+- [`pwa/src/shared/styles/tokens.theme.css`](../pwa/src/shared/styles/tokens.theme.css): bloque `@theme inline` de Tailwind 4 que apunta a esas variables. Las clases quedan como `bg-ember text-on-ember`, `text-light-text`, `bg-state-new-bg`, `rounded-xl`, `min-h-touch`.
+- [`pwa/src/shared/styles/tokens.values.ts`](../pwa/src/shared/styles/tokens.values.ts): `colorValues` con los hex resueltos, para Stripe Elements y el canvas del confeti, que no leen variables CSS.
 - [`desktop/src/RushOrder.Desktop.Avalonia/Styles/Tokens.axaml`](../desktop/src/RushOrder.Desktop.Avalonia/Styles/Tokens.axaml): `Color` + `SolidColorBrush` por color (`BrandEmberBrush`, `DarkSurfaceBrush`, `StateLateFgBrush`…), `FontSans`/`FontMono`, `FontSizeN`, `SpaceN` (double) y `SpaceThicknessN` (Thickness), `RadiusMd`…, `TouchMin`/`TouchLarge`.
 
 `pwa/public/offline.html` se sirve sin el bundle, así que copia a mano los cinco valores que usa, con los mismos nombres de variable.
@@ -42,7 +43,7 @@ Los valores concretos están en los archivos generados, que son legibles:
 ```bash
 cd design
 npm ci
-npm run tokens   # tokens.json -> los tres archivos de arriba
+npm run tokens   # tokens.json -> los cuatro archivos de arriba
 npm run brand    # design/brand/logo.svg -> favicon, iconos del manifest, apple-touch-icon, logo y app.ico del escritorio
 ```
 

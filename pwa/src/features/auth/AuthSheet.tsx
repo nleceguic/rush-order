@@ -66,7 +66,7 @@ export function AuthSheet({ open, onClose }: AuthSheetProps) {
     handleClose()
   }
 
-  const inputCls = 'w-full rounded-xl border border-gray-200 px-4 py-3 text-sm focus:outline-none focus:ring-2 focus:ring-ember placeholder:text-gray-400'
+  const inputCls = 'w-full rounded-xl border border-gray-200 px-4 py-3 text-sm focus:outline-hidden focus:ring-2 focus:ring-ember placeholder:text-gray-400'
 
   return (
     <>
@@ -97,7 +97,7 @@ export function AuthSheet({ open, onClose }: AuthSheetProps) {
               onClick={() => handleTabChange(t)}
               className={[
                 'flex-1 rounded-lg py-2 text-sm font-semibold transition-all',
-                tab === t ? 'bg-white shadow text-light-text' : 'text-gray-500',
+                tab === t ? 'bg-white shadow-sm text-light-text' : 'text-gray-500',
               ].join(' ')}
             >
               {t === 'login' ? 'Entrar' : 'Registrarse'}

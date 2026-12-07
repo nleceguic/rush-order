@@ -57,7 +57,7 @@ export function ProductCard({ product, onViewDetails }: ProductCardProps) {
       tabIndex={0}
       onClick={() => { if (product.isAvailable) onViewDetails(product) }}
       onKeyDown={(e) => { if (e.key === 'Enter') onViewDetails(product) }}
-      className="relative flex gap-3 rounded-xl border border-gray-100 bg-white p-3 shadow-sm cursor-pointer hover:shadow-md transition-shadow focus:outline-none focus:ring-2 focus:ring-ember"
+      className="relative flex gap-3 rounded-xl border border-gray-100 bg-white p-3 shadow-xs cursor-pointer hover:shadow-md transition-shadow focus:outline-hidden focus:ring-2 focus:ring-ember"
     >
       {/* Image — stretches to match the height of the text column */}
       {product.imageUrl !== undefined && (
