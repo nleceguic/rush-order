@@ -8,8 +8,8 @@ export class MenuPage {
 
   constructor(page: Page) {
     this.page          = page
-    this.restaurantName = page.locator('header span.font-semibold').first()
-    this.filterBar      = page.getByRole('group', { name: 'Filtros de dieta' })
+    this.restaurantName = page.getByRole('banner').getByRole('heading', { level: 1 })
+    this.filterBar      = page.getByRole('group', { name: 'Filtros' })
     this.loadingSpinner = page.locator('[class*="Spinner"], [aria-label="Cargando"]')
   }
 
@@ -23,16 +23,12 @@ export class MenuPage {
   }
 
   async waitForMenuLoaded(): Promise<void> {
-    // Product cards are article[role="button"] — wait for at least one
-    await this.page.waitForSelector('article[role="button"]', { timeout: 15_000 })
+    // Every dish is an article carrying its product id — wait for at least one
+    await this.page.waitForSelector('article[data-product-id]', { timeout: 15_000 })
   }
 
   async getCategoryList(): Promise<string[]> {
-    // CategoryNav renders as a nav with buttons
-    const buttons = this.page
-      .locator('#menu-section nav button, [id="menu-section"] [role="navigation"] button')
-      .filter({ hasText: /\S/ })
-    return buttons.allTextContents()
+    return this.page.getByRole('navigation', { name: 'Categorías' }).getByRole('button').allTextContents()
   }
 
   async filterBy(filterLabel: string): Promise<void> {
@@ -46,7 +42,7 @@ export class MenuPage {
   }
 
   async getVisibleProductNames(): Promise<string[]> {
-    const cards = this.page.locator('article[role="button"] h3')
+    const cards = this.page.locator('article[data-product-id] h3')
     return cards.allTextContents()
   }
 
@@ -57,19 +53,19 @@ export class MenuPage {
     await addBtn.first().click()
   }
 
-  /** Adds the first available (non-disabled) product to the cart. */
+  /** Adds one unit of the first dish on sale; sold-out dishes have no add button. */
   async addFirstAvailableProduct(): Promise<string> {
-    const addBtns = this.page.getByRole('button', { name: /Añadir .+ al pedido/ })
-    const firstEnabled = addBtns.filter({ hasNot: this.page.locator('[disabled]') }).first()
-    const ariaLabel = (await firstEnabled.getAttribute('aria-label')) ?? ''
-    const name = ariaLabel.replace(/^Añadir\s+/, '').replace(/\s+al pedido$/, '')
-    await firstEnabled.click()
+    const card = this.page.locator('article[data-product-id]')
+      .filter({ has: this.page.getByRole('button', { name: /^Añadir / }) })
+      .first()
+    const name = (await card.locator('h3').textContent())?.trim() ?? ''
+    await card.getByRole('button', { name: /^Añadir / }).click()
     return name
   }
 
   async openCart(): Promise<void> {
-    // Floating cart button appears once items are in cart
-    await this.page.getByRole('button', { name: /Ver carrito/ }).click()
+    // The order bar appears once the cart has something in it
+    await this.page.getByRole('button', { name: /^Ver pedido/ }).click()
   }
 
   /** Full cart flow: CartStep → GuestCount → Review → submit order. */

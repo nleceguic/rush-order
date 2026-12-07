@@ -13,17 +13,17 @@ export class CartPage {
     this.emptyMessage = page.getByText('No hay ítems', { exact: false })
   }
 
-  /** Returns the item count extracted from the floating cart button aria-label. */
+  /** Returns the dish count from the order bar's accessible name. */
   async getItemCount(): Promise<number> {
-    const btn = this.page.getByRole('button', { name: /Ver carrito/ })
+    const btn = this.page.getByRole('button', { name: /^Ver pedido/ })
     const label = await btn.getAttribute('aria-label')
-    const match = label?.match(/(\d+)\s+ítem/)
+    const match = label?.match(/(\d+)\s+platos?/)
     return match ? parseInt(match[1], 10) : 0
   }
 
-  /** Returns the total string (e.g. "15,00 €") from the floating cart button. */
+  /** Returns the total string (e.g. "15,00 €") from the order bar. */
   async getTotal(): Promise<string> {
-    const btn = this.page.getByRole('button', { name: /Ver carrito/ })
+    const btn = this.page.getByRole('button', { name: /^Ver pedido/ })
     const text = await btn.textContent()
     const match = text?.match(/([\d]+[,.][\d]+\s*€)/)
     return match?.[0].trim() ?? '0 €'
