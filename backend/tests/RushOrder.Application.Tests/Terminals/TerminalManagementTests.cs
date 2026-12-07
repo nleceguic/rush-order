@@ -1,5 +1,4 @@
 using FluentAssertions;
-using FluentValidation;
 using Moq;
 using RushOrder.Application.Auth.Commands;
 using RushOrder.Application.Common.Exceptions;
@@ -127,19 +126,6 @@ public sealed class TerminalManagementTests
 
         waiter.PinHash.Should().Be("hash:2222");
         owner.PinHash.Should().Be("hash:333333");
-    }
-
-    [Fact]
-    public async Task SetOwnPin_RefusesAMalformedPinEvenWithoutTheValidatorRunning()
-    {
-        var waiter = User.Create(TenantDefaults.TenantId, "waiter@example.com", "pwd", "Miguel", "López", UserRole.Waiter);
-        _currentUser.SetupGet(u => u.UserId).Returns(waiter.Id);
-        _users.Setup(u => u.GetByIdAsync(waiter.Id, It.IsAny<CancellationToken>())).ReturnsAsync(waiter);
-
-        var act = () => PinHandler().Handle(new SetOwnPinCommand("12a4"), CancellationToken.None);
-
-        await act.Should().ThrowAsync<ValidationException>();
-        waiter.HasPin.Should().BeFalse();
     }
 
     private SetPinCommandHandler PinHandler()

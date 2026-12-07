@@ -24,6 +24,7 @@ public sealed class FakeStripeGateway : IStripeGateway
         string paymentIntentId,
         long? amountCents,
         string reason,
+        string idempotencyKey,
         CancellationToken cancellationToken = default)
         => Task.FromResult($"re_test_{Guid.NewGuid():N}");
 }

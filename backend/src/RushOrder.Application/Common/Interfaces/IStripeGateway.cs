@@ -13,9 +13,14 @@ public interface IStripeGateway
 
     Task<string> GetPaymentIntentStatusAsync(string paymentIntentId, CancellationToken cancellationToken = default);
 
+    /// <param name="idempotencyKey">
+    /// Stripe returns the first refund again for a repeated key, so a retried request cannot
+    /// refund twice.
+    /// </param>
     Task<string> CreateRefundAsync(
         string paymentIntentId,
         long? amountCents,
         string reason,
+        string idempotencyKey,
         CancellationToken cancellationToken = default);
 }

@@ -57,6 +57,7 @@ public sealed class StripeGateway : IStripeGateway
         string paymentIntentId,
         long? amountCents,
         string reason,
+        string idempotencyKey,
         CancellationToken cancellationToken = default)
     {
         var options = new RefundCreateOptions
@@ -66,7 +67,8 @@ public sealed class StripeGateway : IStripeGateway
             Reason = reason
         };
         var service = new RefundService();
-        var refund = await service.CreateAsync(options, null, cancellationToken);
+        var refund = await service.CreateAsync(
+            options, new RequestOptions { IdempotencyKey = idempotencyKey }, cancellationToken);
         return refund.Id;
     }
 }

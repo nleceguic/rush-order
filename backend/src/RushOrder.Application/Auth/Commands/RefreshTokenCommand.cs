@@ -49,8 +49,7 @@ public sealed class RefreshTokenCommandHandler : IRequestHandler<RefreshTokenCom
             // Theft detected: revoke entire family
             var family = await _refreshTokenRepository.GetActiveFamilyAsync(existingToken.FamilyId, cancellationToken);
             foreach (var t in family) t.Revoke();
-            await _unitOfWork.SaveChangesAsync(cancellationToken);
-            throw new BusinessRuleException("Refresh token reuse detected. All sessions have been revoked.");
+            throw new CommittedBusinessRuleException("Refresh token reuse detected. All sessions have been revoked.");
         }
 
         if (existingToken.IsExpired)

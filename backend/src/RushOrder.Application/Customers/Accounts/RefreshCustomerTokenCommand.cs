@@ -49,8 +49,7 @@ public sealed class RefreshCustomerTokenCommandHandler : IRequestHandler<Refresh
             // A rotated token used again means it was copied: end every session of the family.
             foreach (var token in await _refreshTokenRepository.GetActiveFamilyAsync(existing.FamilyId, cancellationToken))
                 token.Revoke();
-            await _unitOfWork.SaveChangesAsync(cancellationToken);
-            throw new BusinessRuleException("Refresh token reuse detected. All sessions have been revoked.");
+            throw new CommittedBusinessRuleException("Refresh token reuse detected. All sessions have been revoked.");
         }
 
         if (existing.IsExpired)

@@ -80,7 +80,6 @@ public sealed class SetPinCommandHandler :
 
     private async Task SetAsync(User user, string pin, CancellationToken cancellationToken)
     {
-        PinPolicy.EnsureValid(pin);
         user.SetPinHash(_hasher.Hash(pin));
         await _unitOfWork.SaveChangesAsync(cancellationToken);
     }

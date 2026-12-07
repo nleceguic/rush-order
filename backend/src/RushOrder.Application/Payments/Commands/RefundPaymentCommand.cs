@@ -52,7 +52,10 @@ public sealed class RefundPaymentCommandHandler
             ? (long)(request.Amount.Value * 100)
             : (long?)null;
 
-        await _stripe.CreateRefundAsync(payment.ProviderPaymentId, amountCents, request.Reason, cancellationToken);
+        // A payment is refunded at most once, so its id identifies the refund. The key keeps a
+        // command replayed after a transient database failure from refunding a second time.
+        await _stripe.CreateRefundAsync(
+            payment.ProviderPaymentId, amountCents, request.Reason, $"refund-{payment.Id}", cancellationToken);
 
         payment.Refund();
         await _unitOfWork.SaveChangesAsync(cancellationToken);
