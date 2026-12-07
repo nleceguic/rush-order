@@ -300,12 +300,16 @@ jobs:
           key: nuget-${{ runner.os }}-${{ hashFiles('**/*.csproj', 'Directory.Packages.props') }}
           restore-keys: nuget-${{ runner.os }}-
 
-      # EnableWindowsTargeting lets Linux restore the Windows-only desktop
-      # projects so their packages are audited too.
+      # EnableWindowsTargeting lets Linux evaluate the Windows-only desktop projects so their
+      # packages are audited too. `dotnet list package` evaluates them again, so both steps need it.
       - name: Restore
-        run: dotnet restore rush-order.sln -p:EnableWindowsTargeting=true
+        run: dotnet restore rush-order.sln
+        env:
+          EnableWindowsTargeting: true
 
       - name: Check vulnerable NuGet packages
+        env:
+          EnableWindowsTargeting: true
         run: |
           dotnet list rush-order.sln package --vulnerable --include-transitive 2>&1 | tee vulnerable.txt
           if grep -qi "has the following vulnerable packages" vulnerable.txt; then
