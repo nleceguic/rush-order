@@ -72,6 +72,13 @@ export interface QRData {
   coverImageUrl?:        string
   logoUrl?:              string
   welcomeMessage?:       string
+  /** One line under the restaurant name; null when the restaurant has none. */
+  description:           string | null
+  /** IANA zone the kitchen hours are in, e.g. Europe/Madrid. */
+  timezone:              string
+  /** Local HH:mm. A closing time before the opening time means it closes after midnight. */
+  kitchenOpensAt:        string
+  kitchenClosesAt:       string
   availableLocales:      string[]
   onlinePaymentEnabled?: boolean
   /** VAT as a fraction between 0 and 1: 0.10 means 10 %, never 10. */

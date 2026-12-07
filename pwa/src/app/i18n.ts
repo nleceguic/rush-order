@@ -6,6 +6,11 @@ import en from './locales/en.json'
 import ca from './locales/ca.json'
 import fr from './locales/fr.json'
 
+// Screen readers pick their voice from the document language.
+i18n.on('languageChanged', (lng) => {
+  document.documentElement.lang = lng
+})
+
 void i18n
   .use(LanguageDetector)
   .use(initReactI18next)

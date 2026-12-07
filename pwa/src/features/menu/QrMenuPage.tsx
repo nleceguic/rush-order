@@ -1,41 +1,36 @@
-import { useState, useRef, useCallback, useEffect } from 'react'
+import { useState, useCallback, useEffect } from 'react'
 import { useTranslation } from 'react-i18next'
-import { Link, useParams } from 'react-router-dom'
-import { useQRMenu } from './hooks/useQRMenu'
+import { Link } from 'react-router-dom'
+import { useTableContext } from './TableLayout'
 import { useMenu } from './hooks/useMenu'
 import { useMenuFilters } from './hooks/useMenuFilters'
 import { useMenuSearch } from './hooks/useMenuSearch'
 import { usePromotions } from './hooks/usePromotions'
-import { RestaurantHero } from './components/RestaurantHero'
 import { RestaurantSkeleton } from './components/RestaurantSkeleton'
 import { ProductDetailSheet } from './components/ProductDetailSheet'
-import { TableSessionEnded } from './components/TableSessionEnded'
 import { SearchBar } from './components/SearchBar'
 import { PromoCarousel } from './components/PromoCard'
 import { MenuSection } from './MenuSection'
 import { CartFlow } from '@features/cart/CartFlow'
 import { FloatingCartButton } from '@features/cart/components/FloatingCartButton'
 import { PastOrdersPanel } from '@features/cart/components/PastOrdersPanel'
-import { useQRSession } from '@features/cart/hooks/useQRSession'
 import { AuthSheet } from '@features/auth/AuthSheet'
 import { useCartStore } from '@shared/store/cartStore'
 import { useAuth } from '@shared/hooks/useAuth'
-import { toast } from '@shared/components/Toast'
 import type { MenuProduct } from './types'
 
-export default function LandingPage() {
-  const { qrToken = '' }         = useParams<{ qrToken: string }>()
-  const { t }                    = useTranslation()
-  const [locale, setLocale]      = useState('es')
+export default function QrMenuPage() {
+  const { qrToken, qr: qrData }  = useTableContext()
+  const { i18n }                 = useTranslation()
+  const locale                   = i18n.resolvedLanguage ?? 'es'
   const [selected, setSelected]  = useState<MenuProduct | null>(null)
   const [cartOpen, setCartOpen]  = useState(false)
   const [authOpen, setAuthOpen]  = useState(false)
-  const menuRef                  = useRef<HTMLDivElement>(null)
 
   const { isAuthenticated, user } = useAuth()
   const completedOrders = useCartStore((s) => s.completedOrders)
 
-  const { data: qrData,   isLoading: qrLoading, error: qrError } = useQRMenu(qrToken)
+  const qrLoading = qrData === undefined
   const { data: menuData, isLoading: menuLoading } = useMenu(qrData !== undefined ? qrToken : undefined, locale)
   const { data: promotions } = usePromotions(qrData?.restaurantId)
 
@@ -66,26 +61,10 @@ export default function LandingPage() {
     return () => { document.head.removeChild(link) }
   }, [qrData, qrToken])
 
-  const handleQRWarning = useCallback(() => {
-    toast.warning(t('tableSession.warning'))
-  }, [t])
-
-  const sessionEndedBy = useQRSession({
-    qrCode:           qrToken,
-    sessionToken:     qrData?.sessionToken,
-    sessionExpiresAt: qrData?.sessionExpiresAt,
-    onWarning:        handleQRWarning,
-  })
-
   const handleNewRound = useCallback(() => {
     setCartOpen(false)
   }, [])
 
-  const scrollToMenu = () =>
-    menuRef.current?.scrollIntoView({ behavior: 'smooth', block: 'start' })
-
-  if (qrError?.response?.status === 404) return <TableSessionEnded reason="invalidQr" />
-  if (sessionEndedBy !== null) return <TableSessionEnded reason={sessionEndedBy} />
   if (isLoading) return <RestaurantSkeleton />
 
   return (
@@ -130,33 +109,20 @@ export default function LandingPage() {
       </header>
 
       <main>
-        {/* Hero */}
-        {qrData !== undefined && (
-          <RestaurantHero
-            data={qrData}
-            locale={locale}
-            onLocaleChange={setLocale}
-            onViewMenu={scrollToMenu}
-          />
-        )}
-
         {/* Promotions banner */}
         {(promotions ?? []).length > 0 && (
           <PromoCarousel promotions={promotions ?? []} />
         )}
 
-        {/* Menu section */}
-        <div ref={menuRef}>
-          <MenuSection
-            categories={filteredCategories}
-            activeFilters={activeFilters}
-            onToggleFilter={toggleFilter}
-            searchQuery={query}
-            searchResults={results}
-            isSearching={isSearching}
-            onProductClick={setSelected}
-          />
-        </div>
+        <MenuSection
+          categories={filteredCategories}
+          activeFilters={activeFilters}
+          onToggleFilter={toggleFilter}
+          searchQuery={query}
+          searchResults={results}
+          isSearching={isSearching}
+          onProductClick={setSelected}
+        />
 
         {/* Past orders panel (multi-round) */}
         {completedOrders.length > 0 && (
