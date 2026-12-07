@@ -1,5 +1,6 @@
 import { useState, type FormEvent } from 'react'
 import { useAuth } from '@shared/hooks/useAuth'
+import { useScrollLock } from '@shared/hooks/useScrollLock'
 
 interface AuthSheetProps {
   open:    boolean
@@ -17,6 +18,7 @@ export function AuthSheet({ open, onClose }: AuthSheetProps) {
   const [password, setPassword] = useState('')
   const [loading,  setLoading]  = useState(false)
   const [error,    setError]    = useState<string | null>(null)
+  useScrollLock(open)
 
   if (!open) return null
 

@@ -41,26 +41,17 @@
 }
 
 @layer base {
-  /* Lock the outer shell down completely — this app's screens manage their
-     own internal scroll regions (e.g. the menu's product list / category
-     tabs), so html/body themselves must never scroll or rubber-band in
-     either direction, on any device. */
-  html, body {
-    height: 100%;
-    overflow: hidden;
-    overscroll-behavior: none;
-  }
-
+  /* The page scrolls like any document, so zoom and long screens work. Screens that need a
+     fixed frame (the menu's header and category tabs) size themselves to the viewport, and
+     open sheets lock the page with useScrollLock. Overscroll stays off so a pull at the top
+     never reloads the menu mid-order. */
   html {
+    overscroll-behavior-y: none;
     -webkit-tap-highlight-color: transparent;
   }
 
   body {
     @apply font-sans antialiased bg-light-bg text-light-text;
-  }
-
-  #root {
-    height: 100%;
   }
 
   /* WCAG 2.1 AA — visible focus ring for keyboard users */

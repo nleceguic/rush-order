@@ -1,6 +1,7 @@
 import { useState } from 'react'
 import { apiClient } from '@shared/api/axios'
 import { ENDPOINTS } from '@shared/api/endpoints'
+import { useScrollLock } from '@shared/hooks/useScrollLock'
 
 interface StarRatingProps {
   value:    number
@@ -45,6 +46,7 @@ export function RatingSheet({ orderId, onClose }: Props) {
   const [comment, setComment] = useState('')
   const [sent,    setSent]    = useState(false)
   const [loading, setLoading] = useState(false)
+  useScrollLock(true)
 
   const canSubmit = food > 0 && speed > 0 && service > 0
 

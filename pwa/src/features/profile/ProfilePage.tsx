@@ -3,6 +3,7 @@ import { Link, useNavigate } from 'react-router-dom'
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query'
 import { apiClient } from '@shared/api/axios'
 import { useAuth } from '@shared/hooks/useAuth'
+import { useScrollLock } from '@shared/hooks/useScrollLock'
 import { useAuthStore } from '@shared/store/authStore'
 import { ENDPOINTS } from '@shared/api/endpoints'
 import { Spinner } from '@shared/components/Spinner'
@@ -63,6 +64,7 @@ function EditFieldSheet({
 }) {
   const [val,     setVal]     = useState(value)
   const [loading, setLoading] = useState(false)
+  useScrollLock(true)
   void field
 
   const handleSave = async () => {

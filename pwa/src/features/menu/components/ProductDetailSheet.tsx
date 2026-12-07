@@ -5,6 +5,7 @@ import { AllergenIcons } from './AllergenIcons'
 import { BlurImage } from './BlurImage'
 import { useCartStore } from '@shared/store/cartStore'
 import { useFocusTrap } from '@shared/hooks/useFocusTrap'
+import { useScrollLock } from '@shared/hooks/useScrollLock'
 import { formatCurrency } from '@shared/utils/format'
 import { useRecommendations } from '@features/recommendations/hooks/useRecommendations'
 import { RecommendationsRail } from '@features/recommendations/components/RecommendationsRail'
@@ -116,16 +117,13 @@ export function ProductDetailSheet({ product, onClose }: ProductDetailSheetProps
   // eslint-disable-next-line react-hooks/exhaustive-deps -- reset only when a different product opens
   }, [product?.id])
 
-  // ESC to close + lock body scroll
+  useScrollLock(product !== null)
+
   useEffect(() => {
     if (product === null) return
     const onKey = (e: KeyboardEvent) => { if (e.key === 'Escape') onClose() }
     document.addEventListener('keydown', onKey)
-    document.body.style.overflow = 'hidden'
-    return () => {
-      document.removeEventListener('keydown', onKey)
-      document.body.style.overflow = ''
-    }
+    return () => document.removeEventListener('keydown', onKey)
   }, [product, onClose])
 
   const onTouchStart = useCallback((e: React.TouchEvent) => {
