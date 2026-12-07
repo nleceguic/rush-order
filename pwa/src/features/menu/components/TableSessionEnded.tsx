@@ -5,7 +5,8 @@ import { renewTableSession } from '@shared/api/tableSession'
 import type { TableSessionEndReason } from '@shared/store/tableSessionStore'
 
 interface TableSessionEndedProps {
-  reason: TableSessionEndReason
+  // An invalid code has its own screen: there is nothing to resume.
+  reason: Exclude<TableSessionEndReason, 'invalidQr'>
 }
 
 export function TableSessionEnded({ reason }: TableSessionEndedProps) {
@@ -13,9 +14,7 @@ export function TableSessionEnded({ reason }: TableSessionEndedProps) {
   const [resuming, setResuming] = useState(false)
 
   // Resuming asks for a session with the code this page was opened with, which is what scanning
-  // the same sticker does. A regenerated code cannot be resumed: only the new sticker works.
-  const canResume = reason !== 'invalidQr'
-
+  // the same sticker does.
   const resume = () => {
     setResuming(true)
     renewTableSession()
@@ -39,16 +38,14 @@ export function TableSessionEnded({ reason }: TableSessionEndedProps) {
         <p className="text-base text-gray-600">{t(`tableSession.${reason}`)}</p>
         <p className="text-sm text-gray-500">{t('tableSession.cartKept')}</p>
       </div>
-      {canResume && (
-        <Button
-          size={56}
-          loading={resuming}
-          onClick={resume}
-          className="w-full max-w-sm"
-        >
-          {t('tableSession.resume')}
-        </Button>
-      )}
+      <Button
+        size={56}
+        loading={resuming}
+        onClick={resume}
+        className="w-full max-w-sm"
+      >
+        {t('tableSession.resume')}
+      </Button>
     </main>
   )
 }

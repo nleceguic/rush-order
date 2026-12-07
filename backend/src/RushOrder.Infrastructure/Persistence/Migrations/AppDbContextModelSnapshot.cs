@@ -812,6 +812,10 @@ namespace RushOrder.Infrastructure.Persistence.Migrations
                         .HasMaxLength(3)
                         .HasColumnType("character varying(3)");
 
+                    b.Property<string>("Description")
+                        .HasMaxLength(160)
+                        .HasColumnType("character varying(160)");
+
                     b.Property<string>("Email")
                         .IsRequired()
                         .HasMaxLength(200)
@@ -1588,7 +1592,11 @@ namespace RushOrder.Infrastructure.Persistence.Migrations
 
                             b1.Property<int>("KitchenCapacity");
 
+                            b1.Property<string>("KitchenClosingTime");
+
                             b1.Property<bool>("KitchenDisplayEnabled");
+
+                            b1.Property<string>("KitchenOpeningTime");
 
                             b1.Property<int>("MaxReservationPartySize");
 

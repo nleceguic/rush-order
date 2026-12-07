@@ -11,7 +11,9 @@ public record RestaurantSettingsDto(
     bool AutoConfirmOrders,
     bool PrintReceiptByDefault,
     bool KitchenDisplayEnabled,
-    int OrderAlertAfterMinutes);
+    int OrderAlertAfterMinutes,
+    string? KitchenOpeningTime,
+    string? KitchenClosingTime);
 
 public record RestaurantDto(
     Guid Id,
@@ -27,4 +29,5 @@ public record RestaurantDto(
     decimal TaxRate,
     bool IsActive,
     RestaurantSettingsDto Settings,
-    DateTimeOffset CreatedAt);
+    DateTimeOffset CreatedAt,
+    string? Description);

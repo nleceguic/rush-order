@@ -2,7 +2,9 @@ import { createBrowserRouter } from 'react-router-dom'
 import { lazy, Suspense, type ReactNode } from 'react'
 import { Spinner } from '@shared/components/Spinner'
 
+const TableLayout   = lazy(() => import('@features/menu/TableLayout'))
 const LandingPage   = lazy(() => import('@features/menu/LandingPage'))
+const QrMenuPage    = lazy(() => import('@features/menu/QrMenuPage'))
 const MenuPage      = lazy(() => import('@features/menu/MenuPage'))
 const PaymentPage       = lazy(() => import('@features/payment/PaymentPage'))
 const PaymentResultPage = lazy(() => import('@features/payment/PaymentResultPage'))
@@ -25,8 +27,15 @@ function wrap(element: ReactNode) {
 }
 
 export const router = createBrowserRouter([
-  // QR landing — primary customer entry point
-  { path: '/menu/:qrToken',   element: wrap(<LandingPage />) },
+  // Scanning a table's QR code opens the welcome screen; the menu hangs off the same session.
+  {
+    path:     '/menu/:qrToken',
+    element:  wrap(<TableLayout />),
+    children: [
+      { index: true,   element: wrap(<LandingPage />) },
+      { path: 'order', element: wrap(<QrMenuPage />) },
+    ],
+  },
 
   // Fallback direct menu (dev / standalone)
   { path: '/',                element: wrap(<MenuPage />) },

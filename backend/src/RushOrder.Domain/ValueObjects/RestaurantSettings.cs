@@ -9,6 +9,15 @@ public sealed record RestaurantSettings
     public int ReservationSlotMinutes { get; init; } = 30;
     public string OpeningTime { get; init; } = "09:00";
     public string ClosingTime { get; init; } = "23:00";
+
+    // The kitchen often stops taking orders before the dining room closes. Null means it
+    // follows OpeningTime and ClosingTime. A closing time earlier than the opening time
+    // means the kitchen closes after midnight.
+    public string? KitchenOpeningTime { get; init; }
+    public string? KitchenClosingTime { get; init; }
+
+    public string EffectiveKitchenOpeningTime => KitchenOpeningTime ?? OpeningTime;
+    public string EffectiveKitchenClosingTime => KitchenClosingTime ?? ClosingTime;
     public bool AutoConfirmOrders { get; init; } = false;
     public bool PrintReceiptByDefault { get; init; } = true;
     public bool KitchenDisplayEnabled { get; init; } = false;

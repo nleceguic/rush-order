@@ -228,10 +228,47 @@
     "endedTitle":   "Tu sesión en la mesa ha terminado",
     "expired":      "Escanea de nuevo el código QR de tu mesa para seguir pidiendo.",
     "inactive":     "Ha pasado un rato sin actividad. Escanea de nuevo el código QR de tu mesa para seguir pidiendo.",
-    "invalidQr":    "Este código QR ya no es válido. Escanea el código que hay ahora en tu mesa o pide ayuda al personal.",
     "cartKept":     "Lo que tenías en el carrito sigue guardado.",
     "resume":       "Volver a la carta",
     "warning":      "Tu sesión terminará en 5 minutos si no hay actividad.",
     "rateLimited":  "Has enviado muchos pedidos seguidos. Espera unos minutos o pide ayuda al personal."
+  },
+  "landing": {
+    "language": "Idioma",
+    "welcome": "Bienvenido a",
+    "kitchen": {
+      "openUntil": "Cocina abierta hasta las {{time}}",
+      "openAllDay": "Cocina abierta",
+      "closed": "Cocina cerrada · abre a las {{time}}",
+      "closedNote": "Ahora no se pueden hacer pedidos. Podrás pedir desde las {{time}}."
+    },
+    "steps": {
+      "choose": {
+        "title": "Elige en la carta",
+        "body": "Con fotos, alérgenos y lo que más se pide."
+      },
+      "send": {
+        "title": "Envía el pedido a cocina",
+        "body": "Llega al momento, sin esperar a que pase nadie."
+      },
+      "track": {
+        "title": "Sigue tu pedido y paga cuando quieras",
+        "body": "Desde el móvil, a partes iguales o por platos."
+      }
+    },
+    "viewMenu": "Ver la carta y pedir",
+    "callWaiter": "Llamar al camarero",
+    "waiterCalled": "Camarero avisado",
+    "callWaiterFailed": "No hemos podido avisar al camarero. Inténtalo de nuevo.",
+    "allergyNote": "Sin registro. Si tienes alergias, avísanos al pedir o pregunta al personal.",
+    "poweredBy": "Funciona con Rush Order",
+    "invalidQr": {
+      "title": "Este código ya no es válido",
+      "body": "Vuelve a escanear el código QR que hay en tu mesa. Si sigue sin funcionar, pide ayuda al personal."
+    },
+    "connectionError": {
+      "title": "No hemos podido conectar",
+      "body": "Comprueba tu conexión a internet e inténtalo de nuevo."
+    }
   }
 }

@@ -14,7 +14,7 @@ export class MenuPage {
   }
 
   async goto(qrToken: string): Promise<void> {
-    await this.page.goto(`/menu/${qrToken}`)
+    await this.page.goto(`/menu/${qrToken}/order`)
     // Wait for skeleton to resolve: either restaurant name appears or error state
     await this.page.waitForFunction(() => {
       const spinner = document.querySelector('[class*="animate-spin"]')

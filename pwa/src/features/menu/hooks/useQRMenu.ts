@@ -10,7 +10,14 @@ export function useQRMenu(token: string) {
   const query = useGet<QRData>(
     ['qr', token],
     `/v1/qr/${token}`,
-    { enabled: token.length > 0, staleTime: Infinity },
+    {
+      enabled:   token.length > 0,
+      staleTime: Infinity,
+      // A code the server refused will not start working on a second try; a dropped
+      // connection or a server error might.
+      retry: (failures, error) =>
+        (error.response === undefined || error.response.status >= 500) && failures < 1,
+    },
   )
 
   useEffect(() => {
