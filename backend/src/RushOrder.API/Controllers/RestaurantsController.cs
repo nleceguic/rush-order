@@ -53,7 +53,7 @@ public sealed class RestaurantsController : ApiController
         {
             await Mediator.Send(new UpdateRestaurantCommand(
                 id, req.Name, req.Address, req.Phone, req.Email,
-                req.LogoUrl, req.CoverUrl), ct);
+                req.LogoUrl, req.CoverUrl, req.Description), ct);
             return NoContent();
         });
 
@@ -81,7 +81,9 @@ public sealed class RestaurantsController : ApiController
                 req.AutoConfirmOrders,
                 req.PrintReceiptByDefault,
                 req.KitchenDisplayEnabled,
-                req.OrderAlertAfterMinutes), ct);
+                req.OrderAlertAfterMinutes,
+                req.KitchenOpeningTime,
+                req.KitchenClosingTime), ct);
             return NoContent();
         });
 
@@ -133,7 +135,8 @@ public sealed class RestaurantsController : ApiController
         string Phone,
         string Email,
         string? LogoUrl = null,
-        string? CoverUrl = null);
+        string? CoverUrl = null,
+        string? Description = null);
 
     public sealed record UpdateRestaurantSettingsRequest(
         bool OnlineOrderingEnabled,
@@ -146,7 +149,9 @@ public sealed class RestaurantsController : ApiController
         bool AutoConfirmOrders,
         bool PrintReceiptByDefault,
         bool KitchenDisplayEnabled,
-        int OrderAlertAfterMinutes);
+        int OrderAlertAfterMinutes,
+        string? KitchenOpeningTime = null,
+        string? KitchenClosingTime = null);
 
     public sealed record CreatePromotionRequest(
         string Name,

@@ -17,6 +17,7 @@ public sealed class RestaurantConfiguration : IEntityTypeConfiguration<Restauran
         builder.Property(r => r.Address).HasMaxLength(500).IsRequired();
         builder.Property(r => r.Phone).HasMaxLength(30).IsRequired();
         builder.Property(r => r.Email).HasMaxLength(200).IsRequired();
+        builder.Property(r => r.Description).HasMaxLength(160);
         builder.Property(r => r.LogoUrl).HasMaxLength(500);
         builder.Property(r => r.CoverUrl).HasMaxLength(500);
         builder.Property(r => r.Timezone).HasMaxLength(50);

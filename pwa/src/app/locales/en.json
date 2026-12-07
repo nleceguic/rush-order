@@ -228,10 +228,47 @@
     "endedTitle":   "Your table session has ended",
     "expired":      "Scan your table’s QR code again to keep ordering.",
     "inactive":     "There has been no activity for a while. Scan your table’s QR code again to keep ordering.",
-    "invalidQr":    "This QR code is no longer valid. Scan the code now on your table or ask a member of staff.",
     "cartKept":     "Your cart is still saved.",
     "resume":       "Back to the menu",
     "warning":      "Your session will end in 5 minutes without activity.",
     "rateLimited":  "You have sent several orders in a row. Wait a few minutes or ask a member of staff."
+  },
+  "landing": {
+    "language": "Language",
+    "welcome": "Welcome to",
+    "kitchen": {
+      "openUntil": "Kitchen open until {{time}}",
+      "openAllDay": "Kitchen open",
+      "closed": "Kitchen closed · opens at {{time}}",
+      "closedNote": "Orders are paused right now. You can order from {{time}}."
+    },
+    "steps": {
+      "choose": {
+        "title": "Pick from the menu",
+        "body": "With photos, allergens and the most ordered dishes."
+      },
+      "send": {
+        "title": "Send your order to the kitchen",
+        "body": "It arrives straight away, no need to wait for anyone."
+      },
+      "track": {
+        "title": "Follow your order and pay when you like",
+        "body": "From your phone, split evenly or by dish."
+      }
+    },
+    "viewMenu": "See the menu and order",
+    "callWaiter": "Call the waiter",
+    "waiterCalled": "Waiter notified",
+    "callWaiterFailed": "We couldn't reach the waiter. Please try again.",
+    "allergyNote": "No sign-up needed. If you have allergies, tell us when you order or ask a member of staff.",
+    "poweredBy": "Powered by Rush Order",
+    "invalidQr": {
+      "title": "This code is no longer valid",
+      "body": "Scan the QR code on your table again. If it still doesn't work, ask a member of staff."
+    },
+    "connectionError": {
+      "title": "We couldn't connect",
+      "body": "Check your internet connection and try again."
+    }
   }
 }

@@ -33,6 +33,10 @@
   --color-light-text-faint: var(--light-text-faint);
   --color-light-image-placeholder: var(--light-image-placeholder);
   --color-light-inverse: var(--light-inverse);
+  --color-light-inverse-raised: var(--light-inverse-raised);
+  --color-light-inverse-text: var(--light-inverse-text);
+  --color-light-inverse-text-secondary: var(--light-inverse-text-secondary);
+  --color-light-inverse-text-muted: var(--light-inverse-text-muted);
   --color-state-new-fg: var(--state-new-fg);
   --color-state-new-bg: var(--state-new-bg);
   --color-state-cooking-fg: var(--state-cooking-fg);

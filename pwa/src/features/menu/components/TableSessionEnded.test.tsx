@@ -24,11 +24,4 @@ describe('TableSessionEnded', () => {
     await userEvent.click(screen.getByRole('button', { name: 'Volver a la carta' }))
     expect(renewTableSession).toHaveBeenCalledTimes(1)
   })
-
-  it('only asks for the new code when the scanned one is no longer valid', () => {
-    render(<TableSessionEnded reason="invalidQr" />)
-
-    expect(screen.getByText(/Este código QR ya no es válido/)).toBeInTheDocument()
-    expect(screen.queryByRole('button')).not.toBeInTheDocument()
-  })
 })

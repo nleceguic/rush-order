@@ -30,6 +30,9 @@ export const ENDPOINTS = {
     profile: '/v1/loyalty/profile',
     history: '/loyalty/history',
   },
+  serviceRequests: {
+    create: '/v1/service-requests',
+  },
   promotions: {
     active: (restaurantId: string) => `/v1/restaurants/${restaurantId}/promotions`,
   },

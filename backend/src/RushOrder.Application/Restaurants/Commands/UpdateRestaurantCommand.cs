@@ -13,7 +13,8 @@ public record UpdateRestaurantCommand(
     string Phone,
     string Email,
     string? LogoUrl = null,
-    string? CoverUrl = null) : ICommand<Unit>;
+    string? CoverUrl = null,
+    string? Description = null) : ICommand<Unit>;
 
 public sealed class UpdateRestaurantCommandValidator : AbstractValidator<UpdateRestaurantCommand>
 {
@@ -24,6 +25,7 @@ public sealed class UpdateRestaurantCommandValidator : AbstractValidator<UpdateR
         RuleFor(x => x.Address).NotEmpty().MaximumLength(500);
         RuleFor(x => x.Phone).NotEmpty().MaximumLength(30);
         RuleFor(x => x.Email).NotEmpty().EmailAddress().MaximumLength(200);
+        RuleFor(x => x.Description).MaximumLength(160);
     }
 }
 
@@ -47,6 +49,7 @@ public sealed class UpdateRestaurantCommandHandler : IRequestHandler<UpdateResta
 
         restaurant.UpdateProfile(request.Name, request.Address, request.Phone, request.Email);
         restaurant.SetImages(request.LogoUrl, request.CoverUrl);
+        restaurant.SetDescription(request.Description);
 
         await _restaurantRepository.UpdateAsync(restaurant, cancellationToken);
         await _unitOfWork.SaveChangesAsync(cancellationToken);

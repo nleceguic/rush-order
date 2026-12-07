@@ -156,6 +156,48 @@ public sealed class GetTableByQrCodeQueryHandlerTests
     }
 
     [Fact]
+    public async Task Handle_ValidQrCode_ReturnsDescriptionTimezoneAndKitchenHours()
+    {
+        var table = Table.Create(TenantId, RestaurantId, "Mesa 1", 4);
+        var restaurant = Restaurant.Create(
+            TenantId, "El Restaurante", "Calle 1", "+34600000000", "test@r.com", timezone: "Europe/Lisbon");
+        restaurant.SetDescription("  Cocina de mercado y tapas ");
+        restaurant.UpdateSettings(restaurant.Settings with
+        {
+            OpeningTime = "12:00", ClosingTime = "00:30", KitchenOpeningTime = "13:00", KitchenClosingTime = "23:30",
+        });
+
+        ResolvesTo(table);
+        _restaurantRepo.Setup(r => r.GetByIdAsync(RestaurantId, It.IsAny<CancellationToken>()))
+            .ReturnsAsync(restaurant);
+
+        var result = await _handler.Handle(new GetTableByQrCodeQuery(table.QrCode), CancellationToken.None);
+
+        result!.Description.Should().Be("Cocina de mercado y tapas");
+        result.Timezone.Should().Be("Europe/Lisbon");
+        result.KitchenOpensAt.Should().Be("13:00");
+        result.KitchenClosesAt.Should().Be("23:30");
+    }
+
+    [Fact]
+    public async Task Handle_RestaurantWithoutKitchenHoursOrDescription_FallsBackToOpeningHours()
+    {
+        var table = Table.Create(TenantId, RestaurantId, "Mesa 1", 4);
+        var restaurant = Restaurant.Create(TenantId, "El Restaurante", "Calle 1", "+34600000000", "test@r.com");
+        restaurant.SetDescription("   ");
+
+        ResolvesTo(table);
+        _restaurantRepo.Setup(r => r.GetByIdAsync(RestaurantId, It.IsAny<CancellationToken>()))
+            .ReturnsAsync(restaurant);
+
+        var result = await _handler.Handle(new GetTableByQrCodeQuery(table.QrCode), CancellationToken.None);
+
+        result!.Description.Should().BeNull();
+        result.KitchenOpensAt.Should().Be(restaurant.Settings.OpeningTime);
+        result.KitchenClosesAt.Should().Be(restaurant.Settings.ClosingTime);
+    }
+
+    [Fact]
     public async Task Handle_ValidQrCode_BindsTheTableTenantAndIssuesASession()
     {
         var table = Table.Create(TenantId, RestaurantId, "Mesa 1", 4);

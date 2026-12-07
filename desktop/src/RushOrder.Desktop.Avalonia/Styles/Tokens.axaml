@@ -67,6 +67,14 @@
   <SolidColorBrush x:Key="LightImagePlaceholderBrush" Color="#EFE9E2" />
   <Color x:Key="LightInverseColor">#17181A</Color>
   <SolidColorBrush x:Key="LightInverseBrush" Color="#17181A" />
+  <Color x:Key="LightInverseRaisedColor">#2A2C2F</Color>
+  <SolidColorBrush x:Key="LightInverseRaisedBrush" Color="#2A2C2F" />
+  <Color x:Key="LightInverseTextColor">#F5F5F3</Color>
+  <SolidColorBrush x:Key="LightInverseTextBrush" Color="#F5F5F3" />
+  <Color x:Key="LightInverseTextSecondaryColor">#D6D9DD</Color>
+  <SolidColorBrush x:Key="LightInverseTextSecondaryBrush" Color="#D6D9DD" />
+  <Color x:Key="LightInverseTextMutedColor">#B9BDC3</Color>
+  <SolidColorBrush x:Key="LightInverseTextMutedBrush" Color="#B9BDC3" />
   <Color x:Key="StateNewFgColor">#8CC4FF</Color>
   <SolidColorBrush x:Key="StateNewFgBrush" Color="#8CC4FF" />
   <Color x:Key="StateNewBgColor">#16283D</Color>

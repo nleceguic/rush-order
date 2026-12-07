@@ -34,7 +34,11 @@
   --light-text-muted: #5F646B;
   --light-text-faint: #6B7077;
   --light-image-placeholder: #EFE9E2;
-  --light-inverse: #17181A;
+  --light-inverse: #17181A; /** Dark block on a light screen, such as the welcome header. */
+  --light-inverse-raised: #2A2C2F; /** Pills and controls on inverse. */
+  --light-inverse-text: #F5F5F3;
+  --light-inverse-text-secondary: #D6D9DD;
+  --light-inverse-text-muted: #B9BDC3;
   --state-new-fg: #8CC4FF;
   --state-new-bg: #16283D;
   --state-cooking-fg: #F2C94C;

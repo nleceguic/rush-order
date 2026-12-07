@@ -8,9 +8,9 @@ export const DEMO_PASSWORD = 'Demo1234!'
 export const API_BASE_URL  = process.env.API_BASE_URL ?? 'http://localhost:5143'
 
 interface AppFixtures {
-  /** Desktop browser navigated to the QR menu landing page. */
+  /** Desktop browser navigated to the QR menu. */
   restaurantPage: Page
-  /** Mobile-viewport browser (390×844) navigated to the QR menu landing page. */
+  /** Mobile-viewport browser (390×844) navigated to the QR menu. */
   customerPage: Page
   /** Browser navigated to the admin panel (placeholder for future admin E2E). */
   adminPage: Page
@@ -18,7 +18,7 @@ interface AppFixtures {
 
 export const test = base.extend<AppFixtures>({
   restaurantPage: async ({ page }, use) => {
-    await page.goto(`/menu/${TEST_QR_TOKEN}`)
+    await page.goto(`/menu/${TEST_QR_TOKEN}/order`)
     await page.waitForLoadState('load')
     await use(page)
   },
@@ -31,7 +31,7 @@ export const test = base.extend<AppFixtures>({
       hasTouch: true,
     })
     const page = await context.newPage()
-    await page.goto(`/menu/${TEST_QR_TOKEN}`)
+    await page.goto(`/menu/${TEST_QR_TOKEN}/order`)
     await page.waitForLoadState('load')
     await use(page)
     await context.close()
