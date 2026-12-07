@@ -123,40 +123,42 @@ export default function LandingPage() {
         )}
       </header>
 
-      {/* Hero */}
-      {qrData !== undefined && (
-        <RestaurantHero
-          data={qrData}
-          locale={locale}
-          onLocaleChange={setLocale}
-          onViewMenu={scrollToMenu}
-        />
-      )}
+      <main>
+        {/* Hero */}
+        {qrData !== undefined && (
+          <RestaurantHero
+            data={qrData}
+            locale={locale}
+            onLocaleChange={setLocale}
+            onViewMenu={scrollToMenu}
+          />
+        )}
 
-      {/* Promotions banner */}
-      {(promotions ?? []).length > 0 && (
-        <PromoCarousel promotions={promotions ?? []} />
-      )}
+        {/* Promotions banner */}
+        {(promotions ?? []).length > 0 && (
+          <PromoCarousel promotions={promotions ?? []} />
+        )}
 
-      {/* Menu section */}
-      <div ref={menuRef}>
-        <MenuSection
-          categories={filteredCategories}
-          activeFilters={activeFilters}
-          onToggleFilter={toggleFilter}
-          searchQuery={query}
-          searchResults={results}
-          isSearching={isSearching}
-          onProductClick={setSelected}
-        />
-      </div>
-
-      {/* Past orders panel (multi-round) */}
-      {completedOrders.length > 0 && (
-        <div className="pb-4 pt-2">
-          <PastOrdersPanel orders={completedOrders} />
+        {/* Menu section */}
+        <div ref={menuRef}>
+          <MenuSection
+            categories={filteredCategories}
+            activeFilters={activeFilters}
+            onToggleFilter={toggleFilter}
+            searchQuery={query}
+            searchResults={results}
+            isSearching={isSearching}
+            onProductClick={setSelected}
+          />
         </div>
-      )}
+
+        {/* Past orders panel (multi-round) */}
+        {completedOrders.length > 0 && (
+          <div className="pb-4 pt-2">
+            <PastOrdersPanel orders={completedOrders} />
+          </div>
+        )}
+      </main>
 
       {/* Product detail sheet */}
       <ProductDetailSheet product={selected} onClose={() => setSelected(null)} />

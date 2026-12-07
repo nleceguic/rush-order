@@ -21,6 +21,9 @@ RUN dotnet publish backend/src/RushOrder.API/RushOrder.API.csproj \
 FROM mcr.microsoft.com/dotnet/aspnet:8.0-alpine AS runtime
 WORKDIR /app
 
+# The base image lags behind Alpine security fixes; pick them up at build time.
+RUN apk upgrade --no-cache
+
 # Usuario no-root para seguridad
 RUN addgroup -S appgroup && adduser -S appuser -G appgroup
 USER appuser
