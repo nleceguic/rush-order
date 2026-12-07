@@ -7,4 +7,5 @@ public sealed record OrderStatusChangedEvent(
     Guid TenantId,
     Guid RestaurantId,
     OrderStatus PreviousStatus,
-    OrderStatus NewStatus) : DomainEvent;
+    OrderStatus NewStatus,
+    Guid TableId) : DomainEvent;

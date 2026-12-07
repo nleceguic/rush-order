@@ -37,18 +37,22 @@ public class ApiFactory : WebApplicationFactory<Program>, IAsyncLifetime
 
         _ = CreateClient();
 
+        await using var conn = new NpgsqlConnection(PostgresConnectionString);
+        await conn.OpenAsync();
+
         using (var scope = Services.CreateScope())
         {
             await using var db = CreateOwnerDbContext(scope);
             await db.Database.MigrateAsync();
 
+            // Before seeding: the seed raises domain events, and their handlers query through the
+            // API's own connection, which must already be able to log in.
+            await OnDatabaseMigratedAsync(conn);
+
             var seeder = new DatabaseSeeder();
             await seeder.SeedDevelopmentDataAsync(db, CancellationToken.None);
         }
 
-        await using var conn = new NpgsqlConnection(PostgresConnectionString);
-        await conn.OpenAsync();
-        await OnDatabaseMigratedAsync(conn);
         _respawner = await Respawner.CreateAsync(conn, new RespawnerOptions
         {
             DbAdapter         = DbAdapter.Postgres,
@@ -116,7 +120,7 @@ public class ApiFactory : WebApplicationFactory<Program>, IAsyncLifetime
     /// <summary>Connection string the API under test uses for every request.</summary>
     protected virtual string AppConnectionString => PostgresConnectionString;
 
-    /// <summary>Runs once, as the database owner, after migrations and the first seed.</summary>
+    /// <summary>Runs once, as the database owner, after migrations and before the first seed.</summary>
     protected virtual Task OnDatabaseMigratedAsync(NpgsqlConnection ownerConnection) => Task.CompletedTask;
 
     /// <summary>
@@ -134,7 +138,8 @@ public class ApiFactory : WebApplicationFactory<Program>, IAsyncLifetime
         return new AppDbContext(
             options,
             scope.ServiceProvider.GetRequiredService<ICurrentTenantService>(),
-            scope.ServiceProvider.GetRequiredService<MediatR.IMediator>());
+            scope.ServiceProvider.GetRequiredService<MediatR.IMediator>(),
+            scope.ServiceProvider.GetRequiredService<AfterCommitActions>());
     }
 
     public new async Task DisposeAsync()

@@ -1,5 +1,7 @@
+using System.Security.Claims;
 using Microsoft.AspNetCore.SignalR;
 using RushOrder.Application.Common.Interfaces;
+using RushOrder.Application.Common.Security;
 
 namespace RushOrder.Infrastructure.Hubs;
 
@@ -10,6 +12,8 @@ public sealed class OrderTrackingHub : Hub
     public OrderTrackingHub(IOrderVerificationService verificationService)
         => _verificationService = verificationService;
 
+    public static string TableGroup(Guid tableId) => $"table:{tableId}";
+
     // Customer joins their order's tracking group after token verification
     public async Task JoinOrderTrackingAsync(string orderId, string? verificationToken)
     {
@@ -18,5 +22,21 @@ public sealed class OrderTrackingHub : Hub
         if (!_verificationService.VerifyToken(orderGuid, verificationToken)) return;
 
         await Groups.AddToGroupAsync(Context.ConnectionId, $"order:{orderId}");
+    }
+
+    /// <summary>
+    /// Subscribes a guest to the table their session token was issued for, where service request
+    /// updates arrive. The table comes from the validated token, never from the caller, so a guest
+    /// cannot listen to another table. Connect with the token as access_token.
+    /// </summary>
+    public async Task JoinTableAsync()
+    {
+        var user = Context.User;
+        if (user?.Identity?.IsAuthenticated != true
+            || user.FindFirstValue(QrSessionClaims.TokenUse) != QrSessionClaims.TokenUseValue
+            || !Guid.TryParse(user.FindFirstValue(QrSessionClaims.TableId), out var tableId))
+            throw new HubException("Joining a table requires a valid table session token.");
+
+        await Groups.AddToGroupAsync(Context.ConnectionId, TableGroup(tableId));
     }
 }
