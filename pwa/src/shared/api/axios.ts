@@ -3,13 +3,16 @@ import axios, {
   type InternalAxiosRequestConfig,
 } from 'axios'
 import { ENDPOINTS } from './endpoints'
+import { API_BASE_URL as BASE_URL } from './baseUrl'
+import { isTableSessionRequest, renewTableSession } from './tableSession'
+import { useTableSessionStore } from '@shared/store/tableSessionStore'
+
+export const CUSTOMER_TOKEN_HEADER = 'X-Customer-Token'
 
 interface RetryConfig extends InternalAxiosRequestConfig {
   _retry?: boolean
   _retryCount?: number
 }
-
-const BASE_URL = import.meta.env.VITE_API_URL ?? '/api'
 
 export const apiClient = axios.create({
   baseURL: BASE_URL,
@@ -36,10 +39,18 @@ export function configureApiClient(cfg: {
 }
 
 // ── Request: inject Authorization ────────────────────────────────────────────
+// A guest at a table orders and pays with the table session token, which names the table.
+// A signed-in customer's token then rides along in its own header so points can be redeemed.
 apiClient.interceptors.request.use((config: InternalAxiosRequestConfig) => {
-  const token = _getToken()
-  if (token !== null) {
-    config.headers.set('Authorization', `Bearer ${token}`)
+  const sessionToken = isTableSessionRequest(config.url)
+    ? useTableSessionStore.getState().token
+    : null
+  const userToken = _getToken()
+  if (sessionToken !== null) {
+    config.headers.set('Authorization', `Bearer ${sessionToken}`)
+    if (userToken !== null) config.headers.set(CUSTOMER_TOKEN_HEADER, userToken)
+  } else if (userToken !== null) {
+    config.headers.set('Authorization', `Bearer ${userToken}`)
   }
   return config
 })
@@ -67,6 +78,20 @@ apiClient.interceptors.response.use(
   async (error: AxiosError) => {
     const config = error.config as RetryConfig | undefined
     if (config === undefined) return Promise.reject(error)
+
+    // 401 on a table route → renew the table session once, then retry. When renewal fails the
+    // session store is marked ended and the page asks the guest to scan the table again.
+    if (error.response?.status === 401 && isTableSessionRequest(config.url)) {
+      if (config._retry === true) return Promise.reject(error)
+      config._retry = true
+      try {
+        // Renewal stores the new token; the request interceptor sends it on the retry.
+        await renewTableSession()
+        return await apiClient(config)
+      } catch {
+        return Promise.reject(error)
+      }
+    }
 
     // 401 → try token refresh exactly once
     if (error.response?.status === 401 && config._retry !== true) {

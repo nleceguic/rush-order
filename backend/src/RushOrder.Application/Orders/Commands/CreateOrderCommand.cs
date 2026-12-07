@@ -68,6 +68,7 @@ public sealed class CreateOrderCommandHandler : IRequestHandler<CreateOrderComma
     private readonly IOrderVerificationService _verificationService;
     private readonly IPrepTimeService _prepTimeService;
     private readonly ICustomerRepository _customerRepository;
+    private readonly IQrSessionContext _session;
 
     public CreateOrderCommandHandler(
         IOrderRepository orderRepository,
@@ -78,7 +79,8 @@ public sealed class CreateOrderCommandHandler : IRequestHandler<CreateOrderComma
         ICurrentTenantService tenantService,
         IOrderVerificationService verificationService,
         IPrepTimeService prepTimeService,
-        ICustomerRepository customerRepository)
+        ICustomerRepository customerRepository,
+        IQrSessionContext session)
     {
         _orderRepository = orderRepository;
         _productRepository = productRepository;
@@ -89,15 +91,20 @@ public sealed class CreateOrderCommandHandler : IRequestHandler<CreateOrderComma
         _verificationService = verificationService;
         _prepTimeService = prepTimeService;
         _customerRepository = customerRepository;
+        _session = session;
     }
 
     public async Task<CreateOrderResult> Handle(CreateOrderCommand request, CancellationToken cancellationToken)
     {
-        // Guests order from the PWA without a JWT: the tenant comes from the table.
-        // Authenticated staff may only order into their own tenant's tables.
+        // Callers are staff or guests holding a table session; both tokens carry the tenant.
+        var currentTenant = _tenantService.TenantId
+            ?? throw new UnauthorizedAccessException("Creating an order requires a tenant.");
+
+        if (!_session.CanAccessTable(request.TableId))
+            throw new ForbiddenAccessException("The table session was issued for a different table.");
+
         var table = await _tableRepository.GetByIdPublicAsync(request.TableId, cancellationToken);
-        if (table is null
-            || (_tenantService.TenantId is { } currentTenant && table.TenantId != currentTenant))
+        if (table is null || table.TenantId != currentTenant)
             throw new NotFoundException(nameof(Table), request.TableId);
 
         var tenantId = table.TenantId;

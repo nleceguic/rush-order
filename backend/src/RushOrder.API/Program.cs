@@ -1,4 +1,5 @@
 using System.IO.Compression;
+using System.Security.Claims;
 using System.Text.Json;
 using System.Threading.RateLimiting;
 using FluentValidation;
@@ -10,7 +11,9 @@ using RushOrder.API;                           // ObservabilityExtensions
 using RushOrder.API.Filters;
 using RushOrder.API.Middleware;
 using RushOrder.API.Options;
+using RushOrder.API.RateLimiting;
 using RushOrder.Application.Common.Interfaces;
+using RushOrder.Application.Common.Security;
 using RushOrder.Infrastructure;
 using RushOrder.Infrastructure.Hubs;
 using RushOrder.Infrastructure.Persistence;
@@ -133,7 +136,7 @@ try
                 });
         });
 
-        options.AddPolicy(RushOrder.API.Common.RateLimitPolicies.CustomerAuth, ctx =>
+        options.AddPolicy(RateLimitPolicies.CustomerAuth, ctx =>
             disableRateLimit
                 ? RateLimitPartition.GetNoLimiter("no-limit")
                 : RateLimitPartition.GetFixedWindowLimiter(
@@ -145,14 +148,37 @@ try
                         QueueLimit = 0
                     }));
 
+        // Counted per table rather than per token, so renewing the session does not reset it.
+        var tableOrderLimit  = builder.Configuration.GetValue("QrSession:OrderPermitLimit", 10);
+        var tableOrderWindow = TimeSpan.FromMinutes(builder.Configuration.GetValue("QrSession:OrderWindowMinutes", 15));
+        options.AddPolicy(RateLimitPolicies.TableSessionOrders, ctx =>
+        {
+            var tableId = ctx.User.FindFirstValue(QrSessionClaims.TableId);
+            if (ctx.User.FindFirstValue(QrSessionClaims.TokenUse) != QrSessionClaims.TokenUseValue || tableId is null)
+                return RateLimitPartition.GetNoLimiter("staff");
+
+            return RateLimitPartition.GetFixedWindowLimiter(
+                partitionKey: $"table:{tableId}",
+                factory: _ => new FixedWindowRateLimiterOptions
+                {
+                    PermitLimit = tableOrderLimit,
+                    Window      = tableOrderWindow,
+                    QueueLimit  = 0
+                });
+        });
+
         options.OnRejected = async (context, token) =>
         {
+            if (context.Lease.TryGetMetadata(MetadataName.RetryAfter, out var retryAfter))
+                context.HttpContext.Response.Headers.RetryAfter = ((int)retryAfter.TotalSeconds).ToString();
+
             await context.HttpContext.Response.WriteAsJsonAsync(
                 new Microsoft.AspNetCore.Mvc.ProblemDetails
                 {
-                    Title  = "Too Many Requests",
-                    Status = StatusCodes.Status429TooManyRequests,
-                    Detail = "Rate limit exceeded. Please retry after one minute."
+                    Title      = "Too Many Requests",
+                    Status     = StatusCodes.Status429TooManyRequests,
+                    Detail     = "Rate limit exceeded. Please retry later.",
+                    Extensions = { ["code"] = AuthErrorCodes.RateLimited }
                 }, token);
         };
     });
@@ -279,12 +305,12 @@ try
     app.UseHttpsRedirection();           // 2. Redirige HTTP → HTTPS
     app.UseMiddleware<RushOrder.API.Middleware.SecurityHeadersMiddleware>(); // 3. Security headers (OWASP)
     app.UseResponseCompression();        // 4. Comprime respuestas (Brotli/Gzip)
-    app.UseRateLimiter();                // 5. Rate limiting global
     app.UseCors();                       // 6. CORS
 
     app.UseMiddleware<RushOrder.API.Middleware.CorrelationIdMiddleware>(); // 7. X-Correlation-ID
 
     app.UseAuthentication();             // 9. Autenticación
+    app.UseRateLimiter();                // 9b. Rate limiting: after authentication so per-table limits can read the token
     app.UseAuthorization();              // 10. Autorización
     app.UseMiddleware<RushOrder.API.Middleware.PlanLimitsMiddleware>(); // 11. Plan limits
 

@@ -28,6 +28,8 @@ public sealed class QrTests : IntegrationTestBase
         data.GetProperty("restaurantId").GetGuid().Should().NotBeEmpty();
         data.GetProperty("restaurantName").GetString().Should().NotBeNullOrEmpty();
         data.GetProperty("availableLocales").GetArrayLength().Should().BeGreaterThan(0);
+        data.GetProperty("sessionToken").GetString().Should().NotBeNullOrEmpty();
+        data.GetProperty("sessionExpiresAt").GetDateTimeOffset().Should().BeAfter(DateTimeOffset.UtcNow);
     }
 
     [Fact]
@@ -41,7 +43,7 @@ public sealed class QrTests : IntegrationTestBase
     }
 
     [Fact]
-    public async Task GetByQrCode_ResponseIncludesCacheControlHeader()
+    public async Task GetByQrCode_ResponseIsNeverCached()
     {
         var qrCode = await GetSeededQrCodeAsync();
         var client = Factory.CreateClient();
@@ -50,7 +52,7 @@ public sealed class QrTests : IntegrationTestBase
 
         response.StatusCode.Should().Be(HttpStatusCode.OK);
         response.Headers.CacheControl.Should().NotBeNull();
-        response.Headers.CacheControl!.MaxAge.Should().BeGreaterThan(TimeSpan.Zero);
+        response.Headers.CacheControl!.NoStore.Should().BeTrue("the body carries a bearer token");
     }
 
     // ── Helpers ──────────────────────────────────────────────────────────────────

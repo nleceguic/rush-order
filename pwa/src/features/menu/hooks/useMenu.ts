@@ -6,12 +6,13 @@ interface MenuResponse {
   categories: MenuCategory[]
 }
 
-export function useMenu(restaurantId: string | undefined, locale = 'es') {
+// The public menu is addressed by the table QR code, the same code the guest scanned.
+export function useMenu(qrCode: string | undefined, locale = 'es') {
   // Prefetch images for first 2 categories once data arrives
   const query = useGet<MenuResponse>(
-    ['menu', restaurantId, locale],
-    restaurantId !== undefined ? `/v1/menu/public/${restaurantId}?locale=${locale}` : '',
-    { enabled: restaurantId !== undefined, staleTime: 1000 * 60 * 5 },
+    ['menu', qrCode, locale],
+    qrCode !== undefined ? `/v1/menu/public/${qrCode}?locale=${locale}` : '',
+    { enabled: qrCode !== undefined, staleTime: 1000 * 60 * 5 },
   )
 
   useEffect(() => {

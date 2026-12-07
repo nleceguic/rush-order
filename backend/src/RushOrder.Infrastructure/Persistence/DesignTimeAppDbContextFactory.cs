@@ -48,5 +48,8 @@ public sealed class DesignTimeAppDbContextFactory : IDesignTimeDbContextFactory<
     {
         public Guid? TenantId => null;
         public bool IsAuthenticated => false;
+
+        public void BindTenant(Guid tenantId) =>
+            throw new NotSupportedException("Design-time contexts are not bound to a tenant.");
     }
 }

@@ -4,6 +4,7 @@ using Microsoft.Extensions.Options;
 using RushOrder.API.Common;
 using RushOrder.API.Options;
 using RushOrder.Application.Common.Interfaces;
+using RushOrder.Application.Common.Security;
 using RushOrder.Application.Payments.Commands;
 using RushOrder.Application.Payments.DTOs;
 using RushOrder.Domain.Enums;
@@ -26,7 +27,7 @@ public sealed class PaymentsController : ApiController
 
     // POST /api/v1/payments/intent
     [HttpPost("intent")]
-    [AllowAnonymous]
+    [Authorize(Policy = AuthPolicies.TableSessionOrStaff)]
     [ProducesResponseType(typeof(ApiResponse<object>), StatusCodes.Status200OK)]
     [ProducesResponseType(typeof(ApiResponse<object>), StatusCodes.Status422UnprocessableEntity)]
     public Task<IActionResult> CreateIntent([FromBody] CreateIntentRequest req, CancellationToken ct) =>
@@ -46,7 +47,7 @@ public sealed class PaymentsController : ApiController
 
     // POST /api/v1/payments/confirm
     [HttpPost("confirm")]
-    [AllowAnonymous]
+    [Authorize(Policy = AuthPolicies.TableSessionOrStaff)]
     [ProducesResponseType(typeof(ApiResponse<ConfirmPaymentResult>), StatusCodes.Status200OK)]
     [ProducesResponseType(typeof(ApiResponse<object>), StatusCodes.Status404NotFound)]
     [ProducesResponseType(typeof(ApiResponse<object>), StatusCodes.Status422UnprocessableEntity)]
@@ -89,7 +90,7 @@ public sealed class PaymentsController : ApiController
 
     // POST /api/v1/payments/split
     [HttpPost("split")]
-    [AllowAnonymous]
+    [Authorize(Policy = AuthPolicies.TableSessionOrStaff)]
     [ProducesResponseType(typeof(ApiResponse<IReadOnlyList<SplitPaymentIntentResult>>), StatusCodes.Status200OK)]
     [ProducesResponseType(typeof(ApiResponse<object>), StatusCodes.Status422UnprocessableEntity)]
     public Task<IActionResult> Split([FromBody] SplitRequest req, CancellationToken ct) =>
