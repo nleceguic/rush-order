@@ -31,7 +31,7 @@ export function RestaurantHero({ data, locale, onLocaleChange, onViewMenu }: Res
             sizes="100vw"
           />
         ) : (
-          <div className="h-52 w-full bg-gradient-to-br from-ember to-light-inverse" />
+          <div className="h-52 w-full bg-linear-to-br/srgb from-ember to-light-inverse" />
         )}
 
         {/* Language selector */}
@@ -40,7 +40,7 @@ export function RestaurantHero({ data, locale, onLocaleChange, onViewMenu }: Res
             <select
               value={locale}
               onChange={(e) => onLocaleChange(e.target.value)}
-              className="rounded-full bg-white/90 backdrop-blur-sm border-0 text-xs font-medium px-3 py-1.5 shadow focus:ring-2 focus:ring-ember"
+              className="rounded-full bg-white/90 backdrop-blur-xs border-0 text-xs font-medium px-3 py-1.5 shadow-sm focus:ring-2 focus:ring-ember"
             >
               {data.availableLocales.map((l) => (
                 <option key={l} value={l}>

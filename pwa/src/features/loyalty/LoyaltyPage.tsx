@@ -114,7 +114,7 @@ export default function LoyaltyPage() {
   return (
     <div className="min-h-screen bg-gray-50">
       {/* Header */}
-      <header className="sticky top-0 z-20 bg-white border-b px-4 py-3 flex items-center gap-3 shadow-sm">
+      <header className="sticky top-0 z-20 bg-white border-b px-4 py-3 flex items-center gap-3 shadow-xs">
         <Link to="/profile" aria-label="Volver">
           <svg className="h-6 w-6 text-gray-600" viewBox="0 0 24 24" fill="none" stroke="currentColor">
             <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M15 19l-7-7 7-7" />
@@ -125,7 +125,7 @@ export default function LoyaltyPage() {
 
       <main className="max-w-md mx-auto px-4 py-6 space-y-5">
         {/* Hero card */}
-        <div className={`rounded-3xl bg-gradient-to-br ${cfg.gradient} text-white p-6 shadow-xl`}>
+        <div className={`rounded-3xl bg-linear-to-br/srgb ${cfg.gradient} text-white p-6 shadow-xl`}>
           {/* Level badge */}
           <div className="flex items-center gap-3 mb-5">
             <div className={`h-14 w-14 rounded-full bg-white/20 ring-2 ${cfg.ring} flex items-center justify-center text-3xl`}>

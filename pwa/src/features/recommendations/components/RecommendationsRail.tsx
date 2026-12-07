@@ -61,7 +61,7 @@ function RecommendationCard({
   recommendation, quantity, onAdd, onRemove,
 }: { recommendation: Recommendation; quantity: number; onAdd: () => void; onRemove: () => void }) {
   return (
-    <div className="flex-shrink-0 w-32 snap-start rounded-2xl border border-gray-100 bg-white overflow-hidden shadow-sm">
+    <div className="flex-shrink-0 w-32 snap-start rounded-2xl border border-gray-100 bg-white overflow-hidden shadow-xs">
       {recommendation.imageUrl !== undefined ? (
         <img
           src={recommendation.imageUrl}

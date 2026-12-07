@@ -1,6 +1,18 @@
 import { create } from 'zustand'
 import { persist, createJSONStorage } from 'zustand/middleware'
+import { useTableSessionStore } from '@shared/store/tableSessionStore'
 import type { CartItem, CartModifier, CompletedOrder } from '@shared/types'
+
+const CART_KEY = 'rush-order-cart'
+
+// One cart per table session, so a guest who scans another table in the same tab does not
+// carry the first table's order over. The QR code names the session: the token behind it is
+// renewed every half hour and on every reload, the code stays the same.
+export function cartStorageKey(qrCode: string | null): string {
+  return qrCode === null ? CART_KEY : `${CART_KEY}:${qrCode}`
+}
+
+const emptyCart = { items: [], round: 1, completedOrders: [] }
 
 function makeKey(productId: string, notes: string | undefined, modifiers: CartModifier[]): string {
   const modStr = [...modifiers]
@@ -41,11 +53,9 @@ interface CartStore {
 export const useCartStore = create<CartStore>()(
   persist(
     (set, get) => ({
-      items:           [],
+      ...emptyCart,
       restaurantId:    null,
       tableId:         null,
-      round:           1,
-      completedOrders: [],
 
       addItem: (input) =>
         set((s) => {
@@ -93,7 +103,7 @@ export const useCartStore = create<CartStore>()(
       itemCount: () => get().items.reduce((n, i) => n + i.quantity, 0),
     }),
     {
-      name:    'rush-order-cart',
+      name:    cartStorageKey(useTableSessionStore.getState().qrCode),
       storage: createJSONStorage(() => sessionStorage),
       partialize: (s) => ({
         items:           s.items,
@@ -105,3 +115,15 @@ export const useCartStore = create<CartStore>()(
     },
   ),
 )
+
+// Moving to another table session swaps the cart: the one in memory is already saved under its
+// own key, so load the new session's cart, or start an empty one. Restaurant and table stay,
+// because the QR response that opened the new session may already have set them.
+useTableSessionStore.subscribe((state, previous) => {
+  if (state.qrCode === previous.qrCode) return
+
+  const name = cartStorageKey(state.qrCode)
+  useCartStore.persist.setOptions({ name })
+  if (sessionStorage.getItem(name) === null) useCartStore.setState(emptyCart)
+  else void useCartStore.persist.rehydrate()
+})

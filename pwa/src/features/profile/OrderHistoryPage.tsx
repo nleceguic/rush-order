@@ -79,7 +79,7 @@ export default function OrderHistoryPage() {
 
   return (
     <div className="min-h-screen bg-gray-50">
-      <header className="sticky top-0 z-20 bg-white border-b px-4 py-3 flex items-center gap-3 shadow-sm">
+      <header className="sticky top-0 z-20 bg-white border-b px-4 py-3 flex items-center gap-3 shadow-xs">
         <Link to="/profile" aria-label="Volver">
           <svg className="h-6 w-6 text-gray-600" viewBox="0 0 24 24" fill="none" stroke="currentColor">
             <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M15 19l-7-7 7-7" />

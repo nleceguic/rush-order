@@ -91,7 +91,7 @@ export default function LandingPage() {
   return (
     <div className="min-h-screen bg-gray-50">
       {/* Sticky header */}
-      <header className="sticky top-0 z-30 bg-white border-b shadow-sm px-4 py-2 flex items-center justify-between gap-2 min-h-[52px]">
+      <header className="sticky top-0 z-30 bg-white border-b shadow-xs px-4 py-2 flex items-center justify-between gap-2 min-h-[52px]">
         {qrData !== undefined && (
           <div className="flex items-center gap-2 min-w-0">
             {qrData.logoUrl !== undefined && (

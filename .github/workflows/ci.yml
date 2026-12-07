@@ -117,7 +117,7 @@ jobs:
         run: |
           npm ci
           npm run tokens
-          generated="../pwa/src/shared/styles/tokens.css ../pwa/src/shared/styles/tokens.tailwind.ts ../desktop/src/RushOrder.Desktop.Avalonia/Styles/Tokens.axaml"
+          generated="../pwa/src/shared/styles/tokens.css ../pwa/src/shared/styles/tokens.theme.css ../pwa/src/shared/styles/tokens.values.ts ../desktop/src/RushOrder.Desktop.Avalonia/Styles/Tokens.axaml"
           if [ -n "$(git status --porcelain -- $generated)" ]; then
             echo "::error::Generated token files are stale. Run 'npm run tokens' in design/ and commit the result."
             git diff -- $generated

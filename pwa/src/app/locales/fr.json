@@ -17,7 +17,9 @@
     "noData":  "Aucune donnée",
     "euro":    "€",
     "minutes": "{{n}} min",
-    "points":  "{{n}} points"
+    "points":  "{{n}} points",
+    "decrease": "En retirer un",
+    "increase": "En ajouter un"
   },
   "nav": {
     "menu":    "Menu",

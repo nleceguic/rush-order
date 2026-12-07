@@ -2,7 +2,7 @@ import { useEffect, useRef } from 'react'
 import { useParams, Link } from 'react-router-dom'
 import confetti from 'canvas-confetti'
 import { Spinner } from '@shared/components/Spinner'
-import { colorValues } from '@shared/styles/tokens.tailwind'
+import { colorValues } from '@shared/styles/tokens.values'
 import { useOrderTracking }     from './hooks/useOrderTracking'
 import { usePushNotifications } from './hooks/usePushNotifications'
 import { useRatingTimer }       from './hooks/useRatingTimer'
@@ -93,7 +93,7 @@ export default function TrackingPage() {
   return (
     <>
       {/* Header */}
-      <header className="sticky top-0 z-30 bg-white border-b px-4 py-3 flex items-center gap-3 shadow-sm">
+      <header className="sticky top-0 z-30 bg-white border-b px-4 py-3 flex items-center gap-3 shadow-xs">
         <Link to="/" aria-label="Volver al menú">
           <svg className="h-6 w-6 text-gray-600" viewBox="0 0 24 24" fill="none" stroke="currentColor">
             <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M15 19l-7-7 7-7" />

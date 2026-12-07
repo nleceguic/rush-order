@@ -38,7 +38,7 @@ function createNudger(el: HTMLElement, axis: 'x' | 'y') {
  * node isn't there yet on the first pass. Polling via rAF sidesteps that
  * without requiring callers to track extra dependencies themselves.
  */
-function whenAttached(ref: RefObject<HTMLElement>, setup: (el: HTMLElement) => () => void): () => void {
+function whenAttached(ref: RefObject<HTMLElement | null>, setup: (el: HTMLElement) => () => void): () => void {
   let rafId = 0
   let teardown: (() => void) | undefined
 
@@ -74,7 +74,7 @@ function whenAttached(ref: RefObject<HTMLElement>, setup: (el: HTMLElement) => (
  * reach an ancestor's bounce listener (e.g. the page's vertical one) and
  * fire a second, unrelated animation for the same gesture.
  */
-export function useEdgeBounce(ref: RefObject<HTMLElement>, axis: 'x' | 'y'): void {
+export function useEdgeBounce(ref: RefObject<HTMLElement | null>, axis: 'x' | 'y'): void {
   useEffect(() => whenAttached(ref, (el) => {
     const nudge = createNudger(el, axis)
     let touchPos = 0
@@ -149,70 +149,4 @@ export function useEdgeBounce(ref: RefObject<HTMLElement>, axis: 'x' | 'y'): voi
       el.removeEventListener('scroll', onScroll)
     }
   }), [ref, axis])
-}
-
-/**
- * Same rubber-band cue, but for whole-page (window) vertical scroll — pages
- * here scroll at the document level rather than through an inner overflow
- * container, so the nudge transform is applied to `ref` (e.g. the product
- * list, scoped to start right below the category tabs) while scroll
- * position is read from `window`. See `useEdgeBounce` for why both
- * wheel/touchmove and `scroll` are needed.
- */
-export function useWindowEdgeBounceY(ref: RefObject<HTMLElement>): void {
-  useEffect(() => whenAttached(ref, (el) => {
-    const nudge = createNudger(el, 'y')
-    let touchY = 0
-
-    const atTop = () => window.scrollY <= 0
-    const maxY = () => document.documentElement.scrollHeight - window.innerHeight
-    const atBottom = () => window.scrollY >= maxY() - 1
-
-    // See useEdgeBounce for why this only fires on arrival, not on every
-    // event while already sitting at an edge — short categories barely
-    // taller than the viewport otherwise bounce on nearly every scroll tick.
-    let wasAtTop = atTop()
-    let wasAtBottom = atBottom()
-
-    const onWheel = (e: WheelEvent) => {
-      if (e.deltaY < 0 && atTop() && !wasAtTop) nudge(1)
-      else if (e.deltaY > 0 && atBottom() && !wasAtBottom) nudge(-1)
-      wasAtTop = atTop()
-      wasAtBottom = atBottom()
-    }
-
-    const onTouchStart = (e: TouchEvent) => { touchY = e.touches[0]?.clientY ?? 0 }
-    const onTouchMove = (e: TouchEvent) => {
-      const t = e.touches[0]
-      if (t === undefined) return
-      const delta = touchY - t.clientY // positive = dragging content up (toward the end)
-      if (delta > 0 && atBottom() && !wasAtBottom) nudge(-1)
-      else if (delta < 0 && atTop() && !wasAtTop) nudge(1)
-      touchY = t.clientY
-      wasAtTop = atTop()
-      wasAtBottom = atBottom()
-    }
-
-    let prevY = window.scrollY
-    const onScroll = () => {
-      const y = window.scrollY
-      const m = maxY()
-      if (y <= 0 && prevY > 0) nudge(1)
-      else if (y >= m - 1 && prevY < m - 1) nudge(-1)
-      prevY = y
-      wasAtTop = atTop()
-      wasAtBottom = atBottom()
-    }
-
-    window.addEventListener('wheel', onWheel, { passive: true })
-    window.addEventListener('touchstart', onTouchStart, { passive: true })
-    window.addEventListener('touchmove', onTouchMove, { passive: true })
-    window.addEventListener('scroll', onScroll, { passive: true })
-    return () => {
-      window.removeEventListener('wheel', onWheel)
-      window.removeEventListener('touchstart', onTouchStart)
-      window.removeEventListener('touchmove', onTouchMove)
-      window.removeEventListener('scroll', onScroll)
-    }
-  }), [ref])
 }

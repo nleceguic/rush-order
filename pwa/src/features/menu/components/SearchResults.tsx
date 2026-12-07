@@ -34,7 +34,7 @@ export function SearchResults({ groups, query, onProductClick }: SearchResultsPr
             {group.products.map((product) => (
               <button
                 key={product.id}
-                className="w-full text-left flex gap-3 rounded-xl border border-gray-100 bg-white p-3 hover:shadow-sm transition-shadow"
+                className="w-full text-left flex gap-3 rounded-xl border border-gray-100 bg-white p-3 hover:shadow-xs transition-shadow"
                 onClick={() => onProductClick(product)}
               >
                 {product.imageUrl !== undefined && (

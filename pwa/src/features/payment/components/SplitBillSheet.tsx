@@ -1,5 +1,6 @@
 import type { ChangeEvent } from 'react'
 import { formatCurrency } from '@shared/utils/format'
+import { useScrollLock } from '@shared/hooks/useScrollLock'
 
 interface SplitBillSheetProps {
   open:           boolean
@@ -13,6 +14,7 @@ interface SplitBillSheetProps {
 export function SplitBillSheet({
   open, onClose, totalCents, splits, paidCount, onApply,
 }: SplitBillSheetProps) {
+  useScrollLock(open)
   if (!open) return null
 
   const perPersonCents = Math.ceil(totalCents / splits)
