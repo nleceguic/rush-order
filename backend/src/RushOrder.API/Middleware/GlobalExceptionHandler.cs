@@ -14,16 +14,6 @@ internal sealed class GlobalExceptionHandler(ILogger<GlobalExceptionHandler> log
     {
         var correlationId = httpContext.TraceIdentifier;
 
-        var logLevel = exception is BusinessRuleException or NotFoundException or ValidationException or ForbiddenAccessException
-            ? LogLevel.Warning
-            : LogLevel.Error;
-
-        logger.Log(logLevel,
-            exception,
-            "Unhandled exception. CorrelationId={CorrelationId} Path={Path}",
-            correlationId,
-            httpContext.Request.Path);
-
         httpContext.Response.Headers["X-Correlation-ID"] = correlationId;
 
         var (title, status) = exception switch
@@ -37,6 +27,17 @@ internal sealed class GlobalExceptionHandler(ILogger<GlobalExceptionHandler> log
             UnauthorizedAccessException => ("Unauthorized", StatusCodes.Status401Unauthorized),
             _                           => ("An unexpected error occurred", StatusCodes.Status500InternalServerError)
         };
+
+        // A refused request is the caller's mistake, not ours: one line is enough to trace it,
+        // and a stack trace per bad token or invalid form would bury the real errors.
+        if (status < StatusCodes.Status500InternalServerError)
+            logger.LogWarning(
+                "Request refused with {Status}: {ExceptionType}: {Message} CorrelationId={CorrelationId} Path={Path}",
+                status, exception.GetType().Name, exception.Message, correlationId, httpContext.Request.Path);
+        else
+            logger.LogError(exception,
+                "Unhandled exception. CorrelationId={CorrelationId} Path={Path}",
+                correlationId, httpContext.Request.Path);
 
         httpContext.Response.StatusCode = status;
 
