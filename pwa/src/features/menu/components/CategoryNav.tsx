@@ -32,7 +32,7 @@ export function CategoryNav({ categories, activeId, navRef, onSelect }: Category
               'flex-shrink-0 inline-flex items-center gap-1.5 px-3 py-3 text-sm font-medium whitespace-nowrap',
               'border-b-2 transition-colors focus:outline-none',
               active
-                ? 'border-rush-red text-rush-red'
+                ? 'border-ember text-ember-text'
                 : 'border-transparent text-gray-500 hover:text-gray-800',
             ].join(' ')}
           >

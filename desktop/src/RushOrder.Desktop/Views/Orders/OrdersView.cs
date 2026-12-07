@@ -315,7 +315,7 @@ public sealed class OrdersView : UserControl
             ForeColor = Color.White,
             FlatStyle = FlatStyle.Flat,
             Text      = "+",
-            Font      = PoppinsFont.New("Poppins", 22f, FontStyle.Bold),
+            Font      = InterFont.New("Inter", 22f, FontStyle.Bold),
             Cursor    = Cursors.Hand,
         };
         btn.FlatAppearance.BorderSize = 0;
@@ -328,7 +328,7 @@ public sealed class OrdersView : UserControl
             using var b = new SolidBrush(_theme.Colors.Primary);
             g.FillEllipse(b, 0, 0, btn.Width - 1, btn.Height - 1);
             using var tb = new SolidBrush(Color.White);
-            using var f  = PoppinsFont.New("Poppins", 22f, FontStyle.Bold);
+            using var f  = InterFont.New("Inter", 22f, FontStyle.Bold);
             g.DrawString("+", f, tb, new RectangleF(0, -3, btn.Width, btn.Height),
                 new StringFormat { Alignment = StringAlignment.Center, LineAlignment = StringAlignment.Center });
         };

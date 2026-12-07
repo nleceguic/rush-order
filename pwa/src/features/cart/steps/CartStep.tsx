@@ -60,9 +60,9 @@ export function CartStep({
       {/* Header */}
       <div className="flex items-center justify-between px-5 py-4 border-b flex-shrink-0">
         <div>
-          <h2 className="text-lg font-bold text-rush-dark">Tu pedido</h2>
+          <h2 className="text-lg font-bold text-light-text">Tu pedido</h2>
           {round > 1 && (
-            <span className="text-xs text-rush-red font-medium">Ronda {round}</span>
+            <span className="text-xs text-ember-text font-medium">Ronda {round}</span>
           )}
         </div>
         <button
@@ -106,7 +106,7 @@ export function CartStep({
             value={generalNotes}
             onChange={(e) => onNotesChange(e.target.value)}
             placeholder="Alergias, preferencias generales…"
-            className="w-full rounded-xl border-gray-200 text-sm resize-none focus:ring-rush-red"
+            className="w-full rounded-xl border-gray-200 text-sm resize-none focus:ring-ember"
           />
         </div>
 
@@ -152,7 +152,7 @@ export function CartStep({
         <button
           onClick={onCheckout}
           disabled={items.length === 0 || unavailable.length > 0}
-          className="w-full rounded-2xl bg-rush-red py-4 font-bold text-white text-base hover:bg-rush-red-hover disabled:opacity-40 transition-colors"
+          className="w-full rounded-2xl bg-ember py-4 font-bold text-on-ember text-base hover:brightness-95 disabled:opacity-40 transition-colors"
         >
           Confirmar pedido · {formatCurrency(total - discountEuros)}
         </button>

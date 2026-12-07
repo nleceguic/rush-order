@@ -36,7 +36,7 @@ export function ReviewStep({
             <path fillRule="evenodd" d="M12.707 5.293a1 1 0 010 1.414L9.414 10l3.293 3.293a1 1 0 01-1.414 1.414l-4-4a1 1 0 010-1.414l4-4a1 1 0 011.414 0z" clipRule="evenodd" />
           </svg>
         </button>
-        <h2 className="text-lg font-bold text-rush-dark">Revisa tu pedido</h2>
+        <h2 className="text-lg font-bold text-light-text">Revisa tu pedido</h2>
       </div>
 
       <div className="flex-1 overflow-y-auto overscroll-contain scrollbar-hide">
@@ -44,17 +44,17 @@ export function ReviewStep({
           {tableId !== null && (
             <div>
               <span className="text-xs text-gray-400 block">Mesa</span>
-              <span className="font-semibold text-rush-dark">{tableId}</span>
+              <span className="font-semibold text-light-text">{tableId}</span>
             </div>
           )}
           <div>
             <span className="text-xs text-gray-400 block">Comensales</span>
-            <span className="font-semibold text-rush-dark">{guestCount}</span>
+            <span className="font-semibold text-light-text">{guestCount}</span>
           </div>
           {round > 1 && (
             <div>
               <span className="text-xs text-gray-400 block">Ronda</span>
-              <span className="font-semibold text-rush-red">{round}</span>
+              <span className="font-semibold text-ember-text">{round}</span>
             </div>
           )}
         </div>
@@ -88,10 +88,10 @@ export function ReviewStep({
                   onClick={() => addItem({ productId: product.id, name: product.name, price: product.price, quantity: 1 })}
                   className="flex items-center justify-between rounded-lg bg-white px-3 py-2 text-left hover:bg-amber-100/50 transition-colors"
                 >
-                  <span className="text-sm text-rush-dark truncate">{product.name}</span>
+                  <span className="text-sm text-light-text truncate">{product.name}</span>
                   <span className="flex items-center gap-2 flex-shrink-0">
                     <span className="text-xs font-semibold text-gray-500">{formatCurrency(product.price)}</span>
-                    <span className="h-6 w-6 rounded-full bg-rush-red text-white flex items-center justify-center text-sm leading-none">+</span>
+                    <span className="h-6 w-6 rounded-full bg-ember text-on-ember flex items-center justify-center text-sm leading-none">+</span>
                   </span>
                 </button>
               ))}
@@ -103,7 +103,7 @@ export function ReviewStep({
       <div className="flex-shrink-0 border-t bg-white px-5 py-4">
         <button
           onClick={onConfirm}
-          className="w-full rounded-2xl bg-rush-red py-4 font-bold text-white text-base hover:bg-rush-red-hover transition-colors"
+          className="w-full rounded-2xl bg-ember py-4 font-bold text-on-ember text-base hover:brightness-95 transition-colors"
         >
           Elegir método de pago
         </button>

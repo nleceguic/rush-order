@@ -57,7 +57,7 @@ export function ProductCard({ product, onViewDetails }: ProductCardProps) {
       tabIndex={0}
       onClick={() => { if (product.isAvailable) onViewDetails(product) }}
       onKeyDown={(e) => { if (e.key === 'Enter') onViewDetails(product) }}
-      className="relative flex gap-3 rounded-xl border border-gray-100 bg-white p-3 shadow-sm cursor-pointer hover:shadow-md transition-shadow focus:outline-none focus:ring-2 focus:ring-rush-red"
+      className="relative flex gap-3 rounded-xl border border-gray-100 bg-white p-3 shadow-sm cursor-pointer hover:shadow-md transition-shadow focus:outline-none focus:ring-2 focus:ring-ember"
     >
       {/* Image — stretches to match the height of the text column */}
       {product.imageUrl !== undefined && (
@@ -95,7 +95,7 @@ export function ProductCard({ product, onViewDetails }: ProductCardProps) {
         )}
 
         {/* Name */}
-        <h3 className="font-semibold text-rush-dark text-sm line-clamp-2 leading-snug">{product.name}</h3>
+        <h3 className="font-semibold text-light-text text-sm line-clamp-2 leading-snug">{product.name}</h3>
 
         {/* Description */}
         {product.description !== undefined && (
@@ -104,13 +104,13 @@ export function ProductCard({ product, onViewDetails }: ProductCardProps) {
 
         {/* Price + Add */}
         <div className="flex items-center justify-between mt-auto pt-2">
-          <span className="font-bold text-rush-dark text-sm">{formatCurrency(product.price)}</span>
+          <span className="font-bold text-light-text text-sm">{formatCurrency(product.price)}</span>
           {quantity === 0 ? (
             <button
               onClick={handleIncrement}
               disabled={!product.isAvailable}
               aria-label={`Añadir ${product.name} al pedido`}
-              className="h-7 w-7 rounded-full bg-rush-red text-white flex items-center justify-center hover:bg-rush-red-hover disabled:opacity-40 transition-colors flex-shrink-0"
+              className="h-7 w-7 rounded-full bg-ember text-on-ember flex items-center justify-center hover:brightness-95 disabled:opacity-40 transition-colors flex-shrink-0"
             >
               <svg className="h-4 w-4" viewBox="0 0 20 20" fill="currentColor" aria-hidden>
                 <path
@@ -125,7 +125,7 @@ export function ProductCard({ product, onViewDetails }: ProductCardProps) {
               <button
                 onClick={handleDecrement}
                 aria-label={`Quitar una unidad de ${product.name}`}
-                className="h-7 w-7 rounded-full border-2 border-rush-red text-rush-red flex items-center justify-center hover:bg-rush-red/10 transition-colors"
+                className="h-7 w-7 rounded-full border-2 border-ember text-ember-text flex items-center justify-center hover:bg-ember-tint transition-colors"
               >
                 −
               </button>
@@ -134,7 +134,7 @@ export function ProductCard({ product, onViewDetails }: ProductCardProps) {
                 onClick={handleIncrement}
                 disabled={!product.isAvailable}
                 aria-label={`Añadir otra unidad de ${product.name}`}
-                className="h-7 w-7 rounded-full bg-rush-red text-white flex items-center justify-center hover:bg-rush-red-hover disabled:opacity-40 transition-colors"
+                className="h-7 w-7 rounded-full bg-ember text-on-ember flex items-center justify-center hover:brightness-95 disabled:opacity-40 transition-colors"
               >
                 +
               </button>

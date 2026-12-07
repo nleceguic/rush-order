@@ -3,29 +3,29 @@
              xmlns:vm="using:RushOrder.Desktop.Avalonia.ViewModels"
              x:Class="RushOrder.Desktop.Avalonia.Controls.KpiCardBase"
              x:Name="Root">
-  <Border Background="{DynamicResource SurfaceBrush}"
-          BorderBrush="{DynamicResource BorderBrush2}"
+  <Border Background="{DynamicResource DarkSurfaceBrush}"
+          BorderBrush="{DynamicResource DarkBorderSubtleBrush}"
           BorderThickness="1"
-          CornerRadius="{StaticResource RadiusLg}"
+          CornerRadius="{StaticResource RadiusXl}"
           Margin="{StaticResource SpaceThickness1}">
     <DockPanel>
       <TextBlock DockPanel.Dock="Top"
                  Text="{Binding #Root.Title}"
-                 FontFamily="{StaticResource PoppinsFontFamily}"
-                 FontSize="{StaticResource FontSizeLabel}"
+                 FontFamily="{StaticResource FontSans}"
+                 FontSize="{StaticResource FontSize12}"
                  FontWeight="Bold"
-                 Foreground="{DynamicResource TextSecondaryBrush}"
-                 Margin="{StaticResource SpaceThickness3}" />
+                 Foreground="{DynamicResource DarkTextMutedBrush}"
+                 Margin="{StaticResource SpaceThickness4}" />
 
       <Border DockPanel.Dock="Top"
-              Background="#1AF44336"
+              Background="{DynamicResource StateLateBgBrush}"
               Padding="{StaticResource SpaceThickness2}"
               IsVisible="{Binding #Root.IsShowingSimulatedData}">
         <Grid ColumnDefinitions="*,Auto">
           <TextBlock Grid.Column="0" Text="Sin conexión — datos de ejemplo"
-                     FontFamily="{StaticResource PoppinsFontFamily}"
-                     FontSize="{StaticResource FontSizeLabel}"
-                     Foreground="{DynamicResource ErrorBrush}"
+                     FontFamily="{StaticResource FontSans}"
+                     FontSize="{StaticResource FontSize12}"
+                     Foreground="{DynamicResource StateLateFgBrush}"
                      VerticalAlignment="Center" />
           <Button Grid.Column="1" Content="Reintentar" Command="{Binding #Root.RetryCommand}" />
         </Grid>
@@ -33,13 +33,13 @@
 
       <Panel>
         <TextBlock Text="Cargando…" HorizontalAlignment="Center" VerticalAlignment="Center"
-                   FontFamily="{StaticResource PoppinsFontFamily}"
-                   Foreground="{DynamicResource TextSecondaryBrush}"
+                   FontFamily="{StaticResource FontSans}"
+                   Foreground="{DynamicResource DarkTextMutedBrush}"
                    IsVisible="{Binding #Root.State, Converter={x:Static vm:WidgetStateConverters.IsLoading}}" />
 
         <TextBlock Text="Sin datos" HorizontalAlignment="Center" VerticalAlignment="Center"
-                   FontFamily="{StaticResource PoppinsFontFamily}"
-                   Foreground="{DynamicResource TextSecondaryBrush}"
+                   FontFamily="{StaticResource FontSans}"
+                   Foreground="{DynamicResource DarkTextMutedBrush}"
                    IsVisible="{Binding #Root.State, Converter={x:Static vm:WidgetStateConverters.IsEmpty}}" />
 
         <ContentPresenter Classes="card-state" Content="{Binding #Root.Content}"

@@ -32,28 +32,30 @@ public sealed class OccupancyArcControl : Control
         var thickness = size * 0.13;
 
         var pct = Total > 0 ? (double)Occupied / Total : 0;
-        var fillColor = pct > 0.8 ? Color.Parse("#F44336") : pct > 0.6 ? Color.Parse("#FF9800") : Color.Parse("#4CAF50");
+        var fillColor = Token(pct > 0.8 ? "StateLateFgColor" : pct > 0.6 ? "StateCookingFgColor" : "StateReadyFgColor");
+        var mutedColor = Token("DarkTextMutedColor");
 
         var inflated = rect.Deflate(thickness / 2);
-        DrawArc(context, inflated, new Pen(new SolidColorBrush(Color.Parse("#28808080")), thickness,
+        DrawArc(context, inflated, new Pen(new SolidColorBrush(Token("DarkBorderColor")), thickness,
             lineCap: PenLineCap.Round), 135, 270);
         if (Total > 0)
             DrawArc(context, inflated, new Pen(new SolidColorBrush(fillColor), thickness, lineCap: PenLineCap.Round),
                 135, pct * 270);
 
-        var typeface = new Typeface(new FontFamily("avares://RushOrder.Desktop.Avalonia/Assets/Fonts#Poppins"),
-            FontStyle.Normal, FontWeight.Bold);
+        var typeface = new Typeface((FontFamily)this.FindResource("FontMono")!, FontStyle.Normal, FontWeight.Bold);
         var countText = new FormattedText($"{Occupied}/{Total}", System.Globalization.CultureInfo.InvariantCulture,
-            FlowDirection.LeftToRight, typeface, size * 0.16, Brushes.Black)
+            FlowDirection.LeftToRight, typeface, size * 0.16, new SolidColorBrush(Token("DarkTextColor")))
         { TextAlignment = TextAlignment.Center };
         context.DrawText(countText, new Point(x + size / 2 - countText.Width / 2, y + size * 0.3));
 
         var free = Math.Max(0, Total - Occupied);
         var legendY = ringArea + (legendBand - 30) / 2;
         var colWidth = Bounds.Width / 2;
-        DrawLegendColumn(context, 0, colWidth, legendY, "Ocupadas", Occupied, fillColor, typeface);
-        DrawLegendColumn(context, colWidth, colWidth, legendY, "Libres", free, Color.Parse("#787878"), typeface);
+        DrawLegendColumn(context, 0, colWidth, legendY, "Ocupadas", Occupied, fillColor, mutedColor, typeface);
+        DrawLegendColumn(context, colWidth, colWidth, legendY, "Libres", free, mutedColor, mutedColor, typeface);
     }
+
+    private Color Token(string key) => (Color)this.FindResource(key)!;
 
     private static void DrawArc(DrawingContext context, Rect rect, Pen pen, double startDeg, double sweepDeg)
     {
@@ -73,14 +75,14 @@ public sealed class OccupancyArcControl : Control
     }
 
     private static void DrawLegendColumn(DrawingContext context, double colX, double colWidth, double y,
-        string label, int value, Color valueColor, Typeface typeface)
+        string label, int value, Color valueColor, Color labelColor, Typeface typeface)
     {
         var valueText = new FormattedText(value.ToString(), System.Globalization.CultureInfo.InvariantCulture,
             FlowDirection.LeftToRight, typeface, 13, new SolidColorBrush(valueColor)) { TextAlignment = TextAlignment.Center };
         context.DrawText(valueText, new Point(colX + colWidth / 2 - valueText.Width / 2, y));
 
         var labelText = new FormattedText(label, System.Globalization.CultureInfo.InvariantCulture,
-            FlowDirection.LeftToRight, typeface, 8, new SolidColorBrush(Color.Parse("#787878"))) { TextAlignment = TextAlignment.Center };
+            FlowDirection.LeftToRight, typeface, 8, new SolidColorBrush(labelColor)) { TextAlignment = TextAlignment.Center };
         context.DrawText(labelText, new Point(colX + colWidth / 2 - labelText.Width / 2, y + valueText.Height));
     }
 }

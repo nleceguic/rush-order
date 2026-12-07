@@ -289,7 +289,7 @@ public sealed class MainForm : Form
         _lblDot = new Label
         {
             Text      = "●",
-            Font      = PoppinsFont.New("Poppins", 10f),
+            Font      = InterFont.New("Inter", 10f),
             ForeColor = _theme.Colors.Success,
             AutoSize  = true,
         };
@@ -312,7 +312,7 @@ public sealed class MainForm : Form
         _lblSyncStatus = new Label
         {
             Text      = "",
-            Font      = PoppinsFont.New("Poppins", 8f),
+            Font      = InterFont.New("Inter", 8f),
             ForeColor = _theme.Colors.TextSecondary,
             AutoSize  = true,
             Visible   = false,
@@ -324,7 +324,7 @@ public sealed class MainForm : Form
             Size      = new Size(22, 18),
             BackColor = Color.FromArgb(204, 102, 0),
             ForeColor = Color.White,
-            Font      = PoppinsFont.New("Poppins", 7f, FontStyle.Bold),
+            Font      = InterFont.New("Inter", 7f, FontStyle.Bold),
             TextAlign = ContentAlignment.MiddleCenter,
             Visible   = false,
         };
@@ -386,7 +386,7 @@ public sealed class MainForm : Form
         _lblUpdateText = new Label
         {
             Text      = "",
-            Font      = PoppinsFont.New("Poppins", 9f, FontStyle.Bold),
+            Font      = InterFont.New("Inter", 9f, FontStyle.Bold),
             ForeColor = Color.FromArgb(33, 33, 33),
             AutoSize  = true,
             Location  = new Point(12, 10),
@@ -399,7 +399,7 @@ public sealed class MainForm : Form
             FlatStyle = FlatStyle.Flat,
             BackColor = Color.FromArgb(33, 33, 33),
             ForeColor = Color.White,
-            Font      = PoppinsFont.New("Poppins", 8.5f),
+            Font      = InterFont.New("Inter", 8.5f),
             Cursor    = Cursors.Hand,
         };
         _btnUpdateNow.FlatAppearance.BorderSize = 0;
@@ -413,7 +413,7 @@ public sealed class MainForm : Form
             FlatStyle = FlatStyle.Flat,
             BackColor = Color.Transparent,
             ForeColor = Color.FromArgb(33, 33, 33),
-            Font      = PoppinsFont.New("Poppins", 11f),
+            Font      = InterFont.New("Inter", 11f),
             Cursor    = Cursors.Hand,
         };
         _btnUpdateDismiss.FlatAppearance.BorderSize = 0;

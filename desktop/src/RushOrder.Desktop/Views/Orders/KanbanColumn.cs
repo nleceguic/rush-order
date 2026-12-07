@@ -20,8 +20,8 @@ internal sealed class KanbanColumn : UserControl
 
     // Shared, never disposed — a fresh OrdersKanbanControl (five of these) is built every time
     // the user navigates to Pedidos, so uncached fonts here leaked ten GDI handles per visit.
-    private static readonly Font TitleFont = PoppinsFont.New("Poppins", 9.5f, FontStyle.Bold);
-    private static readonly Font CountFont = PoppinsFont.New("Poppins", 8f, FontStyle.Bold);
+    private static readonly Font TitleFont = InterFont.New("Inter", 9.5f, FontStyle.Bold);
+    private static readonly Font CountFont = InterFont.New("Inter", 8f, FontStyle.Bold);
 
     public event Action<OrderDto, OrderStatus>? CardDropped;
     public event Action<OrderCardControl>?      ConfirmClicked;

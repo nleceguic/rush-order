@@ -15,7 +15,7 @@ internal sealed class KitchenEtaWidget : KpiWidget
         _lblValue = new Label
         {
             Text = "—",
-            Font = PoppinsFont.New("Poppins", 26f, FontStyle.Bold),
+            Font = InterFont.New("Inter", 26f, FontStyle.Bold),
             ForeColor = Theme.Colors.Primary,
             Dock = DockStyle.Top,
             Height = 50,

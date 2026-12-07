@@ -9,7 +9,9 @@
         x:Class="RushOrder.Desktop.Avalonia.Views.Shell.MainWindow"
         x:DataType="vm:MainWindowViewModel"
         Title="Rush Order" Width="1280" Height="800"
-        Background="{DynamicResource BackgroundBrush}">
+        Icon="/Assets/logo-256.png"
+        FontFamily="{StaticResource FontSans}"
+        Background="{DynamicResource DarkBgBrush}">
   <Window.DataTemplates>
     <DataTemplate DataType="nav:PlaceholderViewModel">
       <nav:PlaceholderView />
@@ -22,7 +24,7 @@
     </DataTemplate>
   </Window.DataTemplates>
   <Grid ColumnDefinitions="220,*">
-    <Border Grid.Column="0" Background="{DynamicResource SidebarBgBrush}">
+    <Border Grid.Column="0" Background="{DynamicResource DarkSidebarBrush}">
       <ItemsControl ItemsSource="{Binding NavItems}">
         <ItemsControl.ItemTemplate>
           <DataTemplate x:DataType="vm:NavItem">
@@ -34,11 +36,11 @@
                     Background="Transparent"
                     BorderThickness="0">
               <StackPanel Orientation="Horizontal" Spacing="{StaticResource Space2}">
-                <TextBlock Text="{Binding Icon}" Foreground="White" />
+                <TextBlock Text="{Binding Icon}" Foreground="{DynamicResource DarkTextBrush}" />
                 <TextBlock Text="{Binding Label}"
-                           FontFamily="{StaticResource PoppinsFontFamily}"
-                           FontSize="{StaticResource FontSizeLabel}"
-                           Foreground="White" />
+                           FontFamily="{StaticResource FontSans}"
+                           FontSize="{StaticResource FontSize12}"
+                           Foreground="{DynamicResource DarkTextBrush}" />
               </StackPanel>
             </Button>
           </DataTemplate>

@@ -34,9 +34,9 @@ export class TrackingPage {
       return (await ariaCurrent.textContent())?.trim() ?? ''
     }
 
-    // Fallback: look for a step styled as active (rush-red or green)
+    // Fallback: look for a step styled as active (ember or green)
     const activeStep = this.page
-      .locator('.text-rush-red, .text-green-600, .text-amber-600')
+      .locator('.text-ember-text, .text-green-600, .text-amber-600')
       .filter({ hasText: /Pendiente|preparación|Listo|Servido|Pagado/ })
       .first()
     return (await activeStep.textContent())?.trim() ?? ''

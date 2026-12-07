@@ -85,7 +85,7 @@ export default function OrderHistoryPage() {
             <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M15 19l-7-7 7-7" />
           </svg>
         </Link>
-        <h1 className="text-base font-bold text-rush-dark">Historial de pedidos</h1>
+        <h1 className="text-base font-bold text-light-text">Historial de pedidos</h1>
       </header>
 
       <main className="max-w-md mx-auto px-4 py-4 space-y-3">
@@ -96,7 +96,7 @@ export default function OrderHistoryPage() {
         {!isLoading && (orders ?? []).length === 0 && (
           <div className="text-center py-16 space-y-3">
             <p className="text-4xl">🧾</p>
-            <p className="font-semibold text-rush-dark">Sin pedidos aún</p>
+            <p className="font-semibold text-light-text">Sin pedidos aún</p>
             <p className="text-sm text-gray-400">Tus pedidos aparecerán aquí.</p>
           </div>
         )}
@@ -112,7 +112,7 @@ export default function OrderHistoryPage() {
               <div className="flex items-start justify-between gap-2">
                 <div className="min-w-0">
                   <div className="flex items-center gap-2 flex-wrap">
-                    <span className="font-bold text-rush-dark text-sm">{order.number}</span>
+                    <span className="font-bold text-light-text text-sm">{order.number}</span>
                     <StatusPill status={order.status} />
                   </div>
                   <p className="text-xs text-gray-500 mt-0.5">{order.restaurantName}</p>
@@ -121,7 +121,7 @@ export default function OrderHistoryPage() {
                   </p>
                 </div>
                 <div className="flex flex-col items-end gap-1 flex-shrink-0">
-                  <span className="font-bold text-rush-red">{formatCurrency(order.totalAmount)}</span>
+                  <span className="font-bold text-ember-text">{formatCurrency(order.totalAmount)}</span>
                   <svg
                     className={`h-4 w-4 text-gray-400 transition-transform ${expanded === order.id ? 'rotate-180' : ''}`}
                     viewBox="0 0 20 20" fill="currentColor"
@@ -153,7 +153,7 @@ export default function OrderHistoryPage() {
                     type="button"
                     onClick={() => handleRepeat(order)}
                     disabled={repeating !== null}
-                    className="flex-1 rounded-xl bg-rush-red/10 text-rush-red font-semibold text-sm py-2.5 hover:bg-rush-red/20 transition-colors disabled:opacity-50"
+                    className="flex-1 rounded-xl bg-ember-tint text-ember-tint-on font-semibold text-sm py-2.5 hover:bg-ember-ring transition-colors disabled:opacity-50"
                   >
                     {repeating === order.id ? '✓ Añadido' : '↺ Repetir pedido'}
                   </button>

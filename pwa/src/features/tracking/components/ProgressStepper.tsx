@@ -72,7 +72,7 @@ export function ProgressStepper({ status }: Props) {
       {/* Connecting line */}
       <div className="absolute top-5 left-0 right-0 h-0.5 bg-gray-200 z-0" aria-hidden />
       <div
-        className="absolute top-5 left-0 h-0.5 bg-rush-red z-0 transition-all duration-700"
+        className="absolute top-5 left-0 h-0.5 bg-ember z-0 transition-all duration-700"
         style={{ width: `${(current / (STEPS.length - 1)) * 100}%` }}
         aria-hidden
       />
@@ -88,7 +88,7 @@ export function ProgressStepper({ status }: Props) {
               className={[
                 'h-10 w-10 rounded-full flex items-center justify-center border-2 transition-all duration-500',
                 done    ? 'bg-green-500 border-green-500 text-white' : '',
-                active  ? 'bg-rush-red border-rush-red text-white animate-pulse' : '',
+                active  ? 'bg-ember border-ember text-on-ember animate-pulse' : '',
                 pending ? 'bg-white border-gray-200 text-gray-300' : '',
               ].join(' ')}
             >
@@ -97,7 +97,7 @@ export function ProgressStepper({ status }: Props) {
             <p className={[
               'text-xs font-medium text-center leading-tight px-1',
               done    ? 'text-green-600' : '',
-              active  ? 'text-rush-red'  : '',
+              active  ? 'text-ember-text'  : '',
               pending ? 'text-gray-400'  : '',
             ].join(' ')}>
               {step.label}

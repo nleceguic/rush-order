@@ -17,7 +17,7 @@ export function PastOrdersPanel({ orders }: PastOrdersPanelProps) {
     <div className="mx-4 mb-4 rounded-xl border border-gray-100 bg-white shadow-sm overflow-hidden">
       <button
         onClick={() => setOpen((p) => !p)}
-        className="w-full flex items-center justify-between px-4 py-3 text-sm font-medium text-rush-dark"
+        className="w-full flex items-center justify-between px-4 py-3 text-sm font-medium text-light-text"
         aria-expanded={open}
       >
         <div className="flex items-center gap-2">
@@ -43,10 +43,10 @@ export function PastOrdersPanel({ orders }: PastOrdersPanelProps) {
           {orders.map((order) => (
             <div key={order.id} className="px-4 py-3">
               <div className="flex justify-between items-center mb-1.5">
-                <span className="text-xs font-semibold text-rush-dark">
+                <span className="text-xs font-semibold text-light-text">
                   {order.number} · Ronda {order.round}
                 </span>
-                <span className="text-xs font-bold text-rush-red tabular-nums">
+                <span className="text-xs font-bold text-ember-text tabular-nums">
                   {formatCurrency(order.total)}
                 </span>
               </div>

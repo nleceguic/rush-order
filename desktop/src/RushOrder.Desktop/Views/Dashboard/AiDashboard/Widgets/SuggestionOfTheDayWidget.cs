@@ -27,7 +27,7 @@ internal sealed class SuggestionOfTheDayWidget : KpiWidget
         _lblProduct = new Label
         {
             Text = "—",
-            Font = PoppinsFont.New("Poppins", 13f, FontStyle.Bold),
+            Font = InterFont.New("Inter", 13f, FontStyle.Bold),
             ForeColor = Theme.Colors.TextPrimary,
             Dock = DockStyle.Top,
             Height = 30,

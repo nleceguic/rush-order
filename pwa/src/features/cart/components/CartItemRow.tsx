@@ -15,8 +15,8 @@ export function CartItemRow({ item, readOnly = false }: CartItemRowProps) {
     <div className="flex items-start gap-3 py-3">
       <div className="flex-1 min-w-0">
         <div className="flex items-start justify-between gap-2">
-          <p className="font-medium text-rush-dark text-sm leading-snug">{item.name}</p>
-          <p className="font-semibold text-sm text-rush-dark flex-shrink-0 tabular-nums ml-1">
+          <p className="font-medium text-light-text text-sm leading-snug">{item.name}</p>
+          <p className="font-semibold text-sm text-light-text flex-shrink-0 tabular-nums ml-1">
             {formatCurrency(item.price * item.quantity)}
           </p>
         </div>
@@ -46,7 +46,7 @@ export function CartItemRow({ item, readOnly = false }: CartItemRowProps) {
           <span className="w-5 text-center font-medium text-sm tabular-nums">{item.quantity}</span>
           <button
             onClick={() => updateQuantity(item.key, item.quantity + 1)}
-            className="h-7 w-7 rounded-full bg-rush-red text-white flex items-center justify-center hover:bg-rush-red-hover text-base leading-none"
+            className="h-7 w-7 rounded-full bg-ember text-on-ember flex items-center justify-center hover:brightness-95 text-base leading-none"
             aria-label="Aumentar"
           >+</button>
           <button

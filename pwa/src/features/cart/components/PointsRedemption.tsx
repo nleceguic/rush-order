@@ -28,7 +28,7 @@ export function PointsRedemption({ cartTotal, redeemedPoints, onChange }: Points
         <div className="flex items-center gap-2">
           <span className="text-lg">⭐</span>
           <div>
-            <p className="text-sm font-semibold text-rush-dark">
+            <p className="text-sm font-semibold text-light-text">
               {t('loyalty.points.available', { n: formatNumber(user.loyaltyPoints) })}
             </p>
             <p className="text-xs text-gray-500">
@@ -46,7 +46,7 @@ export function PointsRedemption({ cartTotal, redeemedPoints, onChange }: Points
       <div className="space-y-1.5">
         <div className="flex justify-between text-xs text-gray-500">
           <span>{t('loyalty.points.unit', { n: formatNumber(0) })}</span>
-          <span className="font-medium text-rush-dark">
+          <span className="font-medium text-light-text">
             {redeemedPoints > 0
               ? t('loyalty.points.range', { points: formatNumber(redeemedPoints), amount: formatCurrency(redeemEuros) })
               : t('loyalty.points.none')}

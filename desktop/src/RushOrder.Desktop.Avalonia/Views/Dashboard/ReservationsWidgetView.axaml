@@ -19,11 +19,11 @@
                            HorizontalAlignment="Center" VerticalAlignment="Center" />
               </Border>
               <StackPanel Grid.Column="1" Margin="8,0,0,0">
-                <TextBlock Text="{Binding CustomerName}" FontFamily="{StaticResource PoppinsFontFamily}"
-                           FontWeight="SemiBold" FontSize="{StaticResource FontSizeLabel}"
-                           TextTrimming="CharacterEllipsis" Foreground="{DynamicResource TextPrimaryBrush}" />
-                <TextBlock Text="{Binding DetailText}" FontFamily="{StaticResource PoppinsFontFamily}"
-                           FontSize="10" Foreground="{DynamicResource TextSecondaryBrush}" />
+                <TextBlock Text="{Binding CustomerName}" FontFamily="{StaticResource FontSans}"
+                           FontWeight="SemiBold" FontSize="{StaticResource FontSize12}"
+                           TextTrimming="CharacterEllipsis" Foreground="{DynamicResource DarkTextBrush}" />
+                <TextBlock Text="{Binding DetailText}" FontFamily="{StaticResource FontSans}"
+                           FontSize="{StaticResource FontSize12}" Foreground="{DynamicResource DarkTextMutedBrush}" />
               </StackPanel>
             </Grid>
           </DataTemplate>

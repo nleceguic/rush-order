@@ -11,15 +11,15 @@
       <Button Command="{Binding NavigateCommand}" Background="Transparent" BorderThickness="0"
               HorizontalContentAlignment="Stretch" Cursor="Hand">
         <StackPanel Margin="{StaticResource SpaceThickness2}" Spacing="{StaticResource Space1}">
-          <TextBlock Text="{Binding Total}" FontFamily="{StaticResource PoppinsFontFamily}"
-                     FontSize="{StaticResource FontSizeKpi}" FontWeight="Bold"
-                     Foreground="{DynamicResource TextPrimaryBrush}" />
-          <TextBlock Text="{Binding Waiting, StringFormat='{}{0} en espera'}" FontFamily="{StaticResource PoppinsFontFamily}"
-                     FontSize="{StaticResource FontSizeLabel}" Foreground="{DynamicResource WarningBrush}" />
-          <TextBlock Text="{Binding Preparing, StringFormat='{}{0} preparando'}" FontFamily="{StaticResource PoppinsFontFamily}"
-                     FontSize="{StaticResource FontSizeLabel}" Foreground="{DynamicResource InfoBrush}" />
-          <TextBlock Text="{Binding Ready, StringFormat='{}{0} listos'}" FontFamily="{StaticResource PoppinsFontFamily}"
-                     FontSize="{StaticResource FontSizeLabel}" Foreground="{DynamicResource SuccessBrush}" />
+          <TextBlock Text="{Binding Total}" FontFamily="{StaticResource FontMono}"
+                     FontSize="{StaticResource FontSize32}" FontWeight="Bold"
+                     Foreground="{DynamicResource DarkTextBrush}" />
+          <TextBlock Text="{Binding Waiting, StringFormat='{}{0} en espera'}" FontFamily="{StaticResource FontSans}"
+                     FontSize="{StaticResource FontSize12}" Foreground="{DynamicResource StateCookingFgBrush}" />
+          <TextBlock Text="{Binding Preparing, StringFormat='{}{0} preparando'}" FontFamily="{StaticResource FontSans}"
+                     FontSize="{StaticResource FontSize12}" Foreground="{DynamicResource StateNewFgBrush}" />
+          <TextBlock Text="{Binding Ready, StringFormat='{}{0} listos'}" FontFamily="{StaticResource FontSans}"
+                     FontSize="{StaticResource FontSize12}" Foreground="{DynamicResource StateReadyFgBrush}" />
         </StackPanel>
       </Button>
     </controls:KpiCardBase.Content>

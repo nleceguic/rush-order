@@ -82,12 +82,12 @@ function EditFieldSheet({
         <div className="flex justify-center mb-4">
           <div className="h-1 w-10 rounded-full bg-gray-200" aria-hidden />
         </div>
-        <h3 className="font-bold text-rush-dark mb-4">{label}</h3>
+        <h3 className="font-bold text-light-text mb-4">{label}</h3>
         <input
           type={type}
           value={val}
           onChange={(e) => setVal(e.target.value)}
-          className="w-full rounded-xl border border-gray-200 px-4 py-3 text-sm focus:outline-none focus:ring-2 focus:ring-rush-red mb-4"
+          className="w-full rounded-xl border border-gray-200 px-4 py-3 text-sm focus:outline-none focus:ring-2 focus:ring-ember mb-4"
           autoFocus
         />
         <div className="flex gap-3">
@@ -102,7 +102,7 @@ function EditFieldSheet({
             type="button"
             onClick={handleSave}
             disabled={loading}
-            className="flex-[2] rounded-2xl bg-rush-red py-3 text-sm font-bold text-white disabled:opacity-50 flex items-center justify-center"
+            className="flex-[2] rounded-2xl bg-ember py-3 text-sm font-bold text-on-ember disabled:opacity-50 flex items-center justify-center"
           >
             {loading
               ? <div className="h-4 w-4 border-2 border-white border-t-transparent rounded-full animate-spin" />
@@ -152,14 +152,14 @@ function AvatarSection() {
           <img
             src={user.avatarUrl}
             alt={user.fullName}
-            className="h-20 w-20 rounded-full object-cover ring-2 ring-rush-red/20"
+            className="h-20 w-20 rounded-full object-cover ring-2 ring-ember-ring"
           />
         ) : (
-          <div className="h-20 w-20 rounded-full bg-rush-red flex items-center justify-center text-white text-3xl font-bold ring-2 ring-rush-red/20">
+          <div className="h-20 w-20 rounded-full bg-ember flex items-center justify-center text-on-ember text-3xl font-bold ring-2 ring-ember-ring">
             {initials}
           </div>
         )}
-        <div className="absolute bottom-0 right-0 h-7 w-7 rounded-full bg-rush-red text-white flex items-center justify-center shadow-md">
+        <div className="absolute bottom-0 right-0 h-7 w-7 rounded-full bg-ember text-on-ember flex items-center justify-center shadow-md">
           {uploading
             ? <div className="h-3 w-3 border border-white border-t-transparent rounded-full animate-spin" />
             : <svg className="h-3.5 w-3.5" viewBox="0 0 20 20" fill="currentColor"><path d="M13.586 3.586a2 2 0 112.828 2.828l-.793.793-2.828-2.828.793-.793zM11.379 5.793L3 14.172V17h2.828l8.38-8.379-2.83-2.828z" /></svg>
@@ -168,7 +168,7 @@ function AvatarSection() {
       </button>
       <input ref={fileRef} type="file" accept="image/*" className="hidden" onChange={handleFile} />
       <div className="text-center">
-        <p className="font-bold text-rush-dark text-lg">{user?.fullName ?? 'Invitado'}</p>
+        <p className="font-bold text-light-text text-lg">{user?.fullName ?? 'Invitado'}</p>
         {user?.email !== undefined && (
           <p className="text-sm text-gray-400">{user.email}</p>
         )}
@@ -216,7 +216,7 @@ function DietaryPrefsSection() {
           </div>
           <div className={[
             'h-5 w-9 rounded-full transition-colors relative',
-            prefs.includes(opt.key) ? 'bg-rush-red' : 'bg-gray-200',
+            prefs.includes(opt.key) ? 'bg-ember' : 'bg-gray-200',
           ].join(' ')}>
             <div className={[
               'absolute top-0.5 h-4 w-4 rounded-full bg-white shadow transition-transform',
@@ -261,9 +261,9 @@ function SavedPaymentMethods() {
         <div key={m.id} className="flex items-center gap-3 px-4 py-3">
           <span className="text-xl">{brandIcon(m.brand)}</span>
           <div className="flex-1">
-            <p className="text-sm font-medium text-rush-dark capitalize">
+            <p className="text-sm font-medium text-light-text capitalize">
               {m.brand} •••• {m.last4}
-              {m.isDefault && <span className="ml-2 text-xs text-rush-red font-semibold">Principal</span>}
+              {m.isDefault && <span className="ml-2 text-xs text-ember-text font-semibold">Principal</span>}
             </p>
             <p className="text-xs text-gray-400">Vence {m.expMonth}/{m.expYear}</p>
           </div>
@@ -313,12 +313,12 @@ function NotificationSettings() {
           className="w-full flex items-center justify-between px-4 py-3 hover:bg-gray-50 transition-colors"
         >
           <div className="text-left">
-            <p className="text-sm font-medium text-rush-dark">{item.label}</p>
+            <p className="text-sm font-medium text-light-text">{item.label}</p>
             <p className="text-xs text-gray-400">{item.desc}</p>
           </div>
           <div className={[
             'h-5 w-9 rounded-full transition-colors relative flex-shrink-0',
-            (user?.[item.key] ?? true) ? 'bg-rush-red' : 'bg-gray-200',
+            (user?.[item.key] ?? true) ? 'bg-ember' : 'bg-gray-200',
           ].join(' ')}>
             <div className={[
               'absolute top-0.5 h-4 w-4 rounded-full bg-white shadow transition-transform',
@@ -354,13 +354,13 @@ export default function ProfilePage() {
     return (
       <div className="min-h-screen bg-gray-50 flex flex-col items-center justify-center px-6 text-center gap-5">
         <div className="h-20 w-20 rounded-full bg-gray-100 flex items-center justify-center text-4xl">👤</div>
-        <h1 className="text-xl font-black text-rush-dark">Mi perfil</h1>
+        <h1 className="text-xl font-black text-light-text">Mi perfil</h1>
         <p className="text-gray-500 text-sm max-w-xs">
           Inicia sesión para ver tu perfil, historial de pedidos y gestionar tu cuenta.
         </p>
         <button
           onClick={() => setAuthOpen(true)}
-          className="px-6 py-3 bg-rush-red text-white font-bold rounded-2xl hover:bg-rush-red-hover transition-colors"
+          className="px-6 py-3 bg-ember text-on-ember font-bold rounded-2xl hover:brightness-95 transition-colors"
         >
           Entrar / Registrarse
         </button>
@@ -402,7 +402,7 @@ export default function ProfilePage() {
             <div className="flex items-center gap-3">
               <span className="text-xl">⭐</span>
               <div>
-                <p className="text-sm font-medium text-rush-dark">Mis puntos</p>
+                <p className="text-sm font-medium text-light-text">Mis puntos</p>
                 <p className="text-xs text-gray-400">
                   {user?.loyaltyPoints.toLocaleString('es') ?? 0} pts · {user?.loyaltyLevel ?? 'Bronze'}
                 </p>
@@ -422,7 +422,7 @@ export default function ProfilePage() {
           >
             <div className="flex items-center gap-3">
               <span className="text-xl">🧾</span>
-              <p className="text-sm font-medium text-rush-dark">Historial de pedidos</p>
+              <p className="text-sm font-medium text-light-text">Historial de pedidos</p>
             </div>
             <svg className="h-4 w-4 text-gray-300" viewBox="0 0 20 20" fill="currentColor">
               <path fillRule="evenodd" d="M7.293 14.707a1 1 0 010-1.414L10.586 10 7.293 6.707a1 1 0 011.414-1.414l4 4a1 1 0 010 1.414l-4 4a1 1 0 01-1.414 0z" clipRule="evenodd" />
@@ -443,7 +443,7 @@ export default function ProfilePage() {
         <button
           type="button"
           onClick={handleLogout}
-          className="w-full rounded-2xl border border-red-200 text-rush-red font-semibold py-3.5 hover:bg-red-50 transition-colors text-sm"
+          className="w-full rounded-2xl border border-red-200 text-red-700 font-semibold py-3.5 hover:bg-red-50 transition-colors text-sm"
         >
           Cerrar sesión
         </button>
