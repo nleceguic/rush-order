@@ -56,8 +56,8 @@ services:
 
   api:
     build:
-      context: ../../backend
-      dockerfile: Dockerfile
+      context: ../..
+      dockerfile: backend/Dockerfile
       target: development
     container_name: rushorder_api
     ports:
