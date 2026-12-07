@@ -1,3 +1,4 @@
+using System.Globalization;
 using QuestPDF.Fluent;
 using QuestPDF.Helpers;
 using QuestPDF.Infrastructure;
@@ -7,6 +8,8 @@ namespace RushOrder.Infrastructure.Services;
 
 public sealed class QuestPdfReceiptService : IPdfReceiptService
 {
+    private static readonly CultureInfo SpanishCulture = CultureInfo.GetCultureInfo("es-ES");
+
     public byte[] GenerateReceipt(ReceiptData data)
         => Document.Create(container =>
         {
@@ -78,8 +81,6 @@ public sealed class QuestPdfReceiptService : IPdfReceiptService
                         if (data.DiscountAmount > 0)
                             TotalRow(totals, "Descuento:", -data.DiscountAmount, data.Currency, false);
 
-                        TotalRow(totals, $"IVA ({data.TaxRate * 100:F0}%):", data.TaxAmount, data.Currency, false);
-
                         if (data.TipAmount > 0)
                             TotalRow(totals, "Propina:", data.TipAmount, data.Currency, false);
 
@@ -88,12 +89,23 @@ public sealed class QuestPdfReceiptService : IPdfReceiptService
                         TotalRow(totals, "TOTAL:", data.Total, data.Currency, true);
                     });
 
+                    // Prices include VAT, so the breakdown explains the total instead of adding to it.
+                    col.Item().PaddingTop(12).AlignRight().Column(vat =>
+                    {
+                        TotalRow(vat, "Base imponible:", data.TaxableBase, data.Currency, false);
+                        TotalRow(vat, $"IVA ({FormatVatRate(data.TaxRate)}):", data.TaxAmount, data.Currency, false);
+                    });
+
                     col.Item().PaddingTop(24).AlignCenter()
                         .Text($"ID de pago: {data.PaymentId}")
                         .FontSize(9).FontColor(Colors.Grey.Medium);
                 });
             });
         }).GeneratePdf();
+
+    // 0.10 → "10 %", 0.055 → "5,5 %": Spanish style, with a non-breaking space before the sign.
+    private static string FormatVatRate(decimal rate)
+        => (rate * 100).ToString("0.##", SpanishCulture) + "\u00A0%";
 
     private static void TotalRow(ColumnDescriptor col, string label, decimal amount, string currency, bool bold)
     {
