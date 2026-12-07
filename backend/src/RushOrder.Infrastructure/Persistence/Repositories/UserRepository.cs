@@ -19,4 +19,12 @@ public sealed class UserRepository : Repository<User>, IUserRepository
     public async Task<User?> GetByIdIgnoringTenantAsync(Guid id, CancellationToken cancellationToken = default)
         => await DbSet.IgnoreQueryFilters()
             .FirstOrDefaultAsync(u => u.Id == id, cancellationToken);
+
+    public async Task<IReadOnlyList<User>> GetActiveWithPinByRestaurantAsync(
+        Guid restaurantId,
+        CancellationToken cancellationToken = default)
+        => await DbSet
+            .AsNoTracking()
+            .Where(u => u.IsActive && u.PinHash != null && u.RestaurantIds.Contains(restaurantId))
+            .ToListAsync(cancellationToken);
 }

@@ -21,6 +21,10 @@ public sealed class User : TenantEntity
     public bool MfaEnabled => MfaSecret is not null;
     public DateTimeOffset? LastLoginAt { get; private set; }
 
+    /// <summary>BCrypt hash of the PIN used to sign in on a paired terminal; null until one is set.</summary>
+    public string? PinHash { get; private set; }
+    public bool HasPin => PinHash is not null;
+
     public string FullName => $"{FirstName} {LastName}".Trim();
 
     private User() { } // EF Core
@@ -111,6 +115,13 @@ public sealed class User : TenantEntity
         EnableMfa(PendingMfaSecret);
         PendingMfaSecret = null;
         MfaBackupCodesJson = System.Text.Json.JsonSerializer.Serialize(backupCodeHashes);
+        UpdatedAt = DateTimeOffset.UtcNow;
+    }
+
+    public void SetPinHash(string pinHash)
+    {
+        ArgumentException.ThrowIfNullOrWhiteSpace(pinHash);
+        PinHash = pinHash;
         UpdatedAt = DateTimeOffset.UtcNow;
     }
 

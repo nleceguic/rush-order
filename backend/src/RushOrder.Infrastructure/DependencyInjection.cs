@@ -53,12 +53,14 @@ public static class DependencyInjection
 
         services.AddScoped<IUnitOfWork>(sp => sp.GetRequiredService<AppDbContext>());
         services.AddScoped<ITableQrResolver, TableQrResolver>();
+        services.AddScoped<ITerminalResolver, TerminalResolver>();
         services.AddSingleton(new QrSessionValidator(connectionString));
 
         services.AddScoped<IOrderRepository, OrderRepository>();
         services.AddScoped<IProductRepository, ProductRepository>();
         services.AddScoped<ITableRepository, TableRepository>();
         services.AddScoped<ITableServiceRequestRepository, TableServiceRequestRepository>();
+        services.AddScoped<ITerminalRepository, TerminalRepository>();
         services.AddScoped<IRestaurantRepository, RestaurantRepository>();
         services.AddScoped<IUserRepository, UserRepository>();
         services.AddScoped<ICategoryRepository, CategoryRepository>();
@@ -169,6 +171,7 @@ public static class DependencyInjection
         services.AddSingleton<IPasswordHasher, BcryptPasswordHasher>();
         services.AddSingleton<ITotpService, TotpService>();
         services.AddSingleton<IAuthCacheService, RedisAuthCacheService>();
+        services.AddSingleton<IPinAttemptTracker, RedisPinAttemptTracker>();
         services.AddSingleton<IOrderVerificationService, OrderVerificationService>();
 
         // ── Repositories ──────────────────────────────────────────────────────

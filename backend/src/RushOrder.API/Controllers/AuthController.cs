@@ -3,8 +3,13 @@ using System.Security.Claims;
 using MediatR;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
+using Microsoft.AspNetCore.RateLimiting;
 using RushOrder.API.Common;
+using RushOrder.API.RateLimiting;
 using RushOrder.Application.Auth.Commands;
+using RushOrder.Application.Terminals;
+using RushOrder.Application.Terminals.DTOs;
+using RushOrder.Application.Terminals.Queries;
 
 namespace RushOrder.API.Controllers;
 
@@ -42,6 +47,76 @@ public sealed class AuthController : ControllerBase
             expiresAt = result.Tokens.AccessTokenExpiry,
             user = result.User
         });
+    }
+
+    [HttpGet("terminal/staff")]
+    [EnableRateLimiting(RateLimitPolicies.TerminalAuth)]
+    [EndpointSummary("List the staff a paired terminal can sign in")]
+    [EndpointDescription(
+        "Active users of the terminal's restaurant who have set a PIN. Authenticated only by the " +
+        "terminal token in the X-Terminal-Token header; 401 when it is unknown or revoked.")]
+    [ProducesResponseType(typeof(ApiResponse<IReadOnlyList<TerminalStaffMemberDto>>), StatusCodes.Status200OK)]
+    [ProducesResponseType(typeof(ApiResponse<object>), StatusCodes.Status401Unauthorized)]
+    public async Task<IActionResult> TerminalStaff(
+        [FromHeader(Name = TerminalToken.HeaderName)] string? terminalToken,
+        CancellationToken ct)
+        => OkData(await _mediator.Send(new GetTerminalStaffQuery(terminalToken ?? string.Empty), ct));
+
+    [HttpPost("pin-login")]
+    [EnableRateLimiting(RateLimitPolicies.TerminalAuth)]
+    [EndpointSummary("Sign in with a PIN on a paired terminal")]
+    [EndpointDescription(
+        "Returns the same tokens as the email login. A wrong PIN and an unknown user give the same 422. " +
+        "Five failures for one user on one terminal lock that pair out for five minutes.")]
+    [ProducesResponseType(StatusCodes.Status200OK)]
+    [ProducesResponseType(typeof(ApiResponse<object>), StatusCodes.Status400BadRequest)]
+    [ProducesResponseType(typeof(ApiResponse<object>), StatusCodes.Status401Unauthorized)]
+    [ProducesResponseType(typeof(ApiResponse<object>), StatusCodes.Status422UnprocessableEntity)]
+    public async Task<IActionResult> PinLogin(
+        [FromHeader(Name = TerminalToken.HeaderName)] string? terminalToken,
+        [FromBody] PinLoginRequest request,
+        CancellationToken ct)
+    {
+        var result = await _mediator.Send(new PinLoginCommand(
+            terminalToken ?? string.Empty,
+            request.UserId,
+            request.Pin,
+            HttpContext.Connection.RemoteIpAddress?.ToString()), ct);
+
+        return OkData(new
+        {
+            requiresMfa = false,
+            accessToken = result.Tokens!.AccessToken,
+            refreshToken = result.Tokens.RefreshToken,
+            expiresAt = result.Tokens.AccessTokenExpiry,
+            user = result.User
+        });
+    }
+
+    [HttpPut("pin")]
+    [Authorize]
+    [EndpointSummary("Set my PIN")]
+    [EndpointDescription("4 to 6 digits.")]
+    [ProducesResponseType(StatusCodes.Status204NoContent)]
+    [ProducesResponseType(typeof(ApiResponse<object>), StatusCodes.Status400BadRequest)]
+    public async Task<IActionResult> SetOwnPin([FromBody] SetPinRequest request, CancellationToken ct)
+    {
+        await _mediator.Send(new SetOwnPinCommand(request.Pin), ct);
+        return NoContent();
+    }
+
+    [HttpPut("users/{userId:guid}/pin")]
+    [Authorize(Roles = "Owner,Manager")]
+    [EndpointSummary("Reset a staff member's PIN")]
+    [EndpointDescription("Owners can reset anyone's PIN in their business; managers anyone's but an owner's.")]
+    [ProducesResponseType(StatusCodes.Status204NoContent)]
+    [ProducesResponseType(typeof(ApiResponse<object>), StatusCodes.Status400BadRequest)]
+    [ProducesResponseType(typeof(ApiResponse<object>), StatusCodes.Status403Forbidden)]
+    [ProducesResponseType(typeof(ApiResponse<object>), StatusCodes.Status404NotFound)]
+    public async Task<IActionResult> ResetStaffPin(Guid userId, [FromBody] SetPinRequest request, CancellationToken ct)
+    {
+        await _mediator.Send(new ResetStaffPinCommand(userId, request.Pin), ct);
+        return NoContent();
     }
 
     [HttpPost("mfa/verify")]
@@ -146,4 +221,6 @@ public sealed class AuthController : ControllerBase
     public sealed record ForgotPasswordRequest(string Email);
     public sealed record ResetPasswordRequest(string Token, string NewPassword);
     public sealed record MfaCodeRequest(string Code);
+    public sealed record PinLoginRequest(Guid UserId, string Pin);
+    public sealed record SetPinRequest(string Pin);
 }

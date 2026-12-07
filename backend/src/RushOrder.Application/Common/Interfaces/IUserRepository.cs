@@ -12,4 +12,7 @@ public interface IUserRepository : IRepository<User>
     /// user by a token (refresh, MFA verify, password reset), where no tenant is resolved.
     /// </summary>
     Task<User?> GetByIdIgnoringTenantAsync(Guid id, CancellationToken cancellationToken = default);
+
+    /// <summary>Active users of the current tenant assigned to the restaurant who have set a PIN.</summary>
+    Task<IReadOnlyList<User>> GetActiveWithPinByRestaurantAsync(Guid restaurantId, CancellationToken cancellationToken = default);
 }
