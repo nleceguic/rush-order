@@ -2,6 +2,7 @@ import axios, {
   type AxiosError,
   type InternalAxiosRequestConfig,
 } from 'axios'
+import { ENDPOINTS } from './endpoints'
 
 interface RetryConfig extends InternalAxiosRequestConfig {
   _retry?: boolean
@@ -101,12 +102,14 @@ async function doRefresh(): Promise<string> {
   const refreshToken = _getRefreshToken()
   if (refreshToken === null) throw new Error('No refresh token')
 
-  const { data } = await axios.post<{ accessToken: string; refreshToken: string }>(
-    `${BASE_URL}/auth/refresh`,
+  // Plain axios, not apiClient: a failing refresh must not trigger another refresh.
+  // That also skips the envelope unwrapping, so the tokens are read from data.data.
+  const { data } = await axios.post<{ data: { accessToken: string; refreshToken: string } }>(
+    `${BASE_URL}${ENDPOINTS.auth.refresh}`,
     { refreshToken },
   )
-  _setTokens(data.accessToken, data.refreshToken)
-  return data.accessToken
+  _setTokens(data.data.accessToken, data.data.refreshToken)
+  return data.data.accessToken
 }
 
 const sleep = (ms: number) => new Promise<void>((r) => setTimeout(r, ms))

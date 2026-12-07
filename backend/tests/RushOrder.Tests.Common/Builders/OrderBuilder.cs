@@ -14,6 +14,7 @@ public sealed class OrderBuilder
     private decimal _taxRate      = 0.10m;
     private string  _currency     = "EUR";
     private string? _notes        = null;
+    private Guid?   _customerId    = null;
 
     private readonly List<(Guid productId, string name, Money price, int qty, string? notes)> _items = [];
 
@@ -23,6 +24,7 @@ public sealed class OrderBuilder
     public OrderBuilder WithNotes(string notes)           { _notes = notes; return this; }
     public OrderBuilder WithSource(OrderSource source)    { _source = source; return this; }
     public OrderBuilder WithRestaurant(Guid restaurantId) { _restaurantId = restaurantId; return this; }
+    public OrderBuilder WithCustomer(Guid customerId)     { _customerId = customerId; return this; }
 
     public OrderBuilder WithItem(
         Guid?   productId = null,
@@ -50,6 +52,7 @@ public sealed class OrderBuilder
             _source,
             _taxRate,
             _currency,
+            _customerId,
             notes: _notes);
 
         foreach (var (productId, name, price, qty, notes) in _items)

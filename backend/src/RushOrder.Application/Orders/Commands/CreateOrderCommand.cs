@@ -5,6 +5,7 @@ using RushOrder.Application.Common.Interfaces;
 using RushOrder.Application.Orders.DTOs;
 using RushOrder.Domain.Entities;
 using RushOrder.Domain.Enums;
+using RushOrder.Domain.Loyalty;
 
 namespace RushOrder.Application.Orders.Commands;
 
@@ -18,12 +19,16 @@ public record CreateOrderItemInput(
 
 // --- Command ---
 
+// SignedInCustomerId comes from a verified customer token, never from the request
+// body. Only that customer can redeem points, and the order is attributed to them.
 public record CreateOrderCommand(
     Guid TableId,
     Guid? CustomerId,
     IReadOnlyList<CreateOrderItemInput> Items,
     string? Notes,
-    OrderSource Source) : ICommand<CreateOrderResult>;
+    OrderSource Source,
+    int RedeemedPoints = 0,
+    Guid? SignedInCustomerId = null) : ICommand<CreateOrderResult>;
 
 // --- Validator ---
 
@@ -36,6 +41,9 @@ public sealed class CreateOrderCommandValidator : AbstractValidator<CreateOrderC
 
         RuleFor(x => x.Items)
             .NotEmpty().WithMessage("At least one item is required.");
+
+        RuleFor(x => x.RedeemedPoints)
+            .GreaterThanOrEqualTo(0).WithMessage("RedeemedPoints cannot be negative.");
 
         RuleForEach(x => x.Items).ChildRules(item =>
         {
@@ -59,6 +67,7 @@ public sealed class CreateOrderCommandHandler : IRequestHandler<CreateOrderComma
     private readonly ICurrentTenantService _tenantService;
     private readonly IOrderVerificationService _verificationService;
     private readonly IPrepTimeService _prepTimeService;
+    private readonly ICustomerRepository _customerRepository;
 
     public CreateOrderCommandHandler(
         IOrderRepository orderRepository,
@@ -68,7 +77,8 @@ public sealed class CreateOrderCommandHandler : IRequestHandler<CreateOrderComma
         IUnitOfWork unitOfWork,
         ICurrentTenantService tenantService,
         IOrderVerificationService verificationService,
-        IPrepTimeService prepTimeService)
+        IPrepTimeService prepTimeService,
+        ICustomerRepository customerRepository)
     {
         _orderRepository = orderRepository;
         _productRepository = productRepository;
@@ -78,6 +88,7 @@ public sealed class CreateOrderCommandHandler : IRequestHandler<CreateOrderComma
         _tenantService = tenantService;
         _verificationService = verificationService;
         _prepTimeService = prepTimeService;
+        _customerRepository = customerRepository;
     }
 
     public async Task<CreateOrderResult> Handle(CreateOrderCommand request, CancellationToken cancellationToken)
@@ -97,6 +108,8 @@ public sealed class CreateOrderCommandHandler : IRequestHandler<CreateOrderComma
         var restaurant = await _restaurantRepository.GetByIdPublicAsync(table.RestaurantId, cancellationToken)
             ?? throw new NotFoundException(nameof(Restaurant), table.RestaurantId);
 
+        var customer = await ResolveSignedInCustomerAsync(request, table.TenantId, cancellationToken);
+
         var sequenceNumber = await _orderRepository.GetNextSequenceNumberAsync(restaurant.Id, cancellationToken);
 
         var order = Order.Create(
@@ -107,7 +120,7 @@ public sealed class CreateOrderCommandHandler : IRequestHandler<CreateOrderComma
             request.Source,
             restaurant.TaxRate,
             restaurant.Currency,
-            request.CustomerId,
+            customer?.Id ?? request.CustomerId,
             notes: request.Notes);
 
         var prepTimeItems = new List<PrepTimeItem>();
@@ -132,6 +145,17 @@ public sealed class CreateOrderCommandHandler : IRequestHandler<CreateOrderComma
             prepTimeItems.Add(new PrepTimeItem(product.Id, product.PreparationMinutes, itemInput.Quantity));
         }
 
+        if (request.RedeemedPoints > 0)
+        {
+            var max = LoyaltyPolicy.MaxRedeemablePoints(order.Subtotal, customer!.LoyaltyPoints);
+            if (request.RedeemedPoints > max)
+                throw new BusinessRuleException($"At most {max} points can be redeemed on this order.");
+
+            order.RedeemPoints(request.RedeemedPoints, customer.LoyaltyPoints);
+            customer.RedeemPoints(request.RedeemedPoints);
+            await _customerRepository.UpdateAsync(customer, cancellationToken);
+        }
+
         var etaMinutes = await _prepTimeService.GetEtaMinutesAsync(restaurant.Id, prepTimeItems, cancellationToken);
         order.SetEstimatedReadyAt(DateTimeOffset.UtcNow.AddMinutes(etaMinutes));
 
@@ -140,5 +164,31 @@ public sealed class CreateOrderCommandHandler : IRequestHandler<CreateOrderComma
 
         var trackingToken = _verificationService.GenerateToken(order.Id);
         return new CreateOrderResult(order.Id, order.OrderNumber, order.EstimatedReadyAt, trackingToken);
+    }
+
+    private async Task<Customer?> ResolveSignedInCustomerAsync(
+        CreateOrderCommand request, Guid tableTenantId, CancellationToken cancellationToken)
+    {
+        if (request.SignedInCustomerId is not { } customerId)
+        {
+            if (request.RedeemedPoints > 0)
+                throw new BusinessRuleException("Sign in to redeem loyalty points.");
+            return null;
+        }
+
+        var customer = await _customerRepository.GetByIdPublicAsync(customerId, cancellationToken);
+        if (customer is null || !customer.HasAccount)
+            throw new BusinessRuleException("The signed-in customer no longer exists.");
+
+        // Accounts and points belong to one restaurant group. At another group's
+        // table the customer orders as a guest and cannot spend those points.
+        if (customer.TenantId != tableTenantId)
+        {
+            if (request.RedeemedPoints > 0)
+                throw new BusinessRuleException("These loyalty points cannot be used at this restaurant.");
+            return null;
+        }
+
+        return customer;
     }
 }

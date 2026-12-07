@@ -21,6 +21,8 @@ public sealed class CustomerConfiguration : IEntityTypeConfiguration<Customer>
         builder.Property(c => c.Phone).HasMaxLength(30);
         builder.Property(c => c.FirstName).HasMaxLength(100);
         builder.Property(c => c.LastName).HasMaxLength(100);
+        builder.Property(c => c.PasswordHash).HasMaxLength(100);
+        builder.Ignore(c => c.HasAccount);
         builder.Property(c => c.DeviceFingerprint).HasMaxLength(100).IsRequired();
         builder.Property(c => c.LoyaltyLevel).HasConversion<string>().HasMaxLength(20);
 

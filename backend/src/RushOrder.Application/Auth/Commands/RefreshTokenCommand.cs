@@ -4,6 +4,7 @@ using RushOrder.Application.Auth.DTOs;
 using RushOrder.Application.Common.Exceptions;
 using RushOrder.Application.Common.Interfaces;
 using RushOrder.Domain.Entities;
+using RushOrder.Domain.Enums;
 
 namespace RushOrder.Application.Auth.Commands;
 
@@ -38,6 +39,10 @@ public sealed class RefreshTokenCommandHandler : IRequestHandler<RefreshTokenCom
         var tokenHash = RefreshToken.HashToken(request.RawRefreshToken);
         var existingToken = await _refreshTokenRepository.GetByTokenHashAsync(tokenHash, cancellationToken)
             ?? throw new BusinessRuleException("Invalid refresh token.");
+
+        // A customer refresh token must never yield a staff access token.
+        if (existingToken.Subject != TokenSubject.Staff)
+            throw new BusinessRuleException("Invalid refresh token.");
 
         if (existingToken.IsRevoked)
         {

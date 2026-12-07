@@ -1,5 +1,6 @@
 using RushOrder.Domain.Common;
 using RushOrder.Domain.Enums;
+using RushOrder.Domain.Loyalty;
 using RushOrder.Domain.ValueObjects;
 
 namespace RushOrder.Domain.Entities;
@@ -15,6 +16,9 @@ public sealed class Customer : TenantEntity
     public LoyaltyLevel LoyaltyLevel { get; private set; } = LoyaltyLevel.Bronze;
     public CustomerPreferences Preferences { get; private set; } = CustomerPreferences.Default;
     public Money TotalSpent { get; private set; } = Money.Zero("EUR");
+    public string? PasswordHash { get; private set; }
+
+    public bool HasAccount => PasswordHash is not null;
 
     public string DisplayName => FirstName is not null
         ? $"{FirstName} {LastName}".Trim()
@@ -31,6 +35,23 @@ public sealed class Customer : TenantEntity
 
     public static Customer Create(Guid tenantId, string deviceFingerprint, string currency = "EUR")
         => new(tenantId, deviceFingerprint, currency);
+
+    // Turns a device-only customer into an account the customer can sign in to
+    // from any device. Points and spend gathered on this device stay with it.
+    public void OpenAccount(string email, string fullName, string passwordHash)
+    {
+        if (HasAccount) throw new InvalidOperationException("This customer already has an account.");
+        ArgumentException.ThrowIfNullOrWhiteSpace(fullName);
+        ArgumentException.ThrowIfNullOrWhiteSpace(passwordHash);
+
+        var name = fullName.Trim();
+        var space = name.IndexOf(' ');
+        FirstName = space < 0 ? name : name[..space];
+        LastName = space < 0 ? null : name[(space + 1)..].Trim();
+        Email = new Email(email);
+        PasswordHash = passwordHash;
+        UpdatedAt = DateTimeOffset.UtcNow;
+    }
 
     public void UpdateProfile(string? firstName, string? lastName, string? email, string? phone)
     {
@@ -79,14 +100,5 @@ public sealed class Customer : TenantEntity
         UpdatedAt = DateTimeOffset.UtcNow;
     }
 
-    private void UpdateLoyaltyLevel()
-    {
-        LoyaltyLevel = LoyaltyPoints switch
-        {
-            >= 5000 => LoyaltyLevel.Platinum,
-            >= 2000 => LoyaltyLevel.Gold,
-            >= 500  => LoyaltyLevel.Silver,
-            _       => LoyaltyLevel.Bronze
-        };
-    }
+    private void UpdateLoyaltyLevel() => LoyaltyLevel = LoyaltyPolicy.LevelFor(LoyaltyPoints);
 }

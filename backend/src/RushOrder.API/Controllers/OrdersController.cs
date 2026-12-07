@@ -1,3 +1,5 @@
+using System.IdentityModel.Tokens.Jwt;
+using Microsoft.AspNetCore.Authentication;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 using RushOrder.API.Common;
@@ -5,6 +7,7 @@ using RushOrder.Application.Orders.Commands;
 using RushOrder.Application.Orders.DTOs;
 using RushOrder.Application.Orders.Queries;
 using RushOrder.Domain.Enums;
+using RushOrder.Infrastructure.Identity;
 
 namespace RushOrder.API.Controllers;
 
@@ -27,10 +30,23 @@ public sealed class OrdersController : ApiController
                 .AsReadOnly();
 
             var result = await Mediator.Send(
-                new CreateOrderCommand(req.TableId, req.CustomerId, items, req.Notes, req.Source), ct);
+                new CreateOrderCommand(
+                    req.TableId, req.CustomerId, items, req.Notes, req.Source,
+                    req.RedeemedPoints ?? 0, await SignedInCustomerIdAsync()), ct);
 
             return CreatedData(result, $"/api/v1/orders/{result.OrderId}");
         });
+
+    // The endpoint is anonymous, so the customer scheme is not run by the pipeline:
+    // authenticate it here. An invalid or missing customer token means a guest.
+    private async Task<Guid?> SignedInCustomerIdAsync()
+    {
+        var result = await HttpContext.AuthenticateAsync(CustomerAuthentication.Scheme);
+        if (!result.Succeeded || !result.Principal.IsInRole(CustomerAuthentication.Role))
+            return null;
+
+        return Guid.TryParse(result.Principal.FindFirst(JwtRegisteredClaimNames.Sub)?.Value, out var id) ? id : null;
+    }
 
     // GET /api/v1/orders?restaurantId=...&status=...&page=1&pageSize=20
     [HttpGet]
@@ -150,7 +166,8 @@ public sealed class OrdersController : ApiController
         Guid? CustomerId,
         IReadOnlyList<OrderItemRequest> Items,
         string? Notes,
-        OrderSource Source);
+        OrderSource Source,
+        int? RedeemedPoints = null);
 
     public sealed record UpdateStatusRequest(OrderStatus Status, string? Note);
     public sealed record AddItemRequest(Guid ProductId, int Quantity, string? Notes);
