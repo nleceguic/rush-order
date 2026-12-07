@@ -19,6 +19,7 @@ public sealed class CreateOrderCommandHandlerTests
     private readonly Mock<ICurrentTenantService> _tenantService = new();
     private readonly Mock<IOrderVerificationService> _verificationService = new();
     private readonly Mock<IPrepTimeService> _prepTimeService = new();
+    private readonly Mock<ICustomerRepository> _customerRepo = new();
 
     private readonly CreateOrderCommandHandler _handler;
 
@@ -46,7 +47,8 @@ public sealed class CreateOrderCommandHandlerTests
             _unitOfWork.Object,
             _tenantService.Object,
             _verificationService.Object,
-            _prepTimeService.Object);
+            _prepTimeService.Object,
+            _customerRepo.Object);
     }
 
     // --- helpers ---
@@ -66,13 +68,27 @@ public sealed class CreateOrderCommandHandlerTests
         return product;
     }
 
-    private CreateOrderCommand BuildCommand(Guid? productId = null, int quantity = 2)
+    private CreateOrderCommand BuildCommand(
+        Guid? productId = null, int quantity = 2, int redeemedPoints = 0, Guid? signedInCustomerId = null)
         => new(
             TableId,
             CustomerId: null,
             Items: [new CreateOrderItemInput(productId ?? ProductId, quantity, "sin hielo")],
             Notes: "mesa exterior",
-            Source: OrderSource.Manual);
+            Source: OrderSource.Manual,
+            RedeemedPoints: redeemedPoints,
+            SignedInCustomerId: signedInCustomerId);
+
+    private Customer SetupSignedInCustomer(int points, Guid? tenantId = null)
+    {
+        var customer = Customer.Create(tenantId ?? TenantId, "device-1");
+        customer.OpenAccount("ana@example.com", "Ana López", "hash");
+        if (points > 0) customer.AddLoyaltyPoints(points);
+        _customerRepo.Setup(r => r.GetByIdPublicAsync(customer.Id, It.IsAny<CancellationToken>()))
+            .ReturnsAsync(customer);
+        return customer;
+    }
+
 
     private void SetupHappyPath(Table? table = null, Restaurant? restaurant = null, Product? product = null)
     {
@@ -275,5 +291,83 @@ public sealed class CreateOrderCommandHandlerTests
         await _handler.Handle(command, CancellationToken.None);
 
         captured!.Items.Should().HaveCount(2);
+    }
+
+    // --- loyalty points ---
+
+    [Fact]
+    public async Task Handle_SignedInCustomerRedeemsPoints_DiscountsTheOrderAndSpendsThePoints()
+    {
+        SetupHappyPath();
+        var customer = SetupSignedInCustomer(points: 1000);
+        Order? captured = null;
+        _orderRepo.Setup(r => r.AddAsync(It.IsAny<Order>(), It.IsAny<CancellationToken>()))
+            .Callback<Order, CancellationToken>((o, _) => captured = o)
+            .ReturnsAsync((Order o, CancellationToken _) => o);
+
+        // 10 x 1.50 = 15.00 EUR; 200 points = 2.00 EUR, under the 20 % cap of 3.00 EUR
+        await _handler.Handle(BuildCommand(quantity: 10, redeemedPoints: 200, signedInCustomerId: customer.Id),
+            CancellationToken.None);
+
+        captured!.CustomerId.Should().Be(customer.Id);
+        captured.RedeemedPoints.Should().Be(200);
+        captured.DiscountAmount.Amount.Should().Be(2.00m);
+        captured.Total.Amount.Should().Be(13.00m);
+        customer.LoyaltyPoints.Should().Be(800);
+        _customerRepo.Verify(r => r.UpdateAsync(customer, It.IsAny<CancellationToken>()), Times.Once);
+    }
+
+    [Fact]
+    public async Task Handle_PointsWithoutSignedInCustomer_IsRejected()
+    {
+        SetupHappyPath();
+
+        var act = () => _handler.Handle(BuildCommand(redeemedPoints: 10), CancellationToken.None);
+
+        await act.Should().ThrowAsync<BusinessRuleException>();
+        _orderRepo.Verify(r => r.AddAsync(It.IsAny<Order>(), It.IsAny<CancellationToken>()), Times.Never);
+    }
+
+    [Fact]
+    public async Task Handle_PointsAboveThePolicyCap_AreRejectedAndTheBalanceIsKept()
+    {
+        SetupHappyPath();
+        var customer = SetupSignedInCustomer(points: 1000);
+
+        // 10 x 1.50 = 15.00 EUR → at most 300 points
+        var act = () => _handler.Handle(
+            BuildCommand(quantity: 10, redeemedPoints: 301, signedInCustomerId: customer.Id), CancellationToken.None);
+
+        await act.Should().ThrowAsync<BusinessRuleException>();
+        customer.LoyaltyPoints.Should().Be(1000);
+    }
+
+    [Fact]
+    public async Task Handle_CustomerOfAnotherRestaurantGroup_CannotSpendPointsHere()
+    {
+        SetupHappyPath();
+        var customer = SetupSignedInCustomer(points: 1000, tenantId: Guid.NewGuid());
+
+        var act = () => _handler.Handle(
+            BuildCommand(quantity: 10, redeemedPoints: 100, signedInCustomerId: customer.Id), CancellationToken.None);
+
+        await act.Should().ThrowAsync<BusinessRuleException>();
+        customer.LoyaltyPoints.Should().Be(1000);
+    }
+
+    [Fact]
+    public async Task Handle_CustomerOfAnotherRestaurantGroup_WithoutPoints_OrdersAsAGuest()
+    {
+        SetupHappyPath();
+        var customer = SetupSignedInCustomer(points: 0, tenantId: Guid.NewGuid());
+        Order? captured = null;
+        _orderRepo.Setup(r => r.AddAsync(It.IsAny<Order>(), It.IsAny<CancellationToken>()))
+            .Callback<Order, CancellationToken>((o, _) => captured = o)
+            .ReturnsAsync((Order o, CancellationToken _) => o);
+
+        await _handler.Handle(BuildCommand(signedInCustomerId: customer.Id), CancellationToken.None);
+
+        captured!.CustomerId.Should().BeNull();
+        captured.TenantId.Should().Be(TenantId);
     }
 }

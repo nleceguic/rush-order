@@ -30,11 +30,16 @@ public sealed class CancelOrderCommandHandler : IRequestHandler<CancelOrderComma
 {
     private readonly IOrderRepository _orderRepository;
     private readonly IUnitOfWork _unitOfWork;
+    private readonly ICustomerRepository _customerRepository;
 
-    public CancelOrderCommandHandler(IOrderRepository orderRepository, IUnitOfWork unitOfWork)
+    public CancelOrderCommandHandler(
+        IOrderRepository orderRepository,
+        IUnitOfWork unitOfWork,
+        ICustomerRepository customerRepository)
     {
         _orderRepository = orderRepository;
         _unitOfWork = unitOfWork;
+        _customerRepository = customerRepository;
     }
 
     public async Task<Unit> Handle(CancelOrderCommand request, CancellationToken cancellationToken)
@@ -47,6 +52,7 @@ public sealed class CancelOrderCommandHandler : IRequestHandler<CancelOrderComma
                 $"Orders can only be cancelled when Pending or Confirmed. Current status: {order.Status}.");
 
         order.Cancel(request.Reason);
+        await RedeemedPointsRefund.ReturnToCustomerAsync(order, _customerRepository, cancellationToken);
 
         await _orderRepository.UpdateAsync(order, cancellationToken);
         await _unitOfWork.SaveChangesAsync(cancellationToken);

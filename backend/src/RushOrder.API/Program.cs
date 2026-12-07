@@ -133,6 +133,18 @@ try
                 });
         });
 
+        options.AddPolicy(RushOrder.API.Common.RateLimitPolicies.CustomerAuth, ctx =>
+            disableRateLimit
+                ? RateLimitPartition.GetNoLimiter("no-limit")
+                : RateLimitPartition.GetFixedWindowLimiter(
+                    partitionKey: ctx.Connection.RemoteIpAddress?.ToString() ?? "anonymous",
+                    factory: _ => new FixedWindowRateLimiterOptions
+                    {
+                        PermitLimit = 10,
+                        Window = TimeSpan.FromMinutes(1),
+                        QueueLimit = 0
+                    }));
+
         options.OnRejected = async (context, token) =>
         {
             await context.HttpContext.Response.WriteAsJsonAsync(

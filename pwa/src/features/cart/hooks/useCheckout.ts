@@ -1,6 +1,8 @@
 import { useState } from 'react'
 import { useCartStore } from '@shared/store/cartStore'
+import { useAuthStore } from '@shared/store/authStore'
 import { apiClient } from '@shared/api/axios'
+import { ENDPOINTS } from '@shared/api/endpoints'
 import { useExperiment, CART_RECOMMENDATIONS_EXPERIMENT_KEY } from '@features/recommendations/hooks/useExperiment'
 import type { CompletedOrder } from '@shared/types'
 
@@ -54,9 +56,10 @@ export function useCheckout(): UseCheckoutReturn {
     setError(null)
     try {
       const cart = useCartStore.getState()
-      const { data } = await apiClient.post<OrderResponse>('/orders', {
+      const { data } = await apiClient.post<OrderResponse>(ENDPOINTS.orders.base, {
         restaurantId:  cart.restaurantId,
         tableId:       cart.tableId,
+        source:        'QR',
         guestCount,
         round:         cart.round,
         paymentMethod: method,
@@ -83,6 +86,14 @@ export function useCheckout(): UseCheckoutReturn {
       const completed: CompletedOrder = data.estimatedMinutes !== undefined
         ? { ...base, estimatedMinutes: data.estimatedMinutes }
         : base
+
+      // The server has taken the points from the balance; mirror it so the next
+      // round does not offer points that are already spent.
+      const user = useAuthStore.getState().user
+      if (redeemedPoints > 0 && user !== null) {
+        useAuthStore.getState().updateUser({ loyaltyPoints: user.loyaltyPoints - redeemedPoints })
+        setRedeemedPoints(0)
+      }
 
       nextRound(completed)
       setConfirmedOrder(completed)

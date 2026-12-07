@@ -1,11 +1,11 @@
 export const ENDPOINTS = {
   auth: {
-    login:        '/auth/login',
-    register:     '/auth/customer/register',
+    login:        '/v1/auth/customer/login',
+    register:     '/v1/auth/customer/register',
     loginGoogle:  '/auth/customer/google',
-    refresh:      '/auth/refresh',
+    refresh:      '/v1/auth/customer/refresh',
     logout:       '/auth/logout',
-    me:           '/auth/customer/me',
+    me:           '/v1/auth/customer/me',
   },
   menu: {
     public:     (restaurantId: string) => `/v1/menu/public/${restaurantId}`,
@@ -13,7 +13,7 @@ export const ENDPOINTS = {
     products:   '/v1/menu/products',
   },
   orders: {
-    base:   '/orders',
+    base:   '/v1/orders',
     status: (id: string) => `/orders/${id}/status`,
     pay:    '/payments',
   },
@@ -27,7 +27,7 @@ export const ENDPOINTS = {
     rating: (id: string) => `/orders/${id}/rating`,
   },
   loyalty: {
-    profile: '/loyalty/profile',
+    profile: '/v1/loyalty/profile',
     history: '/loyalty/history',
   },
   promotions: {

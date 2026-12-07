@@ -1,6 +1,7 @@
 using RushOrder.Domain.Common;
 using RushOrder.Domain.Enums;
 using RushOrder.Domain.Events;
+using RushOrder.Domain.Loyalty;
 using RushOrder.Domain.ValueObjects;
 
 namespace RushOrder.Domain.Entities;
@@ -25,6 +26,7 @@ public sealed class Order : TenantEntity
     public string? Notes { get; private set; }
     public DateTimeOffset? EstimatedReadyAt { get; private set; }
     public decimal TaxRate { get; private set; }
+    public int RedeemedPoints { get; private set; }
     public string? CancellationReason { get; private set; }
 
     private Order() { } // EF Core
@@ -179,6 +181,23 @@ public sealed class Order : TenantEntity
         TipAmount = tip;
         CalculateTotals();
         UpdatedAt = DateTimeOffset.UtcNow;
+    }
+
+    // Points come off the order as a discount. The caller has already taken them
+    // from the customer's balance; RedeemedPoints keeps the count so a cancellation
+    // can give them back.
+    public void RedeemPoints(int points, int customerBalance)
+    {
+        if (points <= 0) throw new ArgumentException("Points must be positive.", nameof(points));
+        if (RedeemedPoints > 0) throw new InvalidOperationException("Points have already been redeemed on this order.");
+        if (CustomerId is null) throw new InvalidOperationException("Only an order with a customer can redeem points.");
+
+        var max = LoyaltyPolicy.MaxRedeemablePoints(Subtotal, customerBalance);
+        if (points > max)
+            throw new InvalidOperationException($"At most {max} points can be redeemed on this order.");
+
+        RedeemedPoints = points;
+        ApplyDiscount(LoyaltyPolicy.DiscountFor(points, Subtotal.Currency));
     }
 
     public void ApplyDiscount(Money discount)

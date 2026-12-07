@@ -15,6 +15,7 @@ public sealed class UpdateOrderStatusCommandHandlerTests
 {
     private readonly Mock<IOrderRepository> _orderRepo = new();
     private readonly Mock<IUnitOfWork>      _unitOfWork = new();
+    private readonly Mock<ICustomerRepository> _customerRepo = new();
     private readonly UpdateOrderStatusCommandHandler _handler;
 
     private static readonly Guid RestaurantId = TenantDefaults.RestaurantId;
@@ -22,7 +23,7 @@ public sealed class UpdateOrderStatusCommandHandlerTests
     public UpdateOrderStatusCommandHandlerTests()
     {
         _unitOfWork.Setup(u => u.SaveChangesAsync(It.IsAny<CancellationToken>())).ReturnsAsync(1);
-        _handler = new UpdateOrderStatusCommandHandler(_orderRepo.Object, _unitOfWork.Object);
+        _handler = new UpdateOrderStatusCommandHandler(_orderRepo.Object, _unitOfWork.Object, _customerRepo.Object);
     }
 
     // ── helpers ────────────────────────────────────────────────────────────────

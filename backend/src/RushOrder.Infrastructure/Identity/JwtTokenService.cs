@@ -52,6 +52,37 @@ public sealed class JwtTokenService : IJwtTokenService
         return new AccessTokenResult(token, jti, expires);
     }
 
+    public AccessTokenResult GenerateCustomerAccessToken(Customer customer)
+    {
+        var jti = Guid.NewGuid().ToString();
+        var now = DateTimeOffset.UtcNow;
+        var expires = now.AddMinutes(_settings.AccessTokenExpirationMinutes);
+
+        var claims = new List<Claim>
+        {
+            new(JwtRegisteredClaimNames.Sub, customer.Id.ToString()),
+            new(JwtRegisteredClaimNames.Jti, jti),
+            new(JwtRegisteredClaimNames.Iat, now.ToUnixTimeSeconds().ToString(), ClaimValueTypes.Integer64),
+            new(ClaimTypes.Role, CustomerAuthentication.Role),
+            new("tid", customer.TenantId.ToString())
+        };
+        if (customer.Email is not null)
+            claims.Add(new(JwtRegisteredClaimNames.Email, customer.Email.Value));
+
+        var credentials = new SigningCredentials(
+            new RsaSecurityKey(_rsaKeyProvider.GetPrivateKey()), SecurityAlgorithms.RsaSha256);
+
+        var tokenDescriptor = new JwtSecurityToken(
+            issuer: _settings.Issuer,
+            audience: _settings.CustomerAudience,
+            claims: claims,
+            notBefore: now.UtcDateTime,
+            expires: expires.UtcDateTime,
+            signingCredentials: credentials);
+
+        return new AccessTokenResult(new JwtSecurityTokenHandler().WriteToken(tokenDescriptor), jti, expires);
+    }
+
     public AccessTokenResult GenerateImpersonationToken(Guid adminUserId, string adminEmail, Guid targetTenantId)
     {
         var jti = Guid.NewGuid().ToString();
