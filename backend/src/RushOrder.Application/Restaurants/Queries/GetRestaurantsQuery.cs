@@ -34,6 +34,9 @@ public sealed class GetRestaurantsQueryHandler : IRequestHandler<GetRestaurantsQ
             r.Settings.AutoConfirmOrders,
             r.Settings.PrintReceiptByDefault,
             r.Settings.KitchenDisplayEnabled,
-            r.Settings.OrderAlertAfterMinutes),
-        r.CreatedAt);
+            r.Settings.OrderAlertAfterMinutes,
+            r.Settings.KitchenOpeningTime,
+            r.Settings.KitchenClosingTime),
+        r.CreatedAt,
+        r.Description);
 }

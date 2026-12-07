@@ -64,6 +64,10 @@ public sealed class GetTableByQrCodeQueryHandler : IRequestHandler<GetTableByQrC
             restaurant.TaxRate,
             OnlinePaymentEnabled: restaurant.StripeAccountId is not null,
             WelcomeMessage: null,
+            restaurant.Description,
+            restaurant.Timezone,
+            restaurant.Settings.EffectiveKitchenOpeningTime,
+            restaurant.Settings.EffectiveKitchenClosingTime,
             session.Token,
             session.ExpiresAt);
     }

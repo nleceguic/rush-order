@@ -9,6 +9,8 @@ public sealed class Restaurant : TenantEntity
     public string Address { get; private set; } = string.Empty;
     public string Phone { get; private set; } = string.Empty;
     public string Email { get; private set; } = string.Empty;
+    // One line under the name on the guest's welcome screen, e.g. "Cocina de mercado y tapas".
+    public string? Description { get; private set; }
     public string? LogoUrl { get; private set; }
     public string? CoverUrl { get; private set; }
     public string Timezone { get; private set; } = "Europe/Madrid";
@@ -64,6 +66,12 @@ public sealed class Restaurant : TenantEntity
         Address = address.Trim();
         Phone = phone.Trim();
         Email = email.Trim().ToLowerInvariant();
+        UpdatedAt = DateTimeOffset.UtcNow;
+    }
+
+    public void SetDescription(string? description)
+    {
+        Description = string.IsNullOrWhiteSpace(description) ? null : description.Trim();
         UpdatedAt = DateTimeOffset.UtcNow;
     }
 

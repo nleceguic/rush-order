@@ -87,6 +87,14 @@ public sealed class DatabaseSeeder
             timezone: "Europe/Madrid",
             currency: "EUR");
         restaurant.SetImages(null, null);
+        restaurant.SetDescription("Cocina de mercado y tapas");
+        restaurant.UpdateSettings(restaurant.Settings with
+        {
+            OpeningTime        = "12:30",
+            ClosingTime        = "00:00",
+            KitchenOpeningTime = "13:00",
+            KitchenClosingTime = "23:30",
+        });
         await ctx.Restaurants.AddAsync(restaurant, ct);
         await ctx.SaveChangesAsync(ct);
         var restaurantId = restaurant.Id;
