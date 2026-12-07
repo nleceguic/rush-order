@@ -11,15 +11,18 @@ public sealed class AppDbContext : DbContext, IUnitOfWork
 {
     private readonly ICurrentTenantService _currentTenant;
     private readonly IMediator _mediator;
+    private readonly AfterCommitActions _afterCommit;
     private IDbContextTransaction? _currentTransaction;
 
     public AppDbContext(
         DbContextOptions<AppDbContext> options,
         ICurrentTenantService currentTenant,
-        IMediator mediator) : base(options)
+        IMediator mediator,
+        AfterCommitActions afterCommit) : base(options)
     {
         _currentTenant = currentTenant;
         _mediator = mediator;
+        _afterCommit = afterCommit;
     }
 
     public DbSet<Tenant> Tenants => Set<Tenant>();
@@ -42,6 +45,7 @@ public sealed class AppDbContext : DbContext, IUnitOfWork
     public DbSet<OrderRating> OrderRatings => Set<OrderRating>();
     public DbSet<DemandForecast> DemandForecasts => Set<DemandForecast>();
     public DbSet<Promotion> Promotions => Set<Promotion>();
+    public DbSet<TableServiceRequest> TableServiceRequests => Set<TableServiceRequest>();
 
     protected override void OnModelCreating(ModelBuilder modelBuilder)
     {
@@ -64,6 +68,7 @@ public sealed class AppDbContext : DbContext, IUnitOfWork
         modelBuilder.Entity<OrderRating>().HasQueryFilter(e => e.TenantId == _currentTenant.TenantId);
         modelBuilder.Entity<DemandForecast>().HasQueryFilter(e => e.TenantId == _currentTenant.TenantId);
         modelBuilder.Entity<Promotion>().HasQueryFilter(e => e.TenantId == _currentTenant.TenantId);
+        modelBuilder.Entity<TableServiceRequest>().HasQueryFilter(e => e.TenantId == _currentTenant.TenantId);
     }
 
     public override async Task<int> SaveChangesAsync(CancellationToken cancellationToken = default)
@@ -72,7 +77,13 @@ public sealed class AppDbContext : DbContext, IUnitOfWork
         // ride along in this save and need audit fields too.
         await DispatchDomainEventsAsync(cancellationToken);
         SetAuditFields();
-        return await base.SaveChangesAsync(cancellationToken);
+        var written = await base.SaveChangesAsync(cancellationToken);
+
+        // Inside a transaction the changes are not visible yet; CommitAsync runs these instead.
+        if (_currentTransaction is null)
+            await _afterCommit.RunAsync();
+
+        return written;
     }
 
     private void SetAuditFields()
@@ -100,17 +111,24 @@ public sealed class AppDbContext : DbContext, IUnitOfWork
 
     private async Task DispatchDomainEventsAsync(CancellationToken cancellationToken)
     {
-        var entities = ChangeTracker
-            .Entries<BaseEntity>()
-            .Where(e => e.Entity.DomainEvents.Count > 0)
-            .Select(e => e.Entity)
-            .ToList();
+        // Handlers may change other entities, which raise events of their own (paying an order
+        // resolves the table's bill request), so keep going until nothing is left to publish.
+        while (true)
+        {
+            var entities = ChangeTracker
+                .Entries<BaseEntity>()
+                .Where(e => e.Entity.DomainEvents.Count > 0)
+                .Select(e => e.Entity)
+                .ToList();
 
-        var domainEvents = entities.SelectMany(e => e.DomainEvents).ToList();
-        entities.ForEach(e => e.ClearDomainEvents());
+            if (entities.Count == 0) return;
 
-        foreach (var domainEvent in domainEvents)
-            await _mediator.Publish((object)domainEvent, cancellationToken);
+            var domainEvents = entities.SelectMany(e => e.DomainEvents).ToList();
+            entities.ForEach(e => e.ClearDomainEvents());
+
+            foreach (var domainEvent in domainEvents)
+                await _mediator.Publish((object)domainEvent, cancellationToken);
+        }
     }
 
     public async Task BeginTransactionAsync(CancellationToken cancellationToken = default)
@@ -129,15 +147,23 @@ public sealed class AppDbContext : DbContext, IUnitOfWork
             await SaveChangesAsync(cancellationToken);
             await _currentTransaction.CommitAsync(cancellationToken);
         }
+        catch
+        {
+            _afterCommit.Clear();
+            throw;
+        }
         finally
         {
             await _currentTransaction.DisposeAsync();
             _currentTransaction = null;
         }
+
+        await _afterCommit.RunAsync();
     }
 
     public async Task RollbackAsync(CancellationToken cancellationToken = default)
     {
+        _afterCommit.Clear();
         if (_currentTransaction is null) return;
         try
         {

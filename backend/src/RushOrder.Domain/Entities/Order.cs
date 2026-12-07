@@ -234,7 +234,7 @@ public sealed class Order : TenantEntity
         var previous = Status;
         Status = newStatus;
         UpdatedAt = DateTimeOffset.UtcNow;
-        RaiseDomainEvent(new OrderStatusChangedEvent(Id, TenantId, RestaurantId, previous, newStatus));
+        RaiseDomainEvent(new OrderStatusChangedEvent(Id, TenantId, RestaurantId, previous, newStatus, TableId));
     }
 
     private void EnsureStatus(OrderStatus expected)

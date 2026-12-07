@@ -65,6 +65,7 @@ ningún endpoint de staff.
 | `GET /orders/{id}` | Sólo pedidos de su mesa; si no → 404. |
 | `POST /orders/{id}/rating` | Sólo pedidos de su mesa. Antes era `[AllowAnonymous]` sin comprobación. |
 | `POST /payments/intent`, `/payments/confirm`, `/payments/split` | Sólo pedidos de su mesa; si no → 404. |
+| `POST /service-requests` | Sólo para la mesa de su token; otra mesa → 403. Ver [avisos de mesa](table-service-requests.md). |
 | Resto de `/orders` y `/payments` | Staff, sin cambios. |
 
 La comprobación de mesa está en los handlers (`IQrSessionContext.CanAccessTable`).
@@ -140,8 +141,6 @@ para poder leer `table_id`.
   segundo plano (`AlertMonitoringService`, entre otros), el webhook de
   Stripe, el onboarding y las reservas públicas: todos leen sin tenant. Por
   eso la configuración local por defecto sigue conectando como propietario.
-- **Avisos al camarero.** No existe endpoint; cuando exista debe usar
-  `TableSessionOrStaff`.
 - **Seguimiento en tiempo real.** `OrderTrackingHub` sigue siendo anónimo, y
   el seguimiento, la valoración y el pago de la PWA llaman a rutas y estados
   que no coinciden con la API.

@@ -965,6 +965,60 @@ namespace RushOrder.Infrastructure.Persistence.Migrations
                     b.ToTable("tables", (string)null);
                 });
 
+            modelBuilder.Entity("RushOrder.Domain.Entities.TableServiceRequest", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .HasColumnType("uuid");
+
+                    b.Property<DateTimeOffset?>("AcknowledgedAt")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<Guid?>("AcknowledgedByUserId")
+                        .HasColumnType("uuid");
+
+                    b.Property<DateTimeOffset>("CreatedAt")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<DateTimeOffset?>("ResolvedAt")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<Guid?>("ResolvedByUserId")
+                        .HasColumnType("uuid");
+
+                    b.Property<Guid>("RestaurantId")
+                        .HasColumnType("uuid");
+
+                    b.Property<string>("Status")
+                        .IsRequired()
+                        .HasMaxLength(20)
+                        .HasColumnType("character varying(20)");
+
+                    b.Property<Guid>("TableId")
+                        .HasColumnType("uuid");
+
+                    b.Property<Guid>("TenantId")
+                        .HasColumnType("uuid");
+
+                    b.Property<string>("Type")
+                        .IsRequired()
+                        .HasMaxLength(20)
+                        .HasColumnType("character varying(20)");
+
+                    b.Property<DateTimeOffset>("UpdatedAt")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("TableId", "Type")
+                        .IsUnique()
+                        .HasDatabaseName("IX_table_service_requests_open_per_table")
+                        .HasFilter("\"Status\" <> 'Resolved'");
+
+                    b.HasIndex("TenantId", "RestaurantId", "Status");
+
+                    b.ToTable("table_service_requests", (string)null);
+                });
+
             modelBuilder.Entity("RushOrder.Domain.Entities.Tenant", b =>
                 {
                     b.Property<Guid>("Id")
@@ -1546,6 +1600,15 @@ namespace RushOrder.Infrastructure.Persistence.Migrations
                         });
 
                     b.Navigation("Settings")
+                        .IsRequired();
+                });
+
+            modelBuilder.Entity("RushOrder.Domain.Entities.TableServiceRequest", b =>
+                {
+                    b.HasOne("RushOrder.Domain.Entities.Table", null)
+                        .WithMany()
+                        .HasForeignKey("TableId")
+                        .OnDelete(DeleteBehavior.Cascade)
                         .IsRequired();
                 });
 

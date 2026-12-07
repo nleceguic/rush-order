@@ -137,6 +137,19 @@ public sealed class OrderTests
     }
 
     [Fact]
+    public void Pay_RaisesStatusChangedEventCarryingTheTable()
+    {
+        var order = new OrderBuilder().Build();
+        order.Confirm();
+        order.ClearDomainEvents();
+
+        order.Pay();
+
+        order.DomainEvents.OfType<OrderStatusChangedEvent>()
+            .Should().ContainSingle(ev => ev.NewStatus == OrderStatus.Paid && ev.TableId == order.TableId);
+    }
+
+    [Fact]
     public void Cancel_FromPaid_ThrowsInvalidOperationException()
     {
         var order = new OrderBuilder().Build();
