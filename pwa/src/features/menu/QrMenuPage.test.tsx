@@ -85,6 +85,7 @@ describe('QrMenuPage', () => {
 
     expect(await screen.findByRole('heading', { name: 'El Rincón del Chef' })).toBeInTheDocument()
     expect(screen.getByText('Mesa 4')).toBeInTheDocument()
+    expect(screen.getByRole('button', { name: 'Iniciar sesión' })).toBeInTheDocument()
     const chips = within(screen.getByRole('navigation', { name: 'Categorías' })).getAllByRole('button')
     expect(chips.map((c) => c.textContent)).toEqual(['Entrantes', 'Postres'])
     // jsdom lays nothing out, so which section is under the header is left to the browser tests.

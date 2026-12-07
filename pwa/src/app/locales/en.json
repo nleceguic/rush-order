@@ -276,6 +276,7 @@
     "search": "Search the menu",
     "searchPlaceholder": "Search for a dish",
     "searchCancel": "Cancel",
+    "signIn": "Sign in",
     "searchEmpty": "Nothing matches “{{query}}”",
     "categories": "Categories",
     "filters": "Filters",

@@ -276,6 +276,7 @@
     "search": "Cercar a la carta",
     "searchPlaceholder": "Cerca un plat",
     "searchCancel": "Cancel·lar",
+    "signIn": "Inicia la sessió",
     "searchEmpty": "No hi ha res que coincideixi amb «{{query}}»",
     "categories": "Categories",
     "filters": "Filtres",

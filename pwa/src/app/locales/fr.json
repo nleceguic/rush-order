@@ -276,6 +276,7 @@
     "search": "Rechercher dans la carte",
     "searchPlaceholder": "Chercher un plat",
     "searchCancel": "Annuler",
+    "signIn": "Se connecter",
     "searchEmpty": "Rien ne correspond à « {{query}} »",
     "categories": "Catégories",
     "filters": "Filtres",

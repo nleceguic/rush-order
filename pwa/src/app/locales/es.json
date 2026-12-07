@@ -276,6 +276,7 @@
     "search": "Buscar en la carta",
     "searchPlaceholder": "Busca un plato",
     "searchCancel": "Cancelar",
+    "signIn": "Iniciar sesión",
     "searchEmpty": "No hay nada que coincida con «{{query}}»",
     "categories": "Categorías",
     "filters": "Filtros",

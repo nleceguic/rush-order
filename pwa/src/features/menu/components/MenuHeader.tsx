@@ -15,12 +15,13 @@ interface MenuHeaderProps {
   onQueryChange:  (query: string) => void
   onOpenSearch:   () => void
   onCloseSearch:  () => void
+  account:        ReactNode
   /** The category chips, hidden while searching. */
   children?:      ReactNode
 }
 
 export function MenuHeader({
-  ref, restaurantName, tableName, backTo, searching, query, onQueryChange, onOpenSearch, onCloseSearch, children,
+  ref, restaurantName, tableName, backTo, searching, query, onQueryChange, onOpenSearch, onCloseSearch, account, children,
 }: MenuHeaderProps) {
   const { t } = useTranslation()
   const inputRef  = useRef<HTMLInputElement>(null)
@@ -79,6 +80,7 @@ export function MenuHeader({
           <IconButton ref={searchRef} aria-label={t('menu.search')} onClick={onOpenSearch}>
             <Search aria-hidden="true" className="h-5 w-5" />
           </IconButton>
+          {account}
         </div>
       )}
       {!searching && children}

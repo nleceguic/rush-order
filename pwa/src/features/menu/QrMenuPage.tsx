@@ -17,8 +17,10 @@ import { CategorySection } from './components/CategorySection'
 import { SearchResults } from './components/SearchResults'
 import { PromoCarousel } from './components/PromoCard'
 import { CartBar } from './components/CartBar'
+import { AccountButton } from './components/AccountButton'
 import { ProductDetailSheet } from './components/ProductDetailSheet'
 import { CartFlow } from '@features/cart/CartFlow'
+import { AuthSheet } from '@features/auth/AuthSheet'
 import { PastOrdersPanel } from '@features/cart/components/PastOrdersPanel'
 import { Button } from '@shared/components/Button'
 import { useCartStore } from '@shared/store/cartStore'
@@ -35,6 +37,7 @@ export default function QrMenuPage() {
   const [cartOpen, setCartOpen]           = useState(false)
   const [allergensOpen, setAllergensOpen] = useState(false)
   const [searchOpen, setSearchOpen]       = useState(false)
+  const [authOpen, setAuthOpen]           = useState(false)
   const headerRef = useRef<HTMLElement>(null)
 
   const completedOrders = useCartStore((s) => s.completedOrders)
@@ -104,6 +107,7 @@ export default function QrMenuPage() {
         onQueryChange={setQuery}
         onOpenSearch={() => setSearchOpen(true)}
         onCloseSearch={closeSearch}
+        account={<AccountButton onSignIn={() => setAuthOpen(true)} />}
       >
         {visibleCategories.length > 0 && (
           <CategoryNav
@@ -174,6 +178,8 @@ export default function QrMenuPage() {
         categories={allCategories}
         upsellingEnabled={qr.upsellingEnabled ?? true}
       />
+
+      <AuthSheet open={authOpen} onClose={() => setAuthOpen(false)} />
     </div>
   )
 }
