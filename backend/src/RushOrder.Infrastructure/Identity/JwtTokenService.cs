@@ -4,6 +4,7 @@ using System.Security.Cryptography;
 using Microsoft.Extensions.Options;
 using Microsoft.IdentityModel.Tokens;
 using RushOrder.Application.Common.Interfaces;
+using RushOrder.Application.Common.Security;
 using RushOrder.Domain.Entities;
 using RushOrder.Infrastructure.Settings;
 
@@ -99,6 +100,40 @@ public sealed class JwtTokenService : IJwtTokenService
             new("tid", targetTenantId.ToString()),
             new("impersonating", targetTenantId.ToString()),
             new("restaurant_ids", "[]")
+        };
+
+        var signingKey = new RsaSecurityKey(_rsaKeyProvider.GetPrivateKey());
+        var credentials = new SigningCredentials(signingKey, SecurityAlgorithms.RsaSha256);
+
+        var tokenDescriptor = new JwtSecurityToken(
+            issuer: _settings.Issuer,
+            audience: _settings.Audience,
+            claims: claims,
+            notBefore: now.UtcDateTime,
+            expires: expires.UtcDateTime,
+            signingCredentials: credentials);
+
+        var token = new JwtSecurityTokenHandler().WriteToken(tokenDescriptor);
+        return new AccessTokenResult(token, jti, expires);
+    }
+
+    public AccessTokenResult GenerateQrSessionToken(Table table)
+    {
+        var jti = Guid.NewGuid().ToString();
+        var now = DateTimeOffset.UtcNow;
+        var expires = now.AddMinutes(_settings.QrSessionTokenExpirationMinutes);
+
+        // No subject and no role: [Authorize(Roles = ...)] rejects it, and the default policy
+        // rejects it through token_use, so it only opens the endpoints that ask for a table session.
+        var claims = new List<Claim>
+        {
+            new(JwtRegisteredClaimNames.Jti, jti),
+            new(JwtRegisteredClaimNames.Iat, now.ToUnixTimeSeconds().ToString(), ClaimValueTypes.Integer64),
+            new("tid", table.TenantId.ToString()),
+            new(QrSessionClaims.TokenUse, QrSessionClaims.TokenUseValue),
+            new(QrSessionClaims.RestaurantId, table.RestaurantId.ToString()),
+            new(QrSessionClaims.TableId, table.Id.ToString()),
+            new(QrSessionClaims.QrFingerprint, QrSessionClaims.Fingerprint(table.QrCode))
         };
 
         var signingKey = new RsaSecurityKey(_rsaKeyProvider.GetPrivateKey());

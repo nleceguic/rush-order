@@ -14,7 +14,7 @@ internal sealed class GlobalExceptionHandler(ILogger<GlobalExceptionHandler> log
     {
         var correlationId = httpContext.TraceIdentifier;
 
-        var logLevel = exception is BusinessRuleException or NotFoundException or ValidationException
+        var logLevel = exception is BusinessRuleException or NotFoundException or ValidationException or ForbiddenAccessException
             ? LogLevel.Warning
             : LogLevel.Error;
 
@@ -31,6 +31,7 @@ internal sealed class GlobalExceptionHandler(ILogger<GlobalExceptionHandler> log
             ValidationException         => ("Validation failed", StatusCodes.Status400BadRequest),
             BusinessRuleException       => ("Business rule violation", StatusCodes.Status422UnprocessableEntity),
             NotFoundException           => ("Resource not found", StatusCodes.Status404NotFound),
+            ForbiddenAccessException    => ("Forbidden", StatusCodes.Status403Forbidden),
             ArgumentException           => ("Bad request", StatusCodes.Status400BadRequest),
             KeyNotFoundException        => ("Resource not found", StatusCodes.Status404NotFound),
             UnauthorizedAccessException => ("Unauthorized", StatusCodes.Status401Unauthorized),

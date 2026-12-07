@@ -1,6 +1,8 @@
 import { useState } from 'react'
 import { useCartStore } from '@shared/store/cartStore'
 import { useAuthStore } from '@shared/store/authStore'
+import { isAxiosError } from 'axios'
+import { useTranslation } from 'react-i18next'
 import { apiClient } from '@shared/api/axios'
 import { ENDPOINTS } from '@shared/api/endpoints'
 import { useExperiment, CART_RECOMMENDATIONS_EXPERIMENT_KEY } from '@features/recommendations/hooks/useExperiment'
@@ -39,6 +41,7 @@ export interface UseCheckoutReturn {
 }
 
 export function useCheckout(): UseCheckoutReturn {
+  const { t } = useTranslation()
   const [step,            setStep]           = useState<CheckoutStep>('cart')
   const [guestCount,      setGuestCount]     = useState(1)
   const [generalNotes,    setGeneralNotes]   = useState('')
@@ -68,7 +71,7 @@ export function useCheckout(): UseCheckoutReturn {
           name:      i.name,
           quantity:  i.quantity,
           unitPrice: i.price,
-          modifiers: i.modifiers,
+          modifiers: i.modifiers.map((m) => `${m.name}: ${m.value}`),
           notes:     i.notes,
         })),
         ...(generalNotes.length > 0    ? { notes: generalNotes }    : {}),
@@ -99,8 +102,12 @@ export function useCheckout(): UseCheckoutReturn {
       setConfirmedOrder(completed)
       setStep('confirmation')
       track('OrderCompleted', { orderId: data.orderId, cartTotal: completed.total })
-    } catch {
-      setError('No se pudo confirmar el pedido. Inténtalo de nuevo.')
+    } catch (err) {
+      setError(
+        isAxiosError(err) && err.response?.status === 429
+          ? t('tableSession.rateLimited')
+          : 'No se pudo confirmar el pedido. Inténtalo de nuevo.',
+      )
     } finally {
       setLoading(false)
     }

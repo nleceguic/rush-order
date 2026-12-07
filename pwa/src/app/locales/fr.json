@@ -221,5 +221,15 @@
     "desc":     "Nous vous avertirons quand votre commande est prête.",
     "activate": "Activer",
     "noThanks": "Non merci"
+  },
+  "tableSession": {
+    "endedTitle":   "Votre session à table est terminée",
+    "expired":      "Scannez à nouveau le QR code de votre table pour continuer à commander.",
+    "inactive":     "Aucune activité depuis un moment. Scannez à nouveau le QR code de votre table pour continuer à commander.",
+    "invalidQr":    "Ce QR code n’est plus valide. Scannez le code qui se trouve maintenant sur votre table ou demandez au personnel.",
+    "cartKept":     "Votre panier est toujours enregistré.",
+    "resume":       "Revenir à la carte",
+    "warning":      "Votre session se terminera dans 5 minutes sans activité.",
+    "rateLimited":  "Vous avez envoyé plusieurs commandes à la suite. Patientez quelques minutes ou demandez au personnel."
   }
 }

@@ -25,6 +25,7 @@ Captured from a local run of the seeded demo tenant ("El Rincón del Chef").
 
 ### Customer PWA (React)
 - QR-scoped public menu with categories, allergen tags, and popularity/dietary badges
+- Guests order without an account: scanning the table QR opens a short-lived signed table session that the PWA renews on its own, and asks them to scan again only when it really ends
 - Multi-step cart with per-item and per-order notes
 - Product recommendations ("You might also like") from manually-configured pairing rules resolved via SQL co-occurrence — not ML yet (see [Roadmap](#roadmap))
 - A/B-gated cart nudge and pre-checkout upsell banners
@@ -47,6 +48,7 @@ Captured from a local run of the seeded demo tenant ("El Rincón del Chef").
 
 ### Platform / backend
 - Real multi-tenancy: tenant resolved from the JWT, enforced twice — EF Core global query filters *and* PostgreSQL Row-Level Security as a second, database-level layer
+- Anonymous table sessions: a signed token scoped to one table carries the tenant, so guest orders, rounds, status and payments still run under Row-Level Security; regenerating a table QR revokes its sessions, and order creation is rate-limited per table
 - JWT auth (RSA-signed access + refresh tokens), BCrypt password hashing, TOTP-based MFA
 - Stripe-backed subscription plans with plan-limit enforcement middleware, plus a self-serve tenant onboarding flow
 - Platform admin panel for managing tenants and subscriptions
@@ -278,10 +280,10 @@ dotnet test rush-order.sln -c Release --filter "FullyQualifiedName!~IntegrationT
 dotnet test rush-order.sln -c Release
 ```
 
-On my machine `Domain.Tests` passes 47/47 and `Application.Tests` 49/49 (xUnit, FluentAssertions, Bogus fakers). `RushOrder.Desktop.Tests` also passes, 5/5.
+On my machine `Domain.Tests` passes 47/47 and `Application.Tests` 54/54 (xUnit, FluentAssertions, Bogus fakers). `RushOrder.Desktop.Tests` passes 5/5 and `RushOrder.Desktop.Avalonia.Tests` 27/27. With Docker running, `API.IntegrationTests` passes 49/49, including the anonymous QR order flow run as the restricted `rushorder_app` role so Row-Level Security applies.
 
 ```bash
-# PWA — unit test runner (Vitest is wired up; no unit specs exist yet, CI passes with 0)
+# PWA — unit tests (Vitest): table session store, token renewal and the session-ended screen
 cd pwa && npm run test:ci
 
 # PWA — end-to-end (Playwright), 5 real specs: accessibility, api-health,
@@ -310,9 +312,7 @@ No public demo is currently deployed. Given the pipelines above already exist, t
 
 ## Roadmap
 
-Two concrete next steps are already designed in `docs/product/` (not yet built):
-
-- **Signed QR session tokens** ([`docs/product/qr-session-design.md`](docs/product/qr-session-design.md)) — replaces today's direct QR→table resolution with a signed session token, so anonymous customer ordering (currently blocked by a tenant-context check on order creation) works end-to-end for a real walk-in customer, not just authenticated staff.
+- **Row-Level Security across the whole API.** Anonymous QR ordering already runs as the restricted `rushorder_app` role ([`docs/product/qr-session-design.md`](docs/product/qr-session-design.md)), and the integration tests prove it. Staff login, the Dapper analytics and admin reads, background jobs, the Stripe webhook, onboarding and public reservations still read without a tenant, so the default local configuration keeps connecting as the table owner until they are moved over.
 - **ML-based recommendations** ([`docs/product/recommendations-ml-plan.md`](docs/product/recommendations-ml-plan.md)) — replaces today's manually-configured SQL co-occurrence pairing rules with a trained model.
 
 ## Contributing
