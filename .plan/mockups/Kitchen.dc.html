@@ -1,0 +1,115 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<title>Cocina — pantalla KDS</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&amp;family=JetBrains+Mono:wght@500;600;700&amp;display=swap" rel="stylesheet">
+<style>
+body{margin:0;background:#0B0C0D}
+.mono{font-family:'JetBrains Mono',ui-monospace,monospace;font-variant-numeric:tabular-nums}
+.ro-line:hover{background:#1E2023}
+</style>
+</helmet>
+<div style="min-height: 900px; background: #0B0C0D; font-family: Inter, system-ui, sans-serif; color: #F2F2F0; display: flex; flex-direction: column">
+  <header style="display: flex; flex-wrap: wrap; align-items: center; gap: 20px; padding: 16px 28px; background: #111214; border-bottom: 1px solid #2A2D31">
+    <img src="../brand/logo-256.png" alt="Rush Order" style="width: 40px; height: 40px">
+    <div style="display: flex; flex-direction: column; gap: 2px">
+      <h1 style="margin: 0; font-size: 20px; font-weight: 700">Cocina · Partida caliente</h1>
+      <span style="font-size: 14px; color: #A6ABB2">Pulsa un plato para marcarlo · pulsa Listo para avisar a sala</span>
+    </div>
+    <div style="flex: 1"></div>
+    <div style="display: flex; gap: 28px; align-items: center">
+      <div style="display: flex; flex-direction: column; align-items: flex-end"><span style="font-size: 13px; color: #A6ABB2">En cola</span><span class="mono" style="font-size: 26px; font-weight: 700">{{queue}}</span></div>
+      <div style="display: flex; flex-direction: column; align-items: flex-end"><span style="font-size: 13px; color: #A6ABB2">Media</span><span class="mono" style="font-size: 26px; font-weight: 700">14:20</span></div>
+      <span class="mono" style="font-size: 40px; font-weight: 700; letter-spacing: -0.02em">19:42</span>
+      <a href="Login.dc.html" style="height: 48px; padding: 0 18px; border-radius: 10px; border: 1px solid #3A3E44; color: #F2F2F0; font-size: 15px; font-weight: 600; display: flex; align-items: center; text-decoration: none">Salir</a>
+    </div>
+  </header>
+
+  <div style="flex: 1; padding: 24px 28px; display: grid; grid-template-columns: repeat(auto-fill, minmax(260px, 1fr)); gap: 18px; align-content: start">
+    <sc-for list="{{tickets}}" as="t" hint-placeholder-count="5">
+      <article style="background: #16181A; border: 2px solid {{t.color}}; border-radius: 16px; overflow: hidden; display: flex; flex-direction: column">
+        <div style="display: flex; align-items: center; gap: 10px; padding: 14px 16px; background: {{t.headBg}}">
+          <div style="display: flex; flex-direction: column; flex: 1; gap: 2px">
+            <span style="font-size: 24px; font-weight: 700; color: #F2F2F0">{{t.table}}</span>
+            <span class="mono" style="font-size: 13px; color: #C9CDD2">{{t.id}} · {{t.source}}</span>
+          </div>
+          <span class="mono" style="font-size: 30px; font-weight: 700; color: {{t.color}}">{{t.timer}}</span>
+        </div>
+        <ul style="margin: 0; padding: 6px 8px; list-style: none; display: flex; flex-direction: column; flex: 1">
+          <sc-for list="{{t.lines}}" as="l" hint-placeholder-count="3">
+            <li>
+              <button class="ro-line" onClick="{{l.toggle}}" aria-pressed="{{l.pressed}}" style="width: 100%; min-height: 52px; display: flex; gap: 12px; align-items: flex-start; text-align: left; padding: 10px 8px; border: 0; border-radius: 10px; background: transparent; color: inherit; font: inherit; cursor: pointer; opacity: {{l.opacity}}">
+                <span class="mono" style="font-size: 20px; font-weight: 700; color: #E37821; width: 34px">{{l.q}}</span>
+                <span style="display: flex; flex-direction: column; gap: 3px; flex: 1">
+                  <span style="font-size: 19px; font-weight: 600; text-decoration: {{l.deco}}">{{l.n}}</span>
+                  <sc-if value="{{l.hasMod}}" hint-placeholder-val="{{ false }}"><span style="font-size: 15px; font-weight: 600; color: #F2C94C">{{l.mod}}</span></sc-if>
+                </span>
+              </button>
+            </li>
+          </sc-for>
+        </ul>
+        <div style="padding: 12px">
+          <button onClick="{{t.bump}}" style="width: 100%; height: 56px; border-radius: 12px; border: 0; background: {{t.btnBg}}; color: {{t.btnFg}}; font: inherit; font-size: 18px; font-weight: 700; cursor: pointer">{{t.btn}}</button>
+        </div>
+      </article>
+    </sc-for>
+  </div>
+
+  <footer style="display: flex; flex-wrap: wrap; align-items: center; gap: 24px; padding: 14px 28px; border-top: 1px solid #2A2D31; background: #111214; font-size: 14px; color: #A6ABB2">
+    <span style="display: flex; align-items: center; gap: 8px"><span style="width: 12px; height: 12px; border-radius: 3px; background: #4CC38A"></span>Menos de 10 min</span>
+    <span style="display: flex; align-items: center; gap: 8px"><span style="width: 12px; height: 12px; border-radius: 3px; background: #F2C94C"></span>10 a 18 min</span>
+    <span style="display: flex; align-items: center; gap: 8px"><span style="width: 12px; height: 12px; border-radius: 3px; background: #FF6B70"></span>Más de 18 min</span>
+    <div style="flex: 1"></div>
+    <button onClick="{{restore}}" style="height: 44px; padding: 0 16px; border-radius: 10px; border: 1px solid #3A3E44; background: transparent; color: #F2F2F0; font: inherit; font-size: 14px; font-weight: 600; cursor: pointer">Recuperar último ticket</button>
+  </footer>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":1440,"height":900}}'>
+class Component extends DCLogic {
+  constructor(p) {
+    super(p);
+    const L = (q, n, mod) => ({ q: q + '×', n, mod: mod || '' });
+    this.initial = [
+      { id: '#0846', table: 'Mesa 12', source: 'Sala', min: 21, timer: '21:08', lines: [L(2, 'Entrecot a la brasa', 'Uno poco hecho'), L(2, 'Patatas bravas')] },
+      { id: '#0848', table: 'Mesa 8', source: 'QR', min: 12, timer: '12:40', lines: [L(2, 'Gazpacho andaluz')] },
+      { id: '#0849', table: 'Terraza 2', source: 'Sala', min: 9, timer: '09:15', lines: [L(1, 'Tabla de ibéricos'), L(2, 'Pan con tomate')] },
+      { id: '#0850', table: 'Mesa 2', source: 'QR', min: 5, timer: '05:02', lines: [L(2, 'Croquetas de jamón'), L(1, 'Pulpo a la gallega', 'Alergia: mostaza'), L(1, 'Ensalada de tomate')] },
+      { id: '#0851', table: 'Mesa 4', source: 'QR', min: 1, timer: '01:12', lines: [L(2, 'Croquetas de jamón'), L(1, 'Gazpacho andaluz', 'Sin cebolla')] }
+    ];
+    this.state = { tickets: this.initial.map((t) => t.id), done: {}, last: null };
+  }
+  renderVals() {
+    const color = (m) => m > 18 ? '#FF6B70' : m >= 10 ? '#F2C94C' : '#4CC38A';
+    const head = (m) => m > 18 ? '#3A1517' : m >= 10 ? '#2E2610' : '#122A1F';
+    const tickets = this.initial.filter((t) => this.state.tickets.includes(t.id)).map((t) => {
+      const lines = t.lines.map((l, i) => {
+        const key = t.id + ':' + i;
+        const on = !!this.state.done[key];
+        return { ...l, hasMod: !!l.mod, deco: on ? 'line-through' : 'none', opacity: on ? '0.45' : '1', pressed: on ? 'true' : 'false', toggle: () => this.setState({ done: { ...this.state.done, [key]: !on } }) };
+      });
+      const all = lines.every((l) => l.pressed === 'true');
+      return {
+        ...t, lines,
+        color: color(t.min), headBg: head(t.min),
+        btn: all ? 'Listo · avisar a sala' : 'Listo',
+        btnBg: all ? '#E37821' : '#26292D', btnFg: all ? '#1A1206' : '#F2F2F0',
+        bump: () => this.setState({ tickets: this.state.tickets.filter((x) => x !== t.id), last: t.id })
+      };
+    });
+    return {
+      tickets,
+      queue: String(tickets.length),
+      restore: () => { if (this.state.last && !this.state.tickets.includes(this.state.last)) this.setState({ tickets: [...this.state.tickets, this.state.last], last: null }); }
+    };
+  }
+}
+</script>
+</body>
+</html>

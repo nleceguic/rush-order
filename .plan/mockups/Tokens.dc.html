@@ -1,0 +1,137 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<title>Sistema visual</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&amp;family=JetBrains+Mono:wght@500;600;700&amp;display=swap" rel="stylesheet">
+<style>
+body{margin:0;background:#151618}
+.mono{font-family:'JetBrains Mono',ui-monospace,monospace;font-variant-numeric:tabular-nums}
+</style>
+</helmet>
+<div style="min-height: 1080px; background: #151618; font-family: Inter, system-ui, sans-serif; color: #F2F2F0; padding: 48px; box-sizing: border-box; display: flex; flex-direction: column; gap: 40px">
+  <header style="display: flex; align-items: center; gap: 16px">
+    <img src="../brand/logo-256.png" alt="" style="width: 56px; height: 56px">
+    <div style="display: flex; flex-direction: column; gap: 4px">
+      <h1 style="margin: 0; font-size: 28px; font-weight: 700; letter-spacing: -0.02em">Grafito y brasa</h1>
+      <span style="font-size: 15px; color: #A6ABB2">Sistema visual de Rush Order para escritorio · el naranja sale del logo y se reserva para acción</span>
+    </div>
+  </header>
+
+  <div style="display: flex; flex-wrap: wrap; gap: 40px">
+    <section style="flex: 1 1 560px; min-width: 0; display: flex; flex-direction: column; gap: 16px">
+      <h2 style="margin: 0; font-size: 13px; font-weight: 600; letter-spacing: 0.08em; text-transform: uppercase; color: #8A9098">Superficies y texto</h2>
+      <div style="display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 12px">
+        <sc-for list="{{neutrals}}" as="c" hint-placeholder-count="8">
+          <div style="display: flex; flex-direction: column; gap: 8px">
+            <div style="height: 64px; border-radius: 12px; background: {{c.hex}}; border: 1px solid #33373C"></div>
+            <span style="font-size: 13px; font-weight: 600">{{c.name}}</span>
+            <span class="mono" style="font-size: 12px; color: #A6ABB2">{{c.hex}}</span>
+          </div>
+        </sc-for>
+      </div>
+      <h2 style="margin: 16px 0 0; font-size: 13px; font-weight: 600; letter-spacing: 0.08em; text-transform: uppercase; color: #8A9098">Marca</h2>
+      <div style="display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 12px">
+        <sc-for list="{{brand}}" as="c" hint-placeholder-count="3">
+          <div style="display: flex; flex-direction: column; gap: 8px">
+            <div style="height: 64px; border-radius: 12px; background: {{c.hex}}; border: 1px solid #33373C"></div>
+            <span style="font-size: 13px; font-weight: 600">{{c.name}}</span>
+            <span class="mono" style="font-size: 12px; color: #A6ABB2">{{c.hex}}</span>
+          </div>
+        </sc-for>
+      </div>
+    </section>
+
+    <section style="flex: 1 1 420px; min-width: 0; display: flex; flex-direction: column; gap: 16px">
+      <h2 style="margin: 0; font-size: 13px; font-weight: 600; letter-spacing: 0.08em; text-transform: uppercase; color: #8A9098">Tipografía · Inter + JetBrains Mono</h2>
+      <sc-for list="{{type}}" as="t" hint-placeholder-count="6">
+        <div style="display: flex; align-items: baseline; gap: 16px; padding-bottom: 12px; border-bottom: 1px solid #2A2D31">
+          <span class="mono" style="font-size: 12px; color: #8A9098; width: 120px; flex: none">{{t.spec}}</span>
+          <span style="{{t.style}}">{{t.sample}}</span>
+        </div>
+      </sc-for>
+    </section>
+  </div>
+
+  <div style="display: flex; flex-wrap: wrap; gap: 40px">
+    <section style="flex: 1 1 560px; min-width: 0; display: flex; flex-direction: column; gap: 16px">
+      <h2 style="margin: 0; font-size: 13px; font-weight: 600; letter-spacing: 0.08em; text-transform: uppercase; color: #8A9098">Estados de pedido y de mesa · siempre punto + texto</h2>
+      <div style="display: flex; flex-wrap: wrap; gap: 10px">
+        <sc-for list="{{states}}" as="s" hint-placeholder-count="8">
+          <span style="display: inline-flex; align-items: center; gap: 6px; font-size: 13px; font-weight: 600; padding: 6px 12px; border-radius: 999px; color: {{s.fg}}; background: {{s.bg}}"><span style="width: 6px; height: 6px; border-radius: 3px; background: currentColor"></span>{{s.label}}</span>
+        </sc-for>
+      </div>
+      <h2 style="margin: 16px 0 0; font-size: 13px; font-weight: 600; letter-spacing: 0.08em; text-transform: uppercase; color: #8A9098">Botones · 44 px mínimo, 56 px en cocina</h2>
+      <div style="display: flex; flex-wrap: wrap; gap: 12px; align-items: center">
+        <button style="height: 44px; padding: 0 20px; border-radius: 10px; border: 0; background: #E37821; color: #1A1206; font: inherit; font-size: 14px; font-weight: 700">Cobrar 52,50 €</button>
+        <button style="height: 44px; padding: 0 20px; border-radius: 10px; border: 1px solid #3A3E44; background: transparent; color: #F2F2F0; font: inherit; font-size: 14px; font-weight: 600">Añadir platos</button>
+        <button style="height: 44px; padding: 0 20px; border-radius: 10px; border: 1px solid #7A2E31; background: transparent; color: #FF8A8E; font: inherit; font-size: 14px; font-weight: 600">Anular pedido</button>
+        <button disabled style="height: 44px; padding: 0 20px; border-radius: 10px; border: 0; background: #26292D; color: #8A9098; font: inherit; font-size: 14px; font-weight: 600">Desactivado</button>
+      </div>
+      <label style="display: flex; flex-direction: column; gap: 6px; max-width: 360px; margin-top: 8px">
+        <span style="font-size: 13px; font-weight: 600; color: #C9CDD2">Nota para cocina</span>
+        <input value="Sin cebolla" style="height: 44px; padding: 0 14px; border-radius: 10px; background: #1E2023; border: 2px solid #E37821; color: #F2F2F0; font: inherit; font-size: 14px; outline: none; box-sizing: border-box">
+        <span style="font-size: 12px; color: #A6ABB2">El foco siempre es naranja, también en la PWA</span>
+      </label>
+    </section>
+
+    <section style="flex: 1 1 420px; min-width: 0; display: flex; flex-direction: column; gap: 14px">
+      <h2 style="margin: 0; font-size: 13px; font-weight: 600; letter-spacing: 0.08em; text-transform: uppercase; color: #8A9098">Reglas</h2>
+      <sc-for list="{{rules}}" as="r" hint-placeholder-count="6">
+        <div style="display: flex; gap: 12px; font-size: 14px; line-height: 1.5; color: #C9CDD2">
+          <span class="mono" style="color: #E37821; font-weight: 700">{{r.n}}</span>
+          <span>{{r.t}}</span>
+        </div>
+      </sc-for>
+    </section>
+  </div>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":1440,"height":1080}}'>
+class Component extends DCLogic {
+  renderVals() {
+    return {
+      neutrals: [
+        { name: 'Cocina', hex: '#0B0C0D' }, { name: 'Barra lateral', hex: '#111214' },
+        { name: 'Fondo', hex: '#151618' }, { name: 'Superficie', hex: '#1E2023' },
+        { name: 'Superficie alta', hex: '#26292D' }, { name: 'Borde', hex: '#33373C' },
+        { name: 'Texto secundario', hex: '#A6ABB2' }, { name: 'Texto', hex: '#F2F2F0' }
+      ],
+      brand: [
+        { name: 'Brasa (logo)', hex: '#E37821' }, { name: 'Brasa clara · enlaces', hex: '#F5A15C' },
+        { name: 'Brasa · fondo activo', hex: '#2A1D12' }, { name: 'Texto sobre brasa', hex: '#1A1206' }
+      ],
+      type: [
+        { spec: '72 / 700 mono', sample: '19:42', style: "font-family: 'JetBrains Mono', monospace; font-size: 40px; font-weight: 700" },
+        { spec: '28 / 700', sample: '¿Quién empieza turno?', style: 'font-size: 28px; font-weight: 700; letter-spacing: -0.02em' },
+        { spec: '32 / 700 cifra', sample: '1.284,50 €', style: 'font-size: 32px; font-weight: 700; font-variant-numeric: tabular-nums' },
+        { spec: '16 / 600', sample: 'Pedidos en curso', style: 'font-size: 16px; font-weight: 600' },
+        { spec: '14 / 400', sample: 'Croquetas de jamón ibérico ×2', style: 'font-size: 14px' },
+        { spec: '13 / 500 mono', sample: '#0851 · 21 min', style: "font-family: 'JetBrains Mono', monospace; font-size: 13px; font-weight: 500" }
+      ],
+      states: [
+        { label: 'Nuevo', fg: '#8CC4FF', bg: '#16283D' }, { label: 'En cocina', fg: '#F2C94C', bg: '#352B10' },
+        { label: 'Listo', fg: '#6EE0A8', bg: '#123326' }, { label: 'Servido', fg: '#C9CDD2', bg: '#2F3237' },
+        { label: 'Retraso', fg: '#FF8A8E', bg: '#3A1517' }, { label: 'Libre', fg: '#6EE0A8', bg: '#123326' },
+        { label: 'Pide la cuenta', fg: '#F2C94C', bg: '#352B10' }, { label: 'Reservada', fg: '#C4B5FD', bg: '#2A2540' }
+      ],
+      rules: [
+        { n: '01', t: 'El naranja solo marca acción o selección: botón principal, foco, elemento activo. Nunca un estado.' },
+        { n: '02', t: 'Los botones naranjas llevan texto casi negro. El blanco sobre #E37821 no llega al contraste mínimo.' },
+        { n: '03', t: 'Cada estado tiene un color y siempre va con su nombre: nadie depende solo del color para leerlo.' },
+        { n: '04', t: 'Cifras, horas e importes en JetBrains Mono con números tabulares para que no bailen al actualizarse.' },
+        { n: '05', t: 'Cada rol ve solo su menú: encargado, sala o cocina. Cocina trabaja a pantalla completa, sin barra lateral.' },
+        { n: '06', t: 'Si un dato no llega, el widget lo dice y ofrece reintentar. Nunca se rellena con datos de ejemplo.' }
+      ]
+    };
+  }
+}
+</script>
+</body>
+</html>
