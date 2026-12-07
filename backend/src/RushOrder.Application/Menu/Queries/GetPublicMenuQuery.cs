@@ -8,6 +8,8 @@ public record GetPublicMenuQuery(string QrToken) : IQuery<PublicMenuDto?>;
 
 public sealed class GetPublicMenuQueryHandler : IRequestHandler<GetPublicMenuQuery, PublicMenuDto?>
 {
+    private readonly ITableQrResolver _qrResolver;
+    private readonly ICurrentTenantService _tenant;
     private readonly ITableRepository _tableRepository;
     private readonly IRestaurantRepository _restaurantRepository;
     private readonly ICategoryRepository _categoryRepository;
@@ -16,6 +18,8 @@ public sealed class GetPublicMenuQueryHandler : IRequestHandler<GetPublicMenuQue
     private readonly IMenuCacheService _cacheService;
 
     public GetPublicMenuQueryHandler(
+        ITableQrResolver qrResolver,
+        ICurrentTenantService tenant,
         ITableRepository tableRepository,
         IRestaurantRepository restaurantRepository,
         ICategoryRepository categoryRepository,
@@ -23,6 +27,8 @@ public sealed class GetPublicMenuQueryHandler : IRequestHandler<GetPublicMenuQue
         IPromotionRepository promotionRepository,
         IMenuCacheService cacheService)
     {
+        _qrResolver = qrResolver;
+        _tenant = tenant;
         _tableRepository = tableRepository;
         _restaurantRepository = restaurantRepository;
         _categoryRepository = categoryRepository;
@@ -36,7 +42,13 @@ public sealed class GetPublicMenuQueryHandler : IRequestHandler<GetPublicMenuQue
         var cached = await _cacheService.GetMenuAsync(request.QrToken, cancellationToken);
         if (cached is not null) return cached;
 
-        var table = await _tableRepository.GetByQrCodeAsync(request.QrToken, cancellationToken);
+        var reference = await _qrResolver.ResolveAsync(request.QrToken, cancellationToken);
+        if (reference is null) return null;
+
+        if (_tenant.TenantId is { } current && current != reference.TenantId) return null;
+        _tenant.BindTenant(reference.TenantId);
+
+        var table = await _tableRepository.GetByIdAsync(reference.TableId, cancellationToken);
         if (table is null) return null;
 
         var restaurant = await _restaurantRepository.GetByIdPublicAsync(table.RestaurantId, cancellationToken);

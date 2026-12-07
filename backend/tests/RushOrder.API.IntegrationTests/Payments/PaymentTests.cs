@@ -20,11 +20,11 @@ public sealed class PaymentTests : IntegrationTestBase
     {
         // Create a fresh order to get a valid orderId
         var ownerClient = await Auth.GetOwnerClientAsync();
-        var orderId = await CreateTestOrderAsync(ownerClient);
+        var (orderId, qrCode) = await CreateTestOrderAsync(ownerClient);
 
-        // Payment intent is AllowAnonymous
-        var anonClient = Factory.CreateClient();
-        var response = await anonClient.PostAsJsonAsync("/api/v1/payments/intent", new
+        // The guest pays from the table session opened by scanning that table QR code
+        var guestClient = await Auth.GetTableSessionClientAsync(qrCode);
+        var response = await guestClient.PostAsJsonAsync("/api/v1/payments/intent", new
         {
             orderId,
             method     = "Card",
@@ -40,11 +40,27 @@ public sealed class PaymentTests : IntegrationTestBase
     }
 
     [Fact]
+    public async Task CreatePaymentIntent_WithoutTableSession_Returns401()
+    {
+        var ownerClient = await Auth.GetOwnerClientAsync();
+        var (orderId, _) = await CreateTestOrderAsync(ownerClient);
+
+        var response = await Factory.CreateClient().PostAsJsonAsync("/api/v1/payments/intent", new
+        {
+            orderId,
+            method     = "Card",
+            customerId = (Guid?)null
+        });
+
+        response.StatusCode.Should().Be(HttpStatusCode.Unauthorized);
+    }
+
+    [Fact]
     public async Task CreatePaymentIntent_ForNonExistentOrder_Returns404()
     {
-        var anonClient = Factory.CreateClient();
+        var guestClient = await Auth.GetTableSessionClientAsync(await GetAnyQrCodeAsync());
 
-        var response = await anonClient.PostAsJsonAsync("/api/v1/payments/intent", new
+        var response = await guestClient.PostAsJsonAsync("/api/v1/payments/intent", new
         {
             orderId    = Guid.NewGuid(),
             method     = "Card",
@@ -120,7 +136,14 @@ public sealed class PaymentTests : IntegrationTestBase
 
     // ── Helpers ──────────────────────────────────────────────────────────────────
 
-    private async Task<Guid> CreateTestOrderAsync(HttpClient ownerClient)
+    private async Task<string> GetAnyQrCodeAsync()
+    {
+        using var scope = Factory.Services.CreateScope();
+        var db = scope.ServiceProvider.GetRequiredService<AppDbContext>();
+        return (await db.Tables.IgnoreQueryFilters().FirstAsync()).QrCode;
+    }
+
+    private async Task<(Guid OrderId, string QrCode)> CreateTestOrderAsync(HttpClient ownerClient)
     {
         using var scope = Factory.Services.CreateScope();
         var db          = scope.ServiceProvider.GetRequiredService<AppDbContext>();
@@ -142,7 +165,7 @@ public sealed class PaymentTests : IntegrationTestBase
 
         createResp.EnsureSuccessStatusCode();
         var body = await createResp.Content.ReadFromJsonAsync<JsonElement>();
-        return Guid.Parse(body.GetProperty("data").GetProperty("orderId").GetString()!);
+        return (Guid.Parse(body.GetProperty("data").GetProperty("orderId").GetString()!), table.QrCode);
     }
 
     private static string BuildWebhookPayload(string eventType, object dataObject)

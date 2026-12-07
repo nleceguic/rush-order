@@ -1,21 +1,57 @@
 import { useEffect, useRef } from 'react'
+import { renewTableSession } from '@shared/api/tableSession'
+import { useTableSessionStore, type TableSessionEndReason } from '@shared/store/tableSessionStore'
 
 interface UseQRSessionOptions {
-  onWarning: () => void
-  onExpired: () => void
+  qrCode:           string
+  // The session the backend opened when it resolved the QR code; undefined until it answers.
+  sessionToken:     string | undefined
+  sessionExpiresAt: string | undefined
+  onWarning:        () => void
 }
 
-const WARN_MS   = 25 * 60 * 1000
-const EXPIRE_MS = 30 * 60 * 1000
+const WARN_MS         = 25 * 60 * 1000
+const EXPIRE_MS       = 30 * 60 * 1000
+const RENEW_BEFORE_MS = 2 * 60 * 1000
 
-export function useQRSession({ onWarning, onExpired }: UseQRSessionOptions): void {
+/**
+ * Owns the guest's table session: stores the token the QR response carries (the API client
+ * sends it on order and payment requests), renews it shortly before it expires, and ends it
+ * after 30 minutes without any interaction. Returns why the session ended, if it did.
+ */
+export function useQRSession({
+  qrCode, sessionToken, sessionExpiresAt, onWarning,
+}: UseQRSessionOptions): TableSessionEndReason | null {
+  const start     = useTableSessionStore((s) => s.start)
+  const end       = useTableSessionStore((s) => s.end)
+  const expiresAt = useTableSessionStore((s) => s.expiresAt)
+  const endedBy   = useTableSessionStore((s) => s.endedBy)
+
+  // The store may still hold a session this tab ended earlier; until the fresh one from the QR
+  // response is stored, that old state must not show up as "ended".
+  const startedTokenRef = useRef<string | null>(null)
+
+  useEffect(() => {
+    if (sessionToken !== undefined && sessionExpiresAt !== undefined) {
+      start(qrCode, sessionToken, sessionExpiresAt)
+      startedTokenRef.current = sessionToken
+    }
+  }, [qrCode, sessionToken, sessionExpiresAt, start])
+
+  useEffect(() => {
+    if (expiresAt === null) return
+    const delay = Math.max(0, new Date(expiresAt).getTime() - Date.now() - RENEW_BEFORE_MS)
+    // A failed renewal is not lost: the next order request gets a 401 and renews again, and
+    // a renewal that fails for good marks the session ended.
+    const timer = setTimeout(() => { renewTableSession().catch(() => undefined) }, delay)
+    return () => clearTimeout(timer)
+  }, [expiresAt])
+
   const lastActivityRef = useRef(Date.now())
   const warnedRef       = useRef(false)
-  const expiredRef      = useRef(false)
 
   useEffect(() => {
     const reset = () => {
-      if (expiredRef.current) return
       lastActivityRef.current = Date.now()
       warnedRef.current       = false
     }
@@ -25,17 +61,19 @@ export function useQRSession({ onWarning, onExpired }: UseQRSessionOptions): voi
   }, [])
 
   useEffect(() => {
+    if (endedBy !== null) return
     const timer = setInterval(() => {
-      if (expiredRef.current) return
       const elapsed = Date.now() - lastActivityRef.current
       if (elapsed >= EXPIRE_MS) {
-        expiredRef.current = true
-        onExpired()
+        end('inactive')
       } else if (elapsed >= WARN_MS && !warnedRef.current) {
         warnedRef.current = true
         onWarning()
       }
     }, 60_000)
     return () => clearInterval(timer)
-  }, [onWarning, onExpired])
+  }, [endedBy, end, onWarning])
+
+  if (sessionToken === undefined || startedTokenRef.current !== sessionToken) return null
+  return endedBy
 }

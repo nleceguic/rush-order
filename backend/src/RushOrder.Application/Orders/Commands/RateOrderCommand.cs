@@ -29,9 +29,15 @@ public sealed class RateOrderCommandHandler : IRequestHandler<RateOrderCommand, 
     private readonly IOrderRepository _orders;
     private readonly IOrderRatingRepository _ratings;
     private readonly IUnitOfWork _unitOfWork;
+    private readonly IQrSessionContext _session;
 
-    public RateOrderCommandHandler(IOrderRepository orders, IOrderRatingRepository ratings, IUnitOfWork unitOfWork)
+    public RateOrderCommandHandler(
+        IOrderRepository orders,
+        IOrderRatingRepository ratings,
+        IUnitOfWork unitOfWork,
+        IQrSessionContext session)
     {
+        _session = session;
         _orders = orders;
         _ratings = ratings;
         _unitOfWork = unitOfWork;
@@ -39,8 +45,9 @@ public sealed class RateOrderCommandHandler : IRequestHandler<RateOrderCommand, 
 
     public async Task<Unit> Handle(RateOrderCommand request, CancellationToken cancellationToken)
     {
-        var order = await _orders.GetByIdPublicAsync(request.OrderId, cancellationToken)
-            ?? throw new NotFoundException(nameof(Order), request.OrderId);
+        var order = await _orders.GetByIdAsync(request.OrderId, cancellationToken);
+        if (order is null || !_session.CanAccessTable(order.TableId))
+            throw new NotFoundException(nameof(Order), request.OrderId);
 
         var existing = await _ratings.GetByOrderIdAsync(request.OrderId, cancellationToken);
         if (existing is not null) return Unit.Value; // idempotent — one rating per order

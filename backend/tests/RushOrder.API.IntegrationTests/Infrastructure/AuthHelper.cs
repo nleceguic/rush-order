@@ -42,6 +42,21 @@ public sealed class AuthHelper
         return (client, accessToken, refreshToken);
     }
 
+    /// <summary>A guest client: scans the table QR code and sends the table session token it gets back.</summary>
+    public async Task<HttpClient> GetTableSessionClientAsync(string qrCode)
+    {
+        var client = _factory.CreateClient();
+        var qrResp = await client.GetAsync($"/api/v1/qr/{qrCode}");
+        qrResp.EnsureSuccessStatusCode();
+
+        var token = (await qrResp.Content.ReadFromJsonAsync<JsonElement>())
+            .GetProperty("data").GetProperty("sessionToken").GetString()!;
+        client.DefaultRequestHeaders.Authorization =
+            new System.Net.Http.Headers.AuthenticationHeaderValue("Bearer", token);
+
+        return client;
+    }
+
     private async Task<HttpClient> CreateAuthenticatedClientAsync(string email, string password)
     {
         var (client, _, _) = await LoginAsync(email, password);

@@ -112,7 +112,8 @@ public sealed class CustomerAccountTests : IntegrationTestBase
         var session = await RegisterAsync(restaurantId, "ana@example.com");
         await GrantPointsAsync(session.CustomerId, 1000);
 
-        var response = await ClientWith(session.AccessToken).PostAsJsonAsync("/api/v1/orders", new
+        var guest = await GuestAtTableAsync(tableId, session.AccessToken);
+        var response = await guest.PostAsJsonAsync("/api/v1/orders", new
         {
             tableId,
             items = new[] { new { productId, quantity = 4 } },
@@ -155,7 +156,8 @@ public sealed class CustomerAccountTests : IntegrationTestBase
     {
         var (_, tableId, productId) = await GetSeededIdsAsync();
 
-        var response = await Factory.CreateClient().PostAsJsonAsync("/api/v1/orders", new
+        var guest = await GuestAtTableAsync(tableId);
+        var response = await guest.PostAsJsonAsync("/api/v1/orders", new
         {
             tableId,
             items = new[] { new { productId, quantity = 1 } },
@@ -174,7 +176,8 @@ public sealed class CustomerAccountTests : IntegrationTestBase
         await GrantPointsAsync(session.CustomerId, 100_000);
 
         // One unit can never be covered in full: points pay at most 20 % of the order.
-        var response = await ClientWith(session.AccessToken).PostAsJsonAsync("/api/v1/orders", new
+        var guest = await GuestAtTableAsync(tableId, session.AccessToken);
+        var response = await guest.PostAsJsonAsync("/api/v1/orders", new
         {
             tableId,
             items = new[] { new { productId, quantity = 1 } },
@@ -220,6 +223,22 @@ public sealed class CustomerAccountTests : IntegrationTestBase
         var customer = await db.Customers.IgnoreQueryFilters().FirstAsync(c => c.Id == customerId);
         customer.AddLoyaltyPoints(points);
         await db.SaveChangesAsync();
+    }
+
+    // Orders come from a guest holding the table session; a signed-in customer adds their own token.
+    private async Task<HttpClient> GuestAtTableAsync(Guid tableId, string? customerAccessToken = null)
+    {
+        string qrCode;
+        using (var scope = Factory.Services.CreateScope())
+        {
+            var db = scope.ServiceProvider.GetRequiredService<AppDbContext>();
+            qrCode = (await db.Tables.IgnoreQueryFilters().FirstAsync(t => t.Id == tableId)).QrCode;
+        }
+
+        var client = await Auth.GetTableSessionClientAsync(qrCode);
+        if (customerAccessToken is not null)
+            client.DefaultRequestHeaders.Add(RushOrder.Infrastructure.Identity.CustomerAuthentication.TokenHeader, customerAccessToken);
+        return client;
     }
 
     private async Task<(Guid RestaurantId, Guid TableId, Guid ProductId)> GetSeededIdsAsync()

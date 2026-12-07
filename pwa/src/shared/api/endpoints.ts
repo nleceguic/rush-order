@@ -8,7 +8,7 @@ export const ENDPOINTS = {
     me:           '/v1/auth/customer/me',
   },
   menu: {
-    public:     (restaurantId: string) => `/v1/menu/public/${restaurantId}`,
+    public:     (qrCode: string) => `/v1/menu/public/${qrCode}`,
     categories: '/v1/categories',
     products:   '/v1/menu/products',
   },

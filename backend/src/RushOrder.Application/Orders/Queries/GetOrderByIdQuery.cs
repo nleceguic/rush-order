@@ -16,12 +16,15 @@ public sealed class GetOrderByIdQueryHandler : IRequestHandler<GetOrderByIdQuery
     private readonly IOrderRepository _orderRepository;
     private readonly ITableRepository _tableRepository;
     private readonly IUserRepository _userRepository;
+    private readonly IQrSessionContext _session;
 
     public GetOrderByIdQueryHandler(
         IOrderRepository orderRepository,
         ITableRepository tableRepository,
-        IUserRepository userRepository)
+        IUserRepository userRepository,
+        IQrSessionContext session)
     {
+        _session = session;
         _orderRepository = orderRepository;
         _tableRepository = tableRepository;
         _userRepository = userRepository;
@@ -30,7 +33,7 @@ public sealed class GetOrderByIdQueryHandler : IRequestHandler<GetOrderByIdQuery
     public async Task<OrderDetailDto?> Handle(GetOrderByIdQuery request, CancellationToken cancellationToken)
     {
         var order = await _orderRepository.GetByIdAsync(request.OrderId, cancellationToken);
-        if (order is null) return null;
+        if (order is null || !_session.CanAccessTable(order.TableId)) return null;
 
         var table = await _tableRepository.GetByIdAsync(order.TableId, cancellationToken);
 

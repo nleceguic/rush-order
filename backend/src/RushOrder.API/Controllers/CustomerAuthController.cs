@@ -4,6 +4,7 @@ using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.AspNetCore.RateLimiting;
 using RushOrder.API.Common;
+using RushOrder.API.RateLimiting;
 using RushOrder.Application.Customers.Accounts;
 using RushOrder.Infrastructure.Identity;
 

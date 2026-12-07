@@ -2,6 +2,9 @@ using System.IdentityModel.Tokens.Jwt;
 using System.Security.Claims;
 using Azure.Messaging.ServiceBus.Administration;
 using Microsoft.AspNetCore.Authentication.JwtBearer;
+using Microsoft.AspNetCore.Authorization;
+using Microsoft.AspNetCore.Http;
+using Microsoft.AspNetCore.Mvc;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
@@ -9,6 +12,7 @@ using Microsoft.IdentityModel.Tokens;
 using QuestPDF.Infrastructure;
 using RushOrder.Application.Common.Interfaces;
 using RushOrder.Application.Customers.Accounts;
+using RushOrder.Application.Common.Security;
 using RushOrder.Application.Forecasting;
 using RushOrder.Infrastructure.Identity;
 using RushOrder.Infrastructure.Interceptors;
@@ -29,6 +33,7 @@ public static class DependencyInjection
     {
         services.AddHttpContextAccessor();
         services.AddScoped<ICurrentTenantService, CurrentTenantService>();
+        services.AddScoped<IQrSessionContext, QrSessionContext>();
         services.AddScoped<TenantDbCommandInterceptor>();
 
         var connectionString = configuration.GetSection("Database")["ConnectionString"]
@@ -46,6 +51,8 @@ public static class DependencyInjection
         });
 
         services.AddScoped<IUnitOfWork>(sp => sp.GetRequiredService<AppDbContext>());
+        services.AddScoped<ITableQrResolver, TableQrResolver>();
+        services.AddSingleton(new QrSessionValidator(connectionString));
 
         services.AddScoped<IOrderRepository, OrderRepository>();
         services.AddScoped<IProductRepository, ProductRepository>();
@@ -146,6 +153,7 @@ public static class DependencyInjection
             opts.CustomerAudience = jwtSettings.CustomerAudience;
             opts.AccessTokenExpirationMinutes = jwtSettings.AccessTokenExpirationMinutes;
             opts.RefreshTokenExpirationDays = jwtSettings.RefreshTokenExpirationDays;
+            opts.QrSessionTokenExpirationMinutes = jwtSettings.QrSessionTokenExpirationMinutes;
             opts.PrivateKeyPath = jwtSettings.PrivateKeyPath;
             opts.PublicKeyPath = jwtSettings.PublicKeyPath;
         });
@@ -204,7 +212,47 @@ public static class DependencyInjection
                             .GetRequiredService<IAuthCacheService>();
                         var jti = context.Principal?.FindFirstValue(JwtRegisteredClaimNames.Jti);
                         if (jti is not null && await cache.IsJtiBlockedAsync(jti))
+                        {
                             context.Fail("Token has been revoked.");
+                            return;
+                        }
+
+                        if (context.Principal is { } principal && IsQrSession(principal))
+                        {
+                            var validator = context.HttpContext.RequestServices
+                                .GetRequiredService<QrSessionValidator>();
+                            var current = Guid.TryParse(principal.FindFirstValue("tid"), out var tenantId)
+                                && Guid.TryParse(principal.FindFirstValue(QrSessionClaims.TableId), out var tableId)
+                                && await validator.IsCurrentAsync(
+                                    tenantId,
+                                    tableId,
+                                    principal.FindFirstValue(QrSessionClaims.QrFingerprint) ?? string.Empty,
+                                    context.HttpContext.RequestAborted);
+
+                            if (!current)
+                                context.Fail(new QrSessionRevokedException());
+                        }
+                    },
+                    OnChallenge = async context =>
+                    {
+                        context.HandleResponse();
+
+                        var code = context.AuthenticateFailure switch
+                        {
+                            null => AuthErrorCodes.TokenMissing,
+                            SecurityTokenExpiredException => AuthErrorCodes.TokenExpired,
+                            QrSessionRevokedException => AuthErrorCodes.QrSessionRevoked,
+                            _ => AuthErrorCodes.TokenInvalid
+                        };
+
+                        context.Response.StatusCode = StatusCodes.Status401Unauthorized;
+                        await context.Response.WriteAsJsonAsync(new ProblemDetails
+                        {
+                            Title = "Unauthorized",
+                            Status = StatusCodes.Status401Unauthorized,
+                            Instance = context.Request.Path,
+                            Extensions = { ["code"] = code }
+                        });
                     }
                 };
             })
@@ -222,10 +270,45 @@ public static class DependencyInjection
                     IssuerSigningKey = new RsaSecurityKey(rsaKeyProvider.GetPublicKey()),
                     ClockSkew = TimeSpan.Zero
                 };
+                options.Events = new JwtBearerEvents
+                {
+                    OnMessageReceived = context =>
+                    {
+                        var headerToken = context.Request.Headers[CustomerAuthentication.TokenHeader].ToString();
+                        if (!string.IsNullOrEmpty(headerToken))
+                            context.Token = headerToken;
+                        return Task.CompletedTask;
+                    }
+                };
             });
 
-        services.AddAuthorization();
+        services.AddAuthorization(options =>
+        {
+            // Plain [Authorize] means staff. Table session tokens carry a tenant but no role, so
+            // without this they would pass every endpoint that does not name roles. The default
+            // policy is also applied for the class-level [Authorize] on ApiController, which is
+            // why an endpoint opts in by naming the TableSessionOrStaff policy.
+            options.DefaultPolicy = new AuthorizationPolicyBuilder()
+                .RequireAuthenticatedUser()
+                .RequireAssertion(ctx => !IsQrSession(ctx.User) || AcceptsTableSessions(ctx.Resource))
+                .Build();
+
+            options.AddPolicy(AuthPolicies.TableSessionOrStaff, policy => policy
+                .RequireAuthenticatedUser()
+                .RequireAssertion(ctx => IsQrSession(ctx.User) || IsStaff(ctx.User)));
+        });
 
         return services;
     }
+
+    private static bool IsQrSession(ClaimsPrincipal user) =>
+        user.FindFirstValue(QrSessionClaims.TokenUse) == QrSessionClaims.TokenUseValue;
+
+    private static bool AcceptsTableSessions(object? resource) =>
+        resource is HttpContext http
+        && http.GetEndpoint()?.Metadata.GetOrderedMetadata<IAuthorizeData>()
+            .Any(data => data.Policy == AuthPolicies.TableSessionOrStaff) == true;
+
+    private static bool IsStaff(ClaimsPrincipal user) =>
+        user.Identities.Any(identity => identity.HasClaim(claim => claim.Type == identity.RoleClaimType));
 }

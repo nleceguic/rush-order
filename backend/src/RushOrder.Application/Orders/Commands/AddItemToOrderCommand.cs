@@ -34,12 +34,15 @@ public sealed class AddItemToOrderCommandHandler : IRequestHandler<AddItemToOrde
     private readonly IOrderRepository _orderRepository;
     private readonly IProductRepository _productRepository;
     private readonly IUnitOfWork _unitOfWork;
+    private readonly IQrSessionContext _session;
 
     public AddItemToOrderCommandHandler(
         IOrderRepository orderRepository,
         IProductRepository productRepository,
-        IUnitOfWork unitOfWork)
+        IUnitOfWork unitOfWork,
+        IQrSessionContext session)
     {
+        _session = session;
         _orderRepository = orderRepository;
         _productRepository = productRepository;
         _unitOfWork = unitOfWork;
@@ -49,6 +52,9 @@ public sealed class AddItemToOrderCommandHandler : IRequestHandler<AddItemToOrde
     {
         var order = await _orderRepository.GetByIdAsync(request.OrderId, cancellationToken)
             ?? throw new NotFoundException(nameof(Order), request.OrderId);
+
+        if (!_session.CanAccessTable(order.TableId))
+            throw new NotFoundException(nameof(Order), request.OrderId);
 
         if (order.Status != OrderStatus.Pending && order.Status != OrderStatus.Confirmed)
             throw new BusinessRuleException(

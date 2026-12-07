@@ -33,27 +33,31 @@ public sealed class CreateSplitPaymentCommandHandler
     private readonly IPaymentRepository _paymentRepository;
     private readonly IStripeGateway _stripe;
     private readonly IUnitOfWork _unitOfWork;
+    private readonly IQrSessionContext _session;
 
     public CreateSplitPaymentCommandHandler(
         IOrderRepository orderRepository,
         IRestaurantRepository restaurantRepository,
         IPaymentRepository paymentRepository,
         IStripeGateway stripe,
-        IUnitOfWork unitOfWork)
+        IUnitOfWork unitOfWork,
+        IQrSessionContext session)
     {
         _orderRepository = orderRepository;
         _restaurantRepository = restaurantRepository;
         _paymentRepository = paymentRepository;
         _stripe = stripe;
         _unitOfWork = unitOfWork;
+        _session = session;
     }
 
     public async Task<IReadOnlyList<SplitPaymentIntentResult>> Handle(
         CreateSplitPaymentCommand request,
         CancellationToken cancellationToken)
     {
-        var order = await _orderRepository.GetByIdPublicAsync(request.OrderId, cancellationToken)
-            ?? throw new NotFoundException(nameof(Order), request.OrderId);
+        var order = await _orderRepository.GetByIdAsync(request.OrderId, cancellationToken);
+        if (order is null || !_session.CanAccessTable(order.TableId))
+            throw new NotFoundException(nameof(Order), request.OrderId);
 
         if (order.Status is Domain.Enums.OrderStatus.Paid)
             throw new BusinessRuleException("Order is already paid.");

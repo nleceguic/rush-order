@@ -221,5 +221,15 @@
     "desc":     "We'll notify you when your order is ready, even if you close this page.",
     "activate": "Enable",
     "noThanks": "No thanks"
+  },
+  "tableSession": {
+    "endedTitle":   "Your table session has ended",
+    "expired":      "Scan your table’s QR code again to keep ordering.",
+    "inactive":     "There has been no activity for a while. Scan your table’s QR code again to keep ordering.",
+    "invalidQr":    "This QR code is no longer valid. Scan the code now on your table or ask a member of staff.",
+    "cartKept":     "Your cart is still saved.",
+    "resume":       "Back to the menu",
+    "warning":      "Your session will end in 5 minutes without activity.",
+    "rateLimited":  "You have sent several orders in a row. Wait a few minutes or ask a member of staff."
   }
 }

@@ -6,7 +6,7 @@ namespace RushOrder.Infrastructure.Services;
 
 public sealed class CurrentTenantService : ICurrentTenantService
 {
-    public Guid? TenantId { get; }
+    public Guid? TenantId { get; private set; }
     public bool IsAuthenticated { get; }
 
     public CurrentTenantService(IHttpContextAccessor httpContextAccessor)
@@ -17,5 +17,13 @@ public sealed class CurrentTenantService : ICurrentTenantService
         var tidClaim = user?.FindFirstValue("tid");
         if (tidClaim is not null && Guid.TryParse(tidClaim, out var tenantId))
             TenantId = tenantId;
+    }
+
+    public void BindTenant(Guid tenantId)
+    {
+        if (TenantId is { } current && current != tenantId)
+            throw new InvalidOperationException("The request is already bound to a different tenant.");
+
+        TenantId = tenantId;
     }
 }

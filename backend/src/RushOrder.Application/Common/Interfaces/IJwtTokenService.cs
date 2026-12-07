@@ -12,6 +12,7 @@ public interface IJwtTokenService
     // Signed for a separate audience, so the staff API never accepts it.
     AccessTokenResult GenerateCustomerAccessToken(Customer customer);
     AccessTokenResult GenerateImpersonationToken(Guid adminUserId, string adminEmail, Guid targetTenantId);
+    AccessTokenResult GenerateQrSessionToken(Table table);
     string GenerateRefreshToken();
     ClaimsPrincipal? ValidateToken(string token);
 }

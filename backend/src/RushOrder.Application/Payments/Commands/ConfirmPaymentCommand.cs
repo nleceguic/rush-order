@@ -26,6 +26,7 @@ public sealed class ConfirmPaymentCommandHandler
     private readonly IPdfReceiptService _pdfReceiptService;
     private readonly INotificationService _notificationService;
     private readonly IUnitOfWork _unitOfWork;
+    private readonly IQrSessionContext _session;
 
     public ConfirmPaymentCommandHandler(
         IPaymentRepository paymentRepository,
@@ -35,7 +36,8 @@ public sealed class ConfirmPaymentCommandHandler
         IStripeGateway stripe,
         IPdfReceiptService pdfReceiptService,
         INotificationService notificationService,
-        IUnitOfWork unitOfWork)
+        IUnitOfWork unitOfWork,
+        IQrSessionContext session)
     {
         _paymentRepository = paymentRepository;
         _orderRepository = orderRepository;
@@ -45,6 +47,7 @@ public sealed class ConfirmPaymentCommandHandler
         _pdfReceiptService = pdfReceiptService;
         _notificationService = notificationService;
         _unitOfWork = unitOfWork;
+        _session = session;
     }
 
     public async Task<ConfirmPaymentResult> Handle(
@@ -54,6 +57,10 @@ public sealed class ConfirmPaymentCommandHandler
         var payment = await _paymentRepository.GetByProviderPaymentIdAsync(request.PaymentIntentId, cancellationToken)
             ?? throw new NotFoundException("Payment not found for PaymentIntent", request.PaymentIntentId);
 
+        var order = await _orderRepository.GetByIdAsync(payment.OrderId, cancellationToken);
+        if (order is null || !_session.CanAccessTable(order.TableId))
+            throw new NotFoundException("Payment not found for PaymentIntent", request.PaymentIntentId);
+
         if (payment.Status == Domain.Enums.PaymentStatus.Completed)
             return MapResult(payment);
 
@@ -62,9 +69,6 @@ public sealed class ConfirmPaymentCommandHandler
             throw new BusinessRuleException($"Payment intent is not succeeded (status: {stripeStatus}).");
 
         payment.Complete(request.PaymentIntentId);
-
-        var order = await _orderRepository.GetByIdPublicAsync(payment.OrderId, cancellationToken)
-            ?? throw new NotFoundException(nameof(Order), payment.OrderId);
 
         order.Pay();
 

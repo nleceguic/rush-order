@@ -66,7 +66,8 @@ public sealed class CompleteOrderFlowTests : IntegrationTestBase
         await PatchStatusAsync(ownerClient,   orderId, OrderStatus.Served);
 
         // ── 4. POST /payments/intent — create payment intent ─────────────────
-        var intentResp = await Factory.CreateClient().PostAsJsonAsync("/api/v1/payments/intent", new
+        var guestClient = await Auth.GetTableSessionClientAsync(qrCode);
+        var intentResp = await guestClient.PostAsJsonAsync("/api/v1/payments/intent", new
         {
             orderId,
             method     = "Card",

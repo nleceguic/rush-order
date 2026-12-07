@@ -221,5 +221,15 @@
     "desc":     "T'avisarem quan la teva comanda estigui llesta.",
     "activate": "Activar",
     "noThanks": "No, gràcies"
+  },
+  "tableSession": {
+    "endedTitle":   "La teva sessió a la taula ha acabat",
+    "expired":      "Torna a escanejar el codi QR de la teva taula per continuar demanant.",
+    "inactive":     "Fa una estona que no hi ha activitat. Torna a escanejar el codi QR de la teva taula per continuar demanant.",
+    "invalidQr":    "Aquest codi QR ja no és vàlid. Escaneja el codi que hi ha ara a la teva taula o demana ajuda al personal.",
+    "cartKept":     "El que tenies al cistell continua desat.",
+    "resume":       "Tornar a la carta",
+    "warning":      "La teva sessió acabarà d’aquí a 5 minuts si no hi ha activitat.",
+    "rateLimited":  "Has enviat moltes comandes seguides. Espera uns minuts o demana ajuda al personal."
   }
 }

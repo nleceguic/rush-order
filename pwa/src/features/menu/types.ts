@@ -77,6 +77,8 @@ export interface QRData {
   /** VAT as a fraction between 0 and 1: 0.10 means 10 %, never 10. */
   vatRate?:              number
   upsellingEnabled?:     boolean
+  sessionToken:          string
+  sessionExpiresAt:      string
 }
 
 export interface SelectedOptions {

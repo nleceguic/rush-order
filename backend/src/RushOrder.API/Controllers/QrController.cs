@@ -10,9 +10,9 @@ namespace RushOrder.API.Controllers;
 public sealed class QrController : ApiController
 {
     // GET /api/v1/qr/{qrCode}
-    // Resolves a table's QR code into the restaurant/table info the client
-    // needs before it can place an order (table id, restaurant id, VAT/payment
-    // settings) — this is what the PWA calls right after scanning a QR.
+    // Resolves a table QR code into the restaurant/table info the PWA needs and opens a table
+    // session: the response carries the token the guest sends when ordering. The PWA calls it
+    // right after scanning, and again to renew the session.
     [HttpGet("{qrCode}")]
     [AllowAnonymous]
     [ProducesResponseType(typeof(ApiResponse<TablePublicDto>), StatusCodes.Status200OK)]
@@ -22,7 +22,8 @@ public sealed class QrController : ApiController
         var result = await Mediator.Send(new GetTableByQrCodeQuery(qrCode), ct);
         if (result is null) return NotFound();
 
-        Response.Headers.CacheControl = "public, max-age=30";
+        // The body carries a bearer token: no shared or browser cache may keep it.
+        Response.Headers.CacheControl = "no-store";
         return OkData(result);
     }
 }

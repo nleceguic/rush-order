@@ -1,4 +1,5 @@
 import { useState, useRef, useCallback, useEffect } from 'react'
+import { useTranslation } from 'react-i18next'
 import { Link, useParams } from 'react-router-dom'
 import { useQRMenu } from './hooks/useQRMenu'
 import { useMenu } from './hooks/useMenu'
@@ -8,6 +9,7 @@ import { usePromotions } from './hooks/usePromotions'
 import { RestaurantHero } from './components/RestaurantHero'
 import { RestaurantSkeleton } from './components/RestaurantSkeleton'
 import { ProductDetailSheet } from './components/ProductDetailSheet'
+import { TableSessionEnded } from './components/TableSessionEnded'
 import { SearchBar } from './components/SearchBar'
 import { PromoCarousel } from './components/PromoCard'
 import { MenuSection } from './MenuSection'
@@ -23,6 +25,7 @@ import type { MenuProduct } from './types'
 
 export default function LandingPage() {
   const { qrToken = '' }         = useParams<{ qrToken: string }>()
+  const { t }                    = useTranslation()
   const [locale, setLocale]      = useState('es')
   const [selected, setSelected]  = useState<MenuProduct | null>(null)
   const [cartOpen, setCartOpen]  = useState(false)
@@ -32,8 +35,8 @@ export default function LandingPage() {
   const { isAuthenticated, user } = useAuth()
   const completedOrders = useCartStore((s) => s.completedOrders)
 
-  const { data: qrData,   isLoading: qrLoading  } = useQRMenu(qrToken)
-  const { data: menuData, isLoading: menuLoading } = useMenu(qrData?.restaurantId, locale)
+  const { data: qrData,   isLoading: qrLoading, error: qrError } = useQRMenu(qrToken)
+  const { data: menuData, isLoading: menuLoading } = useMenu(qrData !== undefined ? qrToken : undefined, locale)
   const { data: promotions } = usePromotions(qrData?.restaurantId)
 
   const isLoading     = qrLoading || (qrData !== undefined && menuLoading)
@@ -46,13 +49,13 @@ export default function LandingPage() {
     ? new Set(allCategories.flatMap((c) => c.products.filter((p) => p.isAvailable).map((p) => p.id)))
     : undefined
 
-  // Prefetch menu API and JS chunk as soon as restaurant ID is known
+  // Prefetch menu API and JS chunk as soon as the QR code is known to be valid
   useEffect(() => {
-    if (qrData?.restaurantId === undefined) return
+    if (qrData === undefined) return
 
     const link = document.createElement('link')
     link.rel  = 'prefetch'
-    link.href = `/api/v1/menu/public/${qrData.restaurantId}`
+    link.href = `/api/v1/menu/public/${qrToken}`
     link.as   = 'fetch'
     link.crossOrigin = 'anonymous'
     document.head.appendChild(link)
@@ -61,17 +64,18 @@ export default function LandingPage() {
     void import('@features/menu/MenuPage')
 
     return () => { document.head.removeChild(link) }
-  }, [qrData?.restaurantId])
+  }, [qrData, qrToken])
 
   const handleQRWarning = useCallback(() => {
-    toast.warning('Tu sesión expirará en 5 minutos por inactividad.')
-  }, [])
+    toast.warning(t('tableSession.warning'))
+  }, [t])
 
-  const handleQRExpired = useCallback(() => {
-    toast.error('Sesión expirada. Vuelve a escanear el código QR.')
-  }, [])
-
-  useQRSession({ onWarning: handleQRWarning, onExpired: handleQRExpired })
+  const sessionEndedBy = useQRSession({
+    qrCode:           qrToken,
+    sessionToken:     qrData?.sessionToken,
+    sessionExpiresAt: qrData?.sessionExpiresAt,
+    onWarning:        handleQRWarning,
+  })
 
   const handleNewRound = useCallback(() => {
     setCartOpen(false)
@@ -80,6 +84,8 @@ export default function LandingPage() {
   const scrollToMenu = () =>
     menuRef.current?.scrollIntoView({ behavior: 'smooth', block: 'start' })
 
+  if (qrError?.response?.status === 404) return <TableSessionEnded reason="invalidQr" />
+  if (sessionEndedBy !== null) return <TableSessionEnded reason={sessionEndedBy} />
   if (isLoading) return <RestaurantSkeleton />
 
   return (

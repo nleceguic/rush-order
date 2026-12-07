@@ -35,7 +35,7 @@ public sealed class OrderTests : IntegrationTestBase
     }
 
     [Fact]
-    public async Task CreateOrder_AsAnonymousGuest_Returns201()
+    public async Task CreateOrder_WithoutTableSession_Returns401WithTokenMissing()
     {
         var anonClient = Factory.CreateClient();
         var (_, tableId, productId) = await GetSeededIdsAsync();
@@ -49,8 +49,10 @@ public sealed class OrderTests : IntegrationTestBase
             source = "QR"
         });
 
-        // Guests order from the PWA without a JWT; the tenant is resolved from the table.
-        response.StatusCode.Should().Be(HttpStatusCode.Created);
+        // Guests order with the table session token from GET /qr/{qrCode}, never without one.
+        response.StatusCode.Should().Be(HttpStatusCode.Unauthorized);
+        var body = await response.Content.ReadFromJsonAsync<JsonElement>();
+        body.GetProperty("code").GetString().Should().Be("token_missing");
     }
 
     [Fact]

@@ -20,6 +20,7 @@ public sealed class CreateOrderCommandHandlerTests
     private readonly Mock<IOrderVerificationService> _verificationService = new();
     private readonly Mock<IPrepTimeService> _prepTimeService = new();
     private readonly Mock<ICustomerRepository> _customerRepo = new();
+    private readonly Mock<IQrSessionContext> _session = new();
 
     private readonly CreateOrderCommandHandler _handler;
 
@@ -48,7 +49,8 @@ public sealed class CreateOrderCommandHandlerTests
             _tenantService.Object,
             _verificationService.Object,
             _prepTimeService.Object,
-            _customerRepo.Object);
+            _customerRepo.Object,
+            _session.Object);
     }
 
     // --- helpers ---
@@ -141,18 +143,40 @@ public sealed class CreateOrderCommandHandlerTests
     }
 
     [Fact]
-    public async Task Handle_AnonymousGuest_UsesTenantFromTable()
+    public async Task Handle_WithoutTenant_ThrowsUnauthorizedAccessException()
     {
         SetupHappyPath();
         _tenantService.Setup(s => s.TenantId).Returns((Guid?)null);
-        Order? captured = null;
-        _orderRepo.Setup(r => r.AddAsync(It.IsAny<Order>(), It.IsAny<CancellationToken>()))
-            .Callback<Order, CancellationToken>((o, _) => captured = o)
-            .ReturnsAsync((Order o, CancellationToken _) => o);
 
-        await _handler.Handle(BuildCommand(), CancellationToken.None);
+        var act = () => _handler.Handle(BuildCommand(), CancellationToken.None);
 
-        captured!.TenantId.Should().Be(TenantId);
+        await act.Should().ThrowAsync<UnauthorizedAccessException>();
+        _orderRepo.Verify(r => r.AddAsync(It.IsAny<Order>(), It.IsAny<CancellationToken>()), Times.Never);
+    }
+
+    [Fact]
+    public async Task Handle_GuestSessionForThisTable_CreatesTheOrder()
+    {
+        SetupHappyPath();
+        _session.SetupGet(s => s.IsGuest).Returns(true);
+        _session.SetupGet(s => s.TableId).Returns(TableId);
+
+        var result = await _handler.Handle(BuildCommand(), CancellationToken.None);
+
+        result.OrderNumber.Should().NotBeNullOrEmpty();
+    }
+
+    [Fact]
+    public async Task Handle_GuestSessionForAnotherTable_ThrowsForbiddenAccessException()
+    {
+        SetupHappyPath();
+        _session.SetupGet(s => s.IsGuest).Returns(true);
+        _session.SetupGet(s => s.TableId).Returns(Guid.NewGuid());
+
+        var act = () => _handler.Handle(BuildCommand(), CancellationToken.None);
+
+        await act.Should().ThrowAsync<ForbiddenAccessException>();
+        _orderRepo.Verify(r => r.AddAsync(It.IsAny<Order>(), It.IsAny<CancellationToken>()), Times.Never);
     }
 
     [Fact]

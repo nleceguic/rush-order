@@ -37,15 +37,18 @@ public class ApiFactory : WebApplicationFactory<Program>, IAsyncLifetime
 
         _ = CreateClient();
 
-        using var scope = Services.CreateScope();
-        var db = scope.ServiceProvider.GetRequiredService<AppDbContext>();
-        await db.Database.MigrateAsync();
+        using (var scope = Services.CreateScope())
+        {
+            await using var db = CreateOwnerDbContext(scope);
+            await db.Database.MigrateAsync();
 
-        var seeder = new DatabaseSeeder();
-        await seeder.SeedDevelopmentDataAsync(db, CancellationToken.None);
+            var seeder = new DatabaseSeeder();
+            await seeder.SeedDevelopmentDataAsync(db, CancellationToken.None);
+        }
 
         await using var conn = new NpgsqlConnection(PostgresConnectionString);
         await conn.OpenAsync();
+        await OnDatabaseMigratedAsync(conn);
         _respawner = await Respawner.CreateAsync(conn, new RespawnerOptions
         {
             DbAdapter         = DbAdapter.Postgres,
@@ -60,7 +63,7 @@ public class ApiFactory : WebApplicationFactory<Program>, IAsyncLifetime
 
         // UseSetting (not ConfigureAppConfiguration): Program reads these keys while
         // registering services, before ConfigureAppConfiguration callbacks are applied.
-        builder.UseSetting("Database:ConnectionString", _postgres.GetConnectionString());
+        builder.UseSetting("Database:ConnectionString", AppConnectionString);
         builder.UseSetting("Redis:ConnectionString",    _redis.GetConnectionString());
         builder.UseSetting("DisableRateLimit",          "true");
         builder.UseSetting("Stripe:SecretKey",          "sk_test_dummy");
@@ -103,11 +106,35 @@ public class ApiFactory : WebApplicationFactory<Program>, IAsyncLifetime
         await _respawner!.ResetAsync(conn);
 
         using var scope = Services.CreateScope();
-        var db = scope.ServiceProvider.GetRequiredService<AppDbContext>();
+        await using var db = CreateOwnerDbContext(scope);
         var seeder = new DatabaseSeeder();
         await seeder.SeedDevelopmentDataAsync(db, CancellationToken.None);
 
         NotificationCapture.Reset();
+    }
+
+    /// <summary>Connection string the API under test uses for every request.</summary>
+    protected virtual string AppConnectionString => PostgresConnectionString;
+
+    /// <summary>Runs once, as the database owner, after migrations and the first seed.</summary>
+    protected virtual Task OnDatabaseMigratedAsync(NpgsqlConnection ownerConnection) => Task.CompletedTask;
+
+    /// <summary>
+    /// A context on the database owner's connection, for migrating, seeding and test setup.
+    /// The owner is exempt from Row-Level Security, so tenant-scoped rows are visible regardless
+    /// of the API's own connection.
+    /// </summary>
+    public AppDbContext CreateOwnerDbContext(IServiceScope scope)
+    {
+        var options = new DbContextOptionsBuilder<AppDbContext>()
+            .UseNpgsql(PostgresConnectionString, npgsql =>
+                npgsql.MigrationsAssembly(typeof(AppDbContext).Assembly.FullName))
+            .Options;
+
+        return new AppDbContext(
+            options,
+            scope.ServiceProvider.GetRequiredService<ICurrentTenantService>(),
+            scope.ServiceProvider.GetRequiredService<MediatR.IMediator>());
     }
 
     public new async Task DisposeAsync()

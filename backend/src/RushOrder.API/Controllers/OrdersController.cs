@@ -2,7 +2,10 @@ using System.IdentityModel.Tokens.Jwt;
 using Microsoft.AspNetCore.Authentication;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
+using Microsoft.AspNetCore.RateLimiting;
 using RushOrder.API.Common;
+using RushOrder.API.RateLimiting;
+using RushOrder.Application.Common.Security;
 using RushOrder.Application.Orders.Commands;
 using RushOrder.Application.Orders.DTOs;
 using RushOrder.Application.Orders.Queries;
@@ -15,9 +18,10 @@ namespace RushOrder.API.Controllers;
 public sealed class OrdersController : ApiController
 {
     // POST /api/v1/orders
-    // AllowAnonymous: QR-sourced orders don't require auth; the handler enforces tenant via JWT if present
+    // Guests order with the table session token issued by GET /api/v1/qr/{qrCode}; staff with their own token.
     [HttpPost]
-    [AllowAnonymous]
+    [Authorize(Policy = AuthPolicies.TableSessionOrStaff)]
+    [EnableRateLimiting(RateLimitPolicies.TableSessionOrders)]
     [ProducesResponseType(typeof(ApiResponse<CreateOrderResult>), StatusCodes.Status201Created)]
     [ProducesResponseType(typeof(ApiResponse<object>), StatusCodes.Status400BadRequest)]
     [ProducesResponseType(typeof(ApiResponse<object>), StatusCodes.Status422UnprocessableEntity)]
@@ -70,6 +74,7 @@ public sealed class OrdersController : ApiController
 
     // GET /api/v1/orders/{id}
     [HttpGet("{id:guid}")]
+    [Authorize(Policy = AuthPolicies.TableSessionOrStaff)]
     [ProducesResponseType(typeof(ApiResponse<OrderDetailDto>), StatusCodes.Status200OK)]
     [ProducesResponseType(typeof(ApiResponse<object>), StatusCodes.Status404NotFound)]
     public Task<IActionResult> GetById(Guid id, CancellationToken ct) =>
@@ -98,6 +103,7 @@ public sealed class OrdersController : ApiController
 
     // POST /api/v1/orders/{id}/items
     [HttpPost("{id:guid}/items")]
+    [Authorize(Policy = AuthPolicies.TableSessionOrStaff)]
     [ProducesResponseType(StatusCodes.Status204NoContent)]
     [ProducesResponseType(typeof(ApiResponse<object>), StatusCodes.Status404NotFound)]
     [ProducesResponseType(typeof(ApiResponse<object>), StatusCodes.Status422UnprocessableEntity)]
@@ -142,7 +148,7 @@ public sealed class OrdersController : ApiController
 
     // POST /api/v1/orders/{id}/rating
     [HttpPost("{id:guid}/rating")]
-    [AllowAnonymous]
+    [Authorize(Policy = AuthPolicies.TableSessionOrStaff)]
     [ProducesResponseType(StatusCodes.Status204NoContent)]
     [ProducesResponseType(typeof(ApiResponse<object>), StatusCodes.Status404NotFound)]
     [ProducesResponseType(typeof(ApiResponse<object>), StatusCodes.Status422UnprocessableEntity)]
