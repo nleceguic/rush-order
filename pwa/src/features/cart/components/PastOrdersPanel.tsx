@@ -14,7 +14,7 @@ export function PastOrdersPanel({ orders }: PastOrdersPanelProps) {
   const totalSpent = orders.reduce((sum, o) => sum + o.total, 0)
 
   return (
-    <div className="mx-4 mb-4 rounded-xl border border-gray-100 bg-white shadow-sm overflow-hidden">
+    <div className="mx-4 mb-4 rounded-xl border border-gray-100 bg-white shadow-xs overflow-hidden">
       <button
         onClick={() => setOpen((p) => !p)}
         className="w-full flex items-center justify-between px-4 py-3 text-sm font-medium text-light-text"

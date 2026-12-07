@@ -14,7 +14,7 @@ import { SplitBillSheet } from './components/SplitBillSheet'
 import { usePaymentIntent } from './hooks/usePaymentIntent'
 import { usePaymentEvents } from './hooks/usePaymentEvents'
 import { formatCurrency } from '@shared/utils/format'
-import { colorValues } from '@shared/styles/tokens.tailwind'
+import { colorValues } from '@shared/styles/tokens.values'
 
 const stripeKey = String(import.meta.env.VITE_STRIPE_PUBLISHABLE_KEY ?? '')
 const stripePromise = stripeKey.length > 0 ? loadStripe(stripeKey) : Promise.resolve(null)
@@ -79,7 +79,7 @@ export default function PaymentPage() {
   return (
     <>
       {/* Header */}
-      <header className="sticky top-0 z-30 bg-white border-b px-4 py-3 flex items-center gap-3 shadow-sm">
+      <header className="sticky top-0 z-30 bg-white border-b px-4 py-3 flex items-center gap-3 shadow-xs">
         <button onClick={() => window.history.back()} aria-label="Volver">
           <svg className="h-6 w-6 text-gray-600" viewBox="0 0 24 24" fill="none" stroke="currentColor">
             <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M15 19l-7-7 7-7" />

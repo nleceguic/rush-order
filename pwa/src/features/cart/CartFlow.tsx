@@ -6,6 +6,7 @@ import { ReviewStep } from './steps/ReviewStep'
 import { PaymentStep } from './steps/PaymentStep'
 import { ConfirmationStep } from './steps/ConfirmationStep'
 import type { MenuCategory } from '@features/menu/types'
+import { useScrollLock } from '@shared/hooks/useScrollLock'
 
 interface CartFlowProps {
   open:                 boolean
@@ -129,10 +130,7 @@ export function CartFlow({
   // Lock body scroll for as long as the sheet is visible, including the
   // closing animation window — otherwise the page behind it scrolls while
   // it's still sliding down.
-  useEffect(() => {
-    document.body.style.overflow = visible ? 'hidden' : ''
-    return () => { document.body.style.overflow = '' }
-  }, [visible])
+  useScrollLock(visible)
 
   // ESC to close (blocked during payment processing)
   useEffect(() => {
@@ -157,7 +155,7 @@ export function CartFlow({
     <>
       {/* Backdrop */}
       <div
-        className="fixed inset-0 z-40 bg-black/50 backdrop-blur-sm"
+        className="fixed inset-0 z-40 bg-black/50 backdrop-blur-xs"
         onClick={canDismiss ? onClose : undefined}
         aria-hidden="true"
       />

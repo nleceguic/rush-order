@@ -41,10 +41,10 @@ export function TableSessionEnded({ reason }: TableSessionEndedProps) {
       </div>
       {canResume && (
         <Button
-          size="lg"
+          size={56}
           loading={resuming}
           onClick={resume}
-          className="w-full max-w-sm min-h-[56px]"
+          className="w-full max-w-sm"
         >
           {t('tableSession.resume')}
         </Button>
