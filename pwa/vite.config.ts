@@ -147,6 +147,11 @@ export default defineConfig(({ mode }) => ({
         changeOrigin: true,
         ws:           true,
       },
+      '/ws': {
+        target:      'http://localhost:5143',
+        changeOrigin: true,
+        ws:           true,
+      },
     },
   },
 

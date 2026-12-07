@@ -270,5 +270,66 @@
       "title": "No hemos podido conectar",
       "body": "Comprueba tu conexión a internet e inténtalo de nuevo."
     }
+  },
+  "menu": {
+    "back": "Volver",
+    "search": "Buscar en la carta",
+    "searchPlaceholder": "Busca un plato",
+    "searchCancel": "Cancelar",
+    "searchEmpty": "No hay nada que coincida con «{{query}}»",
+    "categories": "Categorías",
+    "filters": "Filtros",
+    "diet": {
+      "vegan": "Vegano",
+      "glutenFree": "Sin gluten"
+    },
+    "hideAllergens": "Ocultar alérgenos…",
+    "hidingAllergens_one": "Sin {{count}} alérgeno",
+    "hidingAllergens_other": "Sin {{count}} alérgenos",
+    "allergenSheet": {
+      "title": "Ocultar alérgenos",
+      "description": "Marca los alérgenos que no quieres ver en la carta.",
+      "clear": "Quitar todos",
+      "done_one": "Ver {{count}} plato",
+      "done_other": "Ver {{count}} platos",
+      "none": "Ningún plato de esta carta declara alérgenos."
+    },
+    "allergens": {
+      "gluten": "Gluten",
+      "crustaceans": "Crustáceos",
+      "eggs": "Huevo",
+      "fish": "Pescado",
+      "peanuts": "Cacahuetes",
+      "soybeans": "Soja",
+      "dairy": "Leche",
+      "nuts": "Frutos de cáscara",
+      "celery": "Apio",
+      "mustard": "Mostaza",
+      "sesame": "Sésamo",
+      "sulphites": "Sulfitos",
+      "lupin": "Altramuces",
+      "molluscs": "Moluscos",
+      "shellfish": "Marisco"
+    },
+    "tags": {
+      "popular": "Lo más pedido",
+      "vegan": "Vegano",
+      "glutenFree": "Sin gluten"
+    },
+    "add": "Añadir {{name}}",
+    "addMore": "Añadir otra unidad de {{name}}, {{count}} en el pedido",
+    "soldOut": "Agotado",
+    "viewDetails": "{{name}}, ver detalle",
+    "noResults": "Ningún plato cumple los filtros",
+    "noResultsHint": "Quita algún filtro para ver más platos.",
+    "clearFilters": "Quitar filtros",
+    "loadError": "No se ha podido cargar la carta",
+    "loadErrorHint": "Revisa la conexión y vuelve a intentarlo.",
+    "promotions": "Promociones",
+    "cartBar": {
+      "label": "Ver pedido",
+      "aria_one": "Ver pedido: {{count}} plato, {{total}}",
+      "aria_other": "Ver pedido: {{count}} platos, {{total}}"
+    }
   }
 }

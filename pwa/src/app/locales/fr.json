@@ -270,5 +270,66 @@
       "title": "Connexion impossible",
       "body": "Vérifiez votre connexion internet et réessayez."
     }
+  },
+  "menu": {
+    "back": "Retour",
+    "search": "Rechercher dans la carte",
+    "searchPlaceholder": "Chercher un plat",
+    "searchCancel": "Annuler",
+    "searchEmpty": "Rien ne correspond à « {{query}} »",
+    "categories": "Catégories",
+    "filters": "Filtres",
+    "diet": {
+      "vegan": "Végan",
+      "glutenFree": "Sans gluten"
+    },
+    "hideAllergens": "Masquer des allergènes…",
+    "hidingAllergens_one": "Sans {{count}} allergène",
+    "hidingAllergens_other": "Sans {{count}} allergènes",
+    "allergenSheet": {
+      "title": "Masquer des allergènes",
+      "description": "Cochez les allergènes que vous ne voulez pas voir sur la carte.",
+      "clear": "Tout retirer",
+      "done_one": "Voir {{count}} plat",
+      "done_other": "Voir {{count}} plats",
+      "none": "Aucun plat de cette carte ne déclare d'allergènes."
+    },
+    "allergens": {
+      "gluten": "Gluten",
+      "crustaceans": "Crustacés",
+      "eggs": "Œuf",
+      "fish": "Poisson",
+      "peanuts": "Arachides",
+      "soybeans": "Soja",
+      "dairy": "Lait",
+      "nuts": "Fruits à coque",
+      "celery": "Céleri",
+      "mustard": "Moutarde",
+      "sesame": "Sésame",
+      "sulphites": "Sulfites",
+      "lupin": "Lupin",
+      "molluscs": "Mollusques",
+      "shellfish": "Fruits de mer"
+    },
+    "tags": {
+      "popular": "Le plus commandé",
+      "vegan": "Végan",
+      "glutenFree": "Sans gluten"
+    },
+    "add": "Ajouter {{name}}",
+    "addMore": "Ajouter un autre {{name}}, {{count}} dans la commande",
+    "soldOut": "Épuisé",
+    "viewDetails": "{{name}}, voir le détail",
+    "noResults": "Aucun plat ne correspond aux filtres",
+    "noResultsHint": "Retirez un filtre pour voir plus de plats.",
+    "clearFilters": "Retirer les filtres",
+    "loadError": "Impossible de charger la carte",
+    "loadErrorHint": "Vérifiez votre connexion et réessayez.",
+    "promotions": "Promotions",
+    "cartBar": {
+      "label": "Voir la commande",
+      "aria_one": "Voir la commande : {{count}} plat, {{total}}",
+      "aria_other": "Voir la commande : {{count}} plats, {{total}}"
+    }
   }
 }

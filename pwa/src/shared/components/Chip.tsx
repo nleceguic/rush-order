@@ -19,6 +19,9 @@ interface TagChipProps {
 
 interface FilterChipProps {
   variant:   'filter'
+  id?:       string
+  // Smaller type for secondary filters that sit beside the main chips.
+  compact?:  boolean
   selected:  boolean
   onClick:   () => void
   disabled?: boolean
@@ -44,15 +47,17 @@ export function Chip(props: ChipProps) {
     )
   }
 
-  const { selected, onClick, disabled, children, className = '' } = props
+  const { id, compact = false, selected, onClick, disabled, children, className = '' } = props
   return (
     <button
+      id={id}
       type="button"
       aria-pressed={selected}
       onClick={onClick}
       disabled={disabled}
       className={[
-        'inline-flex h-touch shrink-0 items-center gap-2 rounded-pill border px-4 text-14 font-semibold transition-colors',
+        'inline-flex h-touch shrink-0 items-center gap-2 rounded-pill border transition-colors',
+        compact ? 'px-3.5 text-13 font-medium' : 'px-4 text-14 font-semibold',
         'disabled:cursor-not-allowed disabled:opacity-50',
         selected
           ? 'border-light-inverse bg-light-inverse text-light-surface'
