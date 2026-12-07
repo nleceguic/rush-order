@@ -3,13 +3,13 @@
 > A multi-tenant SaaS platform for restaurants that runs the full order lifecycle — from a customer scanning a table's QR code to the kitchen marking a dish ready — across three coordinated clients kept in sync in real time.
 
 [![CI](https://github.com/nleceguic/rush-order/actions/workflows/ci.yml/badge.svg)](https://github.com/nleceguic/rush-order/actions/workflows/ci.yml)
-![.NET 8](https://img.shields.io/badge/.NET-8.0-512BD4?logo=dotnet&logoColor=white)
+![.NET 10](https://img.shields.io/badge/.NET-10.0-512BD4?logo=dotnet&logoColor=white)
 ![React 18](https://img.shields.io/badge/React-18-61DAFB?logo=react&logoColor=white)
 ![TypeScript](https://img.shields.io/badge/TypeScript-5.5-3178C6?logo=typescript&logoColor=white)
 ![PostgreSQL 16](https://img.shields.io/badge/PostgreSQL-16-4169E1?logo=postgresql&logoColor=white)
 [![License: MIT](https://img.shields.io/badge/License-MIT-yellow.svg)](LICENSE)
 
-Rush Order targets independent restaurants that need one system covering three audiences at once: the **diner** ordering from their table via a PWA, **waitstaff and kitchen** running the floor from a Windows desktop app, and the **owner/manager** who needs occupancy, demand and revenue visibility without a separate BI tool. The backend is a Clean Architecture + CQRS system (.NET 8, MediatR, EF Core + Dapper) with tenant isolation enforced at the PostgreSQL row level — not only in application code — because it's built to host more than one restaurant.
+Rush Order targets independent restaurants that need one system covering three audiences at once: the **diner** ordering from their table via a PWA, **waitstaff and kitchen** running the floor from a Windows desktop app, and the **owner/manager** who needs occupancy, demand and revenue visibility without a separate BI tool. The backend is a Clean Architecture + CQRS system (.NET 10, MediatR, EF Core + Dapper) with tenant isolation enforced at the PostgreSQL row level — not only in application code — because it's built to host more than one restaurant.
 
 ## Screenshots
 
@@ -136,13 +136,13 @@ flowchart TD
 
 | Layer | Technology |
 |---|---|
-| Backend runtime | .NET 8 (SDK pinned to `8.0.100` via `global.json`) |
+| Backend runtime | .NET 10 LTS (SDK `10.0.x` via `global.json`) |
 | API | ASP.NET Core, Controllers (not Minimal APIs) |
 | Architecture | Clean Architecture — Domain / Application / Infrastructure / API |
 | CQRS / Mediator | MediatR 12.5 |
 | Validation | FluentValidation |
 | Mapping | Mapster |
-| ORM — transactional | EF Core 9.0.20 (EF Core 9 supports `net8.0`; the app runs on .NET 8) + Npgsql provider (12 migrations) |
+| ORM — transactional | EF Core 10 + Npgsql provider (12 migrations) |
 | ORM — analytics reads | Dapper (forecasting, recommendations, experiments) |
 | Database | PostgreSQL 16 (Row-Level Security) |
 | Cache / real-time backplane | Redis 7 |
@@ -161,7 +161,7 @@ flowchart TD
 | PWA | vite-plugin-pwa / Workbox |
 | i18n | i18next |
 | Frontend testing | Vitest (configured, no unit specs yet) + Playwright (E2E) |
-| Desktop | WinForms, .NET 8 (`net8.0-windows`) |
+| Desktop | WinForms, .NET 10 (`net10.0-windows`) |
 | Desktop charts/export | LiveCharts2, ClosedXML, QuestPDF |
 | Desktop offline storage | SQLite (`Microsoft.Data.Sqlite`) |
 | Containers | Docker, Docker Compose (dev + prod) |
@@ -174,7 +174,7 @@ flowchart TD
 
 | Tool | Version | Needed for |
 |---|---|---|
-| .NET SDK | 8.0 (pinned in `global.json`) | backend, desktop, tests |
+| .NET SDK | 10.0 (pinned in `global.json`) | backend, desktop, tests |
 | Node.js | 20 LTS | PWA |
 | Docker + Docker Compose | 24+ / 2.x | PostgreSQL, Redis |
 | Windows | — | desktop app only |
@@ -280,7 +280,7 @@ dotnet test rush-order.sln -c Release --filter "FullyQualifiedName!~IntegrationT
 dotnet test rush-order.sln -c Release
 ```
 
-On my machine `Domain.Tests` passes 47/47 and `Application.Tests` 54/54 (xUnit, FluentAssertions, Bogus fakers). `RushOrder.Desktop.Tests` passes 5/5 and `RushOrder.Desktop.Avalonia.Tests` 27/27. With Docker running, `API.IntegrationTests` passes 49/49, including the anonymous QR order flow run as the restricted `rushorder_app` role so Row-Level Security applies.
+On my machine `Domain.Tests` passes 84/84 and `Application.Tests` 84/84 (xUnit, FluentAssertions, Bogus fakers). `RushOrder.Desktop.Tests` passes 5/5 and `RushOrder.Desktop.Avalonia.Tests` 27/27. With Docker running, `API.IntegrationTests` passes 62/62, including the anonymous QR order flow run as the restricted `rushorder_app` role so Row-Level Security applies.
 
 ```bash
 # PWA — unit tests (Vitest): table session store, token renewal and the session-ended screen

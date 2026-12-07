@@ -1,7 +1,7 @@
 # Guía de pruebas — Rush Order (de 0 a 100)
 
 Guía paso a paso para levantar y probar el proyecto completo: infraestructura, backend
-(.NET 8), PWA de cliente (React), app de escritorio (WinForms), y toda la batería de tests
+(.NET 10), PWA de cliente (React), app de escritorio (WinForms), y toda la batería de tests
 automatizados. Está escrita a partir del estado real del código a día de hoy — incluye una
 sección de **problemas conocidos** al final con los huecos reales que existen entre módulos,
 para que no pierdas tiempo pensando que algo que falla es culpa tuya.
@@ -12,13 +12,14 @@ para que no pierdas tiempo pensando que algo que falla es culpa tuya.
 
 | Herramienta | Versión | Para qué |
 |---|---|---|
-| .NET SDK | 8.0 | Backend, desktop, tests |
+| .NET SDK | 10.0 | Backend, desktop, tests |
+| .NET Runtime (Desktop) | 8.0 | Ejecutar la app Avalonia y sus tests, que aún apuntan a `net8.0-windows` |
 | Node.js | 20 LTS | PWA, E2E |
 | npm | 10+ | PWA, E2E |
 | Docker + Docker Compose | 24+ / 2.x | Postgres, Redis, pgAdmin, MailHog, integration tests |
 | Git | — | — |
 | k6 | opcional | Load testing (`load-testing/`) |
-| Visual Studio 2022 o `dotnet` CLI | — | Compilar/depurar la app de escritorio (WinForms, requiere Windows) |
+| Visual Studio 2026 o `dotnet` CLI | — | Compilar/depurar la app de escritorio (WinForms, requiere Windows) |
 
 Herramienta de EF Core (para migraciones manuales, normalmente no hace falta — ver §2):
 
@@ -61,7 +62,7 @@ bash infrastructure/docker/reset-dev.sh
 
 ---
 
-## 2. Backend (.NET 8 API)
+## 2. Backend (.NET 10 API)
 
 ```bash
 cd backend/src/RushOrder.API

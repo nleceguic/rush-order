@@ -138,10 +138,10 @@ jobs:
           images:    ${{ steps.tag.outputs.ref }}
 
       # ── Run migrations before swap (no rebuild) ───────────────────────────
-      - name: Setup .NET 8
+      - name: Setup .NET 10
         uses: actions/setup-dotnet@v4
         with:
-          dotnet-version: '8.0.x'
+          dotnet-version: '10.0.x'
 
       - name: Install EF Core tools
         run: dotnet tool install -g dotnet-ef

@@ -9,11 +9,11 @@
     <PackageVersion Include="AspNetCore.HealthChecks.NpgSql" Version="9.0.0" />
     <PackageVersion Include="AspNetCore.HealthChecks.Redis" Version="9.0.0" />
     <PackageVersion Include="AspNetCore.HealthChecks.Uris" Version="8.0.1" />
-    <PackageVersion Include="Microsoft.AspNetCore.Authentication.JwtBearer" Version="8.0.34" />
-    <PackageVersion Include="Microsoft.AspNetCore.Mvc.Testing" Version="8.0.34" />
-    <PackageVersion Include="Microsoft.AspNetCore.OpenApi" Version="8.0.34" />
-    <PackageVersion Include="Microsoft.AspNetCore.SignalR.Client" Version="8.0.34" />
-    <PackageVersion Include="Microsoft.AspNetCore.SignalR.StackExchangeRedis" Version="8.0.34" />
+    <PackageVersion Include="Microsoft.AspNetCore.Authentication.JwtBearer" Version="10.0.15" />
+    <PackageVersion Include="Microsoft.AspNetCore.Mvc.Testing" Version="10.0.15" />
+    <PackageVersion Include="Microsoft.AspNetCore.OpenApi" Version="10.0.15" />
+    <PackageVersion Include="Microsoft.AspNetCore.SignalR.Client" Version="10.0.15" />
+    <PackageVersion Include="Microsoft.AspNetCore.SignalR.StackExchangeRedis" Version="10.0.15" />
     <PackageVersion Include="Swashbuckle.AspNetCore" Version="10.3.1" />
 
     <!-- Observability -->
@@ -32,11 +32,11 @@
     <PackageVersion Include="Mapster" Version="7.4.0" />
 
     <!-- Microsoft.Extensions.* abstractions -->
-    <PackageVersion Include="Microsoft.Extensions.Caching.Abstractions" Version="8.0.0" />
-    <PackageVersion Include="Microsoft.Extensions.Caching.StackExchangeRedis" Version="8.0.34" />
-    <PackageVersion Include="Microsoft.Extensions.Configuration.Abstractions" Version="8.0.0" />
-    <PackageVersion Include="Microsoft.Extensions.Hosting" Version="8.0.1" />
-    <PackageVersion Include="Microsoft.Extensions.Logging.Abstractions" Version="8.0.3" />
+    <PackageVersion Include="Microsoft.Extensions.Caching.Abstractions" Version="10.0.15" />
+    <PackageVersion Include="Microsoft.Extensions.Caching.StackExchangeRedis" Version="10.0.15" />
+    <PackageVersion Include="Microsoft.Extensions.Configuration.Abstractions" Version="10.0.15" />
+    <PackageVersion Include="Microsoft.Extensions.Hosting" Version="10.0.15" />
+    <PackageVersion Include="Microsoft.Extensions.Logging.Abstractions" Version="10.0.15" />
 
     <!-- EF Core / PostgreSQL — pinned to a single exact version across the whole
          solution; this is the root fix for the MSB3277 conflict (EFCore.Relational
@@ -47,12 +47,12 @@
          <PackageReference Include="Microsoft.EntityFrameworkCore.Relational" />
          added to RushOrder.API.IntegrationTests.csproj, the one project whose own
          resolution actually disagreed with the rest of the solution. -->
-    <PackageVersion Include="Microsoft.EntityFrameworkCore" Version="9.0.23" />
-    <PackageVersion Include="Microsoft.EntityFrameworkCore.Design" Version="9.0.23" />
-    <PackageVersion Include="Microsoft.EntityFrameworkCore.Tools" Version="9.0.23" />
-    <PackageVersion Include="Microsoft.EntityFrameworkCore.Relational" Version="9.0.23" />
-    <PackageVersion Include="Npgsql" Version="9.0.5" />
-    <PackageVersion Include="Npgsql.EntityFrameworkCore.PostgreSQL" Version="9.0.4" />
+    <PackageVersion Include="Microsoft.EntityFrameworkCore" Version="10.0.15" />
+    <PackageVersion Include="Microsoft.EntityFrameworkCore.Design" Version="10.0.15" />
+    <PackageVersion Include="Microsoft.EntityFrameworkCore.Tools" Version="10.0.15" />
+    <PackageVersion Include="Microsoft.EntityFrameworkCore.Relational" Version="10.0.15" />
+    <PackageVersion Include="Npgsql" Version="10.0.4" />
+    <PackageVersion Include="Npgsql.EntityFrameworkCore.PostgreSQL" Version="10.0.4" />
 
     <!-- Domain-specific integrations -->
     <PackageVersion Include="Azure.Messaging.ServiceBus" Version="7.21.0" />

@@ -3,7 +3,7 @@
 # Dev target:   docker build -f backend/Dockerfile --target development -t rushorder-api:dev .
 
 # ─── Stage: base ─────────────────────────────────────────────────────────────
-FROM mcr.microsoft.com/dotnet/aspnet:8.0-alpine AS base
+FROM mcr.microsoft.com/dotnet/aspnet:10.0-alpine AS base
 WORKDIR /app
 
 # curl para HEALTHCHECK; icu-libs para culturas (es-ES) — la imagen alpine
@@ -13,7 +13,7 @@ WORKDIR /app
 RUN apk upgrade --no-cache && apk add --no-cache curl icu-libs
 ENV DOTNET_SYSTEM_GLOBALIZATION_INVARIANT=false
 
-# La imagen base aspnet:8.0-alpine ya trae un usuario no-root "app" preconfigurado
+# La imagen base aspnet:10.0-alpine ya trae un usuario no-root "app" preconfigurado
 
 EXPOSE 8080
 ENV ASPNETCORE_URLS=http://+:8080
@@ -34,7 +34,7 @@ HEALTHCHECK --interval=30s --timeout=10s --start-period=30s --retries=3 \
   CMD curl -f http://localhost:8080/health || exit 1
 
 # ─── Stage: build ─────────────────────────────────────────────────────────────
-FROM mcr.microsoft.com/dotnet/sdk:8.0 AS build
+FROM mcr.microsoft.com/dotnet/sdk:10.0 AS build
 WORKDIR /src
 
 # Copiar sólo los .csproj primero → Docker cachea la capa de restore
@@ -73,7 +73,7 @@ USER app
 ENTRYPOINT ["dotnet", "RushOrder.API.dll"]
 
 # ─── Stage: development (hot-reload con dotnet watch) ────────────────────────
-FROM mcr.microsoft.com/dotnet/sdk:8.0 AS development
+FROM mcr.microsoft.com/dotnet/sdk:10.0 AS development
 WORKDIR /app
 
 EXPOSE 8080
