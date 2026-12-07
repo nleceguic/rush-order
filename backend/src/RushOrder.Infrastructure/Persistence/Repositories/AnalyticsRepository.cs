@@ -101,13 +101,13 @@ public sealed class AnalyticsRepository : IAnalyticsRepository
                 cancellationToken: ct));
 
         // Top 5 products from JSONB items.
-        // EF Core 8 stores owned properties using their model names:
-        //   item properties: "Name", "Quantity"; nested: "UnitPrice"."unit_price_amount"
+        // EF Core writes owned JSON properties under their CLR names:
+        //   item properties: "Name", "Quantity"; nested: "UnitPrice"."Amount"
         const string topProductsQuery = """
             SELECT
                 item->>'Name'                                                              AS name,
                 SUM((item->>'Quantity')::int)                                              AS quantity,
-                SUM((item->'UnitPrice'->>'unit_price_amount')::numeric
+                SUM((item->'UnitPrice'->>'Amount')::numeric
                     * (item->>'Quantity')::int)                                            AS revenue
             FROM orders,
                  jsonb_array_elements(items) AS item
@@ -209,7 +209,7 @@ public sealed class AnalyticsRepository : IAnalyticsRepository
                     item->>'ProductId'                                               AS product_id,
                     item->>'Name'                                                    AS name,
                     SUM((item->>'Quantity')::int)                                    AS quantity,
-                    SUM((item->'UnitPrice'->>'unit_price_amount')::numeric
+                    SUM((item->'UnitPrice'->>'Amount')::numeric
                         * (item->>'Quantity')::int)                                  AS revenue
                 FROM orders,
                      jsonb_array_elements(items) AS item
