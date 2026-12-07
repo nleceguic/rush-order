@@ -148,6 +148,18 @@ try
                         QueueLimit = 0
                     }));
 
+        options.AddPolicy(RateLimitPolicies.TerminalAuth, ctx =>
+            disableRateLimit
+                ? RateLimitPartition.GetNoLimiter("no-limit")
+                : RateLimitPartition.GetFixedWindowLimiter(
+                    partitionKey: ctx.Connection.RemoteIpAddress?.ToString() ?? "anonymous",
+                    factory: _ => new FixedWindowRateLimiterOptions
+                    {
+                        PermitLimit = 30,
+                        Window = TimeSpan.FromMinutes(1),
+                        QueueLimit = 0
+                    }));
+
         // Counted per table rather than per token, so renewing the session does not reset it.
         var tableOrderLimit  = builder.Configuration.GetValue("QrSession:OrderPermitLimit", 10);
         var tableOrderWindow = TimeSpan.FromMinutes(builder.Configuration.GetValue("QrSession:OrderWindowMinutes", 15));

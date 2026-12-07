@@ -3,7 +3,6 @@ using MediatR;
 using RushOrder.Application.Auth.DTOs;
 using RushOrder.Application.Common.Exceptions;
 using RushOrder.Application.Common.Interfaces;
-using RushOrder.Domain.Entities;
 
 namespace RushOrder.Application.Auth.Commands;
 
@@ -63,23 +62,9 @@ public sealed class LoginCommandHandler : IRequestHandler<LoginCommand, LoginRes
             return new LoginResult(RequiresMfa: true, TempToken: tempToken, Tokens: null, User: null);
         }
 
-        var rawRefreshToken = _jwtTokenService.GenerateRefreshToken();
-        var tokenHash = RefreshToken.HashToken(rawRefreshToken);
-        var accessTokenResult = _jwtTokenService.GenerateAccessToken(user, user.TenantId);
-
-        var refreshToken = RefreshToken.Create(
-            userId: user.Id,
-            tokenHash: tokenHash,
-            expiresAt: DateTimeOffset.UtcNow.AddDays(30),
-            createdByIp: request.IpAddress ?? "unknown");
-
-        await _refreshTokenRepository.AddAsync(refreshToken, cancellationToken);
+        var result = await StaffSession.IssueAsync(
+            user, request.IpAddress, _jwtTokenService, _refreshTokenRepository, cancellationToken);
         await _unitOfWork.SaveChangesAsync(cancellationToken);
-
-        return new LoginResult(
-            RequiresMfa: false,
-            TempToken: null,
-            Tokens: new TokenPairDto(accessTokenResult.Token, rawRefreshToken, accessTokenResult.ExpiresAt),
-            User: new UserInfoDto(user.Id, user.Email.Value, user.Role.ToString(), user.RestaurantIds));
+        return result;
     }
 }

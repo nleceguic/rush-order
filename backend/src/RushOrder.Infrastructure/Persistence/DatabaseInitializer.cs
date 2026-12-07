@@ -2,6 +2,7 @@ using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Hosting;
 using Microsoft.Extensions.Logging;
+using RushOrder.Application.Terminals;
 using RushOrder.Infrastructure.Persistence.Seeders;
 
 namespace RushOrder.Infrastructure.Persistence;
@@ -55,6 +56,12 @@ public sealed class DatabaseInitializer : IHostedService
                 _logger.LogInformation("Seeding development data");
                 await seeder.SeedDevelopmentDataAsync(ctx, cancellationToken);
                 _logger.LogInformation("Development seed complete");
+                // Warning so it survives the default log filter: it is the one line a developer
+                // needs to sign in on a terminal, and it is only ever written in Development.
+                _logger.LogWarning(
+                    "Development only. Demo terminal {TerminalName}: send header {Header}: {TerminalToken} (staff PIN {Pin})",
+                    DatabaseSeeder.DemoTerminalName, TerminalToken.HeaderName,
+                    DatabaseSeeder.DemoTerminalToken, DatabaseSeeder.DemoStaffPin);
             }
             else
             {
