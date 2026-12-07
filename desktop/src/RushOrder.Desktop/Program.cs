@@ -57,7 +57,7 @@ static class Program
         try
         {
             Log.Information("RushOrder Desktop starting");
-            PoppinsFont.Initialize();
+            InterFont.Initialize();
 
             var host = Host.CreateDefaultBuilder()
                 .UseSerilog()

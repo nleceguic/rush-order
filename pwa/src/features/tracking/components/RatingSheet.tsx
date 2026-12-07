@@ -87,12 +87,12 @@ export function RatingSheet({ orderId, onClose }: Props) {
             style={{ animation: 'scale-in 0.35s ease' }}
           >
             <div className="text-5xl">🙌</div>
-            <h3 className="text-lg font-black text-rush-dark">¡Gracias por tu valoración!</h3>
+            <h3 className="text-lg font-black text-light-text">¡Gracias por tu valoración!</h3>
             <p className="text-sm text-gray-500">Tu opinión nos ayuda a mejorar.</p>
           </div>
         ) : (
           <>
-            <h3 className="text-lg font-bold text-rush-dark mb-1 text-center">¿Cómo fue tu experiencia?</h3>
+            <h3 className="text-lg font-bold text-light-text mb-1 text-center">¿Cómo fue tu experiencia?</h3>
             <p className="text-xs text-gray-400 text-center mb-5">Tarda solo 10 segundos</p>
 
             <div className="space-y-4 mb-5">
@@ -107,7 +107,7 @@ export function RatingSheet({ orderId, onClose }: Props) {
               placeholder="Comentario opcional…"
               maxLength={300}
               rows={3}
-              className="w-full rounded-xl border border-gray-200 p-3 text-sm resize-none focus:ring-rush-red focus:border-rush-red mb-4"
+              className="w-full rounded-xl border border-gray-200 p-3 text-sm resize-none focus:ring-ember focus:border-ember mb-4"
             />
 
             <div className="flex gap-3">
@@ -122,7 +122,7 @@ export function RatingSheet({ orderId, onClose }: Props) {
                 type="button"
                 onClick={handleSubmit}
                 disabled={!canSubmit || loading}
-                className="flex-[2] rounded-2xl bg-rush-red py-3 text-sm font-bold text-white hover:bg-rush-red-hover disabled:opacity-50 transition-colors flex items-center justify-center gap-2"
+                className="flex-[2] rounded-2xl bg-ember py-3 text-sm font-bold text-on-ember hover:brightness-95 disabled:opacity-50 transition-colors flex items-center justify-center gap-2"
               >
                 {loading ? (
                   <div className="h-4 w-4 border-2 border-white border-t-transparent rounded-full animate-spin" />

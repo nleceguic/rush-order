@@ -175,7 +175,7 @@ public sealed class KitchenDisplayView : UserControl
         {
             Dock      = DockStyle.Fill,
             TextAlign = ContentAlignment.MiddleCenter,
-            Font      = PoppinsFont.New("Poppins", 10f, FontStyle.Bold),
+            Font      = InterFont.New("Inter", 10f, FontStyle.Bold),
             ForeColor = Color.White,
         };
         _pnlAlert.Controls.Add(_lblAlertText);
@@ -552,7 +552,7 @@ public sealed class KitchenDisplayView : UserControl
     private static Label MakeStatLabel(string text) => new()
     {
         Text      = text,
-        Font      = PoppinsFont.New("Poppins", 8f),
+        Font      = InterFont.New("Inter", 8f),
         ForeColor = KdsSubtext,
         AutoSize  = true,
     };

@@ -20,7 +20,7 @@ internal sealed class RevenueWidget : KpiWidget
         _lblValue = new Label
         {
             Text      = "€ 0,00",
-            Font      = PoppinsFont.New("Poppins", 22f, FontStyle.Bold),
+            Font      = InterFont.New("Inter", 22f, FontStyle.Bold),
             ForeColor = Theme.Colors.TextPrimary,
             Dock      = DockStyle.Top,
             Height    = 46,
@@ -147,7 +147,7 @@ internal sealed class RevenueWidget : KpiWidget
             // of the label's real width let the first point's label (drawn at X=0) bleed into
             // that corner and get clipped almost entirely; the last point's overran the right
             // edge by a smaller amount for the same reason.
-            using var lblFont  = PoppinsFont.New("Poppins", 6.5f);
+            using var lblFont  = InterFont.New("Inter", 6.5f);
             using var lblBrush = new SolidBrush(_theme.Colors.TextSecondary);
             var now       = DateTime.Now.Hour;
             const float cornerMargin = 12f;

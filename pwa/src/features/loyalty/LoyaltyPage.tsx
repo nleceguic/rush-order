@@ -79,13 +79,13 @@ export default function LoyaltyPage() {
     return (
       <div className="min-h-screen bg-gray-50 flex flex-col items-center justify-center px-6 text-center gap-5">
         <div className="text-5xl">⭐</div>
-        <h1 className="text-xl font-black text-rush-dark">Programa de fidelización</h1>
+        <h1 className="text-xl font-black text-light-text">Programa de fidelización</h1>
         <p className="text-gray-500 text-sm max-w-xs">
           Acumula puntos en cada pedido y canjéalos por descuentos. Inicia sesión para ver tu saldo.
         </p>
         <button
           onClick={() => setAuthOpen(true)}
-          className="px-6 py-3 bg-rush-red text-white font-bold rounded-2xl hover:bg-rush-red-hover transition-colors"
+          className="px-6 py-3 bg-ember text-on-ember font-bold rounded-2xl hover:brightness-95 transition-colors"
         >
           Entrar / Registrarse
         </button>
@@ -120,7 +120,7 @@ export default function LoyaltyPage() {
             <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M15 19l-7-7 7-7" />
           </svg>
         </Link>
-        <h1 className="text-base font-bold text-rush-dark">Mis puntos</h1>
+        <h1 className="text-base font-bold text-light-text">Mis puntos</h1>
       </header>
 
       <main className="max-w-md mx-auto px-4 py-6 space-y-5">
@@ -165,7 +165,7 @@ export default function LoyaltyPage() {
         {/* Benefits */}
         <section className="rounded-2xl bg-white border border-gray-100 divide-y overflow-hidden">
           <div className="px-4 py-3">
-            <h2 className="font-semibold text-rush-dark text-sm">Beneficios de tu nivel</h2>
+            <h2 className="font-semibold text-light-text text-sm">Beneficios de tu nivel</h2>
           </div>
           {data.currentBenefits.map((b, i) => (
             <div key={i} className="flex items-center gap-3 px-4 py-2.5">
@@ -192,7 +192,7 @@ export default function LoyaltyPage() {
 
         {/* History */}
         <section>
-          <h2 className="font-semibold text-rush-dark mb-3">Historial de puntos</h2>
+          <h2 className="font-semibold text-light-text mb-3">Historial de puntos</h2>
           <div className="rounded-2xl bg-white border border-gray-100 divide-y overflow-hidden">
             {data.history.length === 0 && (
               <p className="text-center text-gray-400 py-8 text-sm">Sin movimientos aún</p>
@@ -208,7 +208,7 @@ export default function LoyaltyPage() {
                   {entry.points > 0 ? '+' : '−'}
                 </div>
                 <div className="flex-1 min-w-0">
-                  <p className="text-sm font-medium text-rush-dark truncate">{entry.description}</p>
+                  <p className="text-sm font-medium text-light-text truncate">{entry.description}</p>
                   <p className="text-xs text-gray-400">
                     {formatDate(entry.date)}
                   </p>

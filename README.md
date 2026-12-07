@@ -157,7 +157,7 @@ flowchart TD
 | Data fetching | TanStack Query 5 |
 | Client state | Zustand 4 |
 | HTTP client | Axios (JWT injection, single-flight refresh, retry with backoff) |
-| Styling | Tailwind CSS 3, custom brand tokens |
+| Styling | Tailwind CSS 3 on design tokens generated from `design/tokens.json` ([design system](docs/design-system.md)) |
 | PWA | vite-plugin-pwa / Workbox |
 | i18n | i18next |
 | Frontend testing | Vitest (configured, no unit specs yet) + Playwright (E2E) |

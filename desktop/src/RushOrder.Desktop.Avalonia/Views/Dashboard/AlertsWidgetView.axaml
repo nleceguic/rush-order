@@ -16,11 +16,11 @@
                       CommandParameter="{Binding}" Background="Transparent" BorderThickness="0"
                       HorizontalContentAlignment="Stretch" HorizontalAlignment="Stretch" Cursor="Hand">
                 <StackPanel Margin="{StaticResource SpaceThickness2}">
-                  <TextBlock Text="{Binding Message}" FontFamily="{StaticResource PoppinsFontFamily}"
-                             FontSize="{StaticResource FontSizeLabel}" TextTrimming="CharacterEllipsis"
-                             Foreground="{DynamicResource TextPrimaryBrush}" />
-                  <TextBlock Text="{Binding Age}" FontFamily="{StaticResource PoppinsFontFamily}"
-                             FontSize="10" Foreground="{DynamicResource TextSecondaryBrush}" />
+                  <TextBlock Text="{Binding Message}" FontFamily="{StaticResource FontSans}"
+                             FontSize="{StaticResource FontSize12}" TextTrimming="CharacterEllipsis"
+                             Foreground="{DynamicResource DarkTextBrush}" />
+                  <TextBlock Text="{Binding Age}" FontFamily="{StaticResource FontMono}"
+                             FontSize="{StaticResource FontSize12}" Foreground="{DynamicResource DarkTextMutedBrush}" />
                 </StackPanel>
               </Button>
             </DataTemplate>

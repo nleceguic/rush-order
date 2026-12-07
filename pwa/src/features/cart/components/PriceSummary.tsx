@@ -39,15 +39,15 @@ export function PriceSummary({ subtotal, vatRate, discount }: PriceSummaryProps)
             <span>{t('cart.vat', { rate: formatPercent(vatRate) })}</span>
             <span className="tabular-nums">{formatCurrency(vat)}</span>
           </div>
-          <div className="flex justify-between font-bold text-base text-rush-dark pt-2 border-t">
+          <div className="flex justify-between font-bold text-base text-light-text pt-2 border-t">
             <span>{t('cart.total')}</span>
-            <span className="text-rush-red tabular-nums">{formatCurrency(total)}</span>
+            <span className="text-ember-text tabular-nums">{formatCurrency(total)}</span>
           </div>
         </>
       ) : (
-        <div className="flex justify-between font-bold text-base text-rush-dark pt-1 border-t">
+        <div className="flex justify-between font-bold text-base text-light-text pt-1 border-t">
           <span>{t('cart.total')}</span>
-          <span className="text-rush-red tabular-nums">{formatCurrency(total)}</span>
+          <span className="text-ember-text tabular-nums">{formatCurrency(total)}</span>
         </div>
       )}
     </div>

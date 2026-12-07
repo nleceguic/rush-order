@@ -9,11 +9,11 @@
                          RetryCommand="{Binding RetryCommand}">
     <controls:KpiCardBase.Content>
       <StackPanel VerticalAlignment="Center" HorizontalAlignment="Center">
-        <TextBlock Text="{Binding AverageMinutesText}" FontFamily="{StaticResource PoppinsFontFamily}"
-                   FontSize="26" FontWeight="Bold" Foreground="{DynamicResource RushRedBrush}"
+        <TextBlock Text="{Binding AverageMinutesText}" FontFamily="{StaticResource FontMono}"
+                   FontSize="{StaticResource FontSize28}" FontWeight="Bold" Foreground="{DynamicResource DarkTextBrush}"
                    HorizontalAlignment="Center" />
-        <TextBlock Text="{Binding CaptionText}" FontFamily="{StaticResource PoppinsFontFamily}"
-                   FontSize="{StaticResource FontSizeLabel}" Foreground="{DynamicResource TextSecondaryBrush}"
+        <TextBlock Text="{Binding CaptionText}" FontFamily="{StaticResource FontSans}"
+                   FontSize="{StaticResource FontSize12}" Foreground="{DynamicResource DarkTextMutedBrush}"
                    HorizontalAlignment="Center" />
       </StackPanel>
     </controls:KpiCardBase.Content>

@@ -47,7 +47,7 @@ export function TipSelector({ baseAmountCents, onConfirm }: TipSelectorProps) {
   return (
     <div className="mb-5">
       <div className="flex items-center justify-between mb-2">
-        <p className="text-sm font-semibold text-rush-dark">Propina</p>
+        <p className="text-sm font-semibold text-light-text">Propina</p>
         {tipCents > 0 && (
           <span className="text-sm font-bold text-green-600">
             +{formatCurrency(tipCents / 100)}
@@ -64,8 +64,8 @@ export function TipSelector({ baseAmountCents, onConfirm }: TipSelectorProps) {
             className={`
               px-3 py-1.5 rounded-full text-sm font-medium transition-all border
               ${mode === opt.mode
-                ? 'bg-rush-red text-white border-rush-red'
-                : 'bg-white text-gray-600 border-gray-200 hover:border-rush-red hover:text-rush-red'
+                ? 'bg-ember text-on-ember border-ember'
+                : 'bg-white text-gray-600 border-gray-200 hover:border-ember hover:text-ember-text'
               }
             `}
           >
@@ -89,7 +89,7 @@ export function TipSelector({ baseAmountCents, onConfirm }: TipSelectorProps) {
             onChange={(e) => setCustomEuros(e.target.value)}
             onBlur={handleCustomBlur}
             placeholder="0.00"
-            className="w-28 rounded-xl border-gray-200 text-sm focus:ring-rush-red"
+            className="w-28 rounded-xl border-gray-200 text-sm focus:ring-ember"
             aria-label="Importe de propina en euros"
           />
           <span className="text-sm text-gray-500">€</span>

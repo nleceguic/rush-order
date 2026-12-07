@@ -73,17 +73,17 @@ function RecommendationCard({
         <div className="h-20 w-full bg-gray-100" aria-hidden />
       )}
       <div className="p-2">
-        <p className="text-[10px] font-medium text-rush-red truncate">{recommendation.reason}</p>
-        <p className="text-xs font-semibold text-rush-dark line-clamp-2 mt-0.5 min-h-[2rem]">
+        <p className="text-[10px] font-medium text-ember-text truncate">{recommendation.reason}</p>
+        <p className="text-xs font-semibold text-light-text line-clamp-2 mt-0.5 min-h-[2rem]">
           {recommendation.name}
         </p>
         <div className="flex items-center justify-between mt-1.5">
-          <span className="text-xs font-bold text-rush-dark">{formatCurrency(recommendation.price)}</span>
+          <span className="text-xs font-bold text-light-text">{formatCurrency(recommendation.price)}</span>
           {quantity === 0 ? (
             <button
               type="button"
               onClick={onAdd}
-              className="h-6 w-6 rounded-full bg-rush-red text-white flex items-center justify-center text-sm leading-none hover:bg-rush-red-hover transition-colors"
+              className="h-6 w-6 rounded-full bg-ember text-on-ember flex items-center justify-center text-sm leading-none hover:brightness-95 transition-colors"
               aria-label={`Añadir ${recommendation.name}`}
             >
               +
@@ -93,7 +93,7 @@ function RecommendationCard({
               <button
                 type="button"
                 onClick={onRemove}
-                className="h-6 w-6 rounded-full border-2 border-rush-red text-rush-red flex items-center justify-center text-sm leading-none hover:bg-rush-red/10 transition-colors"
+                className="h-6 w-6 rounded-full border-2 border-ember text-ember-text flex items-center justify-center text-sm leading-none hover:bg-ember-tint transition-colors"
                 aria-label={`Quitar una unidad de ${recommendation.name}`}
               >
                 −
@@ -102,7 +102,7 @@ function RecommendationCard({
               <button
                 type="button"
                 onClick={onAdd}
-                className="h-6 w-6 rounded-full bg-rush-red text-white flex items-center justify-center text-sm leading-none hover:bg-rush-red-hover transition-colors"
+                className="h-6 w-6 rounded-full bg-ember text-on-ember flex items-center justify-center text-sm leading-none hover:brightness-95 transition-colors"
                 aria-label={`Añadir otra unidad de ${recommendation.name}`}
               >
                 +

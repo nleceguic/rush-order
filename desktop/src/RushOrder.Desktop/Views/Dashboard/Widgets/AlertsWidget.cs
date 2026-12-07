@@ -75,7 +75,7 @@ internal sealed class AlertsWidget : KpiWidget
         var lblIcon = new Label
         {
             Text      = icon,
-            Font      = PoppinsFont.New("Poppins", 12f),
+            Font      = InterFont.New("Inter", 12f),
             ForeColor = color,
             BackColor = iconTint,
             Size      = new Size(iconSize, iconSize),
@@ -96,7 +96,7 @@ internal sealed class AlertsWidget : KpiWidget
         var lblTime = new Label
         {
             Text      = FormatAge(alert.OccurredAt),
-            Font      = PoppinsFont.New("Poppins", 6.5f),
+            Font      = InterFont.New("Inter", 6.5f),
             ForeColor = Theme.Colors.TextSecondary,
             Size      = new Size(row.Width - textX - rightMargin, 14),
             Location  = new Point(textX, 26),

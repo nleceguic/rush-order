@@ -1,0 +1,182 @@
+<!-- generated from design/tokens.json, do not edit -->
+<ResourceDictionary xmlns="https://github.com/avaloniaui"
+                    xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml">
+
+  <!-- Colours -->
+  <Color x:Key="BrandEmberColor">#E37821</Color>
+  <SolidColorBrush x:Key="BrandEmberBrush" Color="#E37821" />
+  <Color x:Key="BrandOnEmberColor">#1A1206</Color>
+  <SolidColorBrush x:Key="BrandOnEmberBrush" Color="#1A1206" />
+  <Color x:Key="BrandEmberTextColor">#A8520F</Color>
+  <SolidColorBrush x:Key="BrandEmberTextBrush" Color="#A8520F" />
+  <Color x:Key="BrandEmberLinkColor">#F5A15C</Color>
+  <SolidColorBrush x:Key="BrandEmberLinkBrush" Color="#F5A15C" />
+  <Color x:Key="BrandEmberActiveDarkColor">#2A1D12</Color>
+  <SolidColorBrush x:Key="BrandEmberActiveDarkBrush" Color="#2A1D12" />
+  <Color x:Key="BrandEmberSoftLightColor">#FFF6EE</Color>
+  <SolidColorBrush x:Key="BrandEmberSoftLightBrush" Color="#FFF6EE" />
+  <Color x:Key="BrandEmberRingColor">#FBD9BA</Color>
+  <SolidColorBrush x:Key="BrandEmberRingBrush" Color="#FBD9BA" />
+  <Color x:Key="BrandEmberTintColor">#FDEBD8</Color>
+  <SolidColorBrush x:Key="BrandEmberTintBrush" Color="#FDEBD8" />
+  <Color x:Key="BrandEmberTintOnColor">#8A4208</Color>
+  <SolidColorBrush x:Key="BrandEmberTintOnBrush" Color="#8A4208" />
+  <Color x:Key="DarkKitchenColor">#0B0C0D</Color>
+  <SolidColorBrush x:Key="DarkKitchenBrush" Color="#0B0C0D" />
+  <Color x:Key="DarkSidebarColor">#111214</Color>
+  <SolidColorBrush x:Key="DarkSidebarBrush" Color="#111214" />
+  <Color x:Key="DarkBgColor">#151618</Color>
+  <SolidColorBrush x:Key="DarkBgBrush" Color="#151618" />
+  <Color x:Key="DarkSurfaceColor">#1E2023</Color>
+  <SolidColorBrush x:Key="DarkSurfaceBrush" Color="#1E2023" />
+  <Color x:Key="DarkSurfaceRaisedColor">#26292D</Color>
+  <SolidColorBrush x:Key="DarkSurfaceRaisedBrush" Color="#26292D" />
+  <Color x:Key="DarkSurfaceHoverColor">#2F3237</Color>
+  <SolidColorBrush x:Key="DarkSurfaceHoverBrush" Color="#2F3237" />
+  <Color x:Key="DarkBorderSubtleColor">#2A2D31</Color>
+  <SolidColorBrush x:Key="DarkBorderSubtleBrush" Color="#2A2D31" />
+  <Color x:Key="DarkBorderColor">#33373C</Color>
+  <SolidColorBrush x:Key="DarkBorderBrush" Color="#33373C" />
+  <Color x:Key="DarkBorderStrongColor">#3A3E44</Color>
+  <SolidColorBrush x:Key="DarkBorderStrongBrush" Color="#3A3E44" />
+  <Color x:Key="DarkTextColor">#F2F2F0</Color>
+  <SolidColorBrush x:Key="DarkTextBrush" Color="#F2F2F0" />
+  <Color x:Key="DarkTextSecondaryColor">#C9CDD2</Color>
+  <SolidColorBrush x:Key="DarkTextSecondaryBrush" Color="#C9CDD2" />
+  <Color x:Key="DarkTextMutedColor">#A6ABB2</Color>
+  <SolidColorBrush x:Key="DarkTextMutedBrush" Color="#A6ABB2" />
+  <Color x:Key="DarkTextFaintColor">#8A9098</Color>
+  <SolidColorBrush x:Key="DarkTextFaintBrush" Color="#8A9098" />
+  <Color x:Key="LightBgColor">#F5F5F3</Color>
+  <SolidColorBrush x:Key="LightBgBrush" Color="#F5F5F3" />
+  <Color x:Key="LightSurfaceColor">#FFFFFF</Color>
+  <SolidColorBrush x:Key="LightSurfaceBrush" Color="#FFFFFF" />
+  <Color x:Key="LightBorderColor">#E6E4E0</Color>
+  <SolidColorBrush x:Key="LightBorderBrush" Color="#E6E4E0" />
+  <Color x:Key="LightBorderStrongColor">#D9D6D1</Color>
+  <SolidColorBrush x:Key="LightBorderStrongBrush" Color="#D9D6D1" />
+  <Color x:Key="LightDividerColor">#EFEDEA</Color>
+  <SolidColorBrush x:Key="LightDividerBrush" Color="#EFEDEA" />
+  <Color x:Key="LightTextColor">#17181A</Color>
+  <SolidColorBrush x:Key="LightTextBrush" Color="#17181A" />
+  <Color x:Key="LightTextMutedColor">#5F646B</Color>
+  <SolidColorBrush x:Key="LightTextMutedBrush" Color="#5F646B" />
+  <Color x:Key="LightTextFaintColor">#6B7077</Color>
+  <SolidColorBrush x:Key="LightTextFaintBrush" Color="#6B7077" />
+  <Color x:Key="LightImagePlaceholderColor">#EFE9E2</Color>
+  <SolidColorBrush x:Key="LightImagePlaceholderBrush" Color="#EFE9E2" />
+  <Color x:Key="LightInverseColor">#17181A</Color>
+  <SolidColorBrush x:Key="LightInverseBrush" Color="#17181A" />
+  <Color x:Key="StateNewFgColor">#8CC4FF</Color>
+  <SolidColorBrush x:Key="StateNewFgBrush" Color="#8CC4FF" />
+  <Color x:Key="StateNewBgColor">#16283D</Color>
+  <SolidColorBrush x:Key="StateNewBgBrush" Color="#16283D" />
+  <Color x:Key="StateCookingFgColor">#F2C94C</Color>
+  <SolidColorBrush x:Key="StateCookingFgBrush" Color="#F2C94C" />
+  <Color x:Key="StateCookingBgColor">#352B10</Color>
+  <SolidColorBrush x:Key="StateCookingBgBrush" Color="#352B10" />
+  <Color x:Key="StateReadyFgColor">#6EE0A8</Color>
+  <SolidColorBrush x:Key="StateReadyFgBrush" Color="#6EE0A8" />
+  <Color x:Key="StateReadyBgColor">#123326</Color>
+  <SolidColorBrush x:Key="StateReadyBgBrush" Color="#123326" />
+  <Color x:Key="StateServedFgColor">#C9CDD2</Color>
+  <SolidColorBrush x:Key="StateServedFgBrush" Color="#C9CDD2" />
+  <Color x:Key="StateServedBgColor">#2F3237</Color>
+  <SolidColorBrush x:Key="StateServedBgBrush" Color="#2F3237" />
+  <Color x:Key="StateLateFgColor">#FF8A8E</Color>
+  <SolidColorBrush x:Key="StateLateFgBrush" Color="#FF8A8E" />
+  <Color x:Key="StateLateBgColor">#3A1517</Color>
+  <SolidColorBrush x:Key="StateLateBgBrush" Color="#3A1517" />
+  <Color x:Key="StateBookedFgColor">#C4B5FD</Color>
+  <SolidColorBrush x:Key="StateBookedFgBrush" Color="#C4B5FD" />
+  <Color x:Key="StateBookedBgColor">#2A2540</Color>
+  <SolidColorBrush x:Key="StateBookedBgBrush" Color="#2A2540" />
+  <Color x:Key="StateCleaningFgColor">#B4B9C0</Color>
+  <SolidColorBrush x:Key="StateCleaningFgBrush" Color="#B4B9C0" />
+  <Color x:Key="StateCleaningBgColor">#2F3237</Color>
+  <SolidColorBrush x:Key="StateCleaningBgBrush" Color="#2F3237" />
+  <Color x:Key="StateFreeFgColor">#6EE0A8</Color>
+  <SolidColorBrush x:Key="StateFreeFgBrush" Color="#6EE0A8" />
+  <Color x:Key="StateFreeBgColor">#123326</Color>
+  <SolidColorBrush x:Key="StateFreeBgBrush" Color="#123326" />
+  <Color x:Key="StateBillRequestedFgColor">#F2C94C</Color>
+  <SolidColorBrush x:Key="StateBillRequestedFgBrush" Color="#F2C94C" />
+  <Color x:Key="StateBillRequestedBgColor">#352B10</Color>
+  <SolidColorBrush x:Key="StateBillRequestedBgBrush" Color="#352B10" />
+  <Color x:Key="StateOkDotColor">#4CC38A</Color>
+  <SolidColorBrush x:Key="StateOkDotBrush" Color="#4CC38A" />
+  <Color x:Key="StateDangerDotColor">#FF6B70</Color>
+  <SolidColorBrush x:Key="StateDangerDotBrush" Color="#FF6B70" />
+  <Color x:Key="StateDangerBorderColor">#7A2E31</Color>
+  <SolidColorBrush x:Key="StateDangerBorderBrush" Color="#7A2E31" />
+  <Color x:Key="TagVeganFgColor">#1F6B3A</Color>
+  <SolidColorBrush x:Key="TagVeganFgBrush" Color="#1F6B3A" />
+  <Color x:Key="TagVeganBgColor">#E5F4EA</Color>
+  <SolidColorBrush x:Key="TagVeganBgBrush" Color="#E5F4EA" />
+  <Color x:Key="TagPopularFgColor">#8A4208</Color>
+  <SolidColorBrush x:Key="TagPopularFgBrush" Color="#8A4208" />
+  <Color x:Key="TagPopularBgColor">#FDEBD8</Color>
+  <SolidColorBrush x:Key="TagPopularBgBrush" Color="#FDEBD8" />
+  <Color x:Key="TagGlutenFreeFgColor">#6B4E00</Color>
+  <SolidColorBrush x:Key="TagGlutenFreeFgBrush" Color="#6B4E00" />
+  <Color x:Key="TagGlutenFreeBgColor">#FFF2C2</Color>
+  <SolidColorBrush x:Key="TagGlutenFreeBgBrush" Color="#FFF2C2" />
+  <Color x:Key="TagAllergenFgColor">#7A3E00</Color>
+  <SolidColorBrush x:Key="TagAllergenFgBrush" Color="#7A3E00" />
+  <Color x:Key="TagAllergenBgColor">#FFF1E0</Color>
+  <SolidColorBrush x:Key="TagAllergenBgBrush" Color="#FFF1E0" />
+  <Color x:Key="TagAllergenBorderColor">#F6D2A8</Color>
+  <SolidColorBrush x:Key="TagAllergenBorderBrush" Color="#F6D2A8" />
+
+  <!-- Type -->
+  <FontFamily x:Key="FontSans">avares://RushOrder.Desktop.Avalonia/Assets/Fonts#Inter</FontFamily>
+  <FontFamily x:Key="FontMono">avares://RushOrder.Desktop.Avalonia/Assets/Fonts#JetBrains Mono</FontFamily>
+  <x:Double x:Key="FontSize12">12</x:Double>
+  <x:Double x:Key="FontSize13">13</x:Double>
+  <x:Double x:Key="FontSize14">14</x:Double>
+  <x:Double x:Key="FontSize15">15</x:Double>
+  <x:Double x:Key="FontSize16">16</x:Double>
+  <x:Double x:Key="FontSize20">20</x:Double>
+  <x:Double x:Key="FontSize24">24</x:Double>
+  <x:Double x:Key="FontSize28">28</x:Double>
+  <x:Double x:Key="FontSize32">32</x:Double>
+  <x:Double x:Key="FontSize40">40</x:Double>
+  <x:Double x:Key="FontSize72">72</x:Double>
+
+  <!-- Spacing, 4 px scale. SpaceN is N × 4 px. -->
+  <x:Double x:Key="Space0">0</x:Double>
+  <x:Double x:Key="Space1">4</x:Double>
+  <x:Double x:Key="Space2">8</x:Double>
+  <x:Double x:Key="Space3">12</x:Double>
+  <x:Double x:Key="Space4">16</x:Double>
+  <x:Double x:Key="Space5">20</x:Double>
+  <x:Double x:Key="Space6">24</x:Double>
+  <x:Double x:Key="Space8">32</x:Double>
+  <x:Double x:Key="Space10">40</x:Double>
+  <x:Double x:Key="Space12">48</x:Double>
+  <x:Double x:Key="Space16">64</x:Double>
+  <Thickness x:Key="SpaceThickness0">0</Thickness>
+  <Thickness x:Key="SpaceThickness1">4</Thickness>
+  <Thickness x:Key="SpaceThickness2">8</Thickness>
+  <Thickness x:Key="SpaceThickness3">12</Thickness>
+  <Thickness x:Key="SpaceThickness4">16</Thickness>
+  <Thickness x:Key="SpaceThickness5">20</Thickness>
+  <Thickness x:Key="SpaceThickness6">24</Thickness>
+  <Thickness x:Key="SpaceThickness8">32</Thickness>
+  <Thickness x:Key="SpaceThickness10">40</Thickness>
+  <Thickness x:Key="SpaceThickness12">48</Thickness>
+  <Thickness x:Key="SpaceThickness16">64</Thickness>
+
+  <!-- Radii -->
+  <CornerRadius x:Key="RadiusSm">6</CornerRadius>
+  <CornerRadius x:Key="RadiusMd">10</CornerRadius>
+  <CornerRadius x:Key="RadiusLg">12</CornerRadius>
+  <CornerRadius x:Key="RadiusXl">14</CornerRadius>
+  <CornerRadius x:Key="Radius2xl">16</CornerRadius>
+  <CornerRadius x:Key="RadiusPill">999</CornerRadius>
+
+  <!-- Touch targets -->
+  <x:Double x:Key="TouchMin">44</x:Double>
+  <x:Double x:Key="TouchLarge">56</x:Double>
+
+</ResourceDictionary>

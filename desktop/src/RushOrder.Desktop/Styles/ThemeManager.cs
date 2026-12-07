@@ -131,14 +131,14 @@ public sealed class ColorPalette
 
 public sealed class FontPalette : IDisposable
 {
-    public Font Regular  { get; } = new(PoppinsFont.Regular, 9f,  FontStyle.Regular);
-    public Font Medium   { get; } = new(PoppinsFont.Medium, 9f,  FontStyle.Regular);
-    public Font SemiBold { get; } = new(PoppinsFont.SemiBold, 9f,  FontStyle.Regular);
-    public Font Bold     { get; } = new(PoppinsFont.Regular, 11f, FontStyle.Bold);
-    public Font Small    { get; } = new(PoppinsFont.Regular, 8f,  FontStyle.Regular);
-    public Font Title    { get; } = new(PoppinsFont.Regular, 16f, FontStyle.Bold);
-    public Font NavItem  { get; } = new(PoppinsFont.Medium, 9f,  FontStyle.Regular);
-    public Font Avatar   { get; } = new(PoppinsFont.SemiBold, 11f, FontStyle.Regular);
+    public Font Regular  { get; } = new(InterFont.Regular, 9f,  FontStyle.Regular);
+    public Font Medium   { get; } = new(InterFont.Medium, 9f,  FontStyle.Regular);
+    public Font SemiBold { get; } = new(InterFont.SemiBold, 9f,  FontStyle.Regular);
+    public Font Bold     { get; } = new(InterFont.Regular, 11f, FontStyle.Bold);
+    public Font Small    { get; } = new(InterFont.Regular, 8f,  FontStyle.Regular);
+    public Font Title    { get; } = new(InterFont.Regular, 16f, FontStyle.Bold);
+    public Font NavItem  { get; } = new(InterFont.Medium, 9f,  FontStyle.Regular);
+    public Font Avatar   { get; } = new(InterFont.SemiBold, 11f, FontStyle.Regular);
 
     public void Dispose()
     {

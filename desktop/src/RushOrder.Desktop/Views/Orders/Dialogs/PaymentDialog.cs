@@ -298,7 +298,7 @@ public sealed class PaymentDialog : Form
         pnl.Controls.Add(new Label
         {
             Text      = title,
-            Font      = PoppinsFont.New("Poppins", 7.5f, FontStyle.Bold),
+            Font      = InterFont.New("Inter", 7.5f, FontStyle.Bold),
             ForeColor = _theme.Colors.TextSecondary,
             Location  = new Point(12, 8),
             AutoSize  = true,

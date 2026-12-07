@@ -21,7 +21,7 @@ export function CategoryList({ categories, selected, onSelect }: CategoryListPro
           className={[
             'flex-shrink-0 rounded-full px-4 py-2 text-sm font-medium transition-colors whitespace-nowrap',
             selected === cat.id
-              ? 'bg-rush-red text-white'
+              ? 'bg-ember text-on-ember'
               : 'text-gray-700 hover:text-gray-900',
           ].join(' ')}
           aria-pressed={selected === cat.id}

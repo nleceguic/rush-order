@@ -46,7 +46,7 @@ export function SearchResults({ groups, query, onProductClick }: SearchResultsPr
                   />
                 )}
                 <div className="flex-1 min-w-0">
-                  <p className="font-medium text-sm text-rush-dark leading-snug">
+                  <p className="font-medium text-sm text-light-text leading-snug">
                     {highlightMatch(product.name, query)}
                   </p>
                   {product.description !== undefined && (

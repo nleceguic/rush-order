@@ -22,7 +22,7 @@ export function PaymentStep({ isLoading, error, onlinePayEnabled, onSelect, onBa
             <path fillRule="evenodd" d="M12.707 5.293a1 1 0 010 1.414L9.414 10l3.293 3.293a1 1 0 01-1.414 1.414l-4-4a1 1 0 010-1.414l4-4a1 1 0 011.414 0z" clipRule="evenodd" />
           </svg>
         </button>
-        <h2 className="text-lg font-bold text-rush-dark">¿Cómo vas a pagar?</h2>
+        <h2 className="text-lg font-bold text-light-text">¿Cómo vas a pagar?</h2>
       </div>
 
       <div className="flex-1 flex flex-col justify-center px-5 pb-4 overflow-y-auto gap-4 scrollbar-hide">
@@ -53,7 +53,7 @@ export function PaymentStep({ isLoading, error, onlinePayEnabled, onSelect, onBa
 
         {isLoading && (
           <div className="flex items-center justify-center gap-2 text-sm text-gray-500 mt-2">
-            <div className="h-4 w-4 border-2 border-rush-red border-t-transparent rounded-full animate-spin" />
+            <div className="h-4 w-4 border-2 border-ember border-t-transparent rounded-full animate-spin" />
             Confirmando tu pedido…
           </div>
         )}
@@ -79,7 +79,7 @@ function PayOption({ icon, title, description, onClick, disabled, highlight = fa
       className={`
         w-full text-left p-4 rounded-2xl border-2 transition-all active:scale-[0.98]
         ${highlight
-          ? 'border-rush-red bg-rush-red/5 hover:bg-rush-red/10'
+          ? 'border-ember bg-ember-soft-light hover:bg-ember-tint'
           : 'border-gray-200 bg-white hover:border-gray-300 hover:bg-gray-50'
         }
         ${disabled ? 'opacity-50 cursor-not-allowed' : ''}
@@ -88,7 +88,7 @@ function PayOption({ icon, title, description, onClick, disabled, highlight = fa
       <div className="flex items-center gap-3">
         <span className="text-2xl" aria-hidden>{icon}</span>
         <div>
-          <p className={`font-semibold ${highlight ? 'text-rush-red' : 'text-rush-dark'}`}>{title}</p>
+          <p className={`font-semibold ${highlight ? 'text-ember-text' : 'text-light-text'}`}>{title}</p>
           <p className="text-sm text-gray-400 mt-0.5">{description}</p>
         </div>
       </div>

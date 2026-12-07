@@ -16,7 +16,7 @@ export function GuestCountStep({ value, onChange, onNext, onBack }: GuestCountSt
             <path fillRule="evenodd" d="M12.707 5.293a1 1 0 010 1.414L9.414 10l3.293 3.293a1 1 0 01-1.414 1.414l-4-4a1 1 0 010-1.414l4-4a1 1 0 011.414 0z" clipRule="evenodd" />
           </svg>
         </button>
-        <h2 className="text-lg font-bold text-rush-dark">¿Cuántos comensales?</h2>
+        <h2 className="text-lg font-bold text-light-text">¿Cuántos comensales?</h2>
       </div>
 
       <div className="flex-1 flex flex-col items-center justify-center px-5 pb-4 overflow-y-auto scrollbar-hide">
@@ -32,7 +32,7 @@ export function GuestCountStep({ value, onChange, onNext, onBack }: GuestCountSt
               className={`
                 aspect-square rounded-2xl text-lg font-bold transition-all
                 ${value === n
-                  ? 'bg-rush-red text-white shadow-lg scale-110'
+                  ? 'bg-ember text-on-ember shadow-lg scale-110'
                   : 'bg-gray-100 text-gray-700 hover:bg-gray-200'
                 }
               `}
@@ -52,7 +52,7 @@ export function GuestCountStep({ value, onChange, onNext, onBack }: GuestCountSt
       <div className="flex-shrink-0 border-t bg-white px-5 py-4">
         <button
           onClick={onNext}
-          className="w-full rounded-2xl bg-rush-red py-4 font-bold text-white text-base hover:bg-rush-red-hover transition-colors"
+          className="w-full rounded-2xl bg-ember py-4 font-bold text-on-ember text-base hover:brightness-95 transition-colors"
         >
           Continuar
         </button>

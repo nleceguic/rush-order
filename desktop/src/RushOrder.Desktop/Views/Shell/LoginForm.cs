@@ -267,7 +267,7 @@ public sealed class LoginForm : Form
             ForeColor   = _theme.Colors.TextPrimary,
             BorderStyle = BorderStyle.None,
             MaxLength   = 6,
-            Font        = PoppinsFont.New("Poppins", 18f, FontStyle.Bold),
+            Font        = InterFont.New("Inter", 18f, FontStyle.Bold),
             TextAlign   = HorizontalAlignment.Center,
         };
         _txtTotp.Location = new Point(4, (pnlTotpBox.Height - _txtTotp.Height) / 2);

@@ -20,7 +20,7 @@ internal abstract class KpiWidget : UserControl
         _lblTitle = new Label
         {
             Text      = title.ToUpperInvariant(),
-            Font      = PoppinsFont.New("Poppins", 7.5f, FontStyle.Bold),
+            Font      = InterFont.New("Inter", 7.5f, FontStyle.Bold),
             ForeColor = theme.Colors.TextSecondary,
             Dock      = DockStyle.Top,
             Height    = 28,

@@ -79,7 +79,7 @@ public sealed class SparklineControl : Control
 
         // Hour labels
         var now = DateTime.Now.Hour;
-        var typeface = new Typeface(new FontFamily("avares://RushOrder.Desktop.Avalonia/Assets/Fonts#Poppins"));
+        var typeface = new Typeface((FontFamily)this.FindResource("FontMono")!);
         for (var i = 0; i < points.Length; i++)
         {
             var hour = ((now - 7 + i + 24) % 24).ToString("D2") + "h";

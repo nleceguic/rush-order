@@ -205,7 +205,7 @@ public sealed class StatisticsView : UserControl
         var lbl = new Label
         {
             Text      = title,
-            Font      = PoppinsFont.New("Poppins", 8.5f, FontStyle.Bold),
+            Font      = InterFont.New("Inter", 8.5f, FontStyle.Bold),
             ForeColor = _theme.Colors.TextSecondary,
             Dock      = DockStyle.Top,
             Height    = 28,
@@ -240,7 +240,7 @@ public sealed class StatisticsView : UserControl
             {
                 BackColor = _theme.Colors.HeaderBg,
                 ForeColor = _theme.Colors.TextSecondary,
-                Font      = PoppinsFont.New("Poppins", 8.5f, FontStyle.Bold),
+                Font      = InterFont.New("Inter", 8.5f, FontStyle.Bold),
             },
         };
 

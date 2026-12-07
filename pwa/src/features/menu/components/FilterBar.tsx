@@ -36,7 +36,7 @@ export function FilterBar({ activeFilters, onToggle }: FilterBarProps) {
             className={[
               'flex-shrink-0 inline-flex items-center gap-1 rounded-full px-3 py-1.5 text-xs font-medium border transition-colors',
               active
-                ? 'bg-rush-red text-white border-rush-red'
+                ? 'bg-ember text-on-ember border-ember'
                 : 'bg-white text-gray-600 border-gray-200 hover:border-gray-300 hover:text-gray-800',
             ].join(' ')}
           >

@@ -17,8 +17,8 @@ internal sealed class KitchenColumn : Panel
     private Panel            _pnlWorkload = null!;
     private FlowLayoutPanel  _flow        = null!;
 
-    private static readonly Font TitleFont = PoppinsFont.New("Poppins", 9f,   FontStyle.Bold);
-    private static readonly Font CountFont = PoppinsFont.New("Poppins", 7.5f, FontStyle.Bold);
+    private static readonly Font TitleFont = InterFont.New("Inter", 9f,   FontStyle.Bold);
+    private static readonly Font CountFont = InterFont.New("Inter", 7.5f, FontStyle.Bold);
 
     public OrderStatus Status { get; }
     public int CardCount => _flow.Controls.Count;

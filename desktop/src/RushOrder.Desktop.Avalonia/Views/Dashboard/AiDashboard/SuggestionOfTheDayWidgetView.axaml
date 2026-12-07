@@ -11,10 +11,10 @@
       <StackPanel VerticalAlignment="Center" HorizontalAlignment="Center" Spacing="{StaticResource Space1}">
         <TextBlock Text="💡" FontSize="28" HorizontalAlignment="Center" />
         <TextBlock Text="{Binding ProductName, TargetNullValue='Sin datos suficientes'}"
-                   FontFamily="{StaticResource PoppinsFontFamily}" FontSize="13" FontWeight="Bold"
-                   Foreground="{DynamicResource TextPrimaryBrush}" HorizontalAlignment="Center" />
-        <TextBlock Text="{Binding DetailText}" FontFamily="{StaticResource PoppinsFontFamily}"
-                   FontSize="{StaticResource FontSizeLabel}" Foreground="{DynamicResource TextSecondaryBrush}"
+                   FontFamily="{StaticResource FontSans}" FontSize="{StaticResource FontSize13}" FontWeight="Bold"
+                   Foreground="{DynamicResource DarkTextBrush}" HorizontalAlignment="Center" />
+        <TextBlock Text="{Binding DetailText}" FontFamily="{StaticResource FontSans}"
+                   FontSize="{StaticResource FontSize12}" Foreground="{DynamicResource DarkTextMutedBrush}"
                    HorizontalAlignment="Center" TextWrapping="Wrap" TextAlignment="Center" />
       </StackPanel>
     </controls:KpiCardBase.Content>

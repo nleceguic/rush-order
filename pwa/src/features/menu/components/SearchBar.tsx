@@ -11,7 +11,7 @@ export function highlightMatch(text: string, query: string): ReactNode {
     <>
       {parts.map((part, i) =>
         regex.test(part)
-          ? <strong key={i} className="text-rush-red font-semibold">{part}</strong>
+          ? <strong key={i} className="text-ember-text font-semibold">{part}</strong>
           : <span key={i}>{part}</span>,
       )}
     </>
@@ -73,7 +73,7 @@ export function SearchBar({ value, onChange }: SearchBarProps) {
           onChange={(e) => onChange(e.target.value)}
           placeholder="Buscar…"
           aria-label="Buscar producto"
-          className="w-full pl-8 pr-3 py-1.5 text-sm rounded-full border border-gray-200 focus:outline-none focus:ring-2 focus:ring-rush-red focus:border-transparent"
+          className="w-full pl-8 pr-3 py-1.5 text-sm rounded-full border border-gray-200 focus:outline-none focus:ring-2 focus:ring-ember focus:border-transparent"
         />
       </div>
       <button

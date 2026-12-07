@@ -24,11 +24,11 @@ export default function PaymentResultPage() {
       <div className="min-h-screen flex flex-col items-center justify-center px-4 text-center gap-6">
         {/* Animated checkmark */}
         <div className="relative h-24 w-24">
-          <svg viewBox="0 0 52 52" className="h-full w-full" aria-hidden>
+          <svg viewBox="0 0 52 52" className="h-full w-full text-ember" aria-hidden>
             <circle
               cx="26" cy="26" r="25"
               fill="none"
-              stroke="#E63946"
+              stroke="currentColor"
               strokeWidth="2"
               pathLength="1"
               strokeDasharray="1"
@@ -38,7 +38,7 @@ export default function PaymentResultPage() {
             <path
               d="M14 27 l8 8 16-16"
               fill="none"
-              stroke="#E63946"
+              stroke="currentColor"
               strokeWidth="2.5"
               strokeLinecap="round"
               strokeLinejoin="round"
@@ -51,7 +51,7 @@ export default function PaymentResultPage() {
         </div>
 
         <div>
-          <h1 className="text-2xl font-black text-rush-dark">¡Pago completado!</h1>
+          <h1 className="text-2xl font-black text-light-text">¡Pago completado!</h1>
           <p className="text-gray-500 mt-1 text-sm">
             Redirigiendo al seguimiento de tu pedido…
           </p>
@@ -59,7 +59,7 @@ export default function PaymentResultPage() {
 
         <div className="h-1 w-32 rounded-full bg-gray-100 overflow-hidden">
           <div
-            className="h-full bg-rush-red rounded-full"
+            className="h-full bg-ember rounded-full"
             style={{ animation: 'grow-bar 2s linear forwards' }}
           />
         </div>
@@ -79,7 +79,7 @@ export default function PaymentResultPage() {
   return (
     <div className="min-h-screen flex flex-col items-center justify-center px-4 text-center gap-6">
       <div className="h-20 w-20 rounded-full bg-red-50 flex items-center justify-center">
-        <svg className="h-10 w-10 text-rush-red" viewBox="0 0 24 24" fill="none" stroke="currentColor" aria-hidden>
+        <svg className="h-10 w-10 text-ember-text" viewBox="0 0 24 24" fill="none" stroke="currentColor" aria-hidden>
           <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2}
             d="M12 9v4m0 4h.01M10.29 3.86L1.82 18a2 2 0 001.71 3h16.94a2 2 0 001.71-3L13.71 3.86a2 2 0 00-3.42 0z"
           />
@@ -87,7 +87,7 @@ export default function PaymentResultPage() {
       </div>
 
       <div>
-        <h1 className="text-2xl font-black text-rush-dark">
+        <h1 className="text-2xl font-black text-light-text">
           {isCanceled ? 'Pago cancelado' : 'Error en el pago'}
         </h1>
         <p className="text-gray-500 mt-1 text-sm max-w-xs mx-auto">
@@ -102,7 +102,7 @@ export default function PaymentResultPage() {
           <Link
             to={`/payment/${orderId}`}
             replace
-            className="w-full rounded-2xl bg-rush-red py-3.5 font-bold text-white text-center hover:bg-rush-red-hover transition-colors"
+            className="w-full rounded-2xl bg-ember py-3.5 font-bold text-on-ember text-center hover:brightness-95 transition-colors"
           >
             Intentar de nuevo
           </Link>

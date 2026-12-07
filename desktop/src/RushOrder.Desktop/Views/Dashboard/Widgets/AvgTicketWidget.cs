@@ -16,7 +16,7 @@ internal sealed class AvgTicketWidget : KpiWidget
         _lblValue = new Label
         {
             Text      = "€ 0,00",
-            Font      = PoppinsFont.New("Poppins", 26f, FontStyle.Bold),
+            Font      = InterFont.New("Inter", 26f, FontStyle.Bold),
             ForeColor = Theme.Colors.TextPrimary,
             Dock      = DockStyle.Top,
             Height    = 52,
@@ -133,9 +133,9 @@ internal sealed class AvgTicketWidget : KpiWidget
             using var path  = GdiExtensions.CreateRoundedRect(rect, Math.Min(8f, width / 2));
             g.FillPath(brush, path);
 
-            // PoppinsFont.New creates a fresh Font each call (unlike Theme.Fonts.*, which is
+            // InterFont.New creates a fresh Font each call (unlike Theme.Fonts.*, which is
             // shared) — this one needs disposing.
-            using var valueFont = PoppinsFont.New("Poppins", 8f, FontStyle.Bold);
+            using var valueFont = InterFont.New("Inter", 8f, FontStyle.Bold);
             var valueText  = $"€{value:N0}";
             var valueSize  = g.MeasureString(valueText, valueFont);
             using var valueBrush = new SolidBrush(_theme.Colors.TextPrimary);

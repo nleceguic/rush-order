@@ -104,8 +104,8 @@ internal sealed class TablesWidget : KpiWidget
 
             // Center text
             var sf = new StringFormat { Alignment = StringAlignment.Center, LineAlignment = StringAlignment.Center };
-            using var bigFont  = PoppinsFont.New("Poppins", size * 0.16f, FontStyle.Bold);
-            using var smFont   = PoppinsFont.New("Poppins", size * 0.08f);
+            using var bigFont  = InterFont.New("Inter", size * 0.16f, FontStyle.Bold);
+            using var smFont   = InterFont.New("Inter", size * 0.08f);
             using var textBrush = new SolidBrush(_theme.Colors.TextPrimary);
             using var subBrush  = new SolidBrush(_theme.Colors.TextSecondary);
 
@@ -122,7 +122,7 @@ internal sealed class TablesWidget : KpiWidget
             // at this ring's actual size — a mismatch that made this row nearly as large as
             // the "8/12" text and crowd out "Tiempo medio" below it).
             var free = Math.Max(0, _total - _occupied);
-            using var legendValueFont = PoppinsFont.New("Poppins", 13f, FontStyle.Bold);
+            using var legendValueFont = InterFont.New("Inter", 13f, FontStyle.Bold);
             var legendLabelFont = _theme.Fonts.Small; // shared singleton — never dispose
             var legendItems = new (string Label, int Value, Color Color)[]
             {

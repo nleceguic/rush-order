@@ -14,6 +14,7 @@ import { SplitBillSheet } from './components/SplitBillSheet'
 import { usePaymentIntent } from './hooks/usePaymentIntent'
 import { usePaymentEvents } from './hooks/usePaymentEvents'
 import { formatCurrency } from '@shared/utils/format'
+import { colorValues } from '@shared/styles/tokens.tailwind'
 
 const stripeKey = String(import.meta.env.VITE_STRIPE_PUBLISHABLE_KEY ?? '')
 const stripePromise = stripeKey.length > 0 ? loadStripe(stripeKey) : Promise.resolve(null)
@@ -21,10 +22,9 @@ const stripePromise = stripeKey.length > 0 ? loadStripe(stripeKey) : Promise.res
 const APPEARANCE: Appearance = {
   theme: 'flat',
   variables: {
-    colorPrimary:    '#E63946',
-    colorBackground: '#ffffff',
-    colorText:       '#1D3557',
-    colorDanger:     '#df1b41',
+    colorPrimary:    colorValues.ember,
+    colorBackground: colorValues['light-surface'],
+    colorText:       colorValues['light-text'],
     fontFamily:      'Inter, system-ui, sans-serif',
     spacingUnit:     '4px',
     borderRadius:    '16px',
@@ -66,7 +66,7 @@ export default function PaymentPage() {
     return (
       <div className="min-h-screen flex items-center justify-center px-4">
         <div className="text-center">
-          <p className="text-rush-red font-semibold mb-2">Error al cargar el pago</p>
+          <p className="text-red-700 font-semibold mb-2">Error al cargar el pago</p>
           <p className="text-sm text-gray-500">{error ?? 'Inténtalo de nuevo.'}</p>
         </div>
       </div>
@@ -85,7 +85,7 @@ export default function PaymentPage() {
             <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M15 19l-7-7 7-7" />
           </svg>
         </button>
-        <h1 className="text-lg font-bold text-rush-dark">Pago digital</h1>
+        <h1 className="text-lg font-bold text-light-text">Pago digital</h1>
       </header>
 
       <main className="max-w-md mx-auto px-4 py-6 space-y-5">
@@ -93,16 +93,16 @@ export default function PaymentPage() {
         <div className="flex items-center justify-between rounded-2xl bg-gray-50 border px-4 py-3">
           <div>
             <p className="text-xs text-gray-400">Pedido</p>
-            <p className="font-semibold text-rush-dark text-sm">#{orderId.slice(0, 8).toUpperCase()}</p>
+            <p className="font-semibold text-light-text text-sm">#{orderId.slice(0, 8).toUpperCase()}</p>
           </div>
           <div className="text-right">
             <p className="text-xs text-gray-400">Total</p>
-            <p className="font-bold text-rush-red">{formatCurrency(totalWithTip / 100)}</p>
+            <p className="font-bold text-ember-text">{formatCurrency(totalWithTip / 100)}</p>
           </div>
           {splits > 1 && (
             <div className="text-right">
               <p className="text-xs text-gray-400">Tu parte ({splits} personas)</p>
-              <p className="font-bold text-rush-dark">{formatCurrency(perPersonCents / 100)}</p>
+              <p className="font-bold text-light-text">{formatCurrency(perPersonCents / 100)}</p>
             </div>
           )}
         </div>
@@ -117,7 +117,7 @@ export default function PaymentPage() {
         <button
           type="button"
           onClick={() => setSplitOpen(true)}
-          className="w-full flex items-center justify-between rounded-2xl border border-gray-200 px-4 py-3 text-sm hover:border-rush-red hover:text-rush-red transition-colors"
+          className="w-full flex items-center justify-between rounded-2xl border border-gray-200 px-4 py-3 text-sm hover:border-ember hover:text-ember-text transition-colors"
         >
           <span className="flex items-center gap-2 font-medium text-gray-700">
             <span>💳</span>
@@ -229,7 +229,7 @@ function PaymentForm({ orderId, amountCents }: PaymentFormProps) {
         <button
           type="submit"
           disabled={submitting}
-          className="w-full rounded-2xl bg-rush-red py-4 font-bold text-white text-base hover:bg-rush-red-hover disabled:opacity-50 transition-colors flex items-center justify-center gap-2"
+          className="w-full rounded-2xl bg-ember py-4 font-bold text-on-ember text-base hover:brightness-95 disabled:opacity-50 transition-colors flex items-center justify-center gap-2"
         >
           {submitting ? (
             <>

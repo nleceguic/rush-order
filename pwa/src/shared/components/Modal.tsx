@@ -36,7 +36,7 @@ export function Modal({ open, onClose, title, children, className = '' }: ModalP
       <div ref={dialogRef} className={`relative w-full max-w-md rounded-2xl bg-white shadow-xl ${className}`}>
         {title !== undefined && (
           <div className="flex items-center justify-between border-b px-6 py-4">
-            <h2 className="text-lg font-semibold text-rush-dark">{title}</h2>
+            <h2 className="text-lg font-semibold text-light-text">{title}</h2>
             <button
               onClick={onClose}
               className="rounded-full p-1 hover:bg-gray-100 transition-colors"

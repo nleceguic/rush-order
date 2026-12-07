@@ -9,16 +9,16 @@
                          RetryCommand="{Binding RetryCommand}">
     <controls:KpiCardBase.Content>
       <StackPanel Margin="{StaticResource SpaceThickness2}" Spacing="{StaticResource Space1}">
-        <TextBlock Text="{Binding Today, StringFormat='€ {0:N2}'}" FontFamily="{StaticResource PoppinsFontFamily}"
-                   FontSize="26" FontWeight="Bold" Foreground="{DynamicResource TextPrimaryBrush}" />
-        <TextBlock Text="{Binding DeltaText}" FontFamily="{StaticResource PoppinsFontFamily}"
-                   FontSize="{StaticResource FontSizeLabel}"
+        <TextBlock Text="{Binding Today, StringFormat='€ {0:N2}'}" FontFamily="{StaticResource FontMono}"
+                   FontSize="{StaticResource FontSize28}" FontWeight="Bold" Foreground="{DynamicResource DarkTextBrush}" />
+        <TextBlock Text="{Binding DeltaText}" FontFamily="{StaticResource FontSans}"
+                   FontSize="{StaticResource FontSize12}"
                    Foreground="{Binding DeltaIsUp, Converter={x:Static local:DeltaColorConverter.Instance}}" />
         <Grid ColumnDefinitions="*,*" Height="60" Margin="0,8,0,0">
-          <Border Grid.Column="0" VerticalAlignment="Bottom" Background="#5A5A5A" Width="40"
+          <Border Grid.Column="0" VerticalAlignment="Bottom" Background="{DynamicResource DarkSurfaceHoverBrush}" Width="40"
                   Height="{Binding Yesterday, Converter={x:Static local:BarHeightConverter.Instance}}"
                   CornerRadius="{StaticResource RadiusSm}" HorizontalAlignment="Center" />
-          <Border Grid.Column="1" VerticalAlignment="Bottom" Background="{DynamicResource SuccessBrush}" Width="40"
+          <Border Grid.Column="1" VerticalAlignment="Bottom" Background="{DynamicResource StateReadyFgBrush}" Width="40"
                   Height="{Binding Today, Converter={x:Static local:BarHeightConverter.Instance}}"
                   CornerRadius="{StaticResource RadiusSm}" HorizontalAlignment="Center" />
         </Grid>

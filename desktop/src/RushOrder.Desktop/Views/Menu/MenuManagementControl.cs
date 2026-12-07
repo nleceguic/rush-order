@@ -301,7 +301,7 @@ public sealed class MenuManagementControl : UserControl
         {
             BackColor = _theme.Colors.Surface,
             ForeColor = _theme.Colors.TextSecondary,
-            Font      = PoppinsFont.New("Poppins", 8f, FontStyle.Bold),
+            Font      = InterFont.New("Inter", 8f, FontStyle.Bold),
             SelectionBackColor = _theme.Colors.Surface,
         };
     }
@@ -422,7 +422,7 @@ public sealed class MenuManagementControl : UserControl
                 ? $"{cat.ProductCount} ({cat.UnavailableCount}✕)"
                 : cat.ProductCount.ToString();
             using var badgeFg = new SolidBrush(isSelected ? Color.FromArgb(200, 255, 255, 255) : _theme.Colors.TextSecondary);
-            using var sf = PoppinsFont.New("Poppins", 8f);
+            using var sf = InterFont.New("Inter", 8f);
             var bSz = g.MeasureString(badge, sf);
             g.DrawString(badge, sf, badgeFg, r.Right - bSz.Width - 8, r.Y + (r.Height - sf.Height) / 2);
         }
@@ -564,7 +564,7 @@ public sealed class MenuManagementControl : UserControl
         if (e.ColumnIndex == ColName && !sel)
         {
             e.Paint(r, DataGridViewPaintParts.Background | DataGridViewPaintParts.Border);
-            using var f  = PoppinsFont.New("Poppins", 9f, FontStyle.Bold);
+            using var f  = InterFont.New("Inter", 9f, FontStyle.Bold);
             using var tb = new SolidBrush(_theme.Colors.TextPrimary);
             g.DrawString(prod.Name, f, tb, r.X + 6, r.Y + (r.Height - f.Height) / 2);
             e.Handled = true;
@@ -588,7 +588,7 @@ public sealed class MenuManagementControl : UserControl
         int ci      = Math.Abs(p.Name.GetHashCode()) % CatColors.Length;
         using var b = new SolidBrush(CatColors[ci]);
         g.FillRectangle(b, sqR);
-        using var tf = PoppinsFont.New("Poppins", 11f, FontStyle.Bold);
+        using var tf = InterFont.New("Inter", 11f, FontStyle.Bold);
         using var tb = new SolidBrush(Color.White);
         var letter   = p.Name.Length > 0 ? p.Name[0].ToString().ToUpper() : "?";
         var sz       = g.MeasureString(letter, tf);
@@ -625,7 +625,7 @@ public sealed class MenuManagementControl : UserControl
         g.FillEllipse(cb, cx, pill.Y + 2, pill.Height - 4, pill.Height - 4);
 
         // Label
-        using var tf = PoppinsFont.New("Poppins", 7.5f, FontStyle.Bold);
+        using var tf = InterFont.New("Inter", 7.5f, FontStyle.Bold);
         using var tb = new SolidBrush(Color.White);
         var label = available ? "ACTIVO" : "OCULTO";
         var lx    = available ? pill.X + 6 : pill.X + pill.Height + 2;

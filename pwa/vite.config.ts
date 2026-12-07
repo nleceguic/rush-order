@@ -12,33 +12,28 @@ export default defineConfig(({ mode }) => ({
     VitePWA({
       registerType:   'autoUpdate',
       manifestFilename: 'manifest.json',
-      includeAssets: ['favicon.ico', 'icons/*.png', 'offline.html'],
+      includeAssets: ['favicon.ico', 'favicon.svg', 'apple-touch-icon.png', 'icons/*.png', 'offline.html'],
       manifest: {
         name:             'Rush Order',
         short_name:       'Rush Order',
         description:      'Pide desde tu mesa',
-        theme_color:      '#E63946',
-        background_color: '#ffffff',
+        theme_color:      '#17181A',
+        background_color: '#F5F5F3',
         display:          'standalone',
         orientation:      'portrait-primary',
         start_url:        '/',
         lang:             'es',
         categories:       ['food', 'lifestyle'],
         icons: [
-          { src: '/icons/icon-72x72.png',   sizes: '72x72',   type: 'image/png' },
-          { src: '/icons/icon-96x96.png',   sizes: '96x96',   type: 'image/png' },
-          { src: '/icons/icon-128x128.png', sizes: '128x128', type: 'image/png' },
-          { src: '/icons/icon-144x144.png', sizes: '144x144', type: 'image/png' },
-          { src: '/icons/icon-152x152.png', sizes: '152x152', type: 'image/png' },
-          { src: '/icons/icon-192x192.png', sizes: '192x192', type: 'image/png', purpose: 'any maskable' },
-          { src: '/icons/icon-384x384.png', sizes: '384x384', type: 'image/png' },
-          { src: '/icons/icon-512x512.png', sizes: '512x512', type: 'image/png', purpose: 'any maskable' },
+          { src: '/icons/icon-192.png',          sizes: '192x192', type: 'image/png', purpose: 'any' },
+          { src: '/icons/icon-512.png',          sizes: '512x512', type: 'image/png', purpose: 'any' },
+          { src: '/icons/icon-512-maskable.png', sizes: '512x512', type: 'image/png', purpose: 'maskable' },
         ],
         shortcuts: [
           {
             name:       'Ver menú',
             url:        '/',
-            icons: [{ src: '/icons/icon-96x96.png', sizes: '96x96' }],
+            icons: [{ src: '/icons/icon-192.png', sizes: '192x192', type: 'image/png' }],
           },
         ],
       },
@@ -79,26 +74,6 @@ export default defineConfig(({ mode }) => ({
             handler:    'CacheFirst',
             options: {
               cacheName:         'font-cache',
-              expiration:        { maxEntries: 20, maxAgeSeconds: 60 * 60 * 24 * 365 },
-              cacheableResponse: { statuses: [0, 200] },
-            },
-          },
-          // Google Fonts CSS (if still used)
-          {
-            urlPattern: /^https:\/\/fonts\.googleapis\.com\/.*/i,
-            handler:    'StaleWhileRevalidate',
-            options: {
-              cacheName:         'google-fonts-css',
-              expiration:        { maxEntries: 5, maxAgeSeconds: 60 * 60 * 24 * 7 },
-              cacheableResponse: { statuses: [0, 200] },
-            },
-          },
-          // Google Font files
-          {
-            urlPattern: /^https:\/\/fonts\.gstatic\.com\/.*/i,
-            handler:    'CacheFirst',
-            options: {
-              cacheName:         'google-fonts-files',
               expiration:        { maxEntries: 20, maxAgeSeconds: 60 * 60 * 24 * 365 },
               cacheableResponse: { statuses: [0, 200] },
             },

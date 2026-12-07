@@ -66,7 +66,7 @@ export function AuthSheet({ open, onClose }: AuthSheetProps) {
     handleClose()
   }
 
-  const inputCls = 'w-full rounded-xl border border-gray-200 px-4 py-3 text-sm focus:outline-none focus:ring-2 focus:ring-rush-red placeholder:text-gray-400'
+  const inputCls = 'w-full rounded-xl border border-gray-200 px-4 py-3 text-sm focus:outline-none focus:ring-2 focus:ring-ember placeholder:text-gray-400'
 
   return (
     <>
@@ -84,7 +84,7 @@ export function AuthSheet({ open, onClose }: AuthSheetProps) {
         </div>
 
         {/* Logo / title */}
-        <h2 className="text-xl font-black text-rush-dark text-center mb-5">
+        <h2 className="text-xl font-black text-light-text text-center mb-5">
           {tab === 'login' ? 'Bienvenido de nuevo' : 'Crear cuenta'}
         </h2>
 
@@ -97,7 +97,7 @@ export function AuthSheet({ open, onClose }: AuthSheetProps) {
               onClick={() => handleTabChange(t)}
               className={[
                 'flex-1 rounded-lg py-2 text-sm font-semibold transition-all',
-                tab === t ? 'bg-white shadow text-rush-dark' : 'text-gray-500',
+                tab === t ? 'bg-white shadow text-light-text' : 'text-gray-500',
               ].join(' ')}
             >
               {t === 'login' ? 'Entrar' : 'Registrarse'}
@@ -138,13 +138,13 @@ export function AuthSheet({ open, onClose }: AuthSheetProps) {
           />
 
           {error !== null && (
-            <p className="text-sm text-rush-red font-medium">{error}</p>
+            <p className="text-sm text-red-700 font-medium">{error}</p>
           )}
 
           <button
             type="submit"
             disabled={loading}
-            className="w-full rounded-2xl bg-rush-red py-3.5 font-bold text-white hover:bg-rush-red-hover disabled:opacity-50 transition-colors flex items-center justify-center gap-2"
+            className="w-full rounded-2xl bg-ember py-3.5 font-bold text-on-ember hover:brightness-95 disabled:opacity-50 transition-colors flex items-center justify-center gap-2"
           >
             {loading ? (
               <div className="h-4 w-4 border-2 border-white border-t-transparent rounded-full animate-spin" />

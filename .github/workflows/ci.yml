@@ -108,7 +108,21 @@ jobs:
         with:
           node-version: '20'
           cache: 'npm'
-          cache-dependency-path: pwa/package-lock.json
+          cache-dependency-path: |
+            pwa/package-lock.json
+            design/package-lock.json
+
+      - name: Check generated design tokens are up to date
+        working-directory: design
+        run: |
+          npm ci
+          npm run tokens
+          generated="../pwa/src/shared/styles/tokens.css ../pwa/src/shared/styles/tokens.tailwind.ts ../desktop/src/RushOrder.Desktop.Avalonia/Styles/Tokens.axaml"
+          if [ -n "$(git status --porcelain -- $generated)" ]; then
+            echo "::error::Generated token files are stale. Run 'npm run tokens' in design/ and commit the result."
+            git diff -- $generated
+            exit 1
+          fi
 
       - name: Install dependencies
         run: npm ci
