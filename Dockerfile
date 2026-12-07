@@ -24,8 +24,11 @@ WORKDIR /app
 # The base image lags behind Alpine security fixes; pick them up at build time.
 RUN apk upgrade --no-cache
 
-# Usuario no-root para seguridad
-RUN addgroup -S appgroup && adduser -S appuser -G appgroup
+# Usuario no-root para seguridad.
+# The API writes its JWT RSA keys to keys/ and its log files to logs/ on first
+# run, so the non-root user has to own both directories.
+RUN addgroup -S appgroup && adduser -S appuser -G appgroup \
+    && mkdir -p keys logs && chown appuser:appgroup keys logs
 USER appuser
 
 EXPOSE 8080

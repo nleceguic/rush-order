@@ -38,8 +38,8 @@ services:
 
   api:
     build:
-      context: ./backend
-      dockerfile: Dockerfile
+      context: .
+      dockerfile: backend/Dockerfile
       target: final
     image: rushorder-api:latest
     environment:
