@@ -49,7 +49,7 @@ internal sealed class ReservationsWidget : KpiWidget
         var timeBadge = new Label
         {
             Text      = res.ReservationTime.LocalDateTime.ToString("HH:mm"),
-            Font      = PoppinsFont.New("Poppins", 10f, FontStyle.Bold),
+            Font      = InterFont.New("Inter", 10f, FontStyle.Bold),
             ForeColor = Color.White,
             BackColor = urgentColor,
             Size      = new Size(52, 44),

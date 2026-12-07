@@ -87,7 +87,7 @@ internal sealed class TableDetailPanel : Panel
             Dock      = DockStyle.Top,
             Height    = 30,
             Padding   = new Padding(12, 10, 0, 0),
-            Font      = PoppinsFont.New("Poppins", 7.5f, FontStyle.Bold),
+            Font      = InterFont.New("Inter", 7.5f, FontStyle.Bold),
             ForeColor = _theme.Colors.TextSecondary,
             BackColor = Color.Transparent,
         };

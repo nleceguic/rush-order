@@ -210,14 +210,14 @@ public sealed class TableFloorPlanControl : Control
         using var timeBrush   = new SolidBrush(_theme.Colors.TextSecondary);
         var sf    = new StringFormat { Alignment = StringAlignment.Center, LineAlignment = StringAlignment.Center };
         var numSz = 11f;
-        using var numFont = PoppinsFont.New("Poppins", numSz, FontStyle.Bold);
+        using var numFont = InterFont.New("Inter", numSz, FontStyle.Bold);
 
         if (t.OccupiedSince.HasValue)
         {
             var upper = new RectangleF(t.X, t.Y, t.Width, t.Height * 0.54f);
             var lower = new RectangleF(t.X, t.Y + t.Height * 0.52f, t.Width, t.Height * 0.48f);
             g.DrawString(t.Number.ToString(), numFont, numberBrush, upper, sf);
-            using var timeFont = PoppinsFont.New("Poppins", 7.5f);
+            using var timeFont = InterFont.New("Inter", 7.5f);
             g.DrawString(t.OccupancyLabel(), timeFont, timeBrush, lower, sf);
         }
         else

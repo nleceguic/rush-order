@@ -32,13 +32,13 @@ public sealed class OrderCardControl : UserControl
     // Shared, never disposed — same rule as ThemeManager.Fonts.*: a fresh Font per card (and per
     // allergen badge, per action button) was never disposed either, leaking a GDI handle on every
     // single rebuild.
-    private static readonly Font NumberFont     = PoppinsFont.New("Poppins", 10.5f, FontStyle.Bold);
-    private static readonly Font TimerFont      = PoppinsFont.New("Poppins", 9f, FontStyle.Bold);
-    private static readonly Font MoreItemsFont  = PoppinsFont.New("Poppins", 7.5f, FontStyle.Italic);
-    private static readonly Font AllergenFont   = PoppinsFont.New("Poppins", 6f, FontStyle.Bold);
-    private static readonly Font ActionFont     = PoppinsFont.New("Poppins", 7.5f, FontStyle.Bold);
-    private static readonly Font FullActionFont = PoppinsFont.New("Poppins", 8f, FontStyle.Bold);
-    private static readonly Font OfflineFont    = PoppinsFont.New("Poppins", 7f, FontStyle.Bold);
+    private static readonly Font NumberFont     = InterFont.New("Inter", 10.5f, FontStyle.Bold);
+    private static readonly Font TimerFont      = InterFont.New("Inter", 9f, FontStyle.Bold);
+    private static readonly Font MoreItemsFont  = InterFont.New("Inter", 7.5f, FontStyle.Italic);
+    private static readonly Font AllergenFont   = InterFont.New("Inter", 6f, FontStyle.Bold);
+    private static readonly Font ActionFont     = InterFont.New("Inter", 7.5f, FontStyle.Bold);
+    private static readonly Font FullActionFont = InterFont.New("Inter", 8f, FontStyle.Bold);
+    private static readonly Font OfflineFont    = InterFont.New("Inter", 7f, FontStyle.Bold);
 
     // For measuring text (right-aligning the timer, sizing action buttons, etc.) without a real
     // Graphics — CreateGraphics() would force this control's own HWND into existence before it's

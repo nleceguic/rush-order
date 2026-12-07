@@ -104,7 +104,7 @@ public sealed class PrinterConfigDialog : Form
         var lbl = new Label
         {
             Text      = title,
-            Font      = PoppinsFont.New("Poppins", 8f, FontStyle.Bold),
+            Font      = InterFont.New("Inter", 8f, FontStyle.Bold),
             ForeColor = _theme.Colors.TextSecondary,
             AutoSize  = true,
             Location  = new Point(16, y),

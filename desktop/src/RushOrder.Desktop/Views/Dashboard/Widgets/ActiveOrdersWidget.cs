@@ -15,7 +15,7 @@ internal sealed class ActiveOrdersWidget : KpiWidget
         _lblTotal = new Label
         {
             Text      = "0",
-            Font      = PoppinsFont.New("Poppins", 36f, FontStyle.Bold),
+            Font      = InterFont.New("Inter", 36f, FontStyle.Bold),
             ForeColor = Theme.Colors.TextPrimary,
             Dock      = DockStyle.Top,
             Height    = 60,
@@ -84,7 +84,7 @@ internal sealed class ActiveOrdersWidget : KpiWidget
                 ("Listos",     _ready,     Color.FromArgb(76, 175, 80)),
             };
 
-            using var font = PoppinsFont.New("Poppins", 7.5f, FontStyle.Bold);
+            using var font = InterFont.New("Inter", 7.5f, FontStyle.Bold);
             const float pillHeight = 22f;
             const float gap        = 6f;
             // Matches _lblTotal's "10" above (Padding.Left 0, ink starting ~15px in from its
@@ -172,7 +172,7 @@ internal sealed class ActiveOrdersWidget : KpiWidget
             const float barHeight = 30f;
             const float gap       = 16f;
 
-            using var valueFont = PoppinsFont.New("Poppins", 15f, FontStyle.Bold);
+            using var valueFont = InterFont.New("Inter", 15f, FontStyle.Bold);
             var lblFont = _theme.Fonts.Small; // shared singleton — never dispose
 
             var total = _waiting + _preparing + _ready;
@@ -180,7 +180,7 @@ internal sealed class ActiveOrdersWidget : KpiWidget
             if (total <= 0)
             {
                 var msg     = "Sin pedidos activos";
-                using var msgFont = PoppinsFont.New("Poppins", 8.5f, FontStyle.Regular);
+                using var msgFont = InterFont.New("Inter", 8.5f, FontStyle.Regular);
                 var msgSize = g.MeasureString(msg, msgFont);
                 var blockH  = barHeight + gap + msgSize.Height;
                 var topY0   = Math.Max(pad.Top, (Height - blockH) / 2f);

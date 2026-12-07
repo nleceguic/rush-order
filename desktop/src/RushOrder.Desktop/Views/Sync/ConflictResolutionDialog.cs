@@ -38,7 +38,7 @@ public sealed class ConflictResolutionDialog : Form
         var lblWarn = new Label
         {
             Text      = $"⚠  Conflicto detectado — operación: {FriendlyType(info.Operation.OperationType)}",
-            Font      = PoppinsFont.New("Poppins", 10.5f, FontStyle.Bold),
+            Font      = InterFont.New("Inter", 10.5f, FontStyle.Bold),
             ForeColor = WarnFg,
             Dock      = DockStyle.Top,
             Height    = 32,
@@ -47,7 +47,7 @@ public sealed class ConflictResolutionDialog : Form
         var lblSub = new Label
         {
             Text      = $"Endpoint: {info.Operation.HttpMethod} {info.Operation.Endpoint}  ·  Creada: {info.Operation.CreatedAt:HH:mm dd/MM}  ·  Reintentos: {info.Operation.RetryCount}",
-            Font      = PoppinsFont.New("Poppins", 8.5f),
+            Font      = InterFont.New("Inter", 8.5f),
             ForeColor = WarnFg,
             Dock      = DockStyle.Top,
             Height    = 22,
@@ -124,7 +124,7 @@ public sealed class ConflictResolutionDialog : Form
         var lbl = new Label
         {
             Text      = title,
-            Font      = PoppinsFont.New("Poppins", 9f, FontStyle.Bold),
+            Font      = InterFont.New("Inter", 9f, FontStyle.Bold),
             ForeColor = theme.Colors.TextPrimary,
             BackColor = headerBg,
             Dock      = DockStyle.Top,

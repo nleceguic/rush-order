@@ -6,13 +6,13 @@ using Serilog;
 namespace RushOrder.Desktop.Styles;
 
 /// <summary>
-/// Loads the embedded Poppins weights (400/500/600/700, matching the PWA's
-/// @fontsource/poppins usage) into a PrivateFontCollection and exposes them
+/// Loads the embedded Inter weights (400/500/600/700, matching the PWA's
+/// @fontsource/inter usage) into a PrivateFontCollection and exposes them
 /// as FontFamily/Font factories. AddFontMemResourceEx registers a font for
 /// raw GDI but GDI+'s Font(string, ...) name lookup does not see it, so
 /// PrivateFontCollection is the officially supported path for embedded fonts.
 /// </summary>
-internal static class PoppinsFont
+internal static class InterFont
 {
     private static readonly PrivateFontCollection Collection = new();
 
@@ -20,26 +20,26 @@ internal static class PoppinsFont
     public static FontFamily Medium   { get; }
     public static FontFamily SemiBold { get; }
 
-    static PoppinsFont()
+    static InterFont()
     {
-        AddEmbedded("Poppins-Regular.ttf");
-        AddEmbedded("Poppins-Medium.ttf");
-        AddEmbedded("Poppins-SemiBold.ttf");
-        AddEmbedded("Poppins-Bold.ttf");
+        AddEmbedded("Inter-Regular.ttf");
+        AddEmbedded("Inter-Medium.ttf");
+        AddEmbedded("Inter-SemiBold.ttf");
+        AddEmbedded("Inter-Bold.ttf");
 
-        Regular  = Resolve("Poppins");
-        Medium   = Resolve("Poppins Medium");
-        SemiBold = Resolve("Poppins SemiBold");
+        Regular  = Resolve("Inter");
+        Medium   = Resolve("Inter Medium");
+        SemiBold = Resolve("Inter SemiBold");
     }
 
     /// <summary>Touches the static ctor and logs the resolved families; call once at startup after the logger is configured.</summary>
     public static void Initialize()
     {
         Log.Information(
-            "PoppinsFont: loaded families = {Families}",
+            "InterFont: loaded families = {Families}",
             string.Join(", ", Collection.Families.Select(f => f.Name)));
         Log.Information(
-            "PoppinsFont: Regular={Regular} Medium={Medium} SemiBold={SemiBold}",
+            "InterFont: Regular={Regular} Medium={Medium} SemiBold={SemiBold}",
             Regular.Name, Medium.Name, SemiBold.Name);
     }
 
@@ -52,7 +52,7 @@ internal static class PoppinsFont
             string.Equals(f.Name, family, StringComparison.OrdinalIgnoreCase));
         if (match is not null) return match;
 
-        Log.Warning("PoppinsFont: family {Family} not found in PrivateFontCollection, falling back to generic sans-serif", family);
+        Log.Warning("InterFont: family {Family} not found in PrivateFontCollection, falling back to generic sans-serif", family);
         return FontFamily.GenericSansSerif;
     }
 
@@ -63,7 +63,7 @@ internal static class PoppinsFont
         using var stream = assembly.GetManifestResourceStream(resourceName);
         if (stream is null)
         {
-            Log.Warning("PoppinsFont: embedded resource not found: {ResourceName}", resourceName);
+            Log.Warning("InterFont: embedded resource not found: {ResourceName}", resourceName);
             return;
         }
 

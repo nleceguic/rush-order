@@ -144,7 +144,7 @@ public sealed class KitchenOrderCard : UserControl
         _lblNum = new Label
         {
             Text      = _order.OrderNumber,
-            Font      = PoppinsFont.New("Poppins", 13f, FontStyle.Bold),
+            Font      = InterFont.New("Inter", 13f, FontStyle.Bold),
             ForeColor = Color.White,
             Location  = new Point(10, 7),
             AutoSize  = true,
@@ -153,7 +153,7 @@ public sealed class KitchenOrderCard : UserControl
         _lblTable = new Label
         {
             Text      = $"{_order.TableName}  ·  {_order.GuestCount} pax",
-            Font      = PoppinsFont.New("Poppins", 8.5f),
+            Font      = InterFont.New("Inter", 8.5f),
             ForeColor = KdsRowSub,
             AutoSize  = true,
         };
@@ -161,7 +161,7 @@ public sealed class KitchenOrderCard : UserControl
         _lblTimer = new Label
         {
             Text      = "0:00",
-            Font      = PoppinsFont.New("Poppins", 11f, FontStyle.Bold),
+            Font      = InterFont.New("Inter", 11f, FontStyle.Bold),
             ForeColor = GreenTime,
             AutoSize  = true,
         };
@@ -169,7 +169,7 @@ public sealed class KitchenOrderCard : UserControl
         _lblUrgent = new Label
         {
             Text      = "⚡ URGENTE",
-            Font      = PoppinsFont.New("Poppins", 7f, FontStyle.Bold),
+            Font      = InterFont.New("Inter", 7f, FontStyle.Bold),
             ForeColor = Color.White,
             BackColor = Color.FromArgb(239, 68, 68),
             Visible   = _order.IsUrgent,
@@ -577,7 +577,7 @@ public sealed class KitchenOrderCard : UserControl
             bool hasAllergens = item.Allergens.Count > 0;
             var nameForeColor = _checked ? _textSecondary : _textPrimary;
             using var nameBrush = new SolidBrush(nameForeColor);
-            using var nameFont  = PoppinsFont.New("Poppins", 9.5f, FontStyle.Bold);
+            using var nameFont  = InterFont.New("Inter", 9.5f, FontStyle.Bold);
             var quantityText = $"{item.Quantity}×  {item.ProductName}";
             if (_checked)
             {
@@ -595,7 +595,7 @@ public sealed class KitchenOrderCard : UserControl
             // Allergen badges
             if (hasAllergens && !_checked)
             {
-                using var allergenFont  = PoppinsFont.New("Poppins", 6.5f, FontStyle.Bold);
+                using var allergenFont  = InterFont.New("Inter", 6.5f, FontStyle.Bold);
                 using var allergenBrush = new SolidBrush(AllergenFg);
                 int ax = Width - 6;
                 foreach (var allergen in item.Allergens.Reverse())
@@ -614,7 +614,7 @@ public sealed class KitchenOrderCard : UserControl
             int subY = textY + 18;
             if (item.Modifiers.Count > 0 && !_checked)
             {
-                using var modFont  = PoppinsFont.New("Poppins", 8f, FontStyle.Italic);
+                using var modFont  = InterFont.New("Inter", 8f, FontStyle.Italic);
                 using var modBrush = new SolidBrush(_textSecondary);
                 g.DrawString("  " + string.Join("  ·  ", item.Modifiers), modFont, modBrush, textX, subY);
                 subY += 14;
@@ -623,7 +623,7 @@ public sealed class KitchenOrderCard : UserControl
             // Notes
             if (!string.IsNullOrEmpty(item.Notes) && !_checked)
             {
-                using var noteFont  = PoppinsFont.New("Poppins", 7.5f, FontStyle.Italic);
+                using var noteFont  = InterFont.New("Inter", 7.5f, FontStyle.Italic);
                 using var noteBrush = new SolidBrush(Color.FromArgb(234, 179, 8));
                 g.DrawString($"  ★ {item.Notes}", noteFont, noteBrush, textX, subY);
             }

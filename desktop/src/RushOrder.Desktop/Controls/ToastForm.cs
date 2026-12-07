@@ -38,7 +38,7 @@ internal sealed class ToastForm : Form
         var lblMessage = new Label
         {
             Text      = message,
-            Font      = PoppinsFont.New("Poppins", 9f),
+            Font      = InterFont.New("Inter", 9f),
             ForeColor = Color.White,
             Size      = new Size(230, 60),
             Location  = new Point(52, 4),
@@ -48,7 +48,7 @@ internal sealed class ToastForm : Form
         var btnClose = new Label
         {
             Text      = "✕",
-            Font      = PoppinsFont.New("Poppins", 9f),
+            Font      = InterFont.New("Inter", 9f),
             ForeColor = Color.FromArgb(200, 255, 255, 255),
             Size      = new Size(24, 24),
             Location  = new Point(289, 4),
