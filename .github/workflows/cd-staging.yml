@@ -82,7 +82,7 @@ jobs:
 
       # ── PWA build ─────────────────────────────────────────────────────────
       - name: Setup Node 20
-        uses: actions/setup-node@v4
+        uses: actions/setup-node@v7
         with:
           node-version: '20'
           cache: 'npm'
@@ -137,7 +137,7 @@ jobs:
 
       # ── PWA: deploy to Azure Static Web Apps ─────────────────────────────
       - name: Download PWA artifact
-        uses: actions/download-artifact@v4
+        uses: actions/download-artifact@v8
         with:
           name: pwa-dist-${{ needs.build-and-push.outputs.image-tag }}
           path: pwa/dist
@@ -153,7 +153,7 @@ jobs:
 
       # ── Database migrations ───────────────────────────────────────────────
       - name: Setup .NET 10
-        uses: actions/setup-dotnet@v4
+        uses: actions/setup-dotnet@v6
         with:
           dotnet-version: '10.0.x'
 
@@ -206,7 +206,7 @@ jobs:
 
       # ── Playwright E2E smoke tests ────────────────────────────────────────
       - name: Setup Node 20
-        uses: actions/setup-node@v4
+        uses: actions/setup-node@v7
         with:
           node-version: '20'
           cache: 'npm'
