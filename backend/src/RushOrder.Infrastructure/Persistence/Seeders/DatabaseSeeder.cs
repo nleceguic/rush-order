@@ -14,6 +14,17 @@ public sealed class DatabaseSeeder
     private static readonly Guid DessertsCatId  = Guid.Parse("c1000000-0000-0000-0000-000000000003");
     private static readonly Guid DrinksCatId    = Guid.Parse("c1000000-0000-0000-0000-000000000004");
 
+    /// <summary>
+    /// Token of the demo terminal "Sala 1". Fixed so a desktop app paired against a development API
+    /// keeps working across restarts; it only ever exists in development data.
+    /// </summary>
+    public const string DemoTerminalToken = "demo-sala1-54ARwNrzdEZrL93csHuXYB20Agrrr7iXq0DZBhdSjU8";
+    public const string DemoTerminalName = "Sala 1";
+    public const string DemoStaffPin = "1234";
+
+    private static readonly string[] DemoStaffEmails =
+        ["owner@demo.com", "manager@demo.com", "waiter@demo.com", "kitchen@demo.com"];
+
     public async Task SeedPlansAsync(AppDbContext ctx, CancellationToken ct = default)
     {
         if (await ctx.Plans.AnyAsync(ct)) return;
@@ -41,7 +52,11 @@ public sealed class DatabaseSeeder
         await SeedPlansAsync(ctx, ct);
 
         // Idempotent guard — Tenant has no query filter (BaseEntity)
-        if (await ctx.Tenants.AnyAsync(t => t.Slug == "rincon-chef", ct)) return;
+        if (await ctx.Tenants.AnyAsync(t => t.Slug == "rincon-chef", ct))
+        {
+            await EnsureDemoTerminalAsync(ctx, ct);
+            return;
+        }
 
         var demoPlan = await ctx.Plans.FirstAsync(p => p.Name == "Pro", ct);
 
@@ -170,6 +185,33 @@ public sealed class DatabaseSeeder
         // ── 7. Sample orders in 5 different states ───────────────────────────
         var sampleOrders = CreateSampleOrders(tenantId, restaurantId, tables, products, users[2].Id);
         await ctx.Orders.AddRangeAsync(sampleOrders, ct);
+        await ctx.SaveChangesAsync(ct);
+
+        await EnsureDemoTerminalAsync(ctx, ct);
+    }
+
+    // Kept apart from the one-off demo tenant seeding so databases seeded before terminals existed
+    // get the demo terminal and PINs on their next start too.
+    private static async Task EnsureDemoTerminalAsync(AppDbContext ctx, CancellationToken ct)
+    {
+        var tenant = await ctx.Tenants.FirstAsync(t => t.Slug == "rincon-chef", ct);
+        var demoUsers = await ctx.Users.IgnoreQueryFilters()
+            .Where(u => u.TenantId == tenant.Id && DemoStaffEmails.Contains(u.Email.Value))
+            .ToListAsync(ct);
+
+        var pinHash = BCrypt.Net.BCrypt.HashPassword(DemoStaffPin, workFactor: 12);
+        foreach (var user in demoUsers.Where(u => !u.HasPin))
+            user.SetPinHash(pinHash);
+
+        var tokenHash = Terminal.HashToken(DemoTerminalToken);
+        if (!await ctx.Terminals.IgnoreQueryFilters().AnyAsync(t => t.TokenHash == tokenHash, ct))
+        {
+            var restaurant = await ctx.Restaurants.IgnoreQueryFilters().FirstAsync(r => r.TenantId == tenant.Id, ct);
+            var owner = demoUsers.First(u => u.Role == UserRole.Owner);
+            await ctx.Terminals.AddAsync(
+                Terminal.Pair(tenant.Id, restaurant.Id, DemoTerminalName, tokenHash, owner.Id), ct);
+        }
+
         await ctx.SaveChangesAsync(ct);
     }
 
