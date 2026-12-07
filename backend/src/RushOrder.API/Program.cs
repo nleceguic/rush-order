@@ -12,6 +12,7 @@ using RushOrder.API.Filters;
 using RushOrder.API.Middleware;
 using RushOrder.API.Options;
 using RushOrder.API.RateLimiting;
+using RushOrder.Application;
 using RushOrder.Application.Common.Interfaces;
 using RushOrder.Application.Common.Security;
 using RushOrder.Infrastructure;
@@ -205,19 +206,13 @@ try
     // ── 7b. OBSERVABILITY (OTel + Azure Monitor + Business Metrics) ──────────
     builder.Services.AddObservability(builder.Configuration, builder.Environment);
 
-    // ── 8. MEDIATR ────────────────────────────────────────────────────────────
-    builder.Services.AddMediatR(cfg =>
-        cfg.RegisterServicesFromAssemblies(
-            typeof(Program).Assembly,
-            typeof(ICurrentTenantService).Assembly,     // Application assembly
-            typeof(RushOrder.Infrastructure.DependencyInjection).Assembly)); // domain event handlers (SignalR, status history)
+    // ── 8. APPLICATION (MediatR handlers, validators, pipeline behaviors) ──────
+    builder.Services.AddApplication();
 
-    // ── 9. FLUENT VALIDATION ──────────────────────────────────────────────────
-    builder.Services.AddValidatorsFromAssemblies(
-    [
-        typeof(Program).Assembly,
-        typeof(ICurrentTenantService).Assembly          // Application assembly
-    ]);
+    // Domain event handlers (SignalR, status history) live in Infrastructure. Only that
+    // assembly is scanned here: scanning Application again would register its handlers twice.
+    builder.Services.AddMediatR(cfg =>
+        cfg.RegisterServicesFromAssembly(typeof(RushOrder.Infrastructure.DependencyInjection).Assembly));
 
     // ── 10. CONTROLLERS + AUDIT FILTER ───────────────────────────────────────
     builder.Services.AddControllers(options =>
