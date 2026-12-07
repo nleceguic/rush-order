@@ -20,17 +20,6 @@ public sealed class TransactionBehavior<TRequest, TResponse> : IPipelineBehavior
         if (request is not IBaseCommand)
             return await next();
 
-        await _unitOfWork.BeginTransactionAsync();
-        try
-        {
-            var response = await next();
-            await _unitOfWork.CommitAsync();
-            return response;
-        }
-        catch
-        {
-            await _unitOfWork.RollbackAsync();
-            throw;
-        }
+        return await _unitOfWork.ExecuteInTransactionAsync(_ => next(), cancellationToken);
     }
 }

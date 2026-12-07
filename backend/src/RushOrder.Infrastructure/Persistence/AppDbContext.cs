@@ -1,6 +1,8 @@
+using System.Runtime.ExceptionServices;
 using MediatR;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore.Storage;
+using RushOrder.Application.Common.Exceptions;
 using RushOrder.Application.Common.Interfaces;
 using RushOrder.Domain.Common;
 using RushOrder.Domain.Entities;
@@ -81,7 +83,7 @@ public sealed class AppDbContext : DbContext, IUnitOfWork
         SetAuditFields();
         var written = await base.SaveChangesAsync(cancellationToken);
 
-        // Inside a transaction the changes are not visible yet; CommitAsync runs these instead.
+        // Inside a transaction the changes are not visible yet; they run once it commits.
         if (_currentTransaction is null)
             await _afterCommit.RunAsync();
 
@@ -133,48 +135,59 @@ public sealed class AppDbContext : DbContext, IUnitOfWork
         }
     }
 
-    public async Task BeginTransactionAsync(CancellationToken cancellationToken = default)
+    public async Task<TResult> ExecuteInTransactionAsync<TResult>(
+        Func<CancellationToken, Task<TResult>> operation,
+        CancellationToken cancellationToken = default)
     {
         if (_currentTransaction is not null)
             throw new InvalidOperationException("A transaction is already in progress.");
-        _currentTransaction = await Database.BeginTransactionAsync(cancellationToken);
-    }
 
-    public async Task CommitAsync(CancellationToken cancellationToken = default)
-    {
-        if (_currentTransaction is null)
-            throw new InvalidOperationException("No active transaction.");
-        try
+        // The retrying strategy refuses transactions opened outside it, because after a
+        // transient failure it can only replay the whole unit. A replay starts from a clean
+        // change tracker so nothing from the failed attempt is saved twice.
+        var strategy = Database.CreateExecutionStrategy();
+        var attempt = 0;
+
+        var (result, committedFailure) = await strategy.ExecuteAsync(async ct =>
         {
-            await SaveChangesAsync(cancellationToken);
-            await _currentTransaction.CommitAsync(cancellationToken);
-        }
-        catch
-        {
-            _afterCommit.Clear();
-            throw;
-        }
-        finally
-        {
-            await _currentTransaction.DisposeAsync();
-            _currentTransaction = null;
-        }
+            if (attempt++ > 0)
+                ChangeTracker.Clear();
+
+            _currentTransaction = await Database.BeginTransactionAsync(ct);
+            try
+            {
+                TResult? value = default;
+                CommittedBusinessRuleException? failure = null;
+                try
+                {
+                    value = await operation(ct);
+                }
+                catch (CommittedBusinessRuleException ex)
+                {
+                    failure = ex;
+                }
+
+                await SaveChangesAsync(ct);
+                await _currentTransaction.CommitAsync(ct);
+                return (value, failure);
+            }
+            catch
+            {
+                _afterCommit.Clear();
+                throw;
+            }
+            finally
+            {
+                await _currentTransaction.DisposeAsync();
+                _currentTransaction = null;
+            }
+        }, cancellationToken);
 
         await _afterCommit.RunAsync();
-    }
 
-    public async Task RollbackAsync(CancellationToken cancellationToken = default)
-    {
-        _afterCommit.Clear();
-        if (_currentTransaction is null) return;
-        try
-        {
-            await _currentTransaction.RollbackAsync(cancellationToken);
-        }
-        finally
-        {
-            await _currentTransaction.DisposeAsync();
-            _currentTransaction = null;
-        }
+        if (committedFailure is not null)
+            ExceptionDispatchInfo.Throw(committedFailure);
+
+        return result!;
     }
 }
