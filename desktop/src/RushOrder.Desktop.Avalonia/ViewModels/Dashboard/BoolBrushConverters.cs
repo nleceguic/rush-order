@@ -8,6 +8,6 @@ public static class BoolBrushConverters
 {
     public static readonly IValueConverter WarningOrInfo = new FuncValueConverter<bool, IBrush>(isUrgent =>
         isUrgent
-            ? (IBrush)global::Avalonia.Application.Current!.FindResource("WarningBrush")!
-            : (IBrush)global::Avalonia.Application.Current!.FindResource("InfoBrush")!);
+            ? (IBrush)global::Avalonia.Application.Current!.FindResource("StateCookingFgBrush")!
+            : (IBrush)global::Avalonia.Application.Current!.FindResource("StateNewFgBrush")!);
 }
