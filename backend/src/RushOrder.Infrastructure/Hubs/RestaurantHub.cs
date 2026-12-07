@@ -6,6 +6,8 @@ namespace RushOrder.Infrastructure.Hubs;
 [Authorize]
 public sealed class RestaurantHub : Hub
 {
+    public static string RestaurantGroup(Guid restaurantId) => $"restaurant:{restaurantId}";
+
     // Client joins the general restaurant group (all staff)
     public Task JoinRestaurantAsync(string restaurantId)
         => Groups.AddToGroupAsync(Context.ConnectionId, $"restaurant:{restaurantId}");

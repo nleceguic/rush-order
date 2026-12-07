@@ -25,6 +25,16 @@ public interface IOrderRepository : IRepository<Order>
         DateTimeOffset? dateTo,
         CancellationToken cancellationToken = default);
     Task<IReadOnlyList<Order>> GetActiveByTableAsync(Guid tableId, CancellationToken cancellationToken = default);
+
+    /// <summary>
+    /// Whether the table has an order other than the given one that is neither paid nor cancelled.
+    /// Filters by tenant explicitly, so it also answers where no tenant is bound to the request.
+    /// </summary>
+    Task<bool> HasUnpaidOrdersOnTableAsync(
+        Guid tenantId,
+        Guid tableId,
+        Guid excludingOrderId,
+        CancellationToken cancellationToken = default);
     Task<IReadOnlyList<Order>> GetKitchenOrdersAsync(Guid restaurantId, CancellationToken cancellationToken = default);
     Task<IReadOnlyList<Order>> GetActiveByRestaurantAsync(Guid restaurantId, CancellationToken cancellationToken = default);
 }

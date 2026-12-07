@@ -1,6 +1,7 @@
 using Microsoft.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore.Design;
 using Microsoft.Extensions.Configuration;
+using Microsoft.Extensions.Logging.Abstractions;
 using RushOrder.Application.Common.Interfaces;
 
 namespace RushOrder.Infrastructure.Persistence;
@@ -28,7 +29,11 @@ public sealed class DesignTimeAppDbContextFactory : IDesignTimeDbContextFactory<
             .UseNpgsql(connectionString)
             .Options;
 
-        return new AppDbContext(options, new DesignTimeCurrentTenantService(), null!);
+        return new AppDbContext(
+            options,
+            new DesignTimeCurrentTenantService(),
+            null!,
+            new AfterCommitActions(NullLogger<AfterCommitActions>.Instance));
     }
 
     private static string ResolveApiDirectory()

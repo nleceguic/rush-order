@@ -35,6 +35,7 @@ public static class DependencyInjection
         services.AddScoped<ICurrentTenantService, CurrentTenantService>();
         services.AddScoped<IQrSessionContext, QrSessionContext>();
         services.AddScoped<TenantDbCommandInterceptor>();
+        services.AddScoped<AfterCommitActions>();
 
         var connectionString = configuration.GetSection("Database")["ConnectionString"]
             ?? throw new InvalidOperationException("Database:ConnectionString is not configured.");
@@ -57,6 +58,7 @@ public static class DependencyInjection
         services.AddScoped<IOrderRepository, OrderRepository>();
         services.AddScoped<IProductRepository, ProductRepository>();
         services.AddScoped<ITableRepository, TableRepository>();
+        services.AddScoped<ITableServiceRequestRepository, TableServiceRequestRepository>();
         services.AddScoped<IRestaurantRepository, RestaurantRepository>();
         services.AddScoped<IUserRepository, UserRepository>();
         services.AddScoped<ICategoryRepository, CategoryRepository>();

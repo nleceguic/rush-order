@@ -105,6 +105,20 @@ public sealed class OrderRepository : Repository<Order>, IOrderRepository
             .OrderByDescending(o => o.CreatedAt)
             .ToListAsync(cancellationToken);
 
+    public async Task<bool> HasUnpaidOrdersOnTableAsync(
+        Guid tenantId,
+        Guid tableId,
+        Guid excludingOrderId,
+        CancellationToken cancellationToken = default)
+        => await DbSet
+            .IgnoreQueryFilters()
+            .AnyAsync(o => o.TenantId == tenantId
+                && o.TableId == tableId
+                && o.Id != excludingOrderId
+                && o.Status != OrderStatus.Paid
+                && o.Status != OrderStatus.Cancelled,
+                cancellationToken);
+
     public async Task<IReadOnlyList<Order>> GetKitchenOrdersAsync(
         Guid restaurantId,
         CancellationToken cancellationToken = default)
