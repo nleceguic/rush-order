@@ -217,7 +217,6 @@ export function ProductDetailSheet({ product, onClose }: ProductDetailSheetProps
               alt={`Foto de ${displayProduct.name}`}
               placeholder={displayProduct.imagePlaceholder}
               className="h-56 w-full"
-              sizes="100vw"
             />
           )}
 
