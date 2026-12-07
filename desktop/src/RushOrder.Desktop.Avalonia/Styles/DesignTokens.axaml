@@ -41,7 +41,7 @@
        Margin/Padding (Thickness-typed) — StaticResource does not implicitly convert a
        boxed double to Thickness the way a literal string does via ThicknessTypeConverter,
        so a Double resource assigned directly to Margin/Padding throws InvalidCastException
-       at runtime (found during Task 7 implementation review). -->
+       at runtime. -->
   <x:Double x:Key="Space1">4</x:Double>
   <x:Double x:Key="Space2">8</x:Double>
   <x:Double x:Key="Space3">16</x:Double>

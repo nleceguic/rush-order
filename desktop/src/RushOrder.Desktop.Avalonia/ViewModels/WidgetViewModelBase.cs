@@ -27,7 +27,7 @@ public abstract partial class WidgetViewModelBase : ObservableObject
 
     /// <summary>Fetches from the real data source and sets <see cref="State"/> and
     /// <see cref="IsShowingSimulatedData"/>. Never sets <c>State = Loaded</c> from
-    /// simulated data — see spec Section 2's behavior matrix.</summary>
+    /// simulated data, so the UI can never present simulated figures as live ones.</summary>
     protected abstract Task LoadAsync();
 
     public async Task InitializeAsync()

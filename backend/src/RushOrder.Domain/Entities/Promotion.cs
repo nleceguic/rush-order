@@ -3,8 +3,8 @@ using RushOrder.Domain.Common;
 namespace RushOrder.Domain.Entities;
 
 // Free-text promotion (name + description), no product/category association and no
-// discount rules yet — deliberately minimal for the first version. See ticket notes:
-// segmentation, coupons, and pairing with specific products are out of scope for now.
+// discount rules — deliberately minimal for the first version. Segmentation, coupons
+// and pairing with specific products are not supported.
 public sealed class Promotion : TenantEntity
 {
     public Guid RestaurantId { get; private set; }

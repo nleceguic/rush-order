@@ -17,7 +17,7 @@ public class RevenueWidgetViewModelTests
         await vm.InitializeAsync();
 
         // RevenueToday is animated via KpiValueTransition over 500ms (fire-and-forget from
-        // LoadAsync — see Task 15 brief); give it time to settle on the target value before
+        // LoadAsync); give it time to settle on the target value before
         // asserting. Requires [AvaloniaFact] (not [Fact]): the DispatcherTimer driving the
         // animation only ticks with a running Avalonia dispatcher, which a bare xunit host
         // does not provide — see AvaloniaTestSetup.cs.

@@ -36,7 +36,7 @@ public sealed class AiDashboardViewModel : IDisposable
 
     /// <summary>The production <c>KitchenAlert</c> handler — also called directly by the unit
     /// test, since <see cref="RealTimeService"/>'s SignalR connection isn't started in unit tests
-    /// (same pattern as <c>DashboardViewModel</c>'s Task 21 test hook). Kept as a named method
+    /// (same pattern as <c>DashboardViewModel</c>'s real-time handlers). Kept as a named method
     /// (not an inline lambda) so <see cref="Dispose"/> can unsubscribe it by reference.</summary>
     internal async Task OnKitchenAlert(string message, string severity) =>
         await Dispatcher.UIThread.InvokeAsync(() =>
