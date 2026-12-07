@@ -33,6 +33,8 @@ public sealed class UserConfiguration : IEntityTypeConfiguration<User>
         builder.Property(u => u.PendingMfaSecret).HasMaxLength(500);
         builder.Property(u => u.MfaBackupCodesJson).HasColumnType("text");
         builder.Ignore(u => u.MfaEnabled);
+        builder.Property(u => u.PinHash).HasMaxLength(100);
+        builder.Ignore(u => u.HasPin);
 
         // PostgreSQL native uuid[] — use backing field so EF sees List<Guid>
         builder.Property(u => u.RestaurantIds)

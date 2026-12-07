@@ -8,4 +8,8 @@ public static class RateLimitPolicies
     // Sign-up, sign-in and refresh for customers: anonymous and password-guessable,
     // so much tighter than the global limit.
     public const string CustomerAuth = "customer-auth";
+
+    // Staff list and PIN sign-in from terminals. Per-user lockouts stop guessing one PIN; this
+    // stops one address from walking through every user.
+    public const string TerminalAuth = "terminal-auth";
 }

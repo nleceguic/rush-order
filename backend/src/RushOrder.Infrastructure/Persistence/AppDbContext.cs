@@ -46,6 +46,7 @@ public sealed class AppDbContext : DbContext, IUnitOfWork
     public DbSet<DemandForecast> DemandForecasts => Set<DemandForecast>();
     public DbSet<Promotion> Promotions => Set<Promotion>();
     public DbSet<TableServiceRequest> TableServiceRequests => Set<TableServiceRequest>();
+    public DbSet<Terminal> Terminals => Set<Terminal>();
 
     protected override void OnModelCreating(ModelBuilder modelBuilder)
     {
@@ -69,6 +70,7 @@ public sealed class AppDbContext : DbContext, IUnitOfWork
         modelBuilder.Entity<DemandForecast>().HasQueryFilter(e => e.TenantId == _currentTenant.TenantId);
         modelBuilder.Entity<Promotion>().HasQueryFilter(e => e.TenantId == _currentTenant.TenantId);
         modelBuilder.Entity<TableServiceRequest>().HasQueryFilter(e => e.TenantId == _currentTenant.TenantId);
+        modelBuilder.Entity<Terminal>().HasQueryFilter(e => e.TenantId == _currentTenant.TenantId);
     }
 
     public override async Task<int> SaveChangesAsync(CancellationToken cancellationToken = default)

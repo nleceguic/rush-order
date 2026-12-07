@@ -17,7 +17,7 @@ namespace RushOrder.Infrastructure.Persistence.Migrations
         {
 #pragma warning disable 612, 618
             modelBuilder
-                .HasAnnotation("ProductVersion", "9.0.20")
+                .HasAnnotation("ProductVersion", "10.0.15")
                 .HasAnnotation("Relational:MaxIdentifierLength", 63);
 
             NpgsqlModelBuilderExtensions.UseIdentityByDefaultColumns(modelBuilder);
@@ -1063,6 +1063,57 @@ namespace RushOrder.Infrastructure.Persistence.Migrations
                     b.ToTable("tenants", (string)null);
                 });
 
+            modelBuilder.Entity("RushOrder.Domain.Entities.Terminal", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .HasColumnType("uuid");
+
+                    b.Property<DateTimeOffset>("CreatedAt")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<DateTimeOffset?>("LastUsedAt")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<string>("Name")
+                        .IsRequired()
+                        .HasMaxLength(60)
+                        .HasColumnType("character varying(60)");
+
+                    b.Property<Guid>("PairedByUserId")
+                        .HasColumnType("uuid");
+
+                    b.Property<Guid>("RestaurantId")
+                        .HasColumnType("uuid");
+
+                    b.Property<DateTimeOffset?>("RevokedAt")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<Guid?>("RevokedByUserId")
+                        .HasColumnType("uuid");
+
+                    b.Property<Guid>("TenantId")
+                        .HasColumnType("uuid");
+
+                    b.Property<string>("TokenHash")
+                        .IsRequired()
+                        .HasMaxLength(64)
+                        .HasColumnType("character varying(64)");
+
+                    b.Property<DateTimeOffset>("UpdatedAt")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("RestaurantId");
+
+                    b.HasIndex("TokenHash")
+                        .IsUnique();
+
+                    b.HasIndex("TenantId", "RestaurantId");
+
+                    b.ToTable("terminals", (string)null);
+                });
+
             modelBuilder.Entity("RushOrder.Domain.Entities.User", b =>
                 {
                     b.Property<Guid>("Id")
@@ -1102,6 +1153,10 @@ namespace RushOrder.Infrastructure.Persistence.Migrations
                     b.Property<string>("PendingMfaSecret")
                         .HasMaxLength(500)
                         .HasColumnType("character varying(500)");
+
+                    b.Property<string>("PinHash")
+                        .HasMaxLength(100)
+                        .HasColumnType("character varying(100)");
 
                     b.PrimitiveCollection<Guid[]>("RestaurantIds")
                         .IsRequired()
@@ -1171,26 +1226,20 @@ namespace RushOrder.Infrastructure.Persistence.Migrations
 
                     b.OwnsOne("RushOrder.Domain.ValueObjects.CustomerPreferences", "Preferences", b1 =>
                         {
-                            b1.Property<Guid>("CustomerId")
-                                .HasColumnType("uuid");
+                            b1.Property<Guid>("CustomerId");
 
-                            b1.PrimitiveCollection<string[]>("Allergies")
-                                .IsRequired()
-                                .HasColumnType("text[]");
+                            b1.PrimitiveCollection<string>("Allergies")
+                                .IsRequired();
 
-                            b1.PrimitiveCollection<string[]>("DietaryRestrictions")
-                                .IsRequired()
-                                .HasColumnType("text[]");
+                            b1.PrimitiveCollection<string>("DietaryRestrictions")
+                                .IsRequired();
 
-                            b1.Property<bool>("MarketingOptIn")
-                                .HasColumnType("boolean");
+                            b1.Property<bool>("MarketingOptIn");
 
                             b1.Property<string>("PreferredLanguage")
-                                .IsRequired()
-                                .HasColumnType("text");
+                                .IsRequired();
 
-                            b1.Property<bool>("PushNotificationsEnabled")
-                                .HasColumnType("boolean");
+                            b1.Property<bool>("PushNotificationsEnabled");
 
                             b1.HasKey("CustomerId");
 
@@ -1337,30 +1386,23 @@ namespace RushOrder.Infrastructure.Persistence.Migrations
 
                     b.OwnsMany("RushOrder.Domain.Entities.OrderItem", "Items", b1 =>
                         {
-                            b1.Property<Guid>("OrderId")
-                                .HasColumnType("uuid");
+                            b1.Property<Guid>("OrderId");
 
                             b1.Property<int>("__synthesizedOrdinal")
-                                .ValueGeneratedOnAdd()
-                                .HasColumnType("integer");
+                                .ValueGeneratedOnAdd();
 
-                            b1.Property<Guid>("Id")
-                                .HasColumnType("uuid");
+                            b1.Property<Guid>("Id");
 
                             b1.Property<string>("Name")
                                 .IsRequired()
-                                .HasMaxLength(200)
-                                .HasColumnType("character varying(200)");
+                                .HasMaxLength(200);
 
                             b1.Property<string>("Notes")
-                                .HasMaxLength(300)
-                                .HasColumnType("character varying(300)");
+                                .HasMaxLength(300);
 
-                            b1.Property<Guid>("ProductId")
-                                .HasColumnType("uuid");
+                            b1.Property<Guid>("ProductId");
 
-                            b1.Property<int>("Quantity")
-                                .HasColumnType("integer");
+                            b1.Property<int>("Quantity");
 
                             b1.HasKey("OrderId", "__synthesizedOrdinal");
 
@@ -1375,22 +1417,16 @@ namespace RushOrder.Infrastructure.Persistence.Migrations
 
                             b1.OwnsOne("RushOrder.Domain.ValueObjects.Money", "UnitPrice", b2 =>
                                 {
-                                    b2.Property<Guid>("OrderItemOrderId")
-                                        .HasColumnType("uuid");
+                                    b2.Property<Guid>("OrderItemOrderId");
 
-                                    b2.Property<int>("OrderItem__synthesizedOrdinal")
-                                        .HasColumnType("integer");
+                                    b2.Property<int>("OrderItem__synthesizedOrdinal");
 
                                     b2.Property<decimal>("Amount")
-                                        .HasPrecision(18, 2)
-                                        .HasColumnType("numeric(18,2)")
-                                        .HasColumnName("unit_price_amount");
+                                        .HasPrecision(18, 2);
 
                                     b2.Property<string>("Currency")
                                         .IsRequired()
-                                        .HasMaxLength(3)
-                                        .HasColumnType("character varying(3)")
-                                        .HasColumnName("unit_price_currency");
+                                        .HasMaxLength(3);
 
                                     b2.HasKey("OrderItemOrderId", "OrderItem__synthesizedOrdinal");
 
@@ -1543,49 +1579,35 @@ namespace RushOrder.Infrastructure.Persistence.Migrations
                 {
                     b.OwnsOne("RushOrder.Domain.ValueObjects.RestaurantSettings", "Settings", b1 =>
                         {
-                            b1.Property<Guid>("RestaurantId")
-                                .HasColumnType("uuid");
+                            b1.Property<Guid>("RestaurantId");
 
-                            b1.Property<bool>("AutoConfirmOrders")
-                                .HasColumnType("boolean");
+                            b1.Property<bool>("AutoConfirmOrders");
 
                             b1.Property<string>("ClosingTime")
-                                .IsRequired()
-                                .HasColumnType("text");
+                                .IsRequired();
 
-                            b1.Property<int>("KitchenCapacity")
-                                .HasColumnType("integer");
+                            b1.Property<int>("KitchenCapacity");
 
-                            b1.Property<bool>("KitchenDisplayEnabled")
-                                .HasColumnType("boolean");
+                            b1.Property<bool>("KitchenDisplayEnabled");
 
-                            b1.Property<int>("MaxReservationPartySize")
-                                .HasColumnType("integer");
+                            b1.Property<int>("MaxReservationPartySize");
 
-                            b1.Property<bool>("OnlineOrderingEnabled")
-                                .HasColumnType("boolean");
+                            b1.Property<bool>("OnlineOrderingEnabled");
 
                             b1.Property<string>("OpeningTime")
-                                .IsRequired()
-                                .HasColumnType("text");
+                                .IsRequired();
 
-                            b1.Property<int>("OrderAlertAfterMinutes")
-                                .HasColumnType("integer");
+                            b1.Property<int>("OrderAlertAfterMinutes");
 
-                            b1.Property<bool>("PrintReceiptByDefault")
-                                .HasColumnType("boolean");
+                            b1.Property<bool>("PrintReceiptByDefault");
 
-                            b1.Property<int>("ReservationSlotMinutes")
-                                .HasColumnType("integer");
+                            b1.Property<int>("ReservationSlotMinutes");
 
-                            b1.Property<bool>("ReservationsEnabled")
-                                .HasColumnType("boolean");
+                            b1.Property<bool>("ReservationsEnabled");
 
-                            b1.Property<bool>("TableOrderingEnabled")
-                                .HasColumnType("boolean");
+                            b1.Property<bool>("TableOrderingEnabled");
 
-                            b1.Property<bool>("UpsellingEnabled")
-                                .HasColumnType("boolean");
+                            b1.Property<bool>("UpsellingEnabled");
 
                             b1.HasKey("RestaurantId");
 
@@ -1616,39 +1638,31 @@ namespace RushOrder.Infrastructure.Persistence.Migrations
                 {
                     b.OwnsOne("RushOrder.Domain.ValueObjects.BillingInfo", "BillingInfo", b1 =>
                         {
-                            b1.Property<Guid>("TenantId")
-                                .HasColumnType("uuid");
+                            b1.Property<Guid>("TenantId");
 
                             b1.Property<string>("Address")
-                                .IsRequired()
-                                .HasColumnType("text");
+                                .IsRequired();
 
                             b1.Property<string>("City")
-                                .IsRequired()
-                                .HasColumnType("text");
+                                .IsRequired();
 
                             b1.Property<string>("CompanyName")
                                 .IsRequired()
-                                .HasMaxLength(200)
-                                .HasColumnType("character varying(200)");
+                                .HasMaxLength(200);
 
                             b1.Property<string>("Country")
                                 .IsRequired()
-                                .HasMaxLength(2)
-                                .HasColumnType("character varying(2)");
+                                .HasMaxLength(2);
 
                             b1.Property<string>("InvoiceEmail")
-                                .IsRequired()
-                                .HasColumnType("text");
+                                .IsRequired();
 
                             b1.Property<string>("PostalCode")
-                                .IsRequired()
-                                .HasColumnType("text");
+                                .IsRequired();
 
                             b1.Property<string>("TaxId")
                                 .IsRequired()
-                                .HasMaxLength(50)
-                                .HasColumnType("character varying(50)");
+                                .HasMaxLength(50);
 
                             b1.HasKey("TenantId");
 
@@ -1664,43 +1678,33 @@ namespace RushOrder.Infrastructure.Persistence.Migrations
 
                     b.OwnsOne("RushOrder.Domain.ValueObjects.TenantSettings", "Settings", b1 =>
                         {
-                            b1.Property<Guid>("TenantId")
-                                .HasColumnType("uuid");
+                            b1.Property<Guid>("TenantId");
 
                             b1.Property<string>("BrandColor")
                                 .IsRequired()
-                                .HasMaxLength(7)
-                                .HasColumnType("character varying(7)");
+                                .HasMaxLength(7);
 
                             b1.Property<string>("DefaultLanguage")
                                 .IsRequired()
-                                .HasMaxLength(10)
-                                .HasColumnType("character varying(10)");
+                                .HasMaxLength(10);
 
                             b1.Property<string>("LogoUrl")
                                 .IsRequired()
-                                .HasMaxLength(500)
-                                .HasColumnType("character varying(500)");
+                                .HasMaxLength(500);
 
-                            b1.Property<bool>("ModuleDelivery")
-                                .HasColumnType("boolean");
+                            b1.Property<bool>("ModuleDelivery");
 
-                            b1.Property<bool>("ModuleInventory")
-                                .HasColumnType("boolean");
+                            b1.Property<bool>("ModuleInventory");
 
-                            b1.Property<bool>("ModuleLoyalty")
-                                .HasColumnType("boolean");
+                            b1.Property<bool>("ModuleLoyalty");
 
-                            b1.Property<bool>("ModuleReservations")
-                                .HasColumnType("boolean");
+                            b1.Property<bool>("ModuleReservations");
 
-                            b1.PrimitiveCollection<string[]>("PaymentMethods")
-                                .IsRequired()
-                                .HasColumnType("text[]");
+                            b1.PrimitiveCollection<string>("PaymentMethods")
+                                .IsRequired();
 
-                            b1.PrimitiveCollection<string[]>("SupportedLanguages")
-                                .IsRequired()
-                                .HasColumnType("text[]");
+                            b1.PrimitiveCollection<string>("SupportedLanguages")
+                                .IsRequired();
 
                             b1.HasKey("TenantId");
 
@@ -1718,6 +1722,15 @@ namespace RushOrder.Infrastructure.Persistence.Migrations
                         .IsRequired();
 
                     b.Navigation("Settings")
+                        .IsRequired();
+                });
+
+            modelBuilder.Entity("RushOrder.Domain.Entities.Terminal", b =>
+                {
+                    b.HasOne("RushOrder.Domain.Entities.Restaurant", null)
+                        .WithMany()
+                        .HasForeignKey("RestaurantId")
+                        .OnDelete(DeleteBehavior.Cascade)
                         .IsRequired();
                 });
 
