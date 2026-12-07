@@ -1,51 +1,53 @@
-import { formatCurrency } from '@shared/utils/format'
+import { useTranslation } from 'react-i18next'
+import { formatCurrency, formatPercent } from '@shared/utils/format'
+import { computeVatBreakdown } from '@shared/utils/vat'
 
 interface PriceSummaryProps {
   subtotal:  number
+  /** VAT as a fraction between 0 and 1, as sent by the API. */
   vatRate?:  number | undefined
   discount?: number | undefined
 }
 
 export function PriceSummary({ subtotal, vatRate, discount }: PriceSummaryProps) {
-  const hasDiscount   = discount !== undefined && discount > 0
-  const afterDiscount = hasDiscount ? subtotal - discount : subtotal
-  const showVat       = vatRate !== undefined && vatRate > 0
-  const vatAmount     = showVat ? afterDiscount * (vatRate / (100 + vatRate)) : 0
-  const base          = showVat ? afterDiscount - vatAmount : afterDiscount
+  const { t } = useTranslation()
+  const hasDiscount = discount !== undefined && discount > 0
+  const showVat     = vatRate !== undefined && vatRate > 0
+  const { base, vat, total } = computeVatBreakdown(subtotal, vatRate ?? 0, discount ?? 0)
 
   return (
     <div className="space-y-1.5 text-sm">
       {hasDiscount && (
         <>
           <div className="flex justify-between text-gray-500">
-            <span>Subtotal</span>
+            <span>{t('cart.subtotal')}</span>
             <span className="tabular-nums">{formatCurrency(subtotal)}</span>
           </div>
           <div className="flex justify-between text-green-600 font-medium">
-            <span>Descuento puntos</span>
-            <span className="tabular-nums">-{formatCurrency(discount!)}</span>
+            <span>{t('cart.pointsDiscount')}</span>
+            <span className="tabular-nums">-{formatCurrency(discount)}</span>
           </div>
         </>
       )}
       {showVat ? (
         <>
           <div className="flex justify-between text-gray-500">
-            <span>Base imponible</span>
+            <span>{t('cart.taxableBase')}</span>
             <span className="tabular-nums">{formatCurrency(base)}</span>
           </div>
           <div className="flex justify-between text-gray-500">
-            <span>IVA ({vatRate}%)</span>
-            <span className="tabular-nums">{formatCurrency(vatAmount)}</span>
+            <span>{t('cart.vat', { rate: formatPercent(vatRate) })}</span>
+            <span className="tabular-nums">{formatCurrency(vat)}</span>
           </div>
           <div className="flex justify-between font-bold text-base text-rush-dark pt-2 border-t">
-            <span>Total</span>
-            <span className="text-rush-red tabular-nums">{formatCurrency(afterDiscount)}</span>
+            <span>{t('cart.total')}</span>
+            <span className="text-rush-red tabular-nums">{formatCurrency(total)}</span>
           </div>
         </>
       ) : (
         <div className="flex justify-between font-bold text-base text-rush-dark pt-1 border-t">
-          <span>Total</span>
-          <span className="text-rush-red tabular-nums">{formatCurrency(afterDiscount)}</span>
+          <span>{t('cart.total')}</span>
+          <span className="text-rush-red tabular-nums">{formatCurrency(total)}</span>
         </div>
       )}
     </div>

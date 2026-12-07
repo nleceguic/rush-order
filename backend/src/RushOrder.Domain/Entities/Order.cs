@@ -189,14 +189,23 @@ public sealed class Order : TenantEntity
         UpdatedAt = DateTimeOffset.UtcNow;
     }
 
+    // Menu prices are consumer prices, so they already include VAT: the tax is the
+    // part of the discounted amount that belongs to the treasury, not a surcharge.
+    // A voluntary tip is outside the taxable base.
     public void CalculateTotals()
     {
         var currency = Subtotal.Currency;
         Subtotal = _items.Aggregate(
             Money.Zero(currency),
             (acc, item) => acc + item.LineTotal);
-        TaxAmount = new Money(Math.Round(Subtotal.Amount * TaxRate, 2), currency);
-        Total = Subtotal + TaxAmount - DiscountAmount + TipAmount;
+
+        var discount = DiscountAmount.Amount > Subtotal.Amount ? Subtotal : DiscountAmount;
+        var taxableTotal = Subtotal - discount;
+
+        TaxAmount = new Money(
+            Math.Round(taxableTotal.Amount * TaxRate / (1 + TaxRate), 2, MidpointRounding.AwayFromZero),
+            currency);
+        Total = taxableTotal + TipAmount;
     }
 
     // --- Private helpers ---

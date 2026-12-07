@@ -121,7 +121,7 @@ public sealed class CreateOrderCommandHandlerTests
         captured!.Items.Should().HaveCount(1);
         captured.Items[0].Quantity.Should().Be(3);
         captured.Items[0].Name.Should().Be("Agua Mineral");
-        captured.Total.Amount.Should().BeApproximately(4.95m, 0.01m); // 3 * 1.50 * 1.10
+        captured.Total.Amount.Should().Be(4.50m); // 3 * 1.50, VAT included in the price
     }
 
     [Fact]

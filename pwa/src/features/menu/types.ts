@@ -74,6 +74,7 @@ export interface QRData {
   welcomeMessage?:       string
   availableLocales:      string[]
   onlinePaymentEnabled?: boolean
+  /** VAT as a fraction between 0 and 1: 0.10 means 10 %, never 10. */
   vatRate?:              number
   upsellingEnabled?:     boolean
 }

@@ -1,3 +1,4 @@
+using System.Globalization;
 using FluentAssertions;
 using RushOrder.Domain.Enums;
 using RushOrder.Domain.Events;
@@ -39,13 +40,13 @@ public sealed class OrderTests
     [Fact]
     public void AddItem_SingleItem_RecalculatesTotalsWithTax()
     {
-        // taxRate=10%, price=10 EUR, qty=2 → Subtotal=20, Tax=2, Total=22
+        // taxRate=10%, price=11 EUR (VAT included), qty=2 → Subtotal=22, Tax=2, Total=22
         var order = new OrderBuilder().WithTaxRate(0.10m).Build();
         var productId = Guid.NewGuid();
 
-        order.AddItem(productId, "Agua", new Money(10m, "EUR"), 2);
+        order.AddItem(productId, "Agua", new Money(11m, "EUR"), 2);
 
-        order.Subtotal.Amount.Should().Be(20m);
+        order.Subtotal.Amount.Should().Be(22m);
         order.TaxAmount.Amount.Should().Be(2m);
         order.Total.Amount.Should().Be(22m);
     }
@@ -198,30 +199,61 @@ public sealed class OrderTests
 
     // ── CalculateTotals ────────────────────────────────────────────────────────
 
-    [Fact]
-    public void CalculateTotals_WithTaxRate10Percent_CorrectTotals()
+    // Same figures as the customer app's VAT breakdown tests, so the cart and the
+    // charged order can never disagree.
+    [Theory]
+    [InlineData("21.00", "0.10", "1.91")]
+    [InlineData("8.50", "0.10", "0.77")]
+    [InlineData("34.50", "0.10", "3.14")]
+    [InlineData("0.01", "0.10", "0.00")]
+    [InlineData("21.00", "0.21", "3.64")]
+    [InlineData("8.50", "0.21", "1.48")]
+    [InlineData("34.50", "0.21", "5.99")]
+    [InlineData("21.00", "0", "0.00")]
+    public void CalculateTotals_PricesIncludeVat_TaxIsExtractedNotAdded(string price, string rate, string tax)
     {
-        // 10 items at 10 EUR each, taxRate=10%
-        var order = new OrderBuilder().WithTaxRate(0.10m).Build();
-        order.AddItem(Guid.NewGuid(), "Producto", new Money(10m, "EUR"), 10);
+        var order = new OrderBuilder().WithTaxRate(Dec(rate)).Build();
+        order.AddItem(Guid.NewGuid(), "Producto", new Money(Dec(price), "EUR"), 1);
 
-        order.Subtotal.Amount.Should().Be(100m);
-        order.TaxAmount.Amount.Should().Be(10m);
-        order.Total.Amount.Should().Be(110m);
+        order.Subtotal.Amount.Should().Be(Dec(price));
+        order.TaxAmount.Amount.Should().Be(Dec(tax));
+        order.Total.Amount.Should().Be(Dec(price));
     }
 
     [Fact]
-    public void CalculateTotals_WithDiscount_DiscountReducesTotal()
+    public void CalculateTotals_WithDiscount_TaxIsExtractedFromTheDiscountedTotal()
     {
-        // 20 EUR subtotal, 10% tax = 2 EUR, discount = 5 EUR → Total = 17 EUR
+        // 21 EUR with VAT, 2 EUR points discount → 19 EUR paid, of which 1.73 EUR is VAT
         var order = new OrderBuilder().WithTaxRate(0.10m).Build();
-        order.AddItem(Guid.NewGuid(), "Producto", new Money(20m, "EUR"), 1);
-        order.ApplyDiscount(new Money(5m, "EUR"));
+        order.AddItem(Guid.NewGuid(), "Producto", new Money(21m, "EUR"), 1);
+        order.ApplyDiscount(new Money(2m, "EUR"));
 
-        order.Subtotal.Amount.Should().Be(20m);
-        order.TaxAmount.Amount.Should().Be(2m);
-        order.DiscountAmount.Amount.Should().Be(5m);
-        order.Total.Amount.Should().Be(17m);
+        order.Subtotal.Amount.Should().Be(21m);
+        order.DiscountAmount.Amount.Should().Be(2m);
+        order.TaxAmount.Amount.Should().Be(1.73m);
+        order.Total.Amount.Should().Be(19m);
+    }
+
+    [Fact]
+    public void CalculateTotals_DiscountAboveSubtotal_TotalIsZeroNotNegative()
+    {
+        var order = new OrderBuilder().WithTaxRate(0.10m).Build();
+        order.AddItem(Guid.NewGuid(), "Producto", new Money(5m, "EUR"), 1);
+        order.ApplyDiscount(new Money(8m, "EUR"));
+
+        order.TaxAmount.Amount.Should().Be(0m);
+        order.Total.Amount.Should().Be(0m);
+    }
+
+    [Fact]
+    public void CalculateTotals_WithTip_TipIsAddedOutsideTheTaxableBase()
+    {
+        var order = new OrderBuilder().WithTaxRate(0.10m).Build();
+        order.AddItem(Guid.NewGuid(), "Producto", new Money(21m, "EUR"), 1);
+        order.SetTip(new Money(2m, "EUR"));
+
+        order.TaxAmount.Amount.Should().Be(1.91m);
+        order.Total.Amount.Should().Be(23m);
     }
 
     [Fact]
@@ -234,4 +266,6 @@ public sealed class OrderTests
         order.Subtotal.Amount.Should().Be(13m);
         order.Total.Amount.Should().Be(13m);
     }
+
+    private static decimal Dec(string value) => decimal.Parse(value, CultureInfo.InvariantCulture);
 }

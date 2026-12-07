@@ -37,7 +37,12 @@
     "round":           "Tour {{n}}",
     "unavailable":     "n'est plus disponible",
     "unavailableMany": "ne sont plus disponibles",
-    "attention":       "Attention"
+    "attention":       "Attention",
+    "subtotal":        "Sous-total",
+    "pointsDiscount":  "Remise fidélité",
+    "taxableBase":     "Base HT",
+    "vat":             "TVA ({{rate}})",
+    "total":           "Total"
   },
   "guestCount": {
     "title":    "Combien êtes-vous ?",
@@ -178,10 +183,13 @@
     },
     "points": {
       "available": "Vous avez {{n}} points",
-      "maxRedeem": "Échangeable max : {{amount}} €",
+      "maxRedeem": "Échangeable max : {{amount}}",
       "none":      "Aucun échange",
       "useAll":    "Utiliser tous les points disponibles",
-      "remove":    "Ne pas échanger de points"
+      "remove":    "Ne pas échanger de points",
+      "unit":      "{{n}} pts",
+      "range":     "{{points}} pts = {{amount}}",
+      "ariaLabel": "Points à échanger"
     }
   },
   "pwa": {
