@@ -38,7 +38,7 @@ function createNudger(el: HTMLElement, axis: 'x' | 'y') {
  * node isn't there yet on the first pass. Polling via rAF sidesteps that
  * without requiring callers to track extra dependencies themselves.
  */
-function whenAttached(ref: RefObject<HTMLElement>, setup: (el: HTMLElement) => () => void): () => void {
+function whenAttached(ref: RefObject<HTMLElement | null>, setup: (el: HTMLElement) => () => void): () => void {
   let rafId = 0
   let teardown: (() => void) | undefined
 
@@ -74,7 +74,7 @@ function whenAttached(ref: RefObject<HTMLElement>, setup: (el: HTMLElement) => (
  * reach an ancestor's bounce listener (e.g. the page's vertical one) and
  * fire a second, unrelated animation for the same gesture.
  */
-export function useEdgeBounce(ref: RefObject<HTMLElement>, axis: 'x' | 'y'): void {
+export function useEdgeBounce(ref: RefObject<HTMLElement | null>, axis: 'x' | 'y'): void {
   useEffect(() => whenAttached(ref, (el) => {
     const nudge = createNudger(el, axis)
     let touchPos = 0
@@ -159,7 +159,7 @@ export function useEdgeBounce(ref: RefObject<HTMLElement>, axis: 'x' | 'y'): voi
  * position is read from `window`. See `useEdgeBounce` for why both
  * wheel/touchmove and `scroll` are needed.
  */
-export function useWindowEdgeBounceY(ref: RefObject<HTMLElement>): void {
+export function useWindowEdgeBounceY(ref: RefObject<HTMLElement | null>): void {
   useEffect(() => whenAttached(ref, (el) => {
     const nudge = createNudger(el, 'y')
     let touchY = 0

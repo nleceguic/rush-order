@@ -5,7 +5,7 @@ import { useEdgeBounce } from '@shared/hooks/useEdgeBounce'
 interface CategoryNavProps {
   categories: MenuCategory[]
   activeId:   string | null
-  navRef:     RefObject<HTMLElement>
+  navRef:     RefObject<HTMLElement | null>
   onSelect:   (id: string) => void
 }
 
