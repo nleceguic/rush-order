@@ -37,7 +37,12 @@
     "round":           "Ronda {{n}}",
     "unavailable":     "ya no está disponible",
     "unavailableMany": "ya no están disponibles",
-    "attention":       "Atención"
+    "attention":       "Atención",
+    "subtotal":        "Subtotal",
+    "pointsDiscount":  "Descuento puntos",
+    "taxableBase":     "Base imponible",
+    "vat":             "IVA ({{rate}})",
+    "total":           "Total"
   },
   "guestCount": {
     "title":    "¿Cuántos coméis?",
@@ -178,10 +183,13 @@
     },
     "points": {
       "available": "Tienes {{n}} puntos",
-      "maxRedeem": "Valor máximo canjeable: {{amount}} €",
+      "maxRedeem": "Valor máximo canjeable: {{amount}}",
       "none":      "Sin canjear",
       "useAll":    "Usar todos los puntos disponibles",
-      "remove":    "No canjear puntos"
+      "remove":    "No canjear puntos",
+      "unit":      "{{n}} pts",
+      "range":     "{{points}} pts = {{amount}}",
+      "ariaLabel": "Puntos a canjear"
     }
   },
   "pwa": {

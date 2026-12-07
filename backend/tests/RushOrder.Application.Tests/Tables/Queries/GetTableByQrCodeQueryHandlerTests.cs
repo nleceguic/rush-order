@@ -1,3 +1,5 @@
+using System.Globalization;
+using System.Text.Json;
 using FluentAssertions;
 using Moq;
 using RushOrder.Application.Common.Interfaces;
@@ -89,6 +91,33 @@ public sealed class GetTableByQrCodeQueryHandlerTests
         result.UpsellingEnabled.Should().Be(restaurant.Settings.UpsellingEnabled);
         result.AvailableLocales.Should().Contain("es");
         result.VatRate.Should().Be(0.10m);
+    }
+
+    // The customer app splits prices into base and VAT from this value, so it must
+    // stay a fraction (0.10), never a percentage (10), under the camelCase name vatRate.
+    [Theory]
+    [InlineData("0.10")]
+    [InlineData("0.21")]
+    [InlineData("0.04")]
+    [InlineData("0")]
+    public async Task Handle_ValidQrCode_ReturnsVatRateAsFraction(string taxRateText)
+    {
+        var taxRate = decimal.Parse(taxRateText, CultureInfo.InvariantCulture);
+        var table = Table.Create(TenantId, RestaurantId, "Mesa 1", 4);
+        var restaurant = Restaurant.Create(
+            TenantId, "El Restaurante", "Calle 1", "+34600000000", "test@r.com", taxRate: taxRate);
+
+        _tableRepo.Setup(r => r.GetByQrCodeAsync(table.QrCode, It.IsAny<CancellationToken>()))
+            .ReturnsAsync(table);
+        _restaurantRepo.Setup(r => r.GetByIdPublicAsync(RestaurantId, It.IsAny<CancellationToken>()))
+            .ReturnsAsync(restaurant);
+
+        var result = await _handler.Handle(new GetTableByQrCodeQuery(table.QrCode), CancellationToken.None);
+
+        result!.VatRate.Should().Be(taxRate).And.BeInRange(0m, 1m);
+
+        var json = JsonSerializer.SerializeToElement(result, new JsonSerializerOptions(JsonSerializerDefaults.Web));
+        json.GetProperty("vatRate").GetDecimal().Should().Be(taxRate);
     }
 
     [Fact]

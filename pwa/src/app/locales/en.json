@@ -37,7 +37,12 @@
     "round":           "Round {{n}}",
     "unavailable":     "is no longer available",
     "unavailableMany": "are no longer available",
-    "attention":       "Warning"
+    "attention":       "Warning",
+    "subtotal":        "Subtotal",
+    "pointsDiscount":  "Points discount",
+    "taxableBase":     "Tax base",
+    "vat":             "VAT ({{rate}})",
+    "total":           "Total"
   },
   "guestCount": {
     "title":    "How many are dining?",
@@ -178,10 +183,13 @@
     },
     "points": {
       "available": "You have {{n}} points",
-      "maxRedeem": "Max redeemable: {{amount}} €",
+      "maxRedeem": "Max redeemable: {{amount}}",
       "none":      "Not redeeming",
       "useAll":    "Use all available points",
-      "remove":    "Don't redeem points"
+      "remove":    "Don't redeem points",
+      "unit":      "{{n}} pts",
+      "range":     "{{points}} pts = {{amount}}",
+      "ariaLabel": "Points to redeem"
     }
   },
   "pwa": {

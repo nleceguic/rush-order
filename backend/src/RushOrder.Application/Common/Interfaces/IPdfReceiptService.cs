@@ -17,7 +17,11 @@ public record ReceiptData(
     decimal DiscountAmount,
     decimal TipAmount,
     decimal Total,
-    string Currency);
+    string Currency)
+{
+    // Total minus the tip and the VAT it contains: what the VAT rate was applied to.
+    public decimal TaxableBase => Total - TipAmount - TaxAmount;
+}
 
 public interface IPdfReceiptService
 {

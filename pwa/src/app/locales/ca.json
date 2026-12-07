@@ -37,7 +37,12 @@
     "round":           "Ronda {{n}}",
     "unavailable":     "ja no està disponible",
     "unavailableMany": "ja no estan disponibles",
-    "attention":       "Atenció"
+    "attention":       "Atenció",
+    "subtotal":        "Subtotal",
+    "pointsDiscount":  "Descompte punts",
+    "taxableBase":     "Base imposable",
+    "vat":             "IVA ({{rate}})",
+    "total":           "Total"
   },
   "guestCount": {
     "title":    "Quants mengeu?",
@@ -178,10 +183,13 @@
     },
     "points": {
       "available": "Tens {{n}} punts",
-      "maxRedeem": "Màxim bescanviable: {{amount}} €",
+      "maxRedeem": "Màxim bescanviable: {{amount}}",
       "none":      "Sense bescanviar",
       "useAll":    "Usar tots els punts disponibles",
-      "remove":    "No bescanviar punts"
+      "remove":    "No bescanviar punts",
+      "unit":      "{{n}} pts",
+      "range":     "{{points}} pts = {{amount}}",
+      "ariaLabel": "Punts a bescanviar"
     }
   },
   "pwa": {

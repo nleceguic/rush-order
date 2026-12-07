@@ -200,8 +200,8 @@ per_order AS (
             'UnitPrice', jsonb_build_object('Amount', price, 'Currency', 'EUR')
         )) AS items_json,
         round(sum(price * qty), 2) AS subtotal,
-        round(sum(price * qty) * 0.10, 2) AS tax,
-        round(sum(price * qty) * 1.10, 2) AS total
+        round(sum(price * qty) * 0.10 / 1.10, 2) AS tax,
+        round(sum(price * qty), 2) AS total
     FROM per_item
     GROUP BY week_offset, dow, hour, created_at
 )
@@ -262,8 +262,8 @@ per_order AS (
             'UnitPrice', jsonb_build_object('Amount', price, 'Currency', 'EUR')
         )) AS items_json,
         round(sum(price * qty), 2) AS subtotal,
-        round(sum(price * qty) * 0.10, 2) AS tax,
-        round(sum(price * qty) * 1.10, 2) AS total
+        round(sum(price * qty) * 0.10 / 1.10, 2) AS tax,
+        round(sum(price * qty), 2) AS total
     FROM picked
     GROUP BY week_offset, dow, hour, created_at
 )
@@ -327,9 +327,9 @@ SELECT
     CASE WHEN random() < 0.75 THEN 'QR' WHEN random() < 0.9 THEN 'Manual' ELSE 'Reservation' END,
     'Paid',
     round(p.price * p.qty, 2), 'EUR',
-    round(p.price * p.qty * 0.10, 2), 'EUR',
+    round(p.price * p.qty * 0.10 / 1.10, 2), 'EUR',
     0, 'EUR', 0, 'EUR',
-    round(p.price * p.qty * 1.10, 2), 'EUR',
+    round(p.price * p.qty, 2), 'EUR',
     'demo-history-seed', NULL, 0.10, NULL,
     p.created_at,
     p.created_at + make_interval(mins => (15 + floor(random() * 20))::int),

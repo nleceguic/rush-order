@@ -1,5 +1,6 @@
+import { useTranslation } from 'react-i18next'
 import { useAuthStore } from '@shared/store/authStore'
-import { formatCurrency } from '@shared/utils/format'
+import { formatCurrency, formatNumber } from '@shared/utils/format'
 
 const POINTS_PER_EURO = 100
 
@@ -10,6 +11,7 @@ interface PointsRedemptionProps {
 }
 
 export function PointsRedemption({ cartTotal, redeemedPoints, onChange }: PointsRedemptionProps) {
+  const { t } = useTranslation()
   const user = useAuthStore((s) => s.user)
 
   if (user === null || user.loyaltyPoints === 0) return null
@@ -27,10 +29,10 @@ export function PointsRedemption({ cartTotal, redeemedPoints, onChange }: Points
           <span className="text-lg">⭐</span>
           <div>
             <p className="text-sm font-semibold text-rush-dark">
-              Tienes {user.loyaltyPoints.toLocaleString(navigator.language)} puntos
+              {t('loyalty.points.available', { n: formatNumber(user.loyaltyPoints) })}
             </p>
             <p className="text-xs text-gray-500">
-              Valor máximo canjeable: {formatCurrency(maxRedeemable / POINTS_PER_EURO)}
+              {t('loyalty.points.maxRedeem', { amount: formatCurrency(maxRedeemable / POINTS_PER_EURO) })}
             </p>
           </div>
         </div>
@@ -43,13 +45,13 @@ export function PointsRedemption({ cartTotal, redeemedPoints, onChange }: Points
 
       <div className="space-y-1.5">
         <div className="flex justify-between text-xs text-gray-500">
-          <span>0 pts</span>
+          <span>{t('loyalty.points.unit', { n: formatNumber(0) })}</span>
           <span className="font-medium text-rush-dark">
             {redeemedPoints > 0
-              ? `${redeemedPoints} pts = ${formatCurrency(redeemEuros)}`
-              : 'Sin canjear'}
+              ? t('loyalty.points.range', { points: formatNumber(redeemedPoints), amount: formatCurrency(redeemEuros) })
+              : t('loyalty.points.none')}
           </span>
-          <span>{maxRedeemable} pts</span>
+          <span>{t('loyalty.points.unit', { n: formatNumber(maxRedeemable) })}</span>
         </div>
         <input
           type="range"
@@ -59,7 +61,7 @@ export function PointsRedemption({ cartTotal, redeemedPoints, onChange }: Points
           value={redeemedPoints}
           onChange={(e) => onChange(parseInt(e.target.value, 10))}
           className="w-full accent-amber-500"
-          aria-label="Puntos a canjear"
+          aria-label={t('loyalty.points.ariaLabel')}
         />
       </div>
 
@@ -69,7 +71,7 @@ export function PointsRedemption({ cartTotal, redeemedPoints, onChange }: Points
           onClick={() => onChange(maxRedeemable)}
           className="text-xs font-semibold text-amber-700 hover:text-amber-800"
         >
-          Usar todos los puntos disponibles
+          {t('loyalty.points.useAll')}
         </button>
       )}
       {redeemedPoints > 0 && (
@@ -78,7 +80,7 @@ export function PointsRedemption({ cartTotal, redeemedPoints, onChange }: Points
           onClick={() => onChange(0)}
           className="text-xs text-gray-400 hover:text-gray-600"
         >
-          No canjear puntos
+          {t('loyalty.points.remove')}
         </button>
       )}
     </div>
