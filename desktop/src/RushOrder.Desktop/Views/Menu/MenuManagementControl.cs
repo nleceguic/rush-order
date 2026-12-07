@@ -485,7 +485,7 @@ public sealed class MenuManagementControl : UserControl
 
     private void OnTreeNodeRightClick(object? sender, TreeNodeMouseClickEventArgs e)
     {
-        if (e.Button != MouseButtons.Right || e.Node.Tag is null) return;
+        if (e.Button != MouseButtons.Right || e.Node?.Tag is null) return;
         _tree.SelectedNode = e.Node;
 
         var cms = new ContextMenuStrip { Renderer = new ToolStripProfessionalRenderer() };

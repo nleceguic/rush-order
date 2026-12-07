@@ -1,5 +1,5 @@
 # ─── Stage 1: Build ──────────────────────────────────────────────────────────
-FROM mcr.microsoft.com/dotnet/sdk:8.0-alpine AS build
+FROM mcr.microsoft.com/dotnet/sdk:10.0-alpine AS build
 WORKDIR /src
 
 # Restaurar dependencias por separado para aprovechar la caché de Docker
@@ -18,7 +18,7 @@ RUN dotnet publish backend/src/RushOrder.API/RushOrder.API.csproj \
     --no-restore
 
 # ─── Stage 2: Runtime ────────────────────────────────────────────────────────
-FROM mcr.microsoft.com/dotnet/aspnet:8.0-alpine AS runtime
+FROM mcr.microsoft.com/dotnet/aspnet:10.0-alpine AS runtime
 WORKDIR /app
 
 # The base image lags behind Alpine security fixes; pick them up at build time.

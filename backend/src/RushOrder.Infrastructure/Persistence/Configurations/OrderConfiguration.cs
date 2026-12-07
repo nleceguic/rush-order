@@ -66,8 +66,8 @@ public sealed class OrderConfiguration : IEntityTypeConfiguration<Order>
             item.Property(i => i.Notes).HasMaxLength(300);
             item.OwnsOne(i => i.UnitPrice, m =>
             {
-                m.Property(x => x.Amount).HasColumnName("unit_price_amount").HasPrecision(18, 2);
-                m.Property(x => x.Currency).HasColumnName("unit_price_currency").HasMaxLength(3);
+                m.Property(x => x.Amount).HasPrecision(18, 2);
+                m.Property(x => x.Currency).HasMaxLength(3);
             });
         });
 
