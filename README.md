@@ -19,7 +19,7 @@ Captured from a local run of the seeded demo tenant ("El Rincón del Chef").
 |---|---|---|
 | ![PWA menu](docs/screenshots/pwa-menu.jpg) | ![Product detail with allergens](docs/screenshots/pwa-product-detail.jpg) | ![Cart with tax breakdown](docs/screenshots/pwa-cart.jpg) |
 
-> The WinForms desktop app (Dashboard, Orders Kanban, Kitchen Display, Floor Plan) isn't captured here — it's a native Windows app outside the tooling available for this pass. Worth adding next: **Dashboard**, **Orders Kanban**, **Kitchen Display (KDS)**, **Floor Plan**, **Login**.
+> I haven't captured the desktop app yet. The screens I want to add next are **Dashboard**, **Orders Kanban**, **Kitchen Display (KDS)**, **Floor Plan** and **Login**.
 
 ## Features
 
@@ -201,10 +201,10 @@ ASPNETCORE_ENVIRONMENT=Development dotnet run
 On first run, a hosted `DatabaseInitializer` applies every pending EF Core migration and seeds a full demo tenant automatically — no manual `dotnet ef database update` needed.
 
 ```bash
-curl http://localhost:5000/health
+curl http://localhost:5143/health
 ```
 
-Swagger UI: http://localhost:5000/swagger
+Swagger UI: http://localhost:5143/swagger
 
 Seeded demo accounts (tenant "El Rincón del Chef"):
 
@@ -234,9 +234,9 @@ cd desktop/src/RushOrder.Desktop
 dotnet run
 ```
 
-The backend base URL (`http://localhost:5000`) is hardcoded — there's no config file. Log in with any seeded account above.
+The backend base URL (`http://localhost:5143`) is hardcoded — there's no config file. Log in with any seeded account above.
 
-> Steps 1–3 above were run against this exact repository to produce this README — the health check, Swagger UI, and the screenshots in this document all come from that run.
+> I ran steps 1–3 against this repository; the screenshots above come from that run.
 
 ## Configuration
 
@@ -265,7 +265,7 @@ SMTP_HOST= SMTP_PORT= SMTP_FROM_NAME= SMTP_FROM_ADDRESS= SMTP_USE_SSL= SMTP_ADMI
 APPINSIGHTS_CONNECTION_STRING=   # optional
 ```
 
-The three Stripe variables are enforced by startup validation — the API refuses to start in a non-Development environment without them (confirmed while writing this README: running the backend with `ASPNETCORE_ENVIRONMENT` unset threw an `OptionsValidationException` for the missing connection string and Stripe key on boot). SMTP and Application Insights degrade gracefully — if unset, the relevant service logs a warning and no-ops instead of failing startup.
+The three Stripe variables are enforced by startup validation — the API refuses to start in a non-Development environment without them (if you start the backend with `ASPNETCORE_ENVIRONMENT` unset, it throws an `OptionsValidationException` for the missing connection string and Stripe key on boot). SMTP and Application Insights degrade gracefully — if unset, the relevant service logs a warning and no-ops instead of failing startup.
 
 ## Running the tests
 
@@ -278,7 +278,7 @@ dotnet test rush-order.sln -c Release --filter "FullyQualifiedName!~IntegrationT
 dotnet test rush-order.sln -c Release
 ```
 
-Verified locally while writing this README: `Domain.Tests` 47/47 and `Application.Tests` 47/47 passing (xUnit, FluentAssertions, Bogus fakers). `RushOrder.Desktop.Tests` also passes, 5/5.
+On my machine `Domain.Tests` passes 47/47 and `Application.Tests` 49/49 (xUnit, FluentAssertions, Bogus fakers). `RushOrder.Desktop.Tests` also passes, 5/5.
 
 ```bash
 # PWA — unit test runner (Vitest is wired up; no unit specs exist yet, CI passes with 0)
@@ -289,7 +289,7 @@ cd pwa && npm run test:ci
 npx playwright test tests/e2e
 ```
 
-CI (`.github/workflows/ci.yml`) enforces a hard **≥70% line-coverage** gate on `Domain` + `Application` only (`coverlet.runsettings` + ReportGenerator), on every push to any branch, which is also what pull requests are checked against. No external coverage service (Codecov/Coveralls) is connected, so no coverage badge or number is claimed here beyond that gate.
+CI (`.github/workflows/ci.yml`) enforces a hard **≥70% line-coverage** gate on `Domain` + `Application` only (`coverlet.runsettings` + ReportGenerator), on every push to any branch, which is also what pull requests are checked against. I haven't connected an external coverage service (Codecov/Coveralls), so that gate is the only coverage figure I report.
 
 ## Deployment
 
@@ -302,11 +302,11 @@ cp .env.production.example .env.production   # fill in real values
 docker compose -f docker-compose.prod.yml --env-file .env.production up -d --build
 ```
 
-**Cloud (Azure, via IaC + CI/CD).** `infrastructure/terraform/` provisions Azure App Service, managed PostgreSQL, Redis, Key Vault, Service Bus, Static Web Apps, Storage and Monitor across `dev`/`staging`/`prod` environments. Two GitHub Actions workflows drive deploys on top of that: `cd-staging.yml` deploys automatically from a dedicated staging integration branch (build → push image → deploy API + PWA → run migrations → Playwright smoke tests → k6 load test → auto-rollback on failure) — development currently happens directly on `master` and that branch hasn't been created, so this pipeline has never run — and `cd-production.yml` is a manually-triggered, tag-gated blue/green App Service slot swap with the same rollback safety net. Neither workflow has a live target URL committed to the repo — staging/production endpoints are injected at deploy time via GitHub Actions `vars`/`secrets`, configured outside of source control.
+**Cloud (Azure, via IaC + CI/CD).** `infrastructure/terraform/` provisions Azure App Service, managed PostgreSQL, Redis, Key Vault, Service Bus, Static Web Apps, Storage and Monitor across `dev`/`staging`/`prod` environments. Two GitHub Actions workflows drive deploys on top of that: `cd-staging.yml` deploys to staging (build → push image → deploy API + PWA → run migrations → Playwright smoke tests → k6 load test → auto-rollback on failure); it is triggered manually and, with no staging environment provisioned yet, has never run — and `cd-production.yml` is a manually-triggered, tag-gated blue/green App Service slot swap with the same rollback safety net. Neither workflow has a live target URL committed to the repo — staging/production endpoints are injected at deploy time via GitHub Actions `vars`/`secrets`, configured outside of source control.
 
 ## Demo
 
-No public demo is currently deployed. Given the pipelines above already exist, the lowest-effort path to one would be provisioning an Azure subscription, configuring `cd-staging.yml`'s required secrets/vars (App Service name, PostgreSQL/Redis connection info, Stripe test keys), and creating the integration branch `cd-staging.yml` deploys from so a push runs the existing staging pipeline — no architectural change needed, just infrastructure to point it at.
+No public demo is currently deployed. Given the pipelines above already exist, the lowest-effort path to one would be provisioning an Azure subscription, configuring `cd-staging.yml`'s required secrets/vars (App Service name, PostgreSQL/Redis connection info, Stripe test keys), and triggering `cd-staging.yml` from the Actions tab — no architectural change needed, just infrastructure to point it at.
 
 ## Roadmap
 
@@ -319,7 +319,7 @@ Two concrete next steps are already designed in `docs/product/` (not yet built):
 
 This is a solo-maintained portfolio project, so the repository is configured for one maintainer rather than a team.
 
-**Branch protection on `master`** (GitHub → Settings → Branches):
+**Branch protection on `main`** (GitHub → Settings → Branches):
 
 | Rule | Setting | Why |
 |------|---------|-----|
@@ -327,7 +327,7 @@ This is a solo-maintained portfolio project, so the repository is configured for
 | Require a pull request | Yes, **0 approvals** | GitHub doesn't let authors approve their own PRs, so a required approval would block a solo maintainer. The checks are the gate. |
 | Require up-to-date branch | No | Avoids forcing a rebase of every Dependabot PR after each merge. |
 | Force pushes / deletion | Blocked | Protects published history. |
-| Enforce for admins | No | The maintainer can still push directly to `master`; those pushes run the same CI. |
+| Enforce for admins | No | The maintainer can still push directly to `main`; those pushes run the same CI. |
 
 `CODEOWNERS` assigns everything to the maintainer so PRs (including Dependabot's) are auto-requested for review; code-owner review is not required.
 

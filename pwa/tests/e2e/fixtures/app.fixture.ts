@@ -5,7 +5,7 @@ export { expect }
 export const TEST_QR_TOKEN = 'TEST_QR_001'
 export const OWNER_EMAIL   = 'owner@demo.com'
 export const DEMO_PASSWORD = 'Demo1234!'
-export const API_BASE_URL  = process.env.API_BASE_URL ?? 'http://localhost:5000'
+export const API_BASE_URL  = process.env.API_BASE_URL ?? 'http://localhost:5143'
 
 interface AppFixtures {
   /** Desktop browser navigated to the QR menu landing page. */

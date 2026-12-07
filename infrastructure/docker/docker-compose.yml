@@ -61,7 +61,7 @@ services:
       target: development
     container_name: rushorder_api
     ports:
-      - "${API_PORT:-5000}:8080"
+      - "${API_PORT:-5143}:8080"
     environment:
       ASPNETCORE_ENVIRONMENT: Development
       Database__ConnectionString: "Host=postgres;Port=5432;Database=${POSTGRES_DB:-rushorder_dev};Username=${POSTGRES_USER:-rushorder};Password=${POSTGRES_PASSWORD:-rushorder_dev_pass}"

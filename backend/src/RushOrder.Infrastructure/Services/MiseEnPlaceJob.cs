@@ -11,13 +11,11 @@ namespace RushOrder.Infrastructure.Services;
 // expects to sell most ("Hoy se espera vender: X chuletones, Y raciones de
 // croquetas..."), so mise en place can be sized against it.
 //
-// The spec calls for "notificación push a la PWA del encargado" — but there
-// is no manager-facing PWA with a web push subscription anywhere in this
-// codebase (only the customer PWA exists, and only for order tracking). The
-// desktop app IS what managers actually run, and it's already wired to
+// The alert goes over SignalR rather than web push: there is no manager-facing
+// PWA with a push subscription (the customer PWA only handles ordering and
+// tracking). The desktop app is what managers actually run, and it's already wired to
 // RestaurantHub with a live toast/notification pipeline (see AlertsWidget /
-// AlertTriggered), so this delivers the same alert there via SignalR
-// instead of literal browser push.
+// AlertTriggered), so the alert lands where the manager will see it.
 public sealed class MiseEnPlaceJob : BackgroundService
 {
     private const int RunHourUtc = 8;

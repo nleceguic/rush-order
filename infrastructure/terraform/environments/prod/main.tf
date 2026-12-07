@@ -76,8 +76,8 @@ module "postgresql" {
 }
 
 # ── Redis: Premium C1 with geo-replication West+North Europe ──────────────────
-# NOTE: geo-replication requires Premium SKU (P family). Spec referenced
-# Standard C2, but geo-replication forces Premium.
+# Geo-replication requires the Premium SKU (P family); Standard C2 would cover
+# capacity but cannot geo-replicate.
 module "redis" {
   source                      = "../../modules/redis"
   environment                 = local.env

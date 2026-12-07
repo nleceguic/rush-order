@@ -7,7 +7,7 @@ using RushOrder.Desktop.Avalonia.Tests;
 namespace RushOrder.Desktop.Avalonia.Tests;
 
 /// <summary>
-/// Avalonia-11.3.20-vs-brief gap: <c>KpiValueTransition.Animate</c> (Task 8) drives its
+/// <c>KpiValueTransition.Animate</c> drives its
 /// counter interpolation via <c>Avalonia.Threading.DispatcherTimer</c>, which only ticks
 /// when a real Avalonia platform (with a registered <c>IDispatcherImpl</c>) is running. A
 /// bare xunit host has none, so the timer never fires (verified empirically — even a raw

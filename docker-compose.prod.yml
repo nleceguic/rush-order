@@ -67,7 +67,7 @@ services:
       - api_keys:/app/keys
       - api_logs:/app/logs
     ports:
-      - "${API_PORT:-5000}:8080"
+      - "${API_PORT:-5143}:8080"
     depends_on:
       postgres:
         condition: service_healthy

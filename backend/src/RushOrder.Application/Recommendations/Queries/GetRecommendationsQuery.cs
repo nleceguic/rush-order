@@ -29,8 +29,8 @@ public sealed class GetRecommendationsQueryHandler
     public async Task<IReadOnlyList<ProductRecommendationDto>> Handle(
         GetRecommendationsQuery request, CancellationToken cancellationToken)
     {
-        // Cache varies by restaurant + cart signature only — not by customer
-        // ("Cache Redis: TTL 5 minutos, varía por restaurante, no por cliente en esta fase").
+        // Cache varies by restaurant + cart signature only, not by customer: suggestions
+        // are not personalised yet, so a per-customer key would only lower the hit rate.
         var cartSignature = request.CartProductIds.Count == 0
             ? "empty"
             : string.Join(",", request.CartProductIds.OrderBy(id => id));

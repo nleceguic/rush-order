@@ -14,8 +14,8 @@ namespace RushOrder.Application.Forecasting;
 //   forecast = base_forecast * seasonality_factor * day_multiplier
 //              (* 1.5 again if forecast_date is a known public holiday)
 //
-// day_multiplier only had Mon/Tue/Fri/Sat/Sun given explicitly in the spec;
-// Wed/Thu are a linear interpolation between Tue and Fri (0.90 / 1.00).
+// day_multiplier is a fixed weight per weekday: Mon/Tue sit below 1.0, Fri/Sat/Sun
+// above it, and Wed/Thu step up between Tue and Fri (0.90 / 1.00).
 public sealed class DemandForecastEngine
 {
     private const decimal SmoothingAlpha = 0.3m;

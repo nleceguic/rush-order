@@ -30,8 +30,8 @@ public class DashboardViewModelTests
             new ReservationsWidgetViewModel(data),
             realTime);
 
-        // The constructor kicks off an initial refresh as fire-and-forget (see spec: the 30s
-        // timer's first tick must not block construction), so neither widget is guaranteed to
+        // The constructor kicks off an initial refresh as fire-and-forget (the 30s timer's
+        // first tick must not block construction), so neither widget is guaranteed to
         // have settled by the time this line runs. Await both directly here (test-only
         // synchronization, not part of the real-time patch path under test) so Tables and
         // Revenue are both in their settled (fallback-to-mock, since no backend is running in

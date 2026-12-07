@@ -40,10 +40,10 @@ public sealed class DashboardViewModel : IDisposable
             Ticket.InitializeAsync(), Alerts.InitializeAsync(), Reservations.InitializeAsync());
     }
 
-    // Real-time routing table — spec Section 3. Each handler touches exactly one widget's
-    // properties directly; none re-fetches or calls InitializeAsync(). Each handler is a named
-    // method (not an inline lambda) so Dispose() can unsubscribe it by reference — an anonymous
-    // lambda's delegate instance can't be recovered later for -=.
+    // Real-time routing table: each SignalR event maps to exactly one widget, and its handler
+    // patches that widget's properties directly; none re-fetches or calls InitializeAsync().
+    // Each handler is a named method (not an inline lambda) so Dispose() can unsubscribe it by
+    // reference — an anonymous lambda's delegate instance can't be recovered later for -=.
     private void WireRealTime()
     {
         _realTime.OrderReceived += OnOrderReceived;

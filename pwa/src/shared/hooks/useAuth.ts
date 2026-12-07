@@ -34,7 +34,7 @@ export function useAuth() {
   }
 
   const loginWithGoogle = (): void => {
-    const apiBase = String(import.meta.env.VITE_API_URL ?? 'http://localhost:5000/api')
+    const apiBase = String(import.meta.env.VITE_API_URL ?? 'http://localhost:5143/api')
     const base    = apiBase.replace(/\/api$/, '')
     window.location.href = `${base}/auth/customer/google?return=${encodeURIComponent(window.location.href)}`
   }

@@ -3,7 +3,7 @@
 # passed as build args (not runtime env vars) and must be reachable from
 # the end user's browser, not just from inside the docker network.
 #
-# Build:  docker build -t rushorder-pwa --build-arg VITE_API_URL=http://SERVER_IP:5000/api .
+# Build:  docker build -t rushorder-pwa --build-arg VITE_API_URL=http://SERVER_IP:5143/api .
 
 # ─── Stage: build ─────────────────────────────────────────────────────────────
 FROM node:20-alpine AS build
