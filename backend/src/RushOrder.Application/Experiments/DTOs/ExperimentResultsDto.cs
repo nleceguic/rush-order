@@ -8,8 +8,7 @@ public sealed record ExperimentVariantStats(
     decimal AvgCartTotal)
 {
     // % of exposed sessions that added at least one suggested product — the
-    // primary metric for "Recomendaciones en el carrito" (spec: "% que añade
-    // al menos 1 producto sugerido").
+    // primary metric for the "Recomendaciones en el carrito" experiment.
     public decimal ConversionRate => Exposures == 0 ? 0m : Math.Round((decimal)SuggestionAdds / Exposures * 100m, 1);
 }
 

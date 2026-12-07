@@ -12,7 +12,7 @@ export class RestaurantApiHelper {
 
   constructor(request: APIRequestContext, baseUrl?: string) {
     this.request = request
-    this.baseUrl = baseUrl ?? (process.env.API_BASE_URL ?? 'http://localhost:5000')
+    this.baseUrl = baseUrl ?? (process.env.API_BASE_URL ?? 'http://localhost:5143')
   }
 
   // ── Auth ──────────────────────────────────────────────────────────────────

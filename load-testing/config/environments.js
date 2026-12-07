@@ -6,8 +6,8 @@
 // staging/production — see the error thrown below for why).
 
 const LOCAL_DEFAULT = {
-  baseUrl: 'http://localhost:5000',
-  wsBaseUrl: 'ws://localhost:5000',
+  baseUrl: 'http://localhost:5143',
+  wsBaseUrl: 'ws://localhost:5143',
 };
 
 function deriveWsUrl(httpUrl) {

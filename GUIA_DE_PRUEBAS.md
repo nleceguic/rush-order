@@ -17,7 +17,7 @@ para que no pierdas tiempo pensando que algo que falla es culpa tuya.
 | npm | 10+ | PWA, E2E |
 | Docker + Docker Compose | 24+ / 2.x | Postgres, Redis, pgAdmin, MailHog, integration tests |
 | Git | — | — |
-| k6 | opcional | Load testing (Fase 7) |
+| k6 | opcional | Load testing (`load-testing/`) |
 | Visual Studio 2022 o `dotnet` CLI | — | Compilar/depurar la app de escritorio (WinForms, requiere Windows) |
 
 Herramienta de EF Core (para migraciones manuales, normalmente no hace falta — ver §2):
@@ -38,7 +38,7 @@ bash infrastructure/docker/start-dev.sh
 Esto levanta **todos** los servicios definidos en `infrastructure/docker/docker-compose.yml`,
 incluido un contenedor `api` dockerizado. Para desarrollo normal es más cómodo correr el
 backend directamente con `dotnet run` (hot reload, debugging) en vez del contenedor — si
-haces eso, para el contenedor `api` para evitar que ambos compitan por el puerto 5000:
+haces eso, para el contenedor `api` para evitar que ambos compitan por el puerto 5143:
 
 ```bash
 docker stop rushorder_api
@@ -89,11 +89,11 @@ arrancar la app con un esquema roto.
 Verifica que el API responde:
 
 ```bash
-curl http://localhost:5000/health
-curl http://localhost:5000/health/detailed   # Postgres, Redis, Service Bus (si está configurado)
+curl http://localhost:5143/health
+curl http://localhost:5143/health/detailed   # Postgres, Redis, Service Bus (si está configurado)
 ```
 
-Swagger: http://localhost:5000/swagger
+Swagger: http://localhost:5143/swagger
 
 ### Credenciales sembradas (restaurante demo "El Rincón del Chef")
 
@@ -115,7 +115,7 @@ aleatorio en el momento del seed. Para obtenerlos:
 
 1. Inicia sesión como owner:
    ```bash
-   curl -X POST http://localhost:5000/api/v1/auth/login \
+   curl -X POST http://localhost:5143/api/v1/auth/login \
      -H "Content-Type: application/json" \
      -d '{"email":"owner@demo.com","password":"Demo1234!"}'
    ```
@@ -161,7 +161,7 @@ npm install
 Edita `.env`:
 
 ```
-VITE_API_URL=http://localhost:5000/api
+VITE_API_URL=http://localhost:5143/api
 VITE_RESTAURANT_ID=<el QrCode de una mesa que sacaste en el paso 2 — ver "Problemas conocidos" §7.1>
 VITE_STRIPE_PUBLISHABLE_KEY=pk_test_...   # opcional, solo si vas a probar pagos
 ```
@@ -185,7 +185,7 @@ dotnet run
 
 O ábrela en Visual Studio (`rush-order.sln`, proyecto `RushOrder.Desktop`) y F5.
 
-No tiene archivo de configuración — apunta a `http://localhost:5000` (hardcodeado en los
+No tiene archivo de configuración — apunta a `http://localhost:5143` (hardcodeado en los
 servicios de datos), así que el backend debe estar corriendo ahí antes de abrir el escritorio.
 
 Inicia sesión con cualquiera de las credenciales sembradas de la tabla de §2 (usa
@@ -251,7 +251,7 @@ cd load-testing
 ./run-load-tests.sh local menu-load
 ```
 
-Requiere `k6` instalado y el backend corriendo en `http://localhost:5000`. Antes de correr
+Requiere `k6` instalado y el backend corriendo en `http://localhost:5143`. Antes de correr
 contra un entorno real (staging/producción), lee el aviso sobre el rate limiter en
 `load-testing/run-load-tests.sh` — con concurrencia alta necesitas `DisableRateLimit=true` en
 el backend o vas a medir el limitador, no la capacidad real de la app.
@@ -303,7 +303,7 @@ el backend o vas a medir el limitador, no la capacidad real de la app.
 Estas se gestionan solo por API (no hay pantalla de admin todavía):
 
 ```bash
-curl -X POST http://localhost:5000/api/v1/recommendations/pairing-rules \
+curl -X POST http://localhost:5143/api/v1/recommendations/pairing-rules \
   -H "Authorization: Bearer <token de owner/manager>" \
   -H "Content-Type: application/json" \
   -d '{"restaurantId":"<restaurantId>","sourceProductId":"<id croquetas>","targetProductId":"<id cerveza>"}'
@@ -327,7 +327,7 @@ staging/producción (Azure) — no hace falta correrlos en local. Repasa
 (`SecurityHeadersMiddleware`) con curl:
 
 ```bash
-curl -I http://localhost:5000/api/v1/menu/public/<qrCode>
+curl -I http://localhost:5143/api/v1/menu/public/<qrCode>
 ```
 
 ### 6.7 Insights semanales por email
@@ -384,10 +384,9 @@ columna o un nombre de índice mal escrito a mano.
 
 ### 7.6 SignalR en vez de Web Push real para el aviso de mise en place
 
-El aviso diario de las 08:00 ("hoy se espera vender...") se especificó como notificación push
-del navegador a una PWA de encargado — esa PWA no existe en este proyecto (solo hay PWA de
-cliente). Se implementó en su lugar como evento SignalR al escritorio (donde el encargado
-realmente trabaja), visible en el widget de alertas del Dashboard.
+El aviso diario de las 08:00 ("hoy se espera vender...") no es una notificación push del
+navegador: no hay PWA de encargado (solo la de cliente). Llega como evento SignalR al escritorio,
+donde el encargado realmente trabaja, y se ve en el widget de alertas del Dashboard.
 
 ### 7.7 Confianza baja por defecto en la previsión de demanda
 
@@ -419,8 +418,7 @@ Central Package Management — ver `Directory.Packages.props` — que sí arregl
 de ensamblados de EF Core, pero es un problema distinto). El fix es cambiar la lectura de la
 cadena de conexión en `DependencyInjection.cs` a perezosa (leerla dentro del lambda de
 `options.UseNpgsql(...)`, con acceso al `IConfiguration` inyectado en vez de una variable
-capturada). No se aplicó aquí por quedar fuera del alcance de esa tarea (solo configuración de
-paquetes, no lógica de negocio).
+capturada). Ese cambio todavía no está aplicado.
 
 ### 7.9 `pwa-installable.spec.ts` — el Service Worker no llegaba a registrarse contra el build de producción — **resuelto (2026-08-14)**
 
@@ -496,7 +494,7 @@ dotnet watch ⏳ Waiting for a file to change before restarting dotnet...
 
 Con el contenedor en ese estado, `npx playwright test --config=tests/e2e/playwright.config.ts
 api-health.spec.ts` falla las 2 pruebas con `apiRequestContext.get: read ECONNRESET` contra
-`http://localhost:5000` — el proceso dentro del contenedor nunca llega a escuchar en el puerto
+`http://localhost:5143` — el proceso dentro del contenedor nunca llega a escuchar en el puerto
 porque el build previo a `dotnet watch` no compila.
 
 Causa localizada con precisión: el volumen anónimo `obj` de `RushOrder.Domain` dentro del
@@ -511,10 +509,9 @@ volumen `obj` nunca se volvió a restaurar contra ella tras la migración a Cent
 Management: `dotnet watch` recompila en cada cambio de archivo, pero no fuerza un
 `dotnet restore`, así que el volumen se quedó apuntando indefinidamente a la resolución vieja.
 
-No se aplicó ningún cambio para esta entrada — solo se investigó lo necesario para describir el
-fallo con precisión. El arreglo más probable sería invalidar ese volumen (`docker compose down
--v` seguido de `docker compose up --build`, o un `dotnet restore` forzado dentro del contenedor),
-pero queda fuera del alcance de esta tarea de documentación.
+El arreglo más probable es invalidar ese volumen (`docker compose down -v` seguido de
+`docker compose up --build`, o un `dotnet restore` forzado dentro del contenedor). Todavía no
+está aplicado.
 
 ---
 
@@ -522,7 +519,7 @@ pero queda fuera del alcance de esta tarea de documentación.
 
 - [ ] `docker compose` arriba (Postgres/Redis/pgAdmin/MailHog)
 - [ ] Backend arranca, aplica migraciones y siembra datos sin errores
-- [ ] `curl http://localhost:5000/health` → 200
+- [ ] `curl http://localhost:5143/health` → 200
 - [ ] Login con `owner@demo.com` devuelve un `accessToken`
 - [ ] PWA carga el menú demo (con el `QrCode` correcto, no el `restaurantId`)
 - [ ] Se puede completar un pedido de principio a fin desde la PWA

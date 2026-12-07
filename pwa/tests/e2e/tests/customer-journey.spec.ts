@@ -2,7 +2,7 @@
  * E2E — Complete customer journey: QR scan → menu → filter → cart → confirm → tracking.
  *
  * Requires: PWA dev server on BASE_URL (default http://localhost:5173)
- *           API server on API_BASE_URL (default http://localhost:5000)
+ *           API server on API_BASE_URL (default http://localhost:5143)
  */
 import { test, expect, TEST_QR_TOKEN, OWNER_EMAIL, DEMO_PASSWORD } from '../fixtures/app.fixture'
 import { MenuPage }            from '../pages/pwa/MenuPage'

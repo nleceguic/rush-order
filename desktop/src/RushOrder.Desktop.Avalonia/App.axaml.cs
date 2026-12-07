@@ -54,10 +54,10 @@ public sealed partial class App : Application
             var sp = _host.Services;
             var nav = sp.GetRequiredService<INavigationService>();
 
-            // Re-points the shell's "dashboard"/"panel-ia" routes at the real modules,
-            // replacing the PlaceholderView fallback from Task 6/7. AlertsWidgetViewModel is
-            // resolved twice — once per Dashboard, once per Panel IA — each a fully
-            // independent instance with its own LoadAsync/state, per Task 25's interface note.
+            // Points the shell's "dashboard"/"panel-ia" routes at the real modules instead of
+            // the PlaceholderView fallback. AlertsWidgetViewModel is transient and resolved
+            // twice — once per Dashboard, once per Panel IA — so each screen owns an independent
+            // instance with its own LoadAsync/state.
             nav.Register("dashboard", _ => sp.GetRequiredService<DashboardViewModel>());
             nav.Register("panel-ia", _ => sp.GetRequiredService<AiDashboardViewModel>());
 

@@ -12,8 +12,8 @@ public sealed class AuthService
 {
     private const string CredentialTarget = "RushOrder_RefreshToken";
 
-    // Same host the rest of the desktop app's services point at. If the backend is
-    // started via `docker-compose` instead of `dotnet run`, this needs to be 5000.
+    // Same host the rest of the desktop app's services point at; the dev docker-compose
+    // maps the API container to the same port, so it works with either way of running it.
     private static readonly string CachedUserPath = Path.Combine(
         Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData),
         "RushOrder", "lastuser.json");

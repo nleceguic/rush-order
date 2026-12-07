@@ -146,7 +146,7 @@ Secrets are never stored in plain text in App Service config. App settings use t
 The App Service Managed Identity is granted `Key Vault Secrets User` RBAC at the vault scope.
 
 ### Redis geo-replication requires Premium SKU
-The spec listed Standard C2 for prod but geo-replication is a Premium-only feature. The prod environment uses Premium P1 (equivalent capacity, ~6GB, geo-replication enabled).
+Standard C2 would cover prod capacity, but geo-replication is a Premium-only feature. The prod environment uses Premium P1 (equivalent capacity, ~6GB, geo-replication enabled).
 
 ### PostgreSQL uses VNet injection (not private endpoint)
 PostgreSQL Flexible Server uses `delegated_subnet_id` + `private_dns_zone_id` for private-only access. It is never reachable from the public internet. App Service reaches it via VNet integration.

@@ -2,9 +2,9 @@ using Avalonia.Threading;
 
 namespace RushOrder.Desktop.Avalonia.Animations;
 
-/// <summary>Standard (non-Composition) UI-thread value interpolator for KPI counters —
-/// see Task 8's technical note for why this is the correct tool here, not Composition
-/// API. Drives <paramref name="onTick"/> via the Avalonia UI-thread animation clock at
+/// <summary>Standard (non-Composition) UI-thread value interpolator for KPI counters.
+/// The animated value is a number rendered as text, which the Composition API cannot
+/// animate (it only drives visual properties such as offset, scale or opacity). Drives <paramref name="onTick"/> via the Avalonia UI-thread animation clock at
 /// roughly 60 steps over <paramref name="duration"/>, using an ease-out curve so the
 /// counter settles rather than ticking linearly.</summary>
 public static class KpiValueTransition
