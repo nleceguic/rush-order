@@ -1,4 +1,5 @@
 import { useAuthStore, type AuthUser } from '@shared/store/authStore'
+import { useCartStore } from '@shared/store/cartStore'
 import { apiClient } from '@shared/api/axios'
 import { ENDPOINTS } from '@shared/api/endpoints'
 import { getDeviceFingerprint } from '@shared/utils/deviceFingerprint'
@@ -15,10 +16,16 @@ export function useAuth() {
     setTokens, setUser, updateUser, setIsGuest, logout,
   } = useAuthStore()
 
+  // Accounts belong to the restaurant whose QR the customer scanned.
+  const currentRestaurantId = (): string => {
+    const restaurantId = useCartStore.getState().restaurantId
+    if (restaurantId === null) throw new Error('Scan a table QR before signing in')
+    return restaurantId
+  }
+
   const login = async (email: string, password: string): Promise<void> => {
-    const fp = getDeviceFingerprint()
     const { data } = await apiClient.post<AuthResponse>(ENDPOINTS.auth.login, {
-      email, password, deviceFingerprint: fp,
+      restaurantId: currentRestaurantId(), email, password,
     })
     setTokens(data.accessToken, data.refreshToken)
     setUser(data.user)
@@ -27,7 +34,7 @@ export function useAuth() {
   const register = async (fullName: string, email: string, password: string): Promise<void> => {
     const fp = getDeviceFingerprint()
     const { data } = await apiClient.post<AuthResponse>(ENDPOINTS.auth.register, {
-      fullName, email, password, deviceFingerprint: fp,
+      restaurantId: currentRestaurantId(), fullName, email, password, deviceFingerprint: fp,
     })
     setTokens(data.accessToken, data.refreshToken)
     setUser(data.user)

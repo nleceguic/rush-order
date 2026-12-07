@@ -33,11 +33,16 @@ public sealed class UpdateOrderStatusCommandHandler : IRequestHandler<UpdateOrde
 {
     private readonly IOrderRepository _orderRepository;
     private readonly IUnitOfWork _unitOfWork;
+    private readonly ICustomerRepository _customerRepository;
 
-    public UpdateOrderStatusCommandHandler(IOrderRepository orderRepository, IUnitOfWork unitOfWork)
+    public UpdateOrderStatusCommandHandler(
+        IOrderRepository orderRepository,
+        IUnitOfWork unitOfWork,
+        ICustomerRepository customerRepository)
     {
         _orderRepository = orderRepository;
         _unitOfWork = unitOfWork;
+        _customerRepository = customerRepository;
     }
 
     public async Task<Unit> Handle(UpdateOrderStatusCommand request, CancellationToken cancellationToken)
@@ -65,6 +70,7 @@ public sealed class UpdateOrderStatusCommandHandler : IRequestHandler<UpdateOrde
                 break;
             case OrderStatus.Cancelled:
                 order.Cancel(request.Note!);
+                await RedeemedPointsRefund.ReturnToCustomerAsync(order, _customerRepository, cancellationToken);
                 break;
             default:
                 throw new BusinessRuleException($"Cannot manually transition to status '{request.NewStatus}'.");

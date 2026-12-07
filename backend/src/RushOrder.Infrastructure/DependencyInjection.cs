@@ -8,6 +8,7 @@ using Microsoft.Extensions.DependencyInjection;
 using Microsoft.IdentityModel.Tokens;
 using QuestPDF.Infrastructure;
 using RushOrder.Application.Common.Interfaces;
+using RushOrder.Application.Customers.Accounts;
 using RushOrder.Application.Forecasting;
 using RushOrder.Infrastructure.Identity;
 using RushOrder.Infrastructure.Interceptors;
@@ -142,6 +143,7 @@ public static class DependencyInjection
         {
             opts.Issuer = jwtSettings.Issuer;
             opts.Audience = jwtSettings.Audience;
+            opts.CustomerAudience = jwtSettings.CustomerAudience;
             opts.AccessTokenExpirationMinutes = jwtSettings.AccessTokenExpirationMinutes;
             opts.RefreshTokenExpirationDays = jwtSettings.RefreshTokenExpirationDays;
             opts.PrivateKeyPath = jwtSettings.PrivateKeyPath;
@@ -161,6 +163,7 @@ public static class DependencyInjection
 
         // ── Repositories ──────────────────────────────────────────────────────
         services.AddScoped<IRefreshTokenRepository, RefreshTokenRepository>();
+        services.AddScoped<CustomerSessionIssuer>();
 
         // ── JWT Bearer Authentication ─────────────────────────────────────────
         services.AddAuthentication(JwtBearerDefaults.AuthenticationScheme)
@@ -203,6 +206,21 @@ public static class DependencyInjection
                         if (jti is not null && await cache.IsJtiBlockedAsync(jti))
                             context.Fail("Token has been revoked.");
                     }
+                };
+            })
+            .AddJwtBearer(CustomerAuthentication.Scheme, options =>
+            {
+                options.MapInboundClaims = false;
+                options.TokenValidationParameters = new TokenValidationParameters
+                {
+                    ValidateIssuer = true,
+                    ValidIssuer = jwtSettings.Issuer,
+                    ValidateAudience = true,
+                    ValidAudience = jwtSettings.CustomerAudience,
+                    ValidateLifetime = true,
+                    ValidateIssuerSigningKey = true,
+                    IssuerSigningKey = new RsaSecurityKey(rsaKeyProvider.GetPublicKey()),
+                    ClockSkew = TimeSpan.Zero
                 };
             });
 
