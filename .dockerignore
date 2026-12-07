@@ -1,0 +1,49 @@
+# Both API Dockerfiles build from the repository root, because global.json and
+# Directory.Packages.props live here. Only the backend sources are needed.
+
+# Git, CI and editor files
+.git/
+.gitignore
+.gitattributes
+.github/
+.vs/
+.vscode/
+.idea/
+*.user
+*.suo
+
+# Parts of the repository the API image never uses
+pwa/
+desktop/
+docs/
+infrastructure/
+load-testing/
+scripts/
+backend/tests/
+.plan/
+.zap/
+CLAUDE.md
+
+# Build output from local builds; the image restores and publishes on its own
+**/bin/
+**/obj/
+**/publish/
+**/node_modules/
+
+# Secrets: local env files, JWT keys generated on first run, certificates
+.env
+.env.*
+**/keys/
+**/*.pem
+**/*.key
+**/*.pfx
+**/*.p12
+**/appsettings.Local.json
+**/appsettings.*.Local.json
+
+# Logs and coverage
+**/logs/
+**/*.log
+**/coverage/
+**/coverage-report/
+**/TestResults/

@@ -1,6 +1,6 @@
-# Build context: backend/
-# Production:   docker build -t rushorder-api .
-# Dev target:   docker build --target development -t rushorder-api:dev .
+# Build context: repository root (global.json and Directory.Packages.props live there)
+# Production:   docker build -f backend/Dockerfile -t rushorder-api .
+# Dev target:   docker build -f backend/Dockerfile --target development -t rushorder-api:dev .
 
 # ─── Stage: base ─────────────────────────────────────────────────────────────
 FROM mcr.microsoft.com/dotnet/aspnet:8.0-alpine AS base
@@ -39,17 +39,18 @@ WORKDIR /src
 
 # Copiar sólo los .csproj primero → Docker cachea la capa de restore
 # si el código cambia pero las dependencias no lo hacen.
-COPY src/RushOrder.Domain/RushOrder.Domain.csproj             src/RushOrder.Domain/
-COPY src/RushOrder.Application/RushOrder.Application.csproj   src/RushOrder.Application/
-COPY src/RushOrder.Infrastructure/RushOrder.Infrastructure.csproj src/RushOrder.Infrastructure/
-COPY src/RushOrder.API/RushOrder.API.csproj                   src/RushOrder.API/
+COPY global.json Directory.Packages.props ./
+COPY backend/src/RushOrder.Domain/RushOrder.Domain.csproj             src/RushOrder.Domain/
+COPY backend/src/RushOrder.Application/RushOrder.Application.csproj   src/RushOrder.Application/
+COPY backend/src/RushOrder.Infrastructure/RushOrder.Infrastructure.csproj src/RushOrder.Infrastructure/
+COPY backend/src/RushOrder.API/RushOrder.API.csproj                   src/RushOrder.API/
 
 RUN dotnet restore src/RushOrder.API/RushOrder.API.csproj \
     --runtime linux-musl-x64 \
     -p:PublishReadyToRun=true
 
 # Copiar código y publicar con ReadyToRun para mejor startup time
-COPY . .
+COPY backend/src/ src/
 RUN dotnet publish src/RushOrder.API/RushOrder.API.csproj \
     -c Release \
     -r linux-musl-x64 \
@@ -82,10 +83,11 @@ ENV DOTNET_USE_POLLING_FILE_WATCHER=1
 
 # Pre-restore para acelerar el primer arranque.
 # El volumen montado en docker-compose sobreescribe este código en runtime.
-COPY src/RushOrder.Domain/RushOrder.Domain.csproj             src/RushOrder.Domain/
-COPY src/RushOrder.Application/RushOrder.Application.csproj   src/RushOrder.Application/
-COPY src/RushOrder.Infrastructure/RushOrder.Infrastructure.csproj src/RushOrder.Infrastructure/
-COPY src/RushOrder.API/RushOrder.API.csproj                   src/RushOrder.API/
+COPY global.json Directory.Packages.props ./
+COPY backend/src/RushOrder.Domain/RushOrder.Domain.csproj             src/RushOrder.Domain/
+COPY backend/src/RushOrder.Application/RushOrder.Application.csproj   src/RushOrder.Application/
+COPY backend/src/RushOrder.Infrastructure/RushOrder.Infrastructure.csproj src/RushOrder.Infrastructure/
+COPY backend/src/RushOrder.API/RushOrder.API.csproj                   src/RushOrder.API/
 RUN dotnet restore src/RushOrder.API/RushOrder.API.csproj
 
 CMD ["dotnet", "watch", "run", "--project", "src/RushOrder.API", "--no-restore", "--no-launch-profile"]
