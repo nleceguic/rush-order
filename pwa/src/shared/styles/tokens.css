@@ -1,0 +1,107 @@
+/**
+ * generated from design/tokens.json, do not edit
+ */
+
+:root {
+  --brand-ember: #E37821; /** Logo orange. Action and selection only, never a state. */
+  --brand-on-ember: #1A1206; /** Text on ember. White on ember fails contrast. */
+  --brand-ember-text: #A8520F; /** Ember as text on light surfaces. */
+  --brand-ember-link: #F5A15C; /** Ember as text or link on dark surfaces. */
+  --brand-ember-active-dark: #2A1D12; /** Active item background on dark surfaces. */
+  --brand-ember-soft-light: #FFF6EE; /** Selected option background on light surfaces. */
+  --brand-ember-ring: #FBD9BA;
+  --brand-ember-tint: #FDEBD8;
+  --brand-ember-tint-on: #8A4208; /** Text on ember-tint. */
+  --dark-kitchen: #0B0C0D;
+  --dark-sidebar: #111214;
+  --dark-bg: #151618;
+  --dark-surface: #1E2023;
+  --dark-surface-raised: #26292D;
+  --dark-surface-hover: #2F3237;
+  --dark-border-subtle: #2A2D31;
+  --dark-border: #33373C;
+  --dark-border-strong: #3A3E44;
+  --dark-text: #F2F2F0;
+  --dark-text-secondary: #C9CDD2;
+  --dark-text-muted: #A6ABB2;
+  --dark-text-faint: #8A9098;
+  --light-bg: #F5F5F3;
+  --light-surface: #FFFFFF;
+  --light-border: #E6E4E0;
+  --light-border-strong: #D9D6D1;
+  --light-divider: #EFEDEA;
+  --light-text: #17181A;
+  --light-text-muted: #5F646B;
+  --light-text-faint: #6B7077;
+  --light-image-placeholder: #EFE9E2;
+  --light-inverse: #17181A;
+  --state-new-fg: #8CC4FF;
+  --state-new-bg: #16283D;
+  --state-cooking-fg: #F2C94C;
+  --state-cooking-bg: #352B10;
+  --state-ready-fg: #6EE0A8;
+  --state-ready-bg: #123326;
+  --state-served-fg: #C9CDD2;
+  --state-served-bg: #2F3237;
+  --state-late-fg: #FF8A8E;
+  --state-late-bg: #3A1517;
+  --state-booked-fg: #C4B5FD;
+  --state-booked-bg: #2A2540;
+  --state-cleaning-fg: #B4B9C0;
+  --state-cleaning-bg: #2F3237;
+  --state-ok-dot: #4CC38A;
+  --state-danger-dot: #FF6B70;
+  --state-danger-border: #7A2E31; /** Outline of destructive buttons on dark surfaces. */
+  --tag-vegan-fg: #1F6B3A;
+  --tag-vegan-bg: #E5F4EA;
+  --tag-popular-fg: #8A4208;
+  --tag-popular-bg: #FDEBD8;
+  --tag-gluten-free-fg: #6B4E00;
+  --tag-gluten-free-bg: #FFF2C2;
+  --tag-allergen-fg: #7A3E00;
+  --tag-allergen-bg: #FFF1E0;
+  --tag-allergen-border: #F6D2A8;
+  --type-family-sans: Inter, system-ui, sans-serif;
+  --type-family-mono: 'JetBrains Mono', ui-monospace, monospace; /** Figures, times and identifiers, with tabular numbers. */
+  --type-weight-regular: 400;
+  --type-weight-medium: 500;
+  --type-weight-semibold: 600;
+  --type-weight-bold: 700;
+  --type-size-12: 12px;
+  --type-size-13: 13px;
+  --type-size-14: 14px;
+  --type-size-15: 15px;
+  --type-size-16: 16px;
+  --type-size-20: 20px;
+  --type-size-24: 24px;
+  --type-size-28: 28px;
+  --type-size-32: 32px;
+  --type-size-40: 40px;
+  --type-size-72: 72px;
+  --type-tracking-tight: -0.02em; /** Headings from 24px up. */
+  --type-tracking-caps: 0.08em; /** Uppercase section labels. */
+  --type-line-height-body: 1.5;
+  --space-0: 0px;
+  --space-1: 4px;
+  --space-2: 8px;
+  --space-3: 12px;
+  --space-4: 16px;
+  --space-5: 20px;
+  --space-6: 24px;
+  --space-8: 32px;
+  --space-10: 40px;
+  --space-12: 48px;
+  --space-16: 64px;
+  --radius-sm: 6px;
+  --radius-md: 10px; /** Buttons and inputs. */
+  --radius-lg: 12px;
+  --radius-xl: 14px; /** Cards. */
+  --radius-2xl: 16px; /** Panels and sheets. */
+  --radius-pill: 999px;
+  --touch-min: 44px; /** Minimum touch target. */
+  --touch-large: 56px; /** Kitchen buttons and main calls to action. */
+  --state-free-fg: var(--state-ready-fg);
+  --state-free-bg: var(--state-ready-bg);
+  --state-bill-requested-fg: var(--state-cooking-fg);
+  --state-bill-requested-bg: var(--state-cooking-bg);
+}

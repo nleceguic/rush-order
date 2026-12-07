@@ -41,6 +41,29 @@ updates:
       - dependency-name: '*'
         update-types: ['version-update:semver-major']
 
+  # ── npm (design tokens and brand assets) ──────────────────────────────────
+  - package-ecosystem: npm
+    directory: /design
+    schedule:
+      interval: weekly
+      day: monday
+      time: '09:30'
+      timezone: Europe/Madrid
+    open-pull-requests-limit: 5
+    labels:
+      - dependencies
+      - npm
+    commit-message:
+      prefix: 'chore(design-deps)'
+    groups:
+      minor-and-patch:
+        update-types:
+          - minor
+          - patch
+    ignore:
+      - dependency-name: '*'
+        update-types: ['version-update:semver-major']
+
   # ── npm (PWA) ────────────────────────────────────────────────────────────
   - package-ecosystem: npm
     directory: /pwa
