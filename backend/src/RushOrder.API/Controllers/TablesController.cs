@@ -5,6 +5,9 @@ using RushOrder.Application.Common.Interfaces;
 using RushOrder.Application.Common.Security;
 using RushOrder.Application.Orders.DTOs;
 using RushOrder.Application.Orders.Queries;
+using RushOrder.Application.Payments.Commands;
+using RushOrder.Application.Payments.DTOs;
+using RushOrder.Application.Payments.Queries;
 using RushOrder.Application.Tables.Commands;
 using RushOrder.Application.Tables.DTOs;
 using RushOrder.Application.TableServiceRequests.DTOs;
@@ -55,6 +58,33 @@ public sealed class TablesController : ApiController
             var result = await Mediator.Send(new GetActiveOrdersByTableQuery(id), ct);
             return OkData(result);
         });
+
+    // GET /api/v1/tables/{id}/bill
+    [HttpGet("{id:guid}/bill")]
+    [Authorize(Policy = AuthPolicies.TableSessionOrStaff)]
+    [EndpointSummary("The table's bill")]
+    [EndpointDescription(
+        "Unpaid rounds of the table with every dish, what is paid and what other guests are paying " +
+        "right now. Guests read it again whenever BillUpdated arrives on the table group.")]
+    [ProducesResponseType(typeof(ApiResponse<TableBillDto>), StatusCodes.Status200OK)]
+    [ProducesResponseType(typeof(ApiResponse<object>), StatusCodes.Status404NotFound)]
+    public Task<IActionResult> GetBill(Guid id, CancellationToken ct) =>
+        ExecuteAsync(async () => OkData(await Mediator.Send(new GetTableBillQuery(id), ct)));
+
+    // POST /api/v1/tables/{id}/bill/payments
+    [HttpPost("{id:guid}/bill/payments")]
+    [Authorize(Policy = AuthPolicies.TableSessionOrStaff)]
+    [EndpointSummary("Start paying part of the table's bill")]
+    [EndpointDescription(
+        "Reserves the guest's part (the whole bill, an equal share or some dishes) and opens a Stripe " +
+        "PaymentIntent for it plus the tip. Refused with an error code in errors[0] when the part is " +
+        "no longer available or its amount differs from expectedAmount.")]
+    [ProducesResponseType(typeof(ApiResponse<BillPaymentStartedDto>), StatusCodes.Status200OK)]
+    [ProducesResponseType(typeof(ApiResponse<object>), StatusCodes.Status404NotFound)]
+    [ProducesResponseType(typeof(ApiResponse<object>), StatusCodes.Status422UnprocessableEntity)]
+    public Task<IActionResult> StartBillPayment(Guid id, [FromBody] StartBillPaymentRequest req, CancellationToken ct) =>
+        ExecuteAsync(async () => OkData(await Mediator.Send(new StartBillPaymentCommand(
+            id, req.Mode, req.SplitParts, req.OrderItemIds, req.TipAmount, req.ExpectedAmount, req.Method), ct)));
 
     // GET /api/v1/tables/{id}/service-requests
     [HttpGet("{id:guid}/service-requests")]
@@ -154,3 +184,11 @@ public sealed class TablesController : ApiController
         double? PositionX,
         double? PositionY);
 }
+
+public record StartBillPaymentRequest(
+    BillSplitMode Mode,
+    int? SplitParts,
+    IReadOnlyList<Guid>? OrderItemIds,
+    decimal TipAmount,
+    decimal ExpectedAmount,
+    PaymentMethod Method);

@@ -30,13 +30,22 @@ public interface IOrderRepository : IRepository<Order>
     Task<IReadOnlyList<Order>> GetActiveByTableAsync(Guid tableId, CancellationToken cancellationToken = default);
 
     /// <summary>
-    /// Whether the table has an order other than the given one that is neither paid nor cancelled.
-    /// Filters by tenant explicitly, so it also answers where no tenant is bound to the request.
+    /// Whether the table has an order that is neither paid nor cancelled, counting the changes
+    /// about to be saved. Filters by tenant explicitly, so it also answers where no tenant is bound
+    /// to the request.
     /// </summary>
     Task<bool> HasUnpaidOrdersOnTableAsync(
         Guid tenantId,
         Guid tableId,
-        Guid excludingOrderId,
+        CancellationToken cancellationToken = default);
+
+    /// <summary>
+    /// The table's orders that are neither paid nor cancelled, tracked for update: the bill. Filters
+    /// by tenant explicitly so the Stripe webhook, which carries no tenant, can settle it.
+    /// </summary>
+    Task<IReadOnlyList<Order>> GetUnpaidByTableAsync(
+        Guid tenantId,
+        Guid tableId,
         CancellationToken cancellationToken = default);
     /// <summary>Every status change of the order, oldest first.</summary>
     Task<IReadOnlyList<OrderStatusHistory>> GetStatusHistoryAsync(Guid orderId, CancellationToken cancellationToken = default);

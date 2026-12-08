@@ -6,54 +6,93 @@ namespace RushOrder.Domain.Entities;
 
 public sealed class Payment : TenantEntity
 {
-    public Guid OrderId { get; private set; }
+    // Only on payments recorded before bills spanned several orders; see OrderIds.
+    public Guid? OrderId { get; private set; }
+    public Guid? TableId { get; private set; }
     public Guid? CustomerId { get; private set; }
+    // The part of the bill this payment settles. The tip is charged with it but kept apart, so it
+    // never counts towards the bill or its VAT.
     public Money Amount { get; private set; } = null!;
+    public Money TipAmount { get; private set; } = null!;
+    public BillSplitMode? SplitMode { get; private set; }
+    // Equal split: how many people share the bill.
+    public int? SplitParts { get; private set; }
+    // The table's unpaid orders when the payment started: the bill it belongs to.
+    public Guid[] OrderIds { get; private set; } = [];
+    // Split by dish: the order lines it pays for.
+    public Guid[] OrderItemIds { get; private set; } = [];
     public PaymentMethod Method { get; private set; }
     public string Provider { get; private set; } = string.Empty;
     public string? ProviderPaymentId { get; private set; }
     public PaymentStatus Status { get; private set; } = PaymentStatus.Pending;
     public string? ReceiptUrl { get; private set; }
     public string? FailureReason { get; private set; }
+    // A guest may ask for the receipt by email once; a table session must not become a mailer.
+    public DateTimeOffset? ReceiptEmailedAt { get; private set; }
 
     private Payment() { } // EF Core
 
-    private Payment(
-        Guid tenantId,
-        Guid orderId,
-        Guid? customerId,
-        Money amount,
-        PaymentMethod method,
-        string provider) : base(tenantId)
-    {
-        if (orderId == Guid.Empty) throw new ArgumentException("OrderId cannot be empty.", nameof(orderId));
-        ArgumentNullException.ThrowIfNull(amount);
-        ArgumentException.ThrowIfNullOrWhiteSpace(provider);
+    private Payment(Guid tenantId) : base(tenantId) { }
 
-        OrderId = orderId;
-        CustomerId = customerId;
-        Amount = amount;
-        Method = method;
-        Provider = provider;
-    }
-
-    public static Payment Create(
+    /// <summary>A guest's payment towards the bill of a table, which may span several orders.</summary>
+    public static Payment CreateForTableBill(
         Guid tenantId,
-        Guid orderId,
+        Guid tableId,
+        IReadOnlyCollection<Guid> orderIds,
+        BillSplitMode splitMode,
         Money amount,
+        Money tip,
         PaymentMethod method,
         string provider,
-        Guid? customerId = null,
-        string? providerPaymentId = null)
+        int? splitParts = null,
+        IReadOnlyCollection<Guid>? orderItemIds = null,
+        Guid? customerId = null)
     {
-        var payment = new Payment(tenantId, orderId, customerId, amount, method, provider);
-        payment.ProviderPaymentId = providerPaymentId;
-        return payment;
+        if (tableId == Guid.Empty) throw new ArgumentException("TableId cannot be empty.", nameof(tableId));
+        if (orderIds.Count == 0) throw new ArgumentException("A bill has at least one order.", nameof(orderIds));
+        ArgumentNullException.ThrowIfNull(amount);
+        ArgumentNullException.ThrowIfNull(tip);
+        if (amount.Amount <= 0) throw new ArgumentException("Amount must be positive.", nameof(amount));
+        if (tip.Amount < 0) throw new ArgumentException("Tip cannot be negative.", nameof(tip));
+        if (tip.Currency != amount.Currency) throw new ArgumentException("Tip and amount must share a currency.", nameof(tip));
+        if (splitMode == BillSplitMode.Equal && splitParts is not (>= 2))
+            throw new ArgumentException("An equal split needs at least two parts.", nameof(splitParts));
+        if (splitMode == BillSplitMode.Items && (orderItemIds is null || orderItemIds.Count == 0))
+            throw new ArgumentException("A split by dish needs at least one dish.", nameof(orderItemIds));
+        ArgumentException.ThrowIfNullOrWhiteSpace(provider);
+
+        return new Payment(tenantId)
+        {
+            TableId = tableId,
+            OrderIds = [.. orderIds],
+            SplitMode = splitMode,
+            SplitParts = splitMode == BillSplitMode.Equal ? splitParts : null,
+            OrderItemIds = splitMode == BillSplitMode.Items ? [.. orderItemIds!] : [],
+            Amount = amount,
+            TipAmount = tip,
+            Method = method,
+            Provider = provider,
+            CustomerId = customerId
+        };
     }
 
+    /// <summary>What the guest is charged: their part of the bill plus the tip.</summary>
+    public Money ChargedAmount => Amount + TipAmount;
+
+    public void AttachProviderPayment(string providerPaymentId)
+    {
+        ArgumentException.ThrowIfNullOrWhiteSpace(providerPaymentId);
+        if (ProviderPaymentId is not null)
+            throw new InvalidOperationException("The payment already has a provider payment.");
+        ProviderPaymentId = providerPaymentId;
+        UpdatedAt = DateTimeOffset.UtcNow;
+    }
+
+    // The provider has the final word: a charge it reports as taken is recorded even when the
+    // guest gave up on it here first, because the money has moved.
     public void Complete(string providerPaymentId, string? receiptUrl = null)
     {
-        if (Status != PaymentStatus.Pending)
+        if (Status is PaymentStatus.Completed or PaymentStatus.Refunded)
             throw new InvalidOperationException($"Cannot complete a payment in status {Status}.");
         ArgumentException.ThrowIfNullOrWhiteSpace(providerPaymentId);
 
@@ -69,6 +108,25 @@ public sealed class Payment : TenantEntity
             throw new InvalidOperationException($"Cannot fail a payment in status {Status}.");
         Status = PaymentStatus.Failed;
         FailureReason = reason;
+        UpdatedAt = DateTimeOffset.UtcNow;
+    }
+
+    public void MarkReceiptEmailed()
+    {
+        if (Status != PaymentStatus.Completed)
+            throw new InvalidOperationException("Only a completed payment has a receipt.");
+        if (ReceiptEmailedAt is not null)
+            throw new InvalidOperationException("The receipt was already sent.");
+        ReceiptEmailedAt = DateTimeOffset.UtcNow;
+        UpdatedAt = ReceiptEmailedAt.Value;
+    }
+
+    /// <summary>The guest gave up before paying, which frees their part of the bill for others.</summary>
+    public void Cancel()
+    {
+        if (Status != PaymentStatus.Pending)
+            throw new InvalidOperationException($"Cannot cancel a payment in status {Status}.");
+        Status = PaymentStatus.Cancelled;
         UpdatedAt = DateTimeOffset.UtcNow;
     }
 

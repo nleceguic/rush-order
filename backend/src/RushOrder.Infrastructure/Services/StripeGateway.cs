@@ -16,18 +16,23 @@ public sealed class StripeGateway : IStripeGateway
         long amountCents,
         string currency,
         string? connectAccountId,
-        Guid orderId,
+        Guid paymentId,
+        Guid tableId,
         CancellationToken cancellationToken = default)
     {
         var createOptions = new PaymentIntentCreateOptions
         {
             Amount = amountCents,
             Currency = currency,
-            Metadata = new Dictionary<string, string> { ["orderId"] = orderId.ToString() },
+            Metadata = new Dictionary<string, string>
+            {
+                ["paymentId"] = paymentId.ToString(),
+                ["tableId"] = tableId.ToString()
+            },
             AutomaticPaymentMethods = new PaymentIntentAutomaticPaymentMethodsOptions { Enabled = true }
         };
 
-        RequestOptions? requestOptions = null;
+        var requestOptions = new RequestOptions { IdempotencyKey = $"payment-{paymentId}" };
         if (!string.IsNullOrEmpty(connectAccountId))
         {
             var fee = (long)(amountCents * _options.ApplicationFeePercent);
@@ -44,13 +49,19 @@ public sealed class StripeGateway : IStripeGateway
         return new StripeIntentResult(intent.Id, intent.ClientSecret);
     }
 
-    public async Task<string> GetPaymentIntentStatusAsync(
+    public async Task CancelPaymentIntentAsync(
         string paymentIntentId,
         CancellationToken cancellationToken = default)
     {
         var service = new PaymentIntentService();
-        var intent = await service.GetAsync(paymentIntentId, null, null, cancellationToken);
-        return intent.Status;
+        try
+        {
+            await service.CancelAsync(paymentIntentId, null, null, cancellationToken);
+        }
+        catch (StripeException ex) when (ex.StripeError?.Code == "payment_intent_unexpected_state")
+        {
+            // Already succeeded, failed for good or cancelled: nothing left to stop.
+        }
     }
 
     public async Task<string> CreateRefundAsync(

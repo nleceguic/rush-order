@@ -60,18 +60,6 @@ public sealed class RefundPaymentCommandHandler
         payment.Refund();
         await _unitOfWork.SaveChangesAsync(cancellationToken);
 
-        return new PaymentDto(
-            payment.Id,
-            payment.OrderId,
-            payment.CustomerId,
-            payment.Amount.Amount,
-            payment.Amount.Currency,
-            payment.Method.ToString(),
-            payment.Provider,
-            payment.ProviderPaymentId,
-            payment.Status.ToString(),
-            payment.ReceiptUrl,
-            payment.FailureReason,
-            payment.CreatedAt);
+        return PaymentDto.From(payment);
     }
 }

@@ -7,7 +7,7 @@ using RushOrder.Application.Common.Interfaces;
 using RushOrder.Application.Common.Security;
 using RushOrder.Application.Payments.Commands;
 using RushOrder.Application.Payments.DTOs;
-using RushOrder.Domain.Enums;
+using RushOrder.Application.Payments.Queries;
 
 namespace RushOrder.API.Controllers;
 
@@ -25,37 +25,53 @@ public sealed class PaymentsController : ApiController
         _publishableKey = stripeApiOptions.Value.PublishableKey;
     }
 
-    // POST /api/v1/payments/intent
-    [HttpPost("intent")]
+    // GET /api/v1/payments/config
+    [HttpGet("config")]
+    [AllowAnonymous]
+    [EndpointSummary("Stripe publishable key")]
+    [EndpointDescription("The key the web app loads Stripe.js with, so it never has to be baked into a build.")]
+    [ProducesResponseType(typeof(ApiResponse<PaymentsConfigDto>), StatusCodes.Status200OK)]
+    public IActionResult GetConfig() => OkData(new PaymentsConfigDto(_publishableKey));
+
+    // GET /api/v1/payments/bill/{paymentId}
+    [HttpGet("bill/{paymentId:guid}")]
     [Authorize(Policy = AuthPolicies.TableSessionOrStaff)]
-    [ProducesResponseType(typeof(ApiResponse<object>), StatusCodes.Status200OK)]
-    [ProducesResponseType(typeof(ApiResponse<object>), StatusCodes.Status422UnprocessableEntity)]
-    public Task<IActionResult> CreateIntent([FromBody] CreateIntentRequest req, CancellationToken ct) =>
+    [EndpointSummary("Status of a guest's bill payment")]
+    [EndpointDescription(
+        "Pending until the Stripe webhook reports the charge, then Completed or Failed. The phone " +
+        "shows the payment as done only once this says Completed.")]
+    [ProducesResponseType(typeof(ApiResponse<BillPaymentDto>), StatusCodes.Status200OK)]
+    [ProducesResponseType(typeof(ApiResponse<object>), StatusCodes.Status404NotFound)]
+    public Task<IActionResult> GetBillPayment(Guid paymentId, CancellationToken ct) =>
+        ExecuteAsync(async () => OkData(await Mediator.Send(new GetBillPaymentQuery(paymentId), ct)));
+
+    // POST /api/v1/payments/bill/{paymentId}/cancel
+    [HttpPost("bill/{paymentId:guid}/cancel")]
+    [Authorize(Policy = AuthPolicies.TableSessionOrStaff)]
+    [EndpointSummary("Give up a bill payment before it is charged")]
+    [EndpointDescription("Cancels the Stripe intent and frees the guest's part for the table. A payment no longer pending is left as it is.")]
+    [ProducesResponseType(StatusCodes.Status204NoContent)]
+    [ProducesResponseType(typeof(ApiResponse<object>), StatusCodes.Status404NotFound)]
+    public Task<IActionResult> CancelBillPayment(Guid paymentId, CancellationToken ct) =>
         ExecuteAsync(async () =>
         {
-            var result = await Mediator.Send(
-                new CreatePaymentIntentCommand(req.OrderId, req.Method, req.CustomerId), ct);
-
-            return OkData(new
-            {
-                clientSecret = result.ClientSecret,
-                paymentId = result.PaymentId,
-                paymentIntentId = result.PaymentIntentId,
-                publishableKey = _publishableKey
-            });
+            await Mediator.Send(new CancelBillPaymentCommand(paymentId), ct);
+            return NoContent();
         });
 
-    // POST /api/v1/payments/confirm
-    [HttpPost("confirm")]
+    // POST /api/v1/payments/bill/{paymentId}/receipt
+    [HttpPost("bill/{paymentId:guid}/receipt")]
     [Authorize(Policy = AuthPolicies.TableSessionOrStaff)]
-    [ProducesResponseType(typeof(ApiResponse<ConfirmPaymentResult>), StatusCodes.Status200OK)]
+    [EndpointSummary("Email the receipt of a completed bill payment")]
+    [EndpointDescription("Once per payment, to the address the guest types after paying.")]
+    [ProducesResponseType(StatusCodes.Status204NoContent)]
     [ProducesResponseType(typeof(ApiResponse<object>), StatusCodes.Status404NotFound)]
     [ProducesResponseType(typeof(ApiResponse<object>), StatusCodes.Status422UnprocessableEntity)]
-    public Task<IActionResult> Confirm([FromBody] ConfirmRequest req, CancellationToken ct) =>
+    public Task<IActionResult> EmailReceipt(Guid paymentId, [FromBody] EmailReceiptRequest req, CancellationToken ct) =>
         ExecuteAsync(async () =>
         {
-            var result = await Mediator.Send(new ConfirmPaymentCommand(req.PaymentIntentId), ct);
-            return OkData(result);
+            await Mediator.Send(new EmailPaymentReceiptCommand(paymentId, req.Email), ct);
+            return NoContent();
         });
 
     // GET /api/v1/payments/{orderId}
@@ -88,24 +104,6 @@ public sealed class PaymentsController : ApiController
             return OkData(result);
         });
 
-    // POST /api/v1/payments/split
-    [HttpPost("split")]
-    [Authorize(Policy = AuthPolicies.TableSessionOrStaff)]
-    [ProducesResponseType(typeof(ApiResponse<IReadOnlyList<SplitPaymentIntentResult>>), StatusCodes.Status200OK)]
-    [ProducesResponseType(typeof(ApiResponse<object>), StatusCodes.Status422UnprocessableEntity)]
-    public Task<IActionResult> Split([FromBody] SplitRequest req, CancellationToken ct) =>
-        ExecuteAsync(async () =>
-        {
-            var splits = req.Splits
-                .Select(s => new SplitEntry(s.CustomerId, s.Amount))
-                .ToList()
-                .AsReadOnly();
-
-            var results = await Mediator.Send(
-                new CreateSplitPaymentCommand(req.OrderId, req.Method, splits), ct);
-            return OkData(results);
-        });
-
     // POST /api/v1/payments/webhook
     // Reads raw body — must be registered before body-reading middleware touches it
     [HttpPost("webhook")]
@@ -136,8 +134,6 @@ public sealed class PaymentsController : ApiController
 
 // ── Request DTOs (controller-local, no need to pollute Application layer) ──
 
-public record CreateIntentRequest(Guid OrderId, PaymentMethod Method, Guid? CustomerId = null);
-public record ConfirmRequest(string PaymentIntentId);
 public record RefundRequest(decimal? Amount = null, string? Reason = null);
-public record SplitEntryRequest(Guid? CustomerId, decimal Amount);
-public record SplitRequest(Guid OrderId, PaymentMethod Method, IReadOnlyList<SplitEntryRequest> Splits);
+public record EmailReceiptRequest(string Email);
+public record PaymentsConfigDto(string PublishableKey);

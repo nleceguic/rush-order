@@ -29,6 +29,11 @@ public sealed class Order : TenantEntity
     public int RedeemedPoints { get; private set; }
     public string? CancellationReason { get; private set; }
 
+    // Payment and kitchen run apart: guests may settle the bill while a round is still cooking,
+    // and that round keeps going through the kitchen until it is served.
+    public DateTimeOffset? PaidAt { get; private set; }
+    public bool IsPaid => PaidAt.HasValue;
+
     private Order() { } // EF Core
 
     private Order(
@@ -108,18 +113,29 @@ public sealed class Order : TenantEntity
     {
         EnsureStatus(OrderStatus.Ready);
         SetStatus(OrderStatus.Served);
+        if (IsPaid) SetStatus(OrderStatus.Paid);
     }
 
+    /// <summary>
+    /// Records that the order is paid for. A served order closes as Paid at once; any other
+    /// keeps its kitchen status and closes when it is served.
+    /// </summary>
     public void Pay()
     {
-        if (Status != OrderStatus.Served && Status != OrderStatus.Confirmed)
-            throw new InvalidOperationException($"Cannot pay an order in status {Status}.");
-        SetStatus(OrderStatus.Paid);
+        if (Status == OrderStatus.Cancelled)
+            throw new InvalidOperationException("Cannot pay a cancelled order.");
+        if (IsPaid)
+            throw new InvalidOperationException("The order is already paid.");
+
+        PaidAt = DateTimeOffset.UtcNow;
+        UpdatedAt = PaidAt.Value;
+        RaiseDomainEvent(new OrderPaidEvent(Id, TenantId, RestaurantId, TableId));
+        if (Status == OrderStatus.Served) SetStatus(OrderStatus.Paid);
     }
 
     public void Cancel(string reason)
     {
-        if (Status is OrderStatus.Paid or OrderStatus.Cancelled)
+        if (IsPaid || Status is OrderStatus.Paid or OrderStatus.Cancelled)
             throw new InvalidOperationException($"Cannot cancel an order in status {Status}.");
         ArgumentException.ThrowIfNullOrWhiteSpace(reason);
         CancellationReason = reason;
@@ -137,7 +153,7 @@ public sealed class Order : TenantEntity
         IEnumerable<string>? modifiers = null,
         IEnumerable<Guid>? optionIds = null)
     {
-        if (Status is OrderStatus.Paid or OrderStatus.Cancelled)
+        if (IsPaid || Status is OrderStatus.Paid or OrderStatus.Cancelled)
             throw new InvalidOperationException($"Cannot add items to an order in status {Status}.");
 
         // A half portion and a full one of the same dish are different lines in the kitchen.
@@ -166,7 +182,7 @@ public sealed class Order : TenantEntity
 
     public void RemoveItem(Guid orderItemId)
     {
-        if (Status is OrderStatus.Paid or OrderStatus.Cancelled)
+        if (IsPaid || Status is OrderStatus.Paid or OrderStatus.Cancelled)
             throw new InvalidOperationException($"Cannot remove items from an order in status {Status}.");
 
         var item = _items.FirstOrDefault(i => i.Id == orderItemId)

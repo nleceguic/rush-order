@@ -68,7 +68,7 @@ public abstract class ApiController : ControllerBase
         }
         catch (BusinessRuleException ex)
         {
-            return ErrorResponse(ex.Message);
+            return ex.Code is null ? ErrorResponse(ex.Message) : ErrorResponse(ex.Message, ex.Code);
         }
         catch (ValidationException ex)
         {
