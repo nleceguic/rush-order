@@ -1,447 +1,233 @@
-import { useState, useRef, useEffect, useLayoutEffect, useCallback } from 'react'
-import type { MenuProduct, SelectedOptions, VariantGroup, ExtraGroup } from '../types'
-import type { CartModifier } from '@shared/types'
-import { AllergenIcons } from './AllergenIcons'
-import { BlurImage } from './BlurImage'
+import { useEffect, useId, useRef, useState } from 'react'
+import { UtensilsCrossed, X } from 'lucide-react'
+import { useTranslation } from 'react-i18next'
+import { Button } from '@shared/components/Button'
+import { Chip } from '@shared/components/Chip'
+import { IconButton } from '@shared/components/IconButton'
+import { QuantityStepper } from '@shared/components/QuantityStepper'
+import { Sheet, SheetTitle } from '@shared/components/Sheet'
+import { toast } from '@shared/components/Toast'
 import { useCartStore } from '@shared/store/cartStore'
-import { useFocusTrap } from '@shared/hooks/useFocusTrap'
-import { useScrollLock } from '@shared/hooks/useScrollLock'
 import { formatCurrency } from '@shared/utils/format'
-import { useRecommendations } from '@features/recommendations/hooks/useRecommendations'
-import { RecommendationsRail } from '@features/recommendations/components/RecommendationsRail'
+import { allergenId, isKnownAllergen } from '../utils/allergens'
+import {
+  initialSelection, linePrice, missingGroups, pickedOptions, pricingGroupId, toggleOption, unitPrice,
+  type OptionSelection,
+} from '../utils/options'
+import { visibleTags } from '../utils/tags'
+import { BlurImage } from './BlurImage'
+import { OptionGroupField } from './OptionGroupField'
+import type { MenuProduct } from '../types'
+
+// The server keeps kitchen notes to the same length.
+const KITCHEN_NOTE_MAX = 140
+// The server takes at most 50 of one dish per line.
+const MAX_QUANTITY = 50
+const ADDED_TOAST_MS = 2500
 
 interface ProductDetailSheetProps {
+  /** The dish to show; null closes the sheet. */
   product: MenuProduct | null
   onClose: () => void
 }
 
-function calcTotal(product: MenuProduct, opts: SelectedOptions): number {
-  let total = product.price * opts.quantity
-
-  for (const group of product.variants ?? []) {
-    const optId = opts.variants[group.id]
-    if (optId !== undefined) {
-      const opt = group.options.find((o) => o.id === optId)
-      if (opt !== undefined) total += opt.priceModifier * opts.quantity
-    }
-  }
-
-  for (const group of product.extras ?? []) {
-    for (const extraId of opts.extras[group.id] ?? []) {
-      const opt = group.options.find((o) => o.id === extraId)
-      if (opt !== undefined) total += opt.price * opts.quantity
-    }
-  }
-
-  return total
-}
-
-function buildModifiers(product: MenuProduct, opts: SelectedOptions): CartModifier[] {
-  const mods: CartModifier[] = []
-  for (const group of product.variants ?? []) {
-    const optId = opts.variants[group.id]
-    if (optId !== undefined) {
-      const opt = group.options.find((o) => o.id === optId)
-      if (opt !== undefined) mods.push({ name: group.name, value: opt.name, price: opt.priceModifier })
-    }
-  }
-  for (const group of product.extras ?? []) {
-    for (const extraId of opts.extras[group.id] ?? []) {
-      const opt = group.options.find((o) => o.id === extraId)
-      if (opt !== undefined) mods.push({ name: group.name, value: opt.name, price: opt.price })
-    }
-  }
-  return mods
-}
-
-const INITIAL_OPTS: SelectedOptions = { variants: {}, extras: {}, quantity: 1 }
-
-// Matches the Ver pedido button's transition duration (duration-300).
-const EXIT_DURATION = 300
-
+/** A dish in full, with its options, a note for the kitchen and how many to add. */
 export function ProductDetailSheet({ product, onClose }: ProductDetailSheetProps) {
-  const addItem      = useCartStore((s) => s.addItem)
-  const cartItems     = useCartStore((s) => s.items)
-  const restaurantId  = useCartStore((s) => s.restaurantId)
-  const [opts, setOpts] = useState<SelectedOptions>(INITIAL_OPTS)
+  // Keep the last dish while the sheet slides away, so it does not empty out as it closes.
+  const [shown, setShown] = useState(product)
+  // Each opening starts afresh (menu price, one unit, no note), even for the dish just closed.
+  const [opening, setOpening] = useState({ open: product !== null, count: 0 })
+  if (product !== null && product !== shown) setShown(product)
+  if ((product !== null) !== opening.open) {
+    setOpening({ open: product !== null, count: opening.count + (product !== null ? 1 : 0) })
+  }
 
-  // Kept mounted (with stale content) while the close animation plays, so the
-  // sheet has something to render as it slides out instead of vanishing instantly.
-  const [displayProduct, setDisplayProduct] = useState<MenuProduct | null>(null)
-  const [open, setOpen] = useState(false)
-  const sheetRef = useRef<HTMLDivElement>(null)
+  if (shown === null) return null
+  return <DishSheet key={`${shown.id}:${opening.count}`} product={shown} open={product !== null} onClose={onClose} />
+}
 
+interface DishSheetProps {
+  product: MenuProduct
+  open:    boolean
+  onClose: () => void
+}
+
+function DishSheet({ product, open, onClose }: DishSheetProps) {
+  const { t } = useTranslation()
+  const addItem = useCartStore((s) => s.addItem)
+  const [selection, setSelection] = useState<OptionSelection>(() => initialSelection(product))
+  const [quantity, setQuantity] = useState(1)
+  const [note, setNote] = useState('')
+  const groupRefs = useRef(new Map<string, HTMLFieldSetElement>())
+  const idBase = useId()
+  const noteCountId = useId()
+
+  // Options or the dish itself can sell out while the sheet is open; drop picks that went.
   useEffect(() => {
-    if (product !== null) {
-      setDisplayProduct(product)
-      return
-    }
-
-    setOpen(false)
-    const timer = setTimeout(() => setDisplayProduct(null), EXIT_DURATION)
-    return () => clearTimeout(timer)
+    setSelection((current) => {
+      const next = { ...initialSelection(product), ...current }
+      for (const group of product.optionGroups) {
+        next[group.id] = (next[group.id] ?? []).filter((id) => group.options.some((o) => o.id === id && o.isAvailable))
+      }
+      return next
+    })
   }, [product])
 
-  // Flip to the open (visible) position right after the sheet mounts in its
-  // closed one. A forced synchronous reflow between the two guarantees the
-  // browser has registered the closed styles before we change them — a plain
-  // requestAnimationFrame (even doubled) can get coalesced with the mount and
-  // silently skip the enter transition.
-  useLayoutEffect(() => {
-    if (displayProduct === null) return
-    sheetRef.current?.getBoundingClientRect()
-    const raf = requestAnimationFrame(() => setOpen(true))
-    return () => cancelAnimationFrame(raf)
-  }, [displayProduct])
+  const missing = missingGroups(product, selection)
+  const total = linePrice(product, selection, quantity)
+  const pricing = pricingGroupId(product)
+  const tags = visibleTags(product.tags)
+  const allergens = product.allergens ?? []
 
-  // The product being viewed counts as part of "tu selección" for the
-  // recommendation signal (manual pairing rules / co-occurrence), even
-  // before it's actually added to the cart.
-  const cartProductIds = displayProduct !== null
-    ? Array.from(new Set([...cartItems.map((i) => i.productId), displayProduct.id]))
-    : []
-  const { data: recommendations = [] } = useRecommendations(
-    displayProduct !== null ? (restaurantId ?? undefined) : undefined,
-    cartProductIds,
-  )
-  const [dragY, setDragY] = useState(0)
-  const startY  = useRef(0)
-  useFocusTrap(sheetRef, open)
-
-  // Reset state on new product
-  useEffect(() => {
-    if (product !== null) {
-      setOpts(INITIAL_OPTS)
-      setDragY(0)
+  const add = () => {
+    const firstMissing = missing[0]
+    if (firstMissing !== undefined) {
+      groupRefs.current.get(firstMissing.id)?.focus()
+      return
     }
-  // eslint-disable-next-line react-hooks/exhaustive-deps -- reset only when a different product opens
-  }, [product?.id])
-
-  useScrollLock(product !== null)
-
-  useEffect(() => {
-    if (product === null) return
-    const onKey = (e: KeyboardEvent) => { if (e.key === 'Escape') onClose() }
-    document.addEventListener('keydown', onKey)
-    return () => document.removeEventListener('keydown', onKey)
-  }, [product, onClose])
-
-  const onTouchStart = useCallback((e: React.TouchEvent) => {
-    startY.current = e.touches[0]?.clientY ?? 0
-  }, [])
-
-  const onTouchMove = useCallback((e: React.TouchEvent) => {
-    const delta = (e.touches[0]?.clientY ?? 0) - startY.current
-    if (delta > 0) setDragY(delta)
-  }, [])
-
-  const onTouchEnd = useCallback(() => {
-    if (dragY > 100) onClose()
-    setDragY(0)
-  }, [dragY, onClose])
-
-  const setVariant = (groupId: string, optId: string) =>
-    setOpts((p) => ({ ...p, variants: { ...p.variants, [groupId]: optId } }))
-
-  const toggleExtra = (groupId: string, optId: string) =>
-    setOpts((p) => {
-      const cur = p.extras[groupId] ?? []
-      const next = cur.includes(optId) ? cur.filter((id) => id !== optId) : [...cur, optId]
-      return { ...p, extras: { ...p.extras, [groupId]: next } }
+    const trimmed = note.trim()
+    addItem({
+      productId: product.id,
+      name:      product.name,
+      price:     unitPrice(product, selection),
+      quantity,
+      modifiers: pickedOptions(product, selection).map(({ group, option }) => ({
+        optionId: option.id,
+        name:     group.name,
+        value:    option.name,
+        price:    option.supplement,
+      })),
+      ...(trimmed.length > 0 ? { notes: trimmed } : {}),
     })
-
-  const handleAdd = () => {
-    if (product === null) return
-    const unitPrice = calcTotal(product, { ...opts, quantity: 1 })
-    const modifiers = buildModifiers(product, opts)
-    const base      = { productId: product.id, name: product.name, price: unitPrice, quantity: opts.quantity, modifiers }
-    if (opts.notes !== undefined) {
-      addItem({ ...base, notes: opts.notes })
-    } else {
-      addItem(base)
-    }
+    toast.info(t('menu.product.added', { count: quantity, name: product.name }), ADDED_TOAST_MS)
     onClose()
   }
 
-  if (displayProduct === null) return null
+  const addLabel = !product.isAvailable
+    ? t('menu.soldOut')
+    : missing[0] !== undefined
+      ? t('menu.product.choose', { group: missing[0].name })
+      : t('menu.product.add', { total: formatCurrency(total) })
 
-  const total = calcTotal(displayProduct, opts)
+  const emptyPhoto = (
+    <span className="flex h-full w-full items-center justify-center bg-light-image-placeholder">
+      <UtensilsCrossed aria-hidden="true" className="h-14 w-14 text-light-text-faint" strokeWidth={1.25} />
+    </span>
+  )
 
   return (
-    <>
-      {/* Backdrop */}
-      <div
-        className={`fixed inset-0 z-40 bg-black/50 backdrop-blur-xs transition-opacity duration-300 ease-out ${
-          open ? 'opacity-100' : 'opacity-0 pointer-events-none'
-        }`}
-        onClick={onClose}
-        aria-hidden="true"
-      />
-
-      {/* Sheet */}
-      <div
-        ref={sheetRef}
-        role="dialog"
-        aria-modal="true"
-        aria-label={displayProduct.name}
-        aria-hidden={!open}
-        className={`fixed inset-x-0 z-50 flex flex-col rounded-t-3xl bg-white shadow-2xl overflow-hidden max-h-[92dvh] ${
-          open ? '' : 'pointer-events-none'
-        }`}
-        style={{
-          // `bottom` (not `transform`) on purpose — animating a GPU-composited
-          // transform on an element that also has border-radius +
-          // overflow-hidden can rasterize the two top corners with visibly
-          // different anti-aliasing in Chromium. The live drag offset still
-          // needs to track the finger instantly, which `bottom` does just as
-          // well as `transform` since transitions are off while dragging.
-          bottom:     open ? `${-dragY}px` : '-100%',
-          opacity:    open ? 1 : 0,
-          transition: dragY === 0 ? 'bottom 300ms ease-out, opacity 300ms ease-out' : 'none',
-        }}
-        onTouchStart={onTouchStart}
-        onTouchMove={onTouchMove}
-        onTouchEnd={onTouchEnd}
-      >
-        {/* Drag handle */}
-        <div className="flex justify-center pt-3 pb-1 flex-shrink-0">
-          <div className="h-1 w-10 rounded-full bg-gray-300" aria-hidden />
+    <Sheet
+      open={open}
+      onOpenChange={(next) => { if (!next) onClose() }}
+      variant="media"
+      footer={
+        <div className="flex items-center gap-3">
+          <QuantityStepper
+            value={quantity}
+            onChange={setQuantity}
+            min={1}
+            max={MAX_QUANTITY}
+            decreaseLabel={t('menu.product.decrease')}
+            increaseLabel={t('menu.product.increase')}
+          />
+          <Button size={56} className="flex-1 tabular-nums" disabled={!product.isAvailable} onClick={add}>
+            {addLabel}
+          </Button>
         </div>
-
-        {/* Scrollable body */}
-        <div className="overflow-y-auto flex-1 overscroll-contain scrollbar-hide">
-          {/* Hero image */}
-          {displayProduct.imageUrl !== undefined && (
-            <BlurImage
-              src={displayProduct.imageUrl}
-              alt={`Foto de ${displayProduct.name}`}
-              placeholder={displayProduct.imagePlaceholder}
-              className="h-56 w-full"
-            />
-          )}
-
-          <div className="px-5 py-4 space-y-6">
-            {/* Name + description */}
-            <div>
-              <h2 className="text-xl font-bold text-light-text">{displayProduct.name}</h2>
-              {displayProduct.description !== undefined && (
-                <p className="mt-2 text-sm text-gray-600 leading-relaxed">{displayProduct.description}</p>
-              )}
-            </div>
-
-            {/* Allergens */}
-            {displayProduct.allergens !== undefined && displayProduct.allergens.length > 0 && (
-              <div>
-                <SectionLabel>Alérgenos</SectionLabel>
-                <AllergenIcons allergens={displayProduct.allergens} showLabels size="md" />
-              </div>
-            )}
-
-            {/* Nutrition */}
-            {displayProduct.nutrition !== undefined && (
-              <div>
-                <SectionLabel>Información nutricional</SectionLabel>
-                <div className="grid grid-cols-4 gap-2">
-                  {displayProduct.nutrition.calories !== undefined && (
-                    <NutriCell label="Kcal" value={displayProduct.nutrition.calories} />
-                  )}
-                  {displayProduct.nutrition.protein !== undefined && (
-                    <NutriCell label="Proteína" value={`${displayProduct.nutrition.protein}g`} />
-                  )}
-                  {displayProduct.nutrition.carbs !== undefined && (
-                    <NutriCell label="Carbos" value={`${displayProduct.nutrition.carbs}g`} />
-                  )}
-                  {displayProduct.nutrition.fat !== undefined && (
-                    <NutriCell label="Grasa" value={`${displayProduct.nutrition.fat}g`} />
-                  )}
-                </div>
-              </div>
-            )}
-
-            {/* Variants */}
-            {displayProduct.variants?.map((group) => (
-              <VariantSection
-                key={group.id}
-                group={group}
-                selected={opts.variants[group.id]}
-                onSelect={(optId) => setVariant(group.id, optId)}
-              />
-            ))}
-
-            {/* Extras */}
-            {displayProduct.extras?.map((group) => (
-              <ExtraSection
-                key={group.id}
-                group={group}
-                selected={opts.extras[group.id] ?? []}
-                onToggle={(optId) => toggleExtra(group.id, optId)}
-              />
-            ))}
-
-            {/* Notes */}
-            <div>
-              <SectionLabel>Notas</SectionLabel>
-              <textarea
-                id="sheet-notes"
-                rows={2}
-                value={opts.notes ?? ''}
-                onChange={(e) => {
-                  const val = e.target.value
-                  setOpts((p) => {
-                    if (val.length > 0) return { ...p, notes: val }
-                    return { variants: p.variants, extras: p.extras, quantity: p.quantity }
-                  })
-                }}
-                placeholder="Ej: sin cebolla, alergia a la mostaza…"
-                className="w-full rounded-xl border-gray-200 text-sm resize-none focus:ring-ember"
-              />
-            </div>
-
-            {/* Quantity */}
-            <div className="flex items-center justify-between">
-              <span className="font-medium text-gray-700">Cantidad</span>
-              <div className="flex items-center gap-4">
-                <button
-                  onClick={() => setOpts((p) => ({ ...p, quantity: Math.max(1, p.quantity - 1) }))}
-                  disabled={opts.quantity <= 1}
-                  className="h-9 w-9 rounded-full border-2 border-gray-200 flex items-center justify-center text-xl hover:border-ember hover:text-ember-text disabled:opacity-40 disabled:hover:border-gray-200 disabled:hover:text-current transition-colors"
-                  aria-label="Reducir cantidad"
-                >
-                  −
-                </button>
-                <span className="w-6 text-center font-bold text-lg tabular-nums">
-                  {opts.quantity}
-                </span>
-                <button
-                  onClick={() => setOpts((p) => ({ ...p, quantity: p.quantity + 1 }))}
-                  className="h-9 w-9 rounded-full bg-ember text-on-ember flex items-center justify-center text-xl hover:brightness-95 transition-colors"
-                  aria-label="Aumentar cantidad"
-                >
-                  +
-                </button>
-              </div>
-            </div>
-
-          </div>
-
-          {/* También te puede gustar */}
-          {recommendations.length > 0 && (
-            <div className="mt-2 mb-2">
-              <RecommendationsRail title="También te puede gustar" recommendations={recommendations} />
-            </div>
-          )}
-
-          <div className="h-2 px-5" aria-hidden />
-        </div>
-
-        {/* Sticky add button */}
-        <div className="flex-shrink-0 border-t bg-white px-5 py-4">
-          <button
-            onClick={handleAdd}
-            disabled={!displayProduct.isAvailable}
-            className="w-full rounded-2xl bg-ember py-4 font-bold text-on-ember text-base hover:brightness-95 disabled:opacity-50 transition-colors"
-          >
-            Añadir al pedido — {formatCurrency(total)}
-          </button>
-        </div>
+      }
+    >
+      <div className="relative h-[240px] shrink-0">
+        {product.imageUrl !== undefined ? (
+          <BlurImage
+            src={product.imageUrl}
+            alt=""
+            placeholder={product.imagePlaceholder}
+            className="h-full w-full"
+            fallback={emptyPhoto}
+          />
+        ) : emptyPhoto}
+        <IconButton
+          aria-label={t('action.close')}
+          onClick={onClose}
+          className="absolute left-4 top-4 border-0 shadow-md"
+        >
+          <X aria-hidden="true" className="h-5 w-5" strokeWidth={2} />
+        </IconButton>
       </div>
-    </>
-  )
-}
 
-function SectionLabel({ children }: { children: React.ReactNode }) {
-  return (
-    <p className="text-xs font-semibold text-gray-400 uppercase tracking-wider mb-2">{children}</p>
-  )
-}
+      <div className="flex flex-col gap-[22px] p-5">
+        <div className="flex flex-col gap-2">
+          {tags.length > 0 && (
+            <div className="flex flex-wrap gap-1.5">
+              {tags.map(({ tag, tone }) => (
+                <Chip key={tag} variant="tag" tone={tone}>{t(`menu.tags.${tag}`)}</Chip>
+              ))}
+            </div>
+          )}
+          <SheetTitle className="text-24 font-bold tracking-[-0.01em]">{product.name}</SheetTitle>
+          {(product.description ?? '') !== '' && (
+            <p className="text-15 leading-[1.5] text-light-text-muted">{product.description}</p>
+          )}
+        </div>
 
-function NutriCell({ label, value }: { label: string; value: string | number }) {
-  return (
-    <div className="text-center bg-gray-50 rounded-xl py-2.5">
-      <p className="text-sm font-bold text-light-text">{value}</p>
-      <p className="text-[10px] text-gray-400 mt-0.5">{label}</p>
-    </div>
-  )
-}
-
-function VariantSection({
-  group, selected, onSelect,
-}: { group: VariantGroup; selected: string | undefined; onSelect: (id: string) => void }) {
-  return (
-    <div>
-      <div className="flex items-center gap-2 mb-3">
-        <SectionLabel>{group.name}</SectionLabel>
-        {group.required && (
-          <span className="text-[10px] bg-ember-tint text-ember-tint-on px-1.5 py-0.5 rounded-full font-medium -mt-2">
-            Obligatorio
-          </span>
+        {allergens.length > 0 && (
+          <section aria-labelledby={`${idBase}-allergens`} className="flex flex-col gap-2.5">
+            <h3 id={`${idBase}-allergens`} className="text-13 font-semibold uppercase tracking-[0.06em] text-light-text-muted">
+              {t('menu.product.allergens')}
+            </h3>
+            <ul className="flex flex-wrap gap-2">
+              {allergens.map((raw) => {
+                const id = allergenId(raw)
+                return (
+                  <li key={raw}>
+                    <Chip variant="tag" tone="allergen" className="px-3 py-1.5 text-13">
+                      {isKnownAllergen(id) ? t(`menu.allergens.${id}`) : raw.trim()}
+                    </Chip>
+                  </li>
+                )
+              })}
+            </ul>
+          </section>
         )}
-      </div>
-      <div className="space-y-2">
-        {group.options.map((opt) => (
-          <label key={opt.id} className="flex items-center justify-between cursor-pointer gap-3">
-            <div className="flex items-center gap-2">
-              <input
-                type="radio"
-                name={`variant-${group.id}`}
-                value={opt.id}
-                checked={selected === opt.id}
-                onChange={() => onSelect(opt.id)}
-                className="accent-ember"
-              />
-              <span className="text-sm">{opt.name}</span>
-            </div>
-            {opt.priceModifier !== 0 && (
-              <span className="text-sm text-gray-500 flex-shrink-0">
-                {opt.priceModifier > 0 ? '+' : ''}{formatCurrency(opt.priceModifier)}
-              </span>
-            )}
-          </label>
+
+        {product.optionGroups.map((group) => (
+          <OptionGroupField
+            key={group.id}
+            ref={(el) => {
+              if (el === null) groupRefs.current.delete(group.id)
+              else groupRefs.current.set(group.id, el)
+            }}
+            group={group}
+            picked={selection[group.id] ?? []}
+            basePrice={group.id === pricing ? product.price : undefined}
+            onToggle={(optionId) => setSelection((s) => toggleOption(s, group, optionId))}
+          />
         ))}
-      </div>
-    </div>
-  )
-}
 
-function ExtraSection({
-  group, selected, onToggle,
-}: { group: ExtraGroup; selected: string[]; onToggle: (id: string) => void }) {
-  return (
-    <div>
-      <div className="flex items-center gap-2 mb-3">
-        <SectionLabel>{group.name}</SectionLabel>
-        {group.maxSelections !== undefined && (
-          <span className="text-[10px] text-gray-400 -mt-2">Máx. {group.maxSelections}</span>
-        )}
+        <div className="flex flex-col gap-2">
+          <label htmlFor={`${idBase}-note`} className="text-13 font-semibold uppercase tracking-[0.06em] text-light-text-muted">
+            {t('menu.product.note')}
+          </label>
+          <textarea
+            id={`${idBase}-note`}
+            rows={2}
+            maxLength={KITCHEN_NOTE_MAX}
+            value={note}
+            onChange={(e) => setNote(e.target.value)}
+            placeholder={t('menu.product.notePlaceholder')}
+            aria-describedby={noteCountId}
+            className={[
+              'resize-none rounded-lg border border-light-border-strong bg-light-surface px-3.5 py-3 text-16 text-light-text',
+              'placeholder:text-light-text-faint',
+              'focus:border-ember focus:outline-hidden focus:ring-3 focus:ring-ember-ring',
+            ].join(' ')}
+          />
+          <p id={noteCountId} className="self-end text-12 tabular-nums text-light-text-muted">
+            <span aria-hidden="true">{note.length}/{KITCHEN_NOTE_MAX}</span>
+            <span className="sr-only">{t('menu.product.noteCount', { count: note.length, max: KITCHEN_NOTE_MAX })}</span>
+          </p>
+        </div>
       </div>
-      <div className="space-y-2">
-        {group.options.map((opt) => {
-          const checked = selected.includes(opt.id)
-          const atMax   = group.maxSelections !== undefined
-            && selected.length >= group.maxSelections
-            && !checked
-          return (
-            <label
-              key={opt.id}
-              className={`flex items-center justify-between gap-3 cursor-pointer ${atMax ? 'opacity-40 cursor-not-allowed' : ''}`}
-            >
-              <div className="flex items-center gap-2">
-                <input
-                  type="checkbox"
-                  checked={checked}
-                  disabled={atMax}
-                  onChange={() => { if (!atMax) onToggle(opt.id) }}
-                  className="accent-ember rounded"
-                />
-                <span className="text-sm">{opt.name}</span>
-              </div>
-              {opt.price > 0 && (
-                <span className="text-sm text-gray-500 flex-shrink-0">+{formatCurrency(opt.price)}</span>
-              )}
-            </label>
-          )
-        })}
-      </div>
-    </div>
+    </Sheet>
   )
 }

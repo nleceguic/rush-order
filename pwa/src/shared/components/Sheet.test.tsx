@@ -47,4 +47,15 @@ describe('Sheet', () => {
     await waitFor(() => expect(screen.queryByRole('dialog')).not.toBeInTheDocument())
     expect(trigger).toHaveFocus()
   })
+
+  it('moves focus into the sheet and keeps Tab inside it', async () => {
+    render(<Harness />)
+    await userEvent.click(screen.getByRole('button', { name: 'Ver detalle' }))
+    const dialog = await screen.findByRole('dialog')
+
+    await waitFor(() => expect(dialog).toContainElement(document.activeElement as HTMLElement))
+    await userEvent.tab()
+    await userEvent.tab()
+    expect(dialog).toContainElement(document.activeElement as HTMLElement)
+  })
 })

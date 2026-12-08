@@ -71,7 +71,7 @@ export function useCheckout(): UseCheckoutReturn {
           name:      i.name,
           quantity:  i.quantity,
           unitPrice: i.price,
-          modifiers: i.modifiers.map((m) => `${m.name}: ${m.value}`),
+          optionIds: i.modifiers.map((m) => m.optionId),
           notes:     i.notes,
         })),
         ...(generalNotes.length > 0    ? { notes: generalNotes }    : {}),

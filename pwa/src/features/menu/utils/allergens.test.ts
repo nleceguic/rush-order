@@ -21,8 +21,8 @@ describe('allergensOnMenu', () => {
     const categories: MenuCategory[] = [{
       id: 'c', name: 'Entrantes', displayOrder: 0,
       products: [
-        { id: 'a', name: 'Croquetas', price: 8.5, isAvailable: true, allergens: ['leche', 'gluten', 'huevo'] },
-        { id: 'b', name: 'Cerveza',   price: 3,   isAvailable: true, allergens: ['Gluten', 'cebada'] },
+        { id: 'a', name: 'Croquetas', price: 8.5, isAvailable: true, allergens: ['leche', 'gluten', 'huevo'], optionGroups: [] },
+        { id: 'b', name: 'Cerveza',   price: 3,   isAvailable: true, allergens: ['Gluten', 'cebada'], optionGroups: [] },
       ],
     }]
 

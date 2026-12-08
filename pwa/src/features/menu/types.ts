@@ -4,37 +4,23 @@ export type ProductTag =
 // The diet filters the menu offers. Each one only lets through dishes the restaurant tagged.
 export type DietFilter = 'vegan' | 'glutenFree'
 
-export interface VariantOption {
+// The server prices the options again when the order arrives; these figures are for display.
+export interface ProductOption {
+  id:          string
+  name:        string
+  /** Added to the dish price per unit; never negative. */
+  supplement:  number
+  isAvailable: boolean
+}
+
+export interface ProductOptionGroup {
   id:            string
   name:          string
-  priceModifier: number
-}
-
-export interface VariantGroup {
-  id:       string
-  name:     string
-  required: boolean
-  options:  VariantOption[]
-}
-
-export interface ExtraOption {
-  id:    string
-  name:  string
-  price: number
-}
-
-export interface ExtraGroup {
-  id:             string
-  name:           string
-  maxSelections?: number
-  options:        ExtraOption[]
-}
-
-export interface NutritionInfo {
-  calories?: number
-  protein?:  number
-  carbs?:    number
-  fat?:      number
+  /** single: pick one (portion, how the meat is cooked); multiple: any number up to maxSelections. */
+  selection:     'single' | 'multiple'
+  required:      boolean
+  maxSelections: number | null
+  options:       ProductOption[]
 }
 
 export interface MenuProduct {
@@ -48,9 +34,7 @@ export interface MenuProduct {
   tags?:            ProductTag[]
   /** Free text as staff typed it ("leche", "Gluten"); compare through allergenId. */
   allergens?:       string[]
-  nutrition?:       NutritionInfo
-  variants?:        VariantGroup[]
-  extras?:          ExtraGroup[]
+  optionGroups:     ProductOptionGroup[]
 }
 
 export interface MenuCategory {
@@ -83,11 +67,4 @@ export interface QRData {
   upsellingEnabled?:     boolean
   sessionToken:          string
   sessionExpiresAt:      string
-}
-
-export interface SelectedOptions {
-  variants: Record<string, string>
-  extras:   Record<string, string[]>
-  notes?:   string
-  quantity: number
 }

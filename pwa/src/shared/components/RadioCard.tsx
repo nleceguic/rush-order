@@ -2,10 +2,12 @@ import type { ReactNode } from 'react'
 import * as RadioGroup from '@radix-ui/react-radio-group'
 import { focusVisible } from './focus'
 
-interface RadioCardGroupProps {
+// A visible heading names the group through aria-labelledby; without one, aria-label does.
+type GroupName = { 'aria-label': string } | { 'aria-labelledby': string }
+
+type RadioCardGroupProps = GroupName & {
   value:         string
   onValueChange: (value: string) => void
-  'aria-label':  string
   children:      ReactNode
   className?:    string
 }
@@ -49,7 +51,7 @@ export function RadioCard({ value, label, description, trailing, disabled }: Rad
         <span className="text-15 font-semibold">{label}</span>
         {description !== undefined && <span className="text-13 text-light-text-muted">{description}</span>}
       </span>
-      {trailing !== undefined && <span className="shrink-0 font-mono text-14 tabular-nums">{trailing}</span>}
+      {trailing !== undefined && <span className="shrink-0 text-15 font-semibold tabular-nums">{trailing}</span>}
     </RadioGroup.Item>
   )
 }

@@ -2,7 +2,7 @@ import { describe, it, expect } from 'vitest'
 import { matchesFilters } from './useMenuFilters'
 import type { MenuProduct } from '../types'
 
-const dish = (over: Partial<MenuProduct>): MenuProduct => ({ id: 'p', name: 'Plato', price: 5, isAvailable: true, ...over })
+const dish = (over: Partial<MenuProduct>): MenuProduct => ({ id: 'p', name: 'Plato', price: 5, isAvailable: true, optionGroups: [], ...over })
 
 describe('matchesFilters', () => {
   it('lets everything through with no filter on', () => {

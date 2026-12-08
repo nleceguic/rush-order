@@ -1,6 +1,6 @@
 import { useState } from 'react'
 import { describe, expect, it } from 'vitest'
-import { render, screen } from '@testing-library/react'
+import { render, screen, waitFor } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { RadioCard, RadioCardGroup } from './RadioCard'
 import { focusVisible } from './focus'
@@ -37,5 +37,17 @@ describe('RadioCard', () => {
     expect(checked).toHaveFocus()
     expect(checked).toHaveClass('min-h-touch-large')
     expect(checked.className).toContain(focusVisible)
+  })
+
+  it('moves the choice with the arrow keys', async () => {
+    render(<Harness />)
+    await userEvent.tab()
+
+    // Radix moves focus on the next tick and checks the card if the key is still down then,
+    // as it is for a person; release it afterwards.
+    await userEvent.keyboard('{ArrowDown>}')
+    await waitFor(() => expect(screen.getByRole('radio', { name: /Para compartir/ })).toBeChecked())
+    await userEvent.keyboard('{/ArrowDown}')
+    expect(screen.getByRole('radio', { name: /Para compartir/ })).toHaveFocus()
   })
 })

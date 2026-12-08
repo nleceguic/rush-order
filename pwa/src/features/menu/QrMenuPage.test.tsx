@@ -5,6 +5,7 @@ import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
 import { RouterProvider, createMemoryRouter } from 'react-router-dom'
 import TableLayout from './TableLayout'
 import QrMenuPage from './QrMenuPage'
+import { ToastContainer } from '@shared/components/Toast'
 import { useCartStore } from '@shared/store/cartStore'
 import { useMenuFiltersStore } from './store/menuFiltersStore'
 import type { MenuCategory, QRData } from './types'
@@ -43,19 +44,39 @@ const MENU: { categories: MenuCategory[] } = {
     {
       id: 'starters', name: 'Entrantes', displayOrder: 0,
       products: [
-        { id: 'croq', name: 'Croquetas de jamón ibérico', price: 8.5, isAvailable: true, tags: ['popular'], allergens: ['gluten', 'leche'] },
-        { id: 'gaz',  name: 'Gazpacho andaluz', price: 5.5, isAvailable: true, tags: ['vegan', 'glutenFree'], allergens: [] },
-        { id: 'brav', name: 'Patatas bravas', price: 5.5, isAvailable: false, tags: [], allergens: ['huevo'] },
+        {
+          id: 'croq', name: 'Croquetas de jamón ibérico', price: 8.5, isAvailable: true, tags: ['popular'],
+          description: 'Caseras, con jamón ibérico de bellota y bechamel cremosa. Fritas al momento.',
+          allergens: ['gluten', 'leche'],
+          optionGroups: [
+            {
+              id: 'size', name: 'Ración', selection: 'single', required: true, maxSelections: null,
+              options: [
+                { id: 'half', name: 'Media ración · 6 uds', supplement: 0, isAvailable: true },
+                { id: 'full', name: 'Ración · 12 uds', supplement: 7, isAvailable: true },
+              ],
+            },
+            {
+              id: 'extras', name: 'Extras', selection: 'multiple', required: false, maxSelections: 1,
+              options: [
+                { id: 'alioli', name: 'Alioli', supplement: 0.8, isAvailable: true },
+                { id: 'brava', name: 'Salsa brava', supplement: 0.6, isAvailable: true },
+              ],
+            },
+          ],
+        },
+        { id: 'gaz',  name: 'Gazpacho andaluz', price: 5.5, isAvailable: true, tags: ['vegan', 'glutenFree'], allergens: [], optionGroups: [] },
+        { id: 'brav', name: 'Patatas bravas', price: 5.5, isAvailable: false, tags: [], allergens: ['huevo'], optionGroups: [] },
       ],
     },
     {
       id: 'desserts', name: 'Postres', displayOrder: 1,
-      products: [{ id: 'flan', name: 'Flan', price: 4, isAvailable: true, tags: [], allergens: ['huevo', 'leche'] }],
+      products: [{ id: 'flan', name: 'Flan', price: 4, isAvailable: true, tags: [], allergens: ['huevo', 'leche'], optionGroups: [] }],
     },
   ],
 }
 
-function renderMenu() {
+function renderMenu(entry = '/menu/QR1/order') {
   get.mockImplementation((url: string) => {
     if (url.startsWith('/v1/qr/')) return Promise.resolve({ data: QR })
     if (url.startsWith('/v1/menu/public/')) return Promise.resolve({ data: structuredClone(MENU) })
@@ -64,9 +85,26 @@ function renderMenu() {
   const client = new QueryClient({ defaultOptions: { queries: { retry: false } } })
   const router = createMemoryRouter(
     [{ path: '/menu/:qrToken', element: <TableLayout />, children: [{ path: 'order', element: <QrMenuPage /> }] }],
-    { initialEntries: ['/menu/QR1/order'] },
+    { initialEntries: ['/menu/QR1/order', entry].filter((e, i, all) => all.indexOf(e) === i).slice(-1) },
   )
-  render(<QueryClientProvider client={client}><RouterProvider router={router} /></QueryClientProvider>)
+  render(
+    <QueryClientProvider client={client}>
+      <RouterProvider router={router} />
+      <ToastContainer />
+    </QueryClientProvider>,
+  )
+  return router
+}
+
+// The sheet's drag handling needs pointer capture, which jsdom lacks: click without pointer events.
+const press = (element: HTMLElement) => fireEvent.click(element)
+// Prices carry a no-break space before the euro sign; a leading ^ anchors the match.
+const euros = (text: string) =>
+  new RegExp(text.replace(/[+.()]/g, '\\$&').replace(' €', '\\s€'))
+
+async function openCroquetas() {
+  await userEvent.click(await screen.findByRole('button', { name: 'Croquetas de jamón ibérico, ver detalle' }))
+  return screen.findByRole('dialog', { name: 'Croquetas de jamón ibérico' })
 }
 
 const card = (name: string) => screen.getByText(name).closest('article') as HTMLElement
@@ -142,5 +180,132 @@ describe('QrMenuPage', () => {
     const gazpacho = card('Gazpacho andaluz')
     expect(await within(gazpacho).findByText('Agotado')).toBeInTheDocument()
     expect(within(gazpacho).queryByRole('button', { name: /Añadir/ })).not.toBeInTheDocument()
+  })
+
+  describe('dish sheet', () => {
+    it('shows the dish in full with its allergens by name and its portions with full prices', async () => {
+      renderMenu()
+      const sheet = await openCroquetas()
+
+      expect(within(sheet).getByRole('heading', { name: 'Croquetas de jamón ibérico' })).toBeInTheDocument()
+      expect(within(sheet).getByText(/Fritas al momento/)).toBeInTheDocument()
+      expect(within(sheet).getByText('Lo más pedido')).toBeInTheDocument()
+      const allergens = within(sheet).getByRole('region', { name: 'Alérgenos' })
+      expect(within(allergens).getAllByRole('listitem').map((li) => li.textContent)).toEqual(['Gluten', 'Leche'])
+      const portions = within(sheet).getByRole('radiogroup', { name: 'Ración' })
+      expect(within(portions).getByRole('radio', { name: /Media ración/ })).toHaveAttribute('aria-checked', 'true')
+      expect(within(portions).getByRole('radio', { name: /Ración · 12 uds/ })).toHaveTextContent(euros('15,50 €'))
+      // An extra reads as its name and what it adds.
+      expect(within(sheet).getByRole('checkbox', { name: /^Alioli\s*\+0,80\s€$/ })).not.toBeChecked()
+      expect(within(sheet).getByRole('button', { name: euros('Añadir · 8,50 €') })).toBeInTheDocument()
+    })
+
+    it('recalculates the total with every option and the quantity', async () => {
+      renderMenu()
+      const sheet = await openCroquetas()
+
+      press(within(sheet).getByRole('radio', { name: /Ración · 12 uds/ }))
+      expect(within(sheet).getByRole('button', { name: euros('Añadir · 15,50 €') })).toBeInTheDocument()
+      press(within(sheet).getByRole('checkbox', { name: /Alioli/ }))
+      expect(within(sheet).getByRole('button', { name: euros('Añadir · 16,30 €') })).toBeInTheDocument()
+      // One extra at most: the other one cannot be picked until the first is dropped.
+      expect(within(sheet).getByRole('checkbox', { name: /Salsa brava/ })).toBeDisabled()
+      press(within(sheet).getByRole('button', { name: 'Añadir una' }))
+      press(within(sheet).getByRole('button', { name: 'Añadir una' }))
+      expect(within(sheet).getByRole('button', { name: euros('Añadir · 48,90 €') })).toBeInTheDocument()
+      press(within(sheet).getByRole('checkbox', { name: /Alioli/ }))
+      press(within(sheet).getByRole('checkbox', { name: /Salsa brava/ }))
+      press(within(sheet).getByRole('radio', { name: /Media ración/ }))
+      press(within(sheet).getByRole('button', { name: 'Quitar una' }))
+      expect(within(sheet).getByRole('button', { name: euros('Añadir · 18,20 €') })).toBeInTheDocument()
+    })
+
+    it('adds the dish with its options and note, closes, says so and updates the order bar', async () => {
+      const router = renderMenu()
+      const sheet = await openCroquetas()
+
+      press(within(sheet).getByRole('radio', { name: /Ración · 12 uds/ }))
+      press(within(sheet).getByRole('button', { name: 'Añadir una' }))
+      const note = within(sheet).getByRole('textbox', { name: 'Nota para cocina' })
+      expect(note).toHaveAttribute('maxLength', '140')
+      fireEvent.change(note, { target: { value: '  bien doradas ' } })
+      expect(note).toHaveAccessibleDescription('15 de 140 caracteres')
+      press(within(sheet).getByRole('button', { name: euros('Añadir · 31,00 €') }))
+
+      await vi.waitFor(() => expect(screen.queryByRole('dialog')).not.toBeInTheDocument())
+      expect(router.state.location.search).toBe('')
+      expect(screen.getByRole('status')).toHaveTextContent('Añadidos al pedido: 2 × Croquetas de jamón ibérico')
+      expect(screen.getByRole('button', { name: euros('^Ver pedido: 2 platos, 31,00 €') })).toBeInTheDocument()
+      expect(useCartStore.getState().items).toEqual([
+        expect.objectContaining({
+          productId: 'croq', price: 15.5, quantity: 2, notes: 'bien doradas',
+          modifiers: [{ optionId: 'full', name: 'Ración', value: 'Ración · 12 uds', price: 7 }],
+        }),
+      ])
+    })
+
+    it('starts afresh every time the sheet opens', async () => {
+      renderMenu()
+      let sheet = await openCroquetas()
+      press(within(sheet).getByRole('radio', { name: /Ración · 12 uds/ }))
+      press(within(sheet).getByRole('button', { name: 'Añadir una' }))
+      fireEvent.change(within(sheet).getByRole('textbox', { name: 'Nota para cocina' }), { target: { value: 'x' } })
+      press(within(sheet).getByRole('button', { name: 'Cerrar' }))
+      await vi.waitFor(() => expect(screen.queryByRole('dialog')).not.toBeInTheDocument())
+
+      sheet = await openCroquetas()
+
+      expect(within(sheet).getByRole('radio', { name: /Media ración/ })).toHaveAttribute('aria-checked', 'true')
+      expect(within(sheet).getByRole('textbox', { name: 'Nota para cocina' })).toHaveValue('')
+      expect(within(sheet).getByRole('button', { name: euros('Añadir · 8,50 €') })).toBeInTheDocument()
+    })
+
+    it('opens the sheet from the quick add of a dish that needs a choice', async () => {
+      renderMenu()
+      await userEvent.click(await screen.findByRole('button', { name: 'Añadir Croquetas de jamón ibérico: elige las opciones' }))
+
+      expect(await screen.findByRole('dialog', { name: 'Croquetas de jamón ibérico' })).toBeInTheDocument()
+      expect(useCartStore.getState().items).toEqual([])
+    })
+
+    it('puts the dish in the address so going back closes the sheet', async () => {
+      const router = renderMenu()
+      await openCroquetas()
+      expect(router.state.location.search).toBe('?dish=croq')
+
+      await act(() => router.navigate(-1))
+
+      await vi.waitFor(() => expect(screen.queryByRole('dialog')).not.toBeInTheDocument())
+      expect(router.state.location.pathname).toBe('/menu/QR1/order')
+    })
+
+    it('opens a dish from a link and closes it without leaving the menu', async () => {
+      const router = renderMenu('/menu/QR1/order?dish=croq')
+      const sheet = await screen.findByRole('dialog', { name: 'Croquetas de jamón ibérico' })
+
+      press(within(sheet).getByRole('button', { name: 'Cerrar' }))
+
+      await vi.waitFor(() => expect(screen.queryByRole('dialog')).not.toBeInTheDocument())
+      expect(router.state.location.pathname).toBe('/menu/QR1/order')
+      expect(router.state.location.search).toBe('')
+    })
+
+    it('drops a link to a dish that is not on the menu', async () => {
+      const router = renderMenu('/menu/QR1/order?dish=gone')
+      await screen.findByText('Gazpacho andaluz')
+
+      await vi.waitFor(() => expect(router.state.location.search).toBe(''))
+      expect(screen.queryByRole('dialog')).not.toBeInTheDocument()
+    })
+
+    it('keeps keyboard focus inside the sheet', async () => {
+      renderMenu()
+      const sheet = await openCroquetas()
+
+      await vi.waitFor(() => expect(sheet).toContainElement(document.activeElement as HTMLElement))
+      expect(sheet).toHaveAttribute('role', 'dialog')
+      expect(screen.getByRole('button', { name: 'Iniciar sesión', hidden: true }).closest('[aria-hidden="true"]'))
+        .not.toBeNull()
+    })
   })
 })

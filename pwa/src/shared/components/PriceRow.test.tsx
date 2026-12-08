@@ -8,7 +8,9 @@ describe('PriceRow', () => {
     render(<PriceRow label="Base imponible" amount={47.73} />)
     expect(screen.getByText('Base imponible')).toBeInTheDocument()
     const amount = screen.getByText(/47,73\s€/)
-    expect(amount).toHaveClass('font-mono', 'tabular-nums')
+    // The customer app sets prices in Inter, as its mockups do; only the figures are tabular.
+    expect(amount).toHaveClass('tabular-nums')
+    expect(amount).not.toHaveClass('font-mono')
   })
 
   it('follows a language change', async () => {

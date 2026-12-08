@@ -1,5 +1,6 @@
-import { useMemo, useRef, useState } from 'react'
+import { useEffect, useMemo, useRef, useState } from 'react'
 import { useTranslation } from 'react-i18next'
+import { useLocation, useNavigate, useSearchParams } from 'react-router-dom'
 import { useTableContext } from './TableLayout'
 import { useMenu } from './hooks/useMenu'
 import { useMenuAvailability } from './hooks/useMenuAvailability'
@@ -28,12 +29,21 @@ import type { MenuCategory, MenuProduct } from './types'
 
 const NO_CATEGORIES: MenuCategory[] = []
 
+// The open dish lives in the address (?dish=<id>), so the phone's back button closes it
+// and a shared link opens it.
+const DISH_PARAM = 'dish'
+
+interface DishSheetState { dishSheet?: boolean }
+
 export default function QrMenuPage() {
   const { t, i18n } = useTranslation()
   const { qrToken, qr } = useTableContext()
   const locale = i18n.resolvedLanguage ?? 'es'
 
-  const [selectedId, setSelectedId]       = useState<string | null>(null)
+  const [searchParams, setSearchParams]   = useSearchParams()
+  const location                          = useLocation()
+  const navigate                          = useNavigate()
+  const selectedId                        = searchParams.get(DISH_PARAM)
   const [cartOpen, setCartOpen]           = useState(false)
   const [allergensOpen, setAllergensOpen] = useState(false)
   const [searchOpen, setSearchOpen]       = useState(false)
@@ -75,7 +85,26 @@ export default function QrMenuPage() {
     [menu.data, allCategories],
   )
 
-  const openProduct = (product: MenuProduct) => setSelectedId(product.id)
+  const withDish = (id: string | null) => (current: URLSearchParams) => {
+    const next = new URLSearchParams(current)
+    if (id === null) next.delete(DISH_PARAM)
+    else next.set(DISH_PARAM, id)
+    return next
+  }
+  const openProduct = (product: MenuProduct) =>
+    setSearchParams(withDish(product.id), { state: { dishSheet: true } satisfies DishSheetState })
+  // Opening pushed an entry, so going back removes it just as the back button would. A dish
+  // reached through a link has no entry of ours behind it: drop the parameter in place instead.
+  const closeProduct = () => {
+    if ((location.state as DishSheetState | null)?.dishSheet === true) void navigate(-1)
+    else setSearchParams(withDish(null), { replace: true })
+  }
+
+  // A link to a dish that is no longer on the menu should not leave a dead parameter behind.
+  const unknownDish = menu.data !== undefined && selectedId !== null && selected === null
+  useEffect(() => {
+    if (unknownDish) setSearchParams(withDish(null), { replace: true })
+  }, [unknownDish, setSearchParams])
   const closeSearch = () => {
     setSearchOpen(false)
     setQuery('')
@@ -164,7 +193,7 @@ export default function QrMenuPage() {
         dishCount={dishCount}
       />
 
-      <ProductDetailSheet product={selected} onClose={() => setSelectedId(null)} />
+      <ProductDetailSheet product={selected} onClose={closeProduct} />
 
       <CartBar hidden={selected !== null || cartOpen} onClick={() => setCartOpen(true)} />
 

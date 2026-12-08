@@ -331,6 +331,22 @@
       "label": "Ver pedido",
       "aria_one": "Ver pedido: {{count}} plato, {{total}}",
       "aria_other": "Ver pedido: {{count}} platos, {{total}}"
+    },
+    "addWithOptions": "Añadir {{name}}: elige las opciones",
+    "addMoreWithOptions": "{{name}}, {{count}} en el pedido: añadir otro con sus opciones",
+    "product": {
+      "add":             "Añadir · {{total}}",
+      "added_one":       "Añadido al pedido: {{name}}",
+      "added_other":     "Añadidos al pedido: {{count}} × {{name}}",
+      "choose":          "Elige: {{group}}",
+      "decrease":        "Quitar una",
+      "increase":        "Añadir una",
+      "allergens":       "Alérgenos",
+      "note":            "Nota para cocina",
+      "notePlaceholder": "Ej.: bien hechas, sin perejil…",
+      "noteCount":       "{{count}} de {{max}} caracteres",
+      "upTo":            "hasta {{count}}",
+      "optional":        "opcional"
     }
   }
 }
