@@ -41,6 +41,9 @@ public sealed class BillPaymentTests : IntegrationTestBase
         await SucceedAsync(paymentId, total + 2.50m);
 
         (await PaymentStatusAsync(guest, paymentId)).Should().Be("Completed");
+        var paidFor = (await guest.GetFromJsonAsync<JsonElement>($"/api/v1/payments/bill/{paymentId}"))
+            .GetProperty("data").GetProperty("orderIds").EnumerateArray().Select(e => e.GetGuid());
+        paidFor.Should().Equal([first, second], "the guest rates the latest round once paid");
         (await GetBillAsync(guest, table.Id)).GetProperty("rounds").GetInt32().Should().Be(0);
 
         using var scope = Factory.Services.CreateScope();
