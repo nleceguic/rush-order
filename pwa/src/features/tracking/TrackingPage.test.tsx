@@ -73,11 +73,15 @@ const ROUNDS = [
 
 let current: Tracking
 
-function renderTracking(initial: Tracking, requests: unknown[] = []) {
+function renderTracking(
+  initial: Tracking,
+  requests: unknown[] = [],
+  answerTracking: () => Promise<unknown> = () => Promise.resolve({ data: structuredClone(current) }),
+) {
   current = initial
   get.mockImplementation((url: string) => {
     if (url.startsWith('/v1/qr/')) return Promise.resolve({ data: QR })
-    if (url === '/v1/orders/o1/tracking') return Promise.resolve({ data: structuredClone(current) })
+    if (url === '/v1/orders/o1/tracking') return answerTracking()
     if (url === '/v1/tables/t1/orders/active') return Promise.resolve({ data: ROUNDS })
     if (url === '/v1/tables/t1/service-requests') return Promise.resolve({ data: requests })
     if (url === '/v1/web-push/public-key') return Promise.reject(new Error('not in this test'))
@@ -224,5 +228,31 @@ describe('TrackingPage', () => {
 
     await user.click(await screen.findByRole('button', { name: 'Pedir la cuenta' }))
     expect(router.state.location.pathname).toBe('/menu/QR1/bill')
+  })
+})
+
+describe('TrackingPage while loading and when the order cannot be read', () => {
+  const failure = (status?: number) => () =>
+    Promise.reject(Object.assign(new Error('failed'), { isAxiosError: true, ...(status !== undefined ? { response: { status } } : {}) }))
+
+  it('says it is loading while the order is on its way', async () => {
+    renderTracking(tracking(), [], () => new Promise(() => undefined))
+    expect(await screen.findByRole('status', { name: 'Cargando…' })).toBeInTheDocument()
+  })
+
+  it('says the order could not load and reads it again on retry', async () => {
+    let answer: () => Promise<unknown> = failure()
+    renderTracking(tracking(), [], () => answer())
+    expect(await screen.findByRole('alert')).toHaveTextContent('No hemos podido cargar tu pedido.')
+
+    answer = () => Promise.resolve({ data: tracking() })
+    await userEvent.click(screen.getByRole('button', { name: 'Reintentar' }))
+    expect(await screen.findByText('Pedido #0851 · Mesa 4')).toBeInTheDocument()
+  })
+
+  it('sends the guest back to the menu when the order is not from this table', async () => {
+    renderTracking(tracking(), [], failure(404))
+    expect(await screen.findByRole('alert')).toHaveTextContent('Este pedido no es de tu mesa o ya no existe.')
+    expect(screen.getByRole('link', { name: 'Volver a la carta' })).toHaveAttribute('href', '/menu/QR1/order')
   })
 })

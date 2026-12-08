@@ -143,6 +143,14 @@ beforeEach(() => {
 })
 
 describe('BillPage', () => {
+  it('says it is loading while the bill is on its way', async () => {
+    renderBill(bill())
+    const answer = get.getMockImplementation()
+    get.mockImplementation((url: string) =>
+      url === '/v1/tables/t1/bill' ? new Promise(() => undefined) : answer?.(url))
+    expect(await screen.findByRole('status', { name: 'Cargando…' })).toBeInTheDocument()
+  })
+
   it('heads the bill with the table, its rounds and the total', async () => {
     renderBill(bill())
 
