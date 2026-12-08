@@ -4,24 +4,30 @@ import { generateUUID } from '../utils/deviceFingerprint'
 
 type ToastType = 'success' | 'error' | 'info' | 'warning'
 
+interface ToastAction {
+  label:   string
+  onClick: () => void
+}
+
 interface ToastItem {
   id:       string
   message:  string
   type:     ToastType
   duration: number
+  action?:  ToastAction
 }
 
 interface ToastStore {
   toasts: ToastItem[]
-  push:   (message: string, type?: ToastType, duration?: number) => void
+  push:   (message: string, type?: ToastType, duration?: number, action?: ToastAction) => void
   remove: (id: string) => void
 }
 
 const useToastStore = create<ToastStore>()((set) => ({
   toasts: [],
-  push:   (message, type = 'info', duration = 3500) =>
+  push:   (message, type = 'info', duration = 3500, action) =>
     set((s) => ({
-      toasts: [...s.toasts, { id: generateUUID(), message, type, duration }],
+      toasts: [...s.toasts, { id: generateUUID(), message, type, duration, ...(action !== undefined ? { action } : {}) }],
     })),
   remove: (id) => set((s) => ({ toasts: s.toasts.filter((t) => t.id !== id) })),
 }))
@@ -32,6 +38,9 @@ export const toast = {
   error:   (msg: string, duration?: number) => useToastStore.getState().push(msg, 'error', duration),
   info:    (msg: string, duration?: number) => useToastStore.getState().push(msg, 'info', duration),
   warning: (msg: string, duration?: number) => useToastStore.getState().push(msg, 'warning', duration),
+  // Long enough to read the message and reach the button: "Quitado del pedido · Deshacer".
+  withAction: (msg: string, action: ToastAction, duration = 6000) =>
+    useToastStore.getState().push(msg, 'info', duration, action),
 }
 
 const TYPE_CLASSES: Record<ToastType, string> = {
@@ -52,6 +61,18 @@ function ToastEntry({ item, onRemove }: { item: ToastItem; onRemove: () => void 
       className={`flex items-center gap-3 rounded-xl px-4 py-3 shadow-lg text-sm font-medium ${TYPE_CLASSES[item.type]}`}
     >
       <span className="flex-1">{item.message}</span>
+      {item.action !== undefined && (
+        <button
+          type="button"
+          onClick={() => {
+            item.action?.onClick()
+            onRemove()
+          }}
+          className="-my-2 min-h-touch rounded-md px-2 font-bold text-ember-link underline-offset-2 hover:underline"
+        >
+          {item.action.label}
+        </button>
+      )}
       <button onClick={onRemove} className="opacity-70 hover:opacity-100 transition-opacity" aria-label="Cerrar">
         ✕
       </button>

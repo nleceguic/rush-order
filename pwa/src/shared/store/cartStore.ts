@@ -12,7 +12,7 @@ export function cartStorageKey(qrCode: string | null): string {
   return qrCode === null ? CART_KEY : `${CART_KEY}:${qrCode}`
 }
 
-const emptyCart = { items: [], round: 1, completedOrders: [] }
+const emptyCart = { items: [], notes: '', round: 1, completedOrders: [] }
 
 // The same dish with the same options and note is one line; any difference is another.
 function makeKey(productId: string, notes: string | undefined, modifiers: CartModifier[]): string {
@@ -31,6 +31,8 @@ interface AddItemInput {
 
 interface CartStore {
   items:           CartItem[]
+  // The note for the whole order ("allergies, bring the gazpacho first"); it goes with the round.
+  notes:           string
   restaurantId:    string | null
   tableId:         string | null
   round:           number
@@ -38,6 +40,9 @@ interface CartStore {
 
   addItem:         (input: AddItemInput) => void
   removeItem:      (key: string) => void
+  // Puts a removed line back where it was, for "undo".
+  restoreItem:     (item: CartItem, index: number) => void
+  setNotes:        (notes: string) => void
   updateQuantity:  (key: string, quantity: number) => void
   clear:           () => void
   setRestaurantId: (id: string) => void
@@ -79,6 +84,16 @@ export const useCartStore = create<CartStore>()(
       removeItem: (key) =>
         set((s) => ({ items: s.items.filter((i) => i.key !== key) })),
 
+      restoreItem: (item, index) =>
+        set((s) => {
+          if (s.items.some((i) => i.key === item.key)) return s
+          const items = [...s.items]
+          items.splice(Math.min(index, items.length), 0, item)
+          return { items }
+        }),
+
+      setNotes: (notes) => set({ notes }),
+
       updateQuantity: (key, quantity) =>
         set((s) => ({
           items: quantity <= 0
@@ -93,6 +108,7 @@ export const useCartStore = create<CartStore>()(
       nextRound: (order) =>
         set((s) => ({
           items:           [],
+          notes:           '',
           round:           s.round + 1,
           completedOrders: [...s.completedOrders, order],
         })),
@@ -105,6 +121,7 @@ export const useCartStore = create<CartStore>()(
       storage: createJSONStorage(() => sessionStorage),
       partialize: (s) => ({
         items:           s.items,
+        notes:           s.notes,
         restaurantId:    s.restaurantId,
         tableId:         s.tableId,
         round:           s.round,

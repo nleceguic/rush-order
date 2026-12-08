@@ -1,4 +1,4 @@
-import { Minus, Plus } from 'lucide-react'
+import { Minus, Plus, X } from 'lucide-react'
 import { useTranslation } from 'react-i18next'
 import { focusVisible } from './focus'
 
@@ -10,6 +10,9 @@ interface QuantityStepperProps {
   // Name the dish in the labels when several steppers share a screen ("Quitar una croqueta").
   decreaseLabel?: string
   increaseLabel?: string
+  // At the last unit the minus turns into a cross that takes the whole line away.
+  onRemove?:      () => void
+  removeLabel?:   string
   className?:     string
 }
 
@@ -26,9 +29,12 @@ export function QuantityStepper({
   max = 99,
   decreaseLabel,
   increaseLabel,
+  onRemove,
+  removeLabel,
   className = '',
 }: QuantityStepperProps) {
   const { t } = useTranslation()
+  const removes = onRemove !== undefined && value <= Math.max(min, 1)
 
   return (
     <div
@@ -40,11 +46,11 @@ export function QuantityStepper({
       <button
         type="button"
         className={STEP_BUTTON}
-        aria-label={decreaseLabel ?? t('common.decrease')}
-        disabled={value <= min}
-        onClick={() => onChange(Math.max(min, value - 1))}
+        aria-label={removes ? removeLabel ?? t('common.remove') : decreaseLabel ?? t('common.decrease')}
+        disabled={!removes && value <= min}
+        onClick={() => (removes ? onRemove() : onChange(Math.max(min, value - 1)))}
       >
-        <Minus size={20} aria-hidden="true" />
+        {removes ? <X size={20} aria-hidden="true" /> : <Minus size={20} aria-hidden="true" />}
       </button>
       <output aria-live="polite" className="min-w-6 text-center text-15 font-bold tabular-nums">
         {value}

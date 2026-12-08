@@ -72,4 +72,27 @@ describe('cartStore', () => {
 
     expect(useCartStore.getState()).toMatchObject({ restaurantId: 'r1', tableId: 't4', items: [] })
   })
+
+  it('puts a removed line back in its place', async () => {
+    const { useCartStore } = await loadStores()
+    useCartStore.getState().addItem(croquetas)
+    useCartStore.getState().addItem(bravas)
+    const [first] = useCartStore.getState().items
+
+    useCartStore.getState().removeItem(first!.key)
+    useCartStore.getState().restoreItem(first!, 0)
+
+    expect(useCartStore.getState().items.map((i) => i.productId)).toEqual(['p1', 'p2'])
+  })
+
+  it('starts the next round with no lines and no order note', async () => {
+    const { useCartStore } = await loadStores()
+    useCartStore.getState().addItem(croquetas)
+    useCartStore.getState().setNotes('sin prisa')
+
+    useCartStore.getState().nextRound({ id: 'o1', number: '1', round: 1, items: [], total: 8.5, createdAt: '' })
+
+    expect(useCartStore.getState()).toMatchObject({ items: [], notes: '', round: 2 })
+    expect(useCartStore.getState().completedOrders).toHaveLength(1)
+  })
 })
