@@ -37,6 +37,8 @@
   --color-light-inverse-text: var(--light-inverse-text);
   --color-light-inverse-text-secondary: var(--light-inverse-text-secondary);
   --color-light-inverse-text-muted: var(--light-inverse-text-muted);
+  --color-light-danger: var(--light-danger);
+  --color-light-danger-tint: var(--light-danger-tint);
   --color-state-new-fg: var(--state-new-fg);
   --color-state-new-bg: var(--state-new-bg);
   --color-state-cooking-fg: var(--state-cooking-fg);
