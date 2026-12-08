@@ -5,6 +5,7 @@ namespace RushOrder.Domain.Entities;
 public sealed class OrderItem
 {
     private readonly List<string> _modifiers = [];
+    private readonly List<Guid> _optionIds = [];
 
     public Guid Id { get; private set; }
     public Guid ProductId { get; private set; }
@@ -13,6 +14,8 @@ public sealed class OrderItem
     public int Quantity { get; private set; }
     public string? Notes { get; private set; }
     public IReadOnlyList<string> Modifiers => _modifiers.AsReadOnly();
+    // The product options behind the modifiers, so the guest can order the same line again.
+    public IReadOnlyList<Guid> OptionIds => _optionIds.AsReadOnly();
 
     public Money LineTotal => UnitPrice * Quantity;
 
@@ -24,7 +27,8 @@ public sealed class OrderItem
         Money unitPrice,
         int quantity,
         string? notes,
-        IEnumerable<string>? modifiers)
+        IEnumerable<string>? modifiers,
+        IEnumerable<Guid>? optionIds = null)
     {
         if (productId == Guid.Empty) throw new ArgumentException("ProductId cannot be empty.", nameof(productId));
         ArgumentException.ThrowIfNullOrWhiteSpace(name);
@@ -38,6 +42,7 @@ public sealed class OrderItem
         Quantity = quantity;
         Notes = notes?.Trim();
         if (modifiers is not null) _modifiers.AddRange(modifiers.Where(m => !string.IsNullOrWhiteSpace(m)));
+        if (optionIds is not null) _optionIds.AddRange(optionIds);
     }
 
     internal void UpdateQuantity(int quantity)

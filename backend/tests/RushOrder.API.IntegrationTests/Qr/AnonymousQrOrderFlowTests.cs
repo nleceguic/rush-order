@@ -25,7 +25,7 @@ public sealed class AnonymousQrOrderFlowTests : RlsIntegrationTestBase
         var productIds = (await menuResponse.Content.ReadFromJsonAsync<JsonElement>())
             .GetProperty("data").GetProperty("categories").EnumerateArray()
             .SelectMany(c => c.GetProperty("products").EnumerateArray())
-            .Where(p => p.GetProperty("isAvailable").GetBoolean())
+            .Where(p => p.GetProperty("isAvailable").GetBoolean() && p.GetProperty("optionGroups").GetArrayLength() == 0)
             .Select(p => p.GetProperty("id").GetGuid())
             .Take(2)
             .ToList();
@@ -34,7 +34,7 @@ public sealed class AnonymousQrOrderFlowTests : RlsIntegrationTestBase
         {
             tableId,
             customerId = (Guid?)null,
-            items = new[] { new { productId = productIds[0], quantity = 1, notes = (string?)null, modifiers = Array.Empty<string>() } },
+            items = new[] { new { productId = productIds[0], quantity = 1, notes = (string?)null } },
             notes = (string?)null,
             source = "QR"
         });

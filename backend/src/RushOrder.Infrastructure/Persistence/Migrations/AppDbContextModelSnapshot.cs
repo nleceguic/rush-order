@@ -1397,12 +1397,18 @@ namespace RushOrder.Infrastructure.Persistence.Migrations
 
                             b1.Property<Guid>("Id");
 
+                            b1.PrimitiveCollection<string>("Modifiers")
+                                .IsRequired();
+
                             b1.Property<string>("Name")
                                 .IsRequired()
                                 .HasMaxLength(200);
 
                             b1.Property<string>("Notes")
                                 .HasMaxLength(300);
+
+                            b1.PrimitiveCollection<string>("OptionIds")
+                                .IsRequired();
 
                             b1.Property<Guid>("ProductId");
 
@@ -1574,6 +1580,67 @@ namespace RushOrder.Infrastructure.Persistence.Migrations
                             b1.WithOwner()
                                 .HasForeignKey("ProductId");
                         });
+
+                    b.OwnsMany("RushOrder.Domain.Entities.ProductOptionGroup", "OptionGroups", b1 =>
+                        {
+                            b1.Property<Guid>("ProductId");
+
+                            b1.Property<int>("__synthesizedOrdinal")
+                                .ValueGeneratedOnAdd();
+
+                            b1.Property<Guid>("Id");
+
+                            b1.Property<int?>("MaxSelections");
+
+                            b1.Property<string>("Name")
+                                .IsRequired();
+
+                            b1.Property<bool>("Required");
+
+                            b1.Property<string>("Selection")
+                                .IsRequired();
+
+                            b1.HasKey("ProductId", "__synthesizedOrdinal");
+
+                            b1.ToTable("products");
+
+                            b1
+                                .ToJson("option_groups")
+                                .HasColumnType("jsonb");
+
+                            b1.WithOwner()
+                                .HasForeignKey("ProductId");
+
+                            b1.OwnsMany("RushOrder.Domain.Entities.ProductOption", "Options", b2 =>
+                                {
+                                    b2.Property<Guid>("ProductOptionGroupProductId");
+
+                                    b2.Property<int>("ProductOptionGroup__synthesizedOrdinal");
+
+                                    b2.Property<int>("__synthesizedOrdinal")
+                                        .ValueGeneratedOnAdd();
+
+                                    b2.Property<Guid>("Id");
+
+                                    b2.Property<bool>("IsAvailable");
+
+                                    b2.Property<string>("Name")
+                                        .IsRequired();
+
+                                    b2.Property<decimal>("Supplement");
+
+                                    b2.HasKey("ProductOptionGroupProductId", "ProductOptionGroup__synthesizedOrdinal", "__synthesizedOrdinal");
+
+                                    b2.ToTable("products");
+
+                                    b2.WithOwner()
+                                        .HasForeignKey("ProductOptionGroupProductId", "ProductOptionGroup__synthesizedOrdinal");
+                                });
+
+                            b1.Navigation("Options");
+                        });
+
+                    b.Navigation("OptionGroups");
 
                     b.Navigation("Price")
                         .IsRequired();

@@ -64,6 +64,14 @@ public sealed class OrderConfiguration : IEntityTypeConfiguration<Order>
             item.Property(i => i.Id).IsRequired();
             item.Property(i => i.Name).HasMaxLength(200);
             item.Property(i => i.Notes).HasMaxLength(300);
+            // Read-only over a backing field, so EF only stores it when told to. Without
+            // this the kitchen never saw the options a guest picked.
+            item.PrimitiveCollection(i => i.Modifiers)
+                .HasField("_modifiers")
+                .UsePropertyAccessMode(PropertyAccessMode.Field);
+            item.PrimitiveCollection(i => i.OptionIds)
+                .HasField("_optionIds")
+                .UsePropertyAccessMode(PropertyAccessMode.Field);
             item.OwnsOne(i => i.UnitPrice, m =>
             {
                 m.Property(x => x.Amount).HasPrecision(18, 2);

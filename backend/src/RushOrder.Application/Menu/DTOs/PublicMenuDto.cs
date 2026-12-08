@@ -1,3 +1,5 @@
+using RushOrder.Application.Products.DTOs;
+
 namespace RushOrder.Application.Menu.DTOs;
 
 public record RestaurantInfoDto(
@@ -17,7 +19,8 @@ public record PublicMenuProductDto(
     IReadOnlyList<string> Allergens,
     IReadOnlyList<string> Tags,
     bool IsAvailable,
-    int PreparationMinutes);
+    int PreparationMinutes,
+    IReadOnlyList<ProductOptionGroupDto> OptionGroups);
 
 public record PublicMenuCategoryDto(
     Guid Id,

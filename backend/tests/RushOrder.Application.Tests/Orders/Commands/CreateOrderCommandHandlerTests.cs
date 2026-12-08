@@ -142,6 +142,68 @@ public sealed class CreateOrderCommandHandlerTests
         captured.Total.Amount.Should().Be(4.50m); // 3 * 1.50, VAT included in the price
     }
 
+    private static Product BuildProductWithPortions(out Guid full, out Guid egg)
+    {
+        var product = Product.Create(TenantId, RestaurantId, CategoryId, "Croquetas", new Money(8.50m, "EUR"));
+        full = Guid.NewGuid();
+        egg = Guid.NewGuid();
+        product.SetOptionGroups(
+        [
+            new(null, "Ración", OptionSelection.Single, true, null,
+                [new(null, "Media ración", 0m), new(full, "Ración", 7.00m)]),
+            new(null, "Extras", OptionSelection.Multiple, false, null, [new(egg, "Huevo", 1.20m)]),
+        ]);
+        return product;
+    }
+
+    [Fact]
+    public async Task Handle_ItemWithOptions_ChargesTheSupplementsAndLabelsThemForTheKitchen()
+    {
+        var product = BuildProductWithPortions(out var full, out var egg);
+        SetupHappyPath(product: product);
+        Order? captured = null;
+        _orderRepo.Setup(r => r.AddAsync(It.IsAny<Order>(), It.IsAny<CancellationToken>()))
+            .Callback<Order, CancellationToken>((o, _) => captured = o)
+            .ReturnsAsync((Order o, CancellationToken _) => o);
+
+        var command = BuildCommand() with
+        {
+            Items = [new CreateOrderItemInput(ProductId, 2, "bien fritas", [egg, full])],
+        };
+        await _handler.Handle(command, CancellationToken.None);
+
+        var item = captured!.Items.Should().ContainSingle().Subject;
+        item.UnitPrice.Amount.Should().Be(16.70m);
+        item.Modifiers.Should().Equal("Ración: Ración", "Extras: Huevo");
+        item.OptionIds.Should().Equal(full, egg);
+        captured.Total.Amount.Should().Be(33.40m);
+    }
+
+    [Fact]
+    public async Task Handle_ItemMissingARequiredOption_ThrowsBusinessRuleException()
+    {
+        SetupHappyPath(product: BuildProductWithPortions(out _, out var egg));
+
+        var command = BuildCommand() with { Items = [new CreateOrderItemInput(ProductId, 1, null, [egg])] };
+        var act = () => _handler.Handle(command, CancellationToken.None);
+
+        await act.Should().ThrowAsync<BusinessRuleException>().WithMessage("*Ración*");
+        _unitOfWork.Verify(u => u.SaveChangesAsync(It.IsAny<CancellationToken>()), Times.Never);
+    }
+
+    [Fact]
+    public void Validator_KitchenNoteLongerThan140Characters_Fails()
+    {
+        var command = BuildCommand() with
+        {
+            Items = [new CreateOrderItemInput(ProductId, 1, new string('a', 141))],
+        };
+
+        var result = new CreateOrderCommandValidator().Validate(command);
+
+        result.IsValid.Should().BeFalse();
+    }
+
     [Fact]
     public async Task Handle_WithoutTenant_ThrowsUnauthorizedAccessException()
     {

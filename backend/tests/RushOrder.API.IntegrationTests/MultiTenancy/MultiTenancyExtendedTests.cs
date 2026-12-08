@@ -23,7 +23,7 @@ public sealed class MultiTenancyExtendedTests : IntegrationTestBase
         {
             var db = scope.ServiceProvider.GetRequiredService<AppDbContext>();
             var product = await db.Products.IgnoreQueryFilters()
-                .FirstAsync(p => p.RestaurantId == tenantBRestaurantId);
+                .FirstAsync(p => p.RestaurantId == tenantBRestaurantId && p.OptionGroups.Count == 0);
             tenantBProductId = product.Id;
         }
 

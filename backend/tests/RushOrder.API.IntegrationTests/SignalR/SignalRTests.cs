@@ -33,7 +33,7 @@ public sealed class SignalRTests : IntegrationTestBase
             tableId = table.Id;
 
             var product = await db.Products.IgnoreQueryFilters()
-                .Where(p => p.RestaurantId == restaurant.Id && p.IsAvailable)
+                .Where(p => p.RestaurantId == restaurant.Id && p.IsAvailable && p.OptionGroups.Count == 0)
                 .FirstAsync();
             productId = product.Id;
         }
@@ -62,7 +62,7 @@ public sealed class SignalRTests : IntegrationTestBase
         {
             tableId,
             customerId = (Guid?)null,
-            items = new[] { new { productId, quantity = 1, notes = (string?)null, modifiers = Array.Empty<string>() } },
+            items = new[] { new { productId, quantity = 1, notes = (string?)null } },
             notes  = (string?)null,
             source = "QR"
         });

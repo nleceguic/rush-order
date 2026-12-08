@@ -42,8 +42,7 @@ public sealed class CompleteOrderFlowTests : IntegrationTestBase
         {
             productId = pid,
             quantity  = i + 1,
-            notes     = (string?)null,
-            modifiers = Array.Empty<string>()
+            notes     = (string?)null
         }).ToArray();
 
         var createResp = await ownerClient.PostAsJsonAsync("/api/v1/orders", new
@@ -150,7 +149,7 @@ public sealed class CompleteOrderFlowTests : IntegrationTestBase
         var table = await db.Tables.IgnoreQueryFilters()
             .FirstAsync(t => t.RestaurantId == restaurant.Id);
         var productIds = await db.Products.IgnoreQueryFilters()
-            .Where(p => p.RestaurantId == restaurant.Id && p.IsAvailable)
+            .Where(p => p.RestaurantId == restaurant.Id && p.IsAvailable && p.OptionGroups.Count == 0)
             .Select(p => p.Id)
             .Take(3)
             .ToListAsync();

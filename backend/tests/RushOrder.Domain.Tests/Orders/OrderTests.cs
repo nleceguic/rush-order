@@ -52,6 +52,31 @@ public sealed class OrderTests
     }
 
     [Fact]
+    public void AddItem_SameDishWithSameOptions_MergesIntoOneLine()
+    {
+        var order = new OrderBuilder().Build();
+        var productId = Guid.NewGuid();
+
+        order.AddItem(productId, "Croquetas", new Money(15.50m, "EUR"), 1, modifiers: ["Ración: Ración"]);
+        order.AddItem(productId, "Croquetas", new Money(15.50m, "EUR"), 2, modifiers: ["Ración: Ración"]);
+
+        order.Items.Should().ContainSingle().Which.Quantity.Should().Be(3);
+    }
+
+    [Fact]
+    public void AddItem_SameDishWithDifferentOptions_KeepsSeparateLines()
+    {
+        var order = new OrderBuilder().Build();
+        var productId = Guid.NewGuid();
+
+        order.AddItem(productId, "Croquetas", new Money(8.50m, "EUR"), 1, modifiers: ["Ración: Media ración"]);
+        order.AddItem(productId, "Croquetas", new Money(15.50m, "EUR"), 1, modifiers: ["Ración: Ración"]);
+
+        order.Items.Should().HaveCount(2);
+        order.Subtotal.Amount.Should().Be(24.00m);
+    }
+
+    [Fact]
     public void AddItem_NegativeQuantity_ThrowsArgumentException()
     {
         var order = new OrderBuilder().Build();

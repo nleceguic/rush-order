@@ -29,7 +29,7 @@ public sealed class OrdersController : ApiController
         ExecuteAsync(async () =>
         {
             var items = req.Items
-                .Select(i => new CreateOrderItemInput(i.ProductId, i.Quantity, i.Notes, i.Modifiers))
+                .Select(i => new CreateOrderItemInput(i.ProductId, i.Quantity, i.Notes, i.OptionIds))
                 .ToList()
                 .AsReadOnly();
 
@@ -113,7 +113,7 @@ public sealed class OrdersController : ApiController
         CancellationToken ct) =>
         ExecuteAsync(async () =>
         {
-            await Mediator.Send(new AddItemToOrderCommand(id, req.ProductId, req.Quantity, req.Notes), ct);
+            await Mediator.Send(new AddItemToOrderCommand(id, req.ProductId, req.Quantity, req.Notes, req.OptionIds), ct);
             return NoContent();
         });
 
@@ -165,7 +165,7 @@ public sealed class OrdersController : ApiController
         Guid ProductId,
         int Quantity,
         string? Notes = null,
-        IEnumerable<string>? Modifiers = null);
+        IReadOnlyList<Guid>? OptionIds = null);
 
     public sealed record CreateOrderRequest(
         Guid TableId,
@@ -176,7 +176,7 @@ public sealed class OrdersController : ApiController
         int? RedeemedPoints = null);
 
     public sealed record UpdateStatusRequest(OrderStatus Status, string? Note);
-    public sealed record AddItemRequest(Guid ProductId, int Quantity, string? Notes);
+    public sealed record AddItemRequest(Guid ProductId, int Quantity, string? Notes, IReadOnlyList<Guid>? OptionIds = null);
     public sealed record CancelOrderRequest(string Reason);
     public sealed record RateOrderRequest(int Food, int Speed, int Service, string? Comment);
 }

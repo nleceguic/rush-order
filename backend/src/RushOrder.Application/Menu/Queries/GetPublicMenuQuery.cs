@@ -1,6 +1,7 @@
 using MediatR;
 using RushOrder.Application.Common.Interfaces;
 using RushOrder.Application.Menu.DTOs;
+using RushOrder.Application.Products.DTOs;
 
 namespace RushOrder.Application.Menu.Queries;
 
@@ -78,7 +79,8 @@ public sealed class GetPublicMenuQueryHandler : IRequestHandler<GetPublicMenuQue
                     p.Allergens,
                     p.Tags.Select(t => ToCamelCase(t.ToString())).ToList().AsReadOnly(),
                     p.IsAvailable,
-                    p.PreparationMinutes))
+                    p.PreparationMinutes,
+                    ProductOptionGroupDto.From(p.OptionGroups)))
                 .ToList()
                 .AsReadOnly()))
             .ToList()

@@ -134,12 +134,21 @@ public sealed class Order : TenantEntity
         Money unitPrice,
         int quantity,
         string? notes = null,
-        IEnumerable<string>? modifiers = null)
+        IEnumerable<string>? modifiers = null,
+        IEnumerable<Guid>? optionIds = null)
     {
         if (Status is OrderStatus.Paid or OrderStatus.Cancelled)
             throw new InvalidOperationException($"Cannot add items to an order in status {Status}.");
 
-        var existing = _items.FirstOrDefault(i => i.ProductId == productId && i.Notes == notes);
+        // A half portion and a full one of the same dish are different lines in the kitchen.
+        var modifierList = modifiers?.Where(m => !string.IsNullOrWhiteSpace(m)).ToList() ?? [];
+        var optionIdList = optionIds?.ToList() ?? [];
+        var existing = _items.FirstOrDefault(i =>
+            i.ProductId == productId
+            && i.Notes == notes?.Trim()
+            && i.UnitPrice == unitPrice
+            && i.Modifiers.SequenceEqual(modifierList)
+            && i.OptionIds.SequenceEqual(optionIdList));
         if (existing is not null)
         {
             existing.UpdateQuantity(existing.Quantity + quantity);
@@ -148,7 +157,7 @@ public sealed class Order : TenantEntity
             return existing;
         }
 
-        var item = new OrderItem(productId, name, unitPrice, quantity, notes, modifiers);
+        var item = new OrderItem(productId, name, unitPrice, quantity, notes, modifierList, optionIdList);
         _items.Add(item);
         CalculateTotals();
         UpdatedAt = DateTimeOffset.UtcNow;
