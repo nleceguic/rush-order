@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import type { BillLine, TableBill } from '../api'
-import { addEuros, parseTip, shareFor, stillPickable, tipFor } from './split'
+import { addEuros, parseTip, shareFor, stillPickable, tipFor, toStripeAmount } from './split'
 
 function line(id: string, lineTotal: number, state: BillLine['state'] = 'Unpaid'): BillLine {
   return { orderItemId: id, orderId: 'o1', name: id, quantity: 1, modifiers: [], lineTotal, state }
@@ -111,5 +111,13 @@ describe('stillPickable', () => {
   it('drops dishes others have taken', () => {
     const lines = [line('a', 1, 'Reserved'), line('b', 1), line('c', 1, 'Paid')]
     expect([...stillPickable(lines, new Set(['a', 'b', 'c']))]).toEqual(['b'])
+  })
+})
+
+describe('toStripeAmount', () => {
+  it('hands Stripe whole cents, without float noise', () => {
+    expect(toStripeAmount(21)).toBe(2100)
+    expect(toStripeAmount(7.35)).toBe(735)
+    expect(toStripeAmount(0.1 + 0.2)).toBe(30)
   })
 })

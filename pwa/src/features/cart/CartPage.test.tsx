@@ -142,6 +142,16 @@ describe('CartPage', () => {
     useCartStore.setState({ items: structuredClone(MOCKUP_CART), notes: '', round: 1, completedOrders: [] })
   })
 
+  it('says the order is empty and leads back to the menu, with nothing to send', async () => {
+    useCartStore.setState({ items: [] })
+    const router = renderCart()
+
+    expect(await screen.findByText('Tu pedido está vacío')).toBeInTheDocument()
+    expect(screen.queryByRole('button', { name: /^Enviar a cocina/ })).not.toBeInTheDocument()
+    await userEvent.click(screen.getByRole('link', { name: 'Ver la carta' }))
+    expect(router.state.location.pathname).toBe('/menu/QR1/order')
+  })
+
   it('shows each line with unit price and subtotal, and the breakdown of the design', async () => {
     renderCart()
 

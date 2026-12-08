@@ -76,10 +76,15 @@ const MENU: { categories: MenuCategory[] } = {
   ],
 }
 
-function renderMenu(entry = '/menu/QR1/order') {
+interface Answers {
+  qr?:   () => Promise<unknown>
+  menu?: () => Promise<unknown>
+}
+
+function renderMenu(entry = '/menu/QR1/order', answers: Answers = {}) {
   get.mockImplementation((url: string) => {
-    if (url.startsWith('/v1/qr/')) return Promise.resolve({ data: QR })
-    if (url.startsWith('/v1/menu/public/')) return Promise.resolve({ data: structuredClone(MENU) })
+    if (url.startsWith('/v1/qr/')) return answers.qr?.() ?? Promise.resolve({ data: QR })
+    if (url.startsWith('/v1/menu/public/')) return answers.menu?.() ?? Promise.resolve({ data: structuredClone(MENU) })
     return Promise.resolve({ data: [] })
   })
   const client = new QueryClient({ defaultOptions: { queries: { retry: false } } })
@@ -118,10 +123,58 @@ describe('QrMenuPage', () => {
     useMenuFiltersStore.setState({ diets: [], excludedAllergens: [] })
   })
 
+  describe('loading, empty, error and offline', () => {
+    const offlineError = () => Promise.reject(Object.assign(new Error('Network Error'), { isAxiosError: true }))
+
+    it('shows the skeleton while the menu loads', async () => {
+      renderMenu(undefined, { menu: () => new Promise(() => undefined) })
+      expect(await screen.findByRole('status', { name: 'Cargando…' })).toBeInTheDocument()
+      expect(screen.queryByRole('heading', { name: 'El Rincón del Chef' })).not.toBeInTheDocument()
+    })
+
+    it('says the menu is empty instead of showing a blank page', async () => {
+      renderMenu(undefined, { menu: () => Promise.resolve({ data: { categories: [] } }) })
+      expect(await screen.findByText('La carta está vacía ahora mismo')).toBeInTheDocument()
+      expect(screen.getByText('La carta está vacía ahora mismo').closest('[role="status"]')).not.toBeNull()
+    })
+
+    it('says the menu could not load and retries it', async () => {
+      let menu: () => Promise<unknown> = offlineError
+      renderMenu(undefined, { menu: () => menu() })
+      expect(await screen.findByRole('heading', { name: 'No se ha podido cargar la carta' })).toBeInTheDocument()
+
+      menu = () => Promise.resolve({ data: structuredClone(MENU) })
+      await userEvent.click(screen.getByRole('button', { name: 'Intentar de nuevo' }))
+      expect(await screen.findByText('Gazpacho andaluz')).toBeInTheDocument()
+    })
+
+    it('shows a connection error with a retry when the table cannot be reached', async () => {
+      renderMenu(undefined, { qr: offlineError, menu: offlineError })
+      // A dropped connection is worth one more try before the screen gives up, a second later.
+      expect(await screen.findByRole('button', { name: 'Intentar de nuevo' }, { timeout: 3000 })).toBeInTheDocument()
+      expect(screen.queryByText('Gazpacho andaluz')).not.toBeInTheDocument()
+    })
+
+    it('keeps the menu on screen and says so when the phone goes offline', async () => {
+      renderMenu()
+      expect(await screen.findByText('Gazpacho andaluz')).toBeInTheDocument()
+
+      vi.spyOn(navigator, 'onLine', 'get').mockReturnValue(false)
+      act(() => { window.dispatchEvent(new Event('offline')) })
+      expect(screen.getByText(/^Sin conexión\./)).toBeInTheDocument()
+      expect(screen.getByText('Gazpacho andaluz')).toBeInTheDocument()
+
+      vi.spyOn(navigator, 'onLine', 'get').mockReturnValue(true)
+      act(() => { window.dispatchEvent(new Event('online')) })
+      expect(screen.queryByText(/^Sin conexión\./)).not.toBeInTheDocument()
+    })
+  })
+
   it('shows the header, the category chips and every dish', async () => {
     renderMenu()
 
     expect(await screen.findByRole('heading', { name: 'El Rincón del Chef' })).toBeInTheDocument()
+    expect(await screen.findByText('Croquetas de jamón ibérico')).toBeInTheDocument()
     expect(screen.getByText('Mesa 4')).toBeInTheDocument()
     expect(screen.getByRole('button', { name: 'Iniciar sesión' })).toBeInTheDocument()
     const chips = within(screen.getByRole('navigation', { name: 'Categorías' })).getAllByRole('button')
@@ -234,7 +287,7 @@ describe('QrMenuPage', () => {
 
       await vi.waitFor(() => expect(screen.queryByRole('dialog')).not.toBeInTheDocument())
       expect(router.state.location.search).toBe('')
-      expect(screen.getByRole('status')).toHaveTextContent('Añadidos al pedido: 2 × Croquetas de jamón ibérico')
+      expect(screen.getByText('Añadidos al pedido: 2 × Croquetas de jamón ibérico')).toBeInTheDocument()
       expect(screen.getByRole('button', { name: euros('^Ver pedido: 2 platos, 31,00 €') })).toBeInTheDocument()
       expect(useCartStore.getState().items).toEqual([
         expect.objectContaining({

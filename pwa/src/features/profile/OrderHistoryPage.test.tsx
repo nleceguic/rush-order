@@ -61,6 +61,17 @@ beforeEach(() => {
 })
 
 describe('OrderHistoryPage', () => {
+  it('says it is loading, then that there are no orders yet', async () => {
+    let resolve: (value: unknown) => void = () => undefined
+    get.mockReturnValueOnce(new Promise((r) => { resolve = r }))
+    renderPage()
+
+    expect(await screen.findByRole('status', { name: 'Cargando…' })).toBeInTheDocument()
+    resolve({ data: [] })
+    expect(await screen.findByText('Sin pedidos aún')).toBeInTheDocument()
+    expect(screen.queryByRole('alert')).not.toBeInTheDocument()
+  })
+
   it('says the history could not load and retries, instead of showing an empty list', async () => {
     get.mockRejectedValueOnce(new Error('offline')).mockResolvedValueOnce({ data: HISTORY })
     renderPage()
