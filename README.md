@@ -13,11 +13,15 @@ Rush Order targets independent restaurants that need one system covering three a
 
 ## Screenshots
 
-Captured from a local run of the seeded demo tenant ("El Rincón del Chef").
+The customer web app on a 390 × 844 phone, from a local run of the seeded demo tenant ("El Rincón del Chef"). `npm run screenshots` in `pwa/` captures them again.
 
-| Menu (per-table QR) | Product detail | Cart |
+| Welcome | Menu | Dish |
 |---|---|---|
-| ![PWA menu](docs/screenshots/pwa-menu.jpg) | ![Product detail with allergens](docs/screenshots/pwa-product-detail.jpg) | ![Cart with tax breakdown](docs/screenshots/pwa-cart.jpg) |
+| ![Welcome screen of the table](docs/screenshots/pwa-landing.png) | ![Menu with diet filters](docs/screenshots/pwa-menu.png) | ![Dish with allergens, portions and live total](docs/screenshots/pwa-product.png) |
+| **Cart** | **Tracking** | **Pay** |
+| ![Cart with VAT breakdown](docs/screenshots/pwa-cart.png) | ![Live order tracking](docs/screenshots/pwa-tracking.png) | ![Bill split in equal shares with a tip](docs/screenshots/pwa-pay.png) |
+
+The demo dishes show a placeholder instead of a photo: the seed points them at loremflickr.com, which was failing when I took these.
 
 > I haven't captured the desktop app yet. The screens I want to add next are **Dashboard**, **Orders Kanban**, **Kitchen Display (KDS)**, **Floor Plan** and **Login**.
 
@@ -160,7 +164,7 @@ flowchart TD
 | Styling | Tailwind CSS 3 on design tokens generated from `design/tokens.json` ([design system](docs/design-system.md)) |
 | PWA | vite-plugin-pwa / Workbox |
 | i18n | i18next |
-| Frontend testing | Vitest (configured, no unit specs yet) + Playwright (E2E) |
+| Frontend testing | Vitest + Testing Library (unit), Playwright + axe-core (E2E, Chromium and WebKit), Lighthouse CI |
 | Desktop | WinForms, .NET 10 (`net10.0-windows`) |
 | Desktop charts/export | LiveCharts2, ClosedXML, QuestPDF |
 | Desktop offline storage | SQLite (`Microsoft.Data.Sqlite`) |
@@ -284,13 +288,19 @@ dotnet test rush-order.sln -c Release
 On my machine `Domain.Tests` passes 84/84 and `Application.Tests` 84/84 (xUnit, FluentAssertions, Bogus fakers). `RushOrder.Desktop.Tests` passes 5/5 and `RushOrder.Desktop.Avalonia.Tests` 27/27. With Docker running, `API.IntegrationTests` passes 62/62, including the anonymous QR order flow run as the restricted `rushorder_app` role so Row-Level Security applies.
 
 ```bash
-# PWA — unit tests (Vitest): table session store, token renewal and the session-ended screen
+# PWA — unit tests (Vitest + Testing Library)
 cd pwa && npm run test:ci
 
-# PWA — end-to-end (Playwright), 5 real specs: accessibility, api-health,
-# customer-journey, payment-flow, pwa-installable
-npx playwright test tests/e2e
+# PWA — end to end (Playwright) against a production build and the real API, on a
+# 390 × 844 phone in Chromium and WebKit. Start the API (Development seeds the demo
+# tenant; DisableRateLimit=true lets the journeys run at full speed), then:
+npm run build
+API_PROXY_TARGET=http://localhost:5143 npx vite preview --port 4173 &
+BASE_URL=http://localhost:4173 API_BASE_URL=http://localhost:5143 \
+  npx playwright test --config=tests/e2e/playwright.config.ts --project=chromium --project=webkit
 ```
+
+The end-to-end suite walks the whole visit (QR → menu → dish → cart → kitchen → live tracking → card payment), runs axe on every screen, places an order with the keyboard alone, checks what a screen reader is told about prices and order states, honours reduced motion, and reads the menu offline. Paying by card needs the API to hold Stripe test keys and Stripe's webhooks forwarded to it (`stripe listen --forward-to localhost:5143/api/v1/payments/webhook`); without them those tests report as skipped. CI runs the suite in the `PWA E2E (Playwright)` job, with the keys from the `STRIPE_TEST_SECRET_KEY` and `STRIPE_TEST_PUBLISHABLE_KEY` repository secrets. Lighthouse CI audits the menu on a mobile profile against the same API.
 
 CI (`.github/workflows/ci.yml`) enforces a hard **≥70% line-coverage** gate on `Domain` + `Application` only (`coverlet.runsettings` + ReportGenerator), on every push to any branch, which is also what pull requests are checked against. I haven't connected an external coverage service (Codecov/Coveralls), so that gate is the only coverage figure I report.
 
