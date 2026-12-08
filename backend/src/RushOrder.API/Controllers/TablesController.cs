@@ -2,6 +2,9 @@ using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 using RushOrder.API.Common;
 using RushOrder.Application.Common.Interfaces;
+using RushOrder.Application.Common.Security;
+using RushOrder.Application.Orders.DTOs;
+using RushOrder.Application.Orders.Queries;
 using RushOrder.Application.Tables.Commands;
 using RushOrder.Application.Tables.DTOs;
 using RushOrder.Application.Tables.Queries;
@@ -34,6 +37,20 @@ public sealed class TablesController : ApiController
         ExecuteAsync(async () =>
         {
             var result = await Mediator.Send(new GetTableFloorPlanQuery(restaurantId), ct);
+            return OkData(result);
+        });
+
+    // GET /api/v1/tables/{id}/orders/active
+    // The table's open bill, one order per round. Guests read it with their table session to
+    // tell a first order from another round.
+    [HttpGet("{id:guid}/orders/active")]
+    [Authorize(Policy = AuthPolicies.TableSessionOrStaff)]
+    [ProducesResponseType(typeof(ApiResponse<IReadOnlyList<TableOrderDto>>), StatusCodes.Status200OK)]
+    [ProducesResponseType(typeof(ApiResponse<object>), StatusCodes.Status404NotFound)]
+    public Task<IActionResult> GetActiveOrders(Guid id, CancellationToken ct) =>
+        ExecuteAsync(async () =>
+        {
+            var result = await Mediator.Send(new GetActiveOrdersByTableQuery(id), ct);
             return OkData(result);
         });
 
