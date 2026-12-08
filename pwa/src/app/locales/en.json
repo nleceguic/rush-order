@@ -72,33 +72,6 @@
       "generic":  "The order couldn't be sent. It's still here: try again in a moment."
     }
   },
-  "payment": {
-    "title":         "Digital payment",
-    "online":        "Pay now",
-    "cash":          "Pay at the end",
-    "tip":           "Tip",
-    "noTip":         "No tip",
-    "custom":        "Other",
-    "split":         "Split the bill",
-    "processing":    "Processing…",
-    "pay":           "Pay {{amount}} €",
-    "secure":        "🔒 Secure payment · Stripe",
-    "error":         "Payment error",
-    "errorGeneric":  "An unexpected error occurred. Please try again.",
-    "success":       "Payment completed!",
-    "successRedirect":"Redirecting to order tracking…",
-    "canceled":      "Payment canceled",
-    "canceledDesc":  "You canceled the payment. You can try again any time.",
-    "failedDesc":    "Payment could not be processed. Please check your card and try again.",
-    "retryBtn":      "Try again",
-    "splitTitle":    "Split the bill",
-    "splitDesc":     "Each person pays their share from their own phone",
-    "howMany":       "How many are paying?",
-    "persons":       "{{n}} people",
-    "perPerson":     "Each person pays",
-    "paymentsReceived": "Payments received",
-    "applyDivision": "Apply split"
-  },
   "confirmation": {
     "title":         "Order confirmed!",
     "orderNumber":   "Order #{{number}}",
@@ -450,6 +423,101 @@
       "noteCount":       "{{count}} of {{max}} characters",
       "upTo":            "up to {{count}}",
       "optional":        "optional"
+    }
+  },
+  "bill": {
+    "title": "The bill",
+    "back": "Back",
+    "summary_one": "{{table}} · {{count}} round · total {{total}}",
+    "summary_other": "{{table}} · {{count}} rounds · total {{total}}",
+    "modes": {
+      "label": "How to pay",
+      "Full": "All",
+      "Equal": "Split",
+      "Items": "By dish"
+    },
+    "alreadyPaid": "Already paid {{paid}} · {{remaining}} left",
+    "people": {
+      "title": "Split between",
+      "fewer": "One person fewer",
+      "more": "One person more"
+    },
+    "items": {
+      "label": "Dishes on the bill",
+      "paid": "Paid",
+      "reserved": "Another guest is paying"
+    },
+    "tip": {
+      "title": "Tip for the team",
+      "none": "None",
+      "custom": "Other",
+      "customLabel": "Tip amount",
+      "customInvalid": "Enter an amount between 0 and €500, with at most two decimals."
+    },
+    "breakdown": {
+      "full": "Whole bill",
+      "rest": "What's left",
+      "equal": "Your share ({{n}} of {{count}})",
+      "items": "Your dishes",
+      "tip": "Tip",
+      "total": "You pay"
+    },
+    "blocked": {
+      "busy": "Another guest is paying right now. Give it a moment.",
+      "modeLocked": "The table is already paying this way: {{mode}}.",
+      "partsLocked": "The table is already splitting between {{count}} people.",
+      "sharesTaken": "Every share is paid or being paid.",
+      "nothingPicked": "Tick the dishes you're paying for.",
+      "settled": "The bill is already paid."
+    },
+    "pay": {
+      "card": "Pay by card",
+      "cardTitle": "Pay by card",
+      "submit": "Pay {{amount}}",
+      "secure": "Secure payment with Stripe",
+      "unavailable": "Card payments aren't available right now."
+    },
+    "refused": {
+      "generic": "The payment couldn't start. Please try again.",
+      "items_unavailable": "Another guest just took one of those dishes. Check your selection.",
+      "busy": "Another guest is paying right now. Give it a moment.",
+      "amount_changed": "The bill has changed. Check the amount and pay again.",
+      "parts_locked": "The table is already splitting between a different number of people.",
+      "mode_locked": "The table is already paying another way.",
+      "shares_taken": "Every share is paid or being paid.",
+      "empty": "The bill is already paid."
+    },
+    "outcome": {
+      "waitingTitle": "Confirming your payment…",
+      "waitingBody": "Waiting for your bank to confirm. Please keep this screen open.",
+      "lost": "We can't check the payment right now. If you were charged, it will show once you're back online.",
+      "successTitle": "Payment complete",
+      "successAmount": "You paid {{amount}}",
+      "settled": "The table's bill is paid. Thank you!",
+      "remaining": "{{amount}} still to pay at the table.",
+      "failedTitle": "The payment didn't go through",
+      "failedBody": "Your bank declined the payment. You haven't been charged.",
+      "cancelledBody": "The payment was cancelled. You haven't been charged.",
+      "retry": "Try again",
+      "backToTable": "Back to the menu",
+      "receipt": {
+        "label": "Receipt by email",
+        "placeholder": "you@email.com",
+        "send": "Send",
+        "sent": "We've sent the receipt to {{email}}.",
+        "already": "The receipt has already been sent.",
+        "failed": "The receipt couldn't be sent. Please try again.",
+        "invalid": "Enter a valid email."
+      }
+    },
+    "empty": {
+      "title": "Nothing to pay",
+      "body": "The table has no rounds waiting to be paid.",
+      "action": "See the menu"
+    },
+    "error": {
+      "title": "The bill couldn't load",
+      "body": "Check your connection and try again."
     }
   }
 }

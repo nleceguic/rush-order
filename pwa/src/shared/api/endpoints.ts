@@ -15,16 +15,20 @@ export const ENDPOINTS = {
   orders: {
     base:   '/v1/orders',
     status: (id: string) => `/orders/${id}/status`,
-    pay:    '/payments',
   },
   payments: {
-    intent:      '/payments/intent',
-    intentById:  (id: string) => `/payments/intent/${id}`,
+    config:  '/v1/payments/config',
+    bill:    (paymentId: string) => `/v1/payments/bill/${paymentId}`,
+    cancel:  (paymentId: string) => `/v1/payments/bill/${paymentId}/cancel`,
+    receipt: (paymentId: string) => `/v1/payments/bill/${paymentId}/receipt`,
   },
   tables: {
     // The table's open bill, one order per round; read with the table session token.
     activeOrders: (tableId: string) => `/v1/tables/${tableId}/orders/active`,
     serviceRequests: (tableId: string) => `/v1/tables/${tableId}/service-requests`,
+    // The bill several guests pay from their own phones.
+    bill:            (tableId: string) => `/v1/tables/${tableId}/bill`,
+    billPayments:    (tableId: string) => `/v1/tables/${tableId}/bill/payments`,
   },
   tracking: {
     order:            (id: string) => `/v1/orders/${id}/tracking`,
@@ -64,7 +68,6 @@ export const ENDPOINTS = {
   hubs: {
     orders:        '/hubs/orders',
     orderTracking: '/hubs/order-tracking',
-    payments:      '/hubs/payments',
     // Guests with a table session token: menu availability and table updates.
     tableSession:  '/ws/order-tracking',
   },

@@ -72,33 +72,6 @@
       "generic":  "No se ha podido enviar el pedido. Sigue aquí: inténtalo de nuevo en un momento."
     }
   },
-  "payment": {
-    "title":         "Pago digital",
-    "online":        "Pagar ahora",
-    "cash":          "Pagar al finalizar",
-    "tip":           "Propina",
-    "noTip":         "Sin propina",
-    "custom":        "Otro",
-    "split":         "Dividir la cuenta",
-    "processing":    "Procesando…",
-    "pay":           "Pagar {{amount}} €",
-    "secure":        "🔒 Pago seguro con cifrado SSL · Stripe",
-    "error":         "Error en el pago",
-    "errorGeneric":  "Ocurrió un error inesperado. Inténtalo de nuevo.",
-    "success":       "¡Pago completado!",
-    "successRedirect":"Redirigiendo al seguimiento de tu pedido…",
-    "canceled":      "Pago cancelado",
-    "canceledDesc":  "Cancelaste el pago. Puedes intentarlo de nuevo cuando quieras.",
-    "failedDesc":    "No se pudo procesar el pago. Verifica tu tarjeta e inténtalo de nuevo.",
-    "retryBtn":      "Intentar de nuevo",
-    "splitTitle":    "Dividir la cuenta",
-    "splitDesc":     "Cada persona paga su parte desde su móvil",
-    "howMany":       "¿Cuántos pagan?",
-    "persons":       "{{n}} personas",
-    "perPerson":     "Cada persona paga",
-    "paymentsReceived": "Pagos recibidos",
-    "applyDivision": "Aplicar división"
-  },
   "confirmation": {
     "title":         "¡Pedido confirmado!",
     "orderNumber":   "Pedido #{{number}}",
@@ -450,6 +423,101 @@
       "noteCount":       "{{count}} de {{max}} caracteres",
       "upTo":            "hasta {{count}}",
       "optional":        "opcional"
+    }
+  },
+  "bill": {
+    "title": "La cuenta",
+    "back": "Volver",
+    "summary_one": "{{table}} · {{count}} ronda · total {{total}}",
+    "summary_other": "{{table}} · {{count}} rondas · total {{total}}",
+    "modes": {
+      "label": "Cómo pagar",
+      "Full": "Todo",
+      "Equal": "A partes",
+      "Items": "Por platos"
+    },
+    "alreadyPaid": "Ya pagado {{paid}} · quedan {{remaining}}",
+    "people": {
+      "title": "Entre cuántas personas",
+      "fewer": "Una persona menos",
+      "more": "Una persona más"
+    },
+    "items": {
+      "label": "Platos de la cuenta",
+      "paid": "Pagado",
+      "reserved": "Pagando otro comensal"
+    },
+    "tip": {
+      "title": "Propina para el equipo",
+      "none": "Sin",
+      "custom": "Otra",
+      "customLabel": "Importe de la propina",
+      "customInvalid": "Escribe un importe entre 0 y 500 €, con dos decimales como mucho."
+    },
+    "breakdown": {
+      "full": "Cuenta completa",
+      "rest": "Lo que queda",
+      "equal": "Tu parte ({{n}} de {{count}})",
+      "items": "Tus platos",
+      "tip": "Propina",
+      "total": "Pagas tú"
+    },
+    "blocked": {
+      "busy": "Otro comensal está pagando ahora mismo. Espera un momento.",
+      "modeLocked": "La mesa ya está pagando así: {{mode}}.",
+      "partsLocked": "La mesa ya divide la cuenta entre {{count}} personas.",
+      "sharesTaken": "Todas las partes están pagadas o pagándose.",
+      "nothingPicked": "Marca los platos que pagas tú.",
+      "settled": "La cuenta ya está pagada."
+    },
+    "pay": {
+      "card": "Pagar con tarjeta",
+      "cardTitle": "Pagar con tarjeta",
+      "submit": "Pagar {{amount}}",
+      "secure": "Pago seguro con Stripe",
+      "unavailable": "El pago con tarjeta no está disponible ahora mismo."
+    },
+    "refused": {
+      "generic": "No se ha podido iniciar el pago. Inténtalo de nuevo.",
+      "items_unavailable": "Otro comensal acaba de coger alguno de esos platos. Revisa tu selección.",
+      "busy": "Otro comensal está pagando ahora mismo. Espera un momento.",
+      "amount_changed": "La cuenta ha cambiado. Revisa el importe y vuelve a pagar.",
+      "parts_locked": "La mesa ya divide la cuenta entre otro número de personas.",
+      "mode_locked": "La mesa ya está pagando de otra forma.",
+      "shares_taken": "Todas las partes están pagadas o pagándose.",
+      "empty": "La cuenta ya está pagada."
+    },
+    "outcome": {
+      "waitingTitle": "Confirmando el pago…",
+      "waitingBody": "Esperamos la confirmación del banco. No cierres esta pantalla.",
+      "lost": "No podemos comprobar el pago ahora mismo. Si te lo han cobrado, aparecerá en cuanto vuelva la conexión.",
+      "successTitle": "Pago completado",
+      "successAmount": "Has pagado {{amount}}",
+      "settled": "La cuenta de la mesa está pagada. ¡Gracias!",
+      "remaining": "En la mesa quedan {{amount}} por pagar.",
+      "failedTitle": "No se ha podido cobrar",
+      "failedBody": "El banco ha rechazado el pago. No se te ha cobrado nada.",
+      "cancelledBody": "El pago se ha cancelado. No se te ha cobrado nada.",
+      "retry": "Intentar de nuevo",
+      "backToTable": "Volver a la carta",
+      "receipt": {
+        "label": "Recibo por email",
+        "placeholder": "tu@email.com",
+        "send": "Enviar",
+        "sent": "Te hemos enviado el recibo a {{email}}.",
+        "already": "El recibo ya se ha enviado.",
+        "failed": "No se ha podido enviar el recibo. Inténtalo de nuevo.",
+        "invalid": "Escribe un email válido."
+      }
+    },
+    "empty": {
+      "title": "No hay nada por pagar",
+      "body": "La mesa no tiene ninguna ronda pendiente.",
+      "action": "Ver la carta"
+    },
+    "error": {
+      "title": "No se ha podido cargar la cuenta",
+      "body": "Comprueba la conexión e inténtalo de nuevo."
     }
   }
 }

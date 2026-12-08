@@ -98,9 +98,9 @@ function renderCart({ qr = {}, openOrders = [], recommendations = [] }: Setup = 
           { path: 'order', element: <p>Carta</p> },
           { path: 'cart', element: <CartPage /> },
           { path: 'orders/:orderId', element: <p>Seguimiento</p> },
+          { path: 'bill', element: <p>Cuenta</p> },
         ],
       },
-      { path: '/payment/:orderId', element: <p>Pago</p> },
     ],
     { initialEntries: ['/menu/QR1/cart'] },
   )
@@ -216,13 +216,13 @@ describe('CartPage', () => {
     expect(screen.queryByRole('radio', { name: /Ahora, desde el móvil/ })).not.toBeInTheDocument()
   })
 
-  it('pays and sends when the guest pays now, then opens the payment', async () => {
+  it('pays and sends when the guest pays now, then opens the bill', async () => {
     const router = renderCart({ qr: { onlinePaymentEnabled: true } })
 
     await userEvent.click(await screen.findByRole('radio', { name: /Ahora, desde el móvil/ }))
     await userEvent.click(await cta(/^Pagar y enviar · 21,00\s€$/))
 
-    await waitFor(() => expect(router.state.location.pathname).toBe('/payment/o1'))
+    await waitFor(() => expect(router.state.location.pathname).toBe('/menu/QR1/bill'))
   })
 
   it('turns the minus into a cross at one unit and undoes the removal from the toast', async () => {

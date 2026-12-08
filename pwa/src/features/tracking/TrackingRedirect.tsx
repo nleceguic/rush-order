@@ -3,7 +3,7 @@ import { Navigate, useParams } from 'react-router-dom'
 import { useTableSessionStore } from '@shared/store/tableSessionStore'
 
 /**
- * Older links and the payment screens name only the order. Tracking needs the table session the
+ * Older links name only the order. Tracking needs the table session the
  * order was placed with, so send the guest to it, or tell them how to get one.
  */
 export default function TrackingRedirect() {

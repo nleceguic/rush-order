@@ -43,8 +43,8 @@ interface SubmitInput {
 }
 
 /**
- * Sends the cart to the kitchen as a new order on the table, then opens tracking, or the payment
- * screen when the guest pays now. A failure leaves the cart as it was and says why.
+ * Sends the cart to the kitchen as a new order on the table, then opens tracking, or the table's
+ * bill when the guest pays now. A failure leaves the cart as it was and says why.
  */
 export function useSubmitOrder() {
   const { t } = useTranslation()
@@ -86,7 +86,7 @@ export function useSubmitOrder() {
 
       cart.nextRound(completed)
       void queryClient.invalidateQueries({ queryKey: tableOrdersKey(tableId) })
-      void navigate(payTiming === 'now' ? `/payment/${data.orderId}` : `/menu/${qrToken}/orders/${data.orderId}`)
+      void navigate(payTiming === 'now' ? `/menu/${qrToken}/bill` : `/menu/${qrToken}/orders/${data.orderId}`)
     } catch (err) {
       setError(orderErrorMessage(err, t))
     } finally {

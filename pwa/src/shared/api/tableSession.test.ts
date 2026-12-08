@@ -14,7 +14,9 @@ describe('isTableSessionRequest', () => {
   it.each([
     ['/v1/orders', true],
     ['/v1/orders/123/items', true],
-    ['/v1/payments/intent', true],
+    ['/v1/payments/bill/123', true],
+    ['/v1/tables/123/bill', true],
+    ['/v1/tables/123/bill/payments', true],
     ['/v1/service-requests', true],
     ['/v1/tables/123/orders/active', true],
     ['/v1/tables/123/service-requests', true],

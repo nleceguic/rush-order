@@ -6,6 +6,7 @@ import { hubUrl } from '@shared/api/baseUrl'
 import { useTableSessionStore } from '@shared/store/tableSessionStore'
 import { tableOrdersKey } from '@features/cart/hooks/useTableOrders'
 import { applyServiceRequest, serviceRequestsKey, type ServiceRequest } from '@features/menu/hooks/useServiceRequests'
+import { billKey } from '@features/payment/api'
 import { applyStatusChange, type OrderStatus, type Tracking } from '../utils/status'
 import { trackingKey } from './useOrderTracking'
 
@@ -29,8 +30,9 @@ export const retryPolicy: signalR.IRetryPolicy = {
 }
 
 /**
- * Listens to everything that happens at the table while the tracking screen is open: order
- * status and estimate changes and the waiter's answer to a call. Whenever the connection is
+ * Listens to everything that happens at the table while the tracking or bill screen is open:
+ * order status and estimate changes, the waiter's answer to a call and payments towards the
+ * bill. Whenever the connection is
  * (re)established, it reads the full state again, since anything sent while it was down is gone.
  */
 export function useTableLiveUpdates(tableId: string | undefined): LiveState {
@@ -45,6 +47,8 @@ export function useTableLiveUpdates(tableId: string | undefined): LiveState {
       void queryClient.invalidateQueries({ queryKey: ['tracking'] })
       void queryClient.invalidateQueries({ queryKey: tableOrdersKey(tableId) })
       void queryClient.invalidateQueries({ queryKey: serviceRequestsKey(tableId) })
+      void queryClient.invalidateQueries({ queryKey: billKey(tableId) })
+      void queryClient.invalidateQueries({ queryKey: ['bill-payment'] })
     }
 
     const connection = new signalR.HubConnectionBuilder()
@@ -63,6 +67,13 @@ export function useTableLiveUpdates(tableId: string | undefined): LiveState {
 
     connection.on('OrderEstimateChanged', (orderId: string, estimatedReadyAt: string) => {
       queryClient.setQueryData<Tracking>(trackingKey(orderId), (t) => t && { ...t, estimatedReadyAt })
+    })
+
+    // Carries no figures: read the bill and any payment under way again.
+    connection.on('BillUpdated', () => {
+      void queryClient.invalidateQueries({ queryKey: billKey(tableId) })
+      void queryClient.invalidateQueries({ queryKey: ['bill-payment'] })
+      void queryClient.invalidateQueries({ queryKey: tableOrdersKey(tableId) })
     })
 
     const onRequest = (request: ServiceRequest) => { applyServiceRequest(queryClient, request) }

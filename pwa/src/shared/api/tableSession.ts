@@ -9,9 +9,9 @@ interface QrSessionResponse {
   }
 }
 
-// Order, payment and service request routes, and the table's open orders and requests, accept
-// the table session token instead of a customer account.
-const TABLE_SESSION_ROUTE = /^\/(v1\/)?(orders|payments|service-requests|tables\/[^/?]+\/(orders|service-requests))(\/|\?|$)/
+// Order, payment and service request routes, and the table's open orders, requests and bill,
+// accept the table session token instead of a customer account.
+const TABLE_SESSION_ROUTE = /^\/(v1\/)?(orders|payments|service-requests|tables\/[^/?]+\/(orders|service-requests|bill))(\/|\?|$)/
 
 export function isTableSessionRequest(url: string | undefined): boolean {
   return url !== undefined && TABLE_SESSION_ROUTE.test(url)
