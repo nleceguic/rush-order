@@ -1,92 +1,87 @@
 /**
- * E2E — Complete customer journey: QR scan → menu → filter → cart → send to kitchen → tracking.
+ * The guest's whole visit against the real API: scan the QR code, read the menu, open a dish,
+ * fill the order, send it, follow the kitchen live and pay the table's bill with a Stripe test card.
  *
- * Requires: PWA dev server on BASE_URL (default http://localhost:5173)
- *           API server on API_BASE_URL (default http://localhost:5143)
+ * Needs the PWA on BASE_URL and the API on API_BASE_URL. Paying needs the API running with Stripe
+ * test keys and Stripe's webhooks forwarded to it; without them the test stops before paying and
+ * is reported as skipped, unless STRIPE_REQUIRED=1 makes that a failure.
  */
-import { test, expect, TEST_QR_TOKEN, OWNER_EMAIL, DEMO_PASSWORD } from '../fixtures/app.fixture'
-import { MenuPage }            from '../pages/pwa/MenuPage'
-import { TrackingPage }        from '../pages/pwa/TrackingPage'
-import { RestaurantApiHelper } from '../helpers/RestaurantApiHelper'
+import { test, expect } from '../fixtures/app.fixture'
+import { MenuPage } from '../pages/pwa/MenuPage'
+import { TrackingPage } from '../pages/pwa/TrackingPage'
+import { BillPage, TEST_CARDS } from '../pages/pwa/BillPage'
 
-test.describe('Complete customer journey — QR to order confirmation', () => {
-  test.beforeEach(async ({ request }) => {
-    const api = new RestaurantApiHelper(request)
-    if (!(await api.isHealthy())) {
-      test.skip(true, 'API server is not reachable — skipping E2E test')
-    }
+test('QR → menu → dish → cart → kitchen → live tracking → pays by card', async ({ page, api, ownTable }) => {
+  const table    = await ownTable('journey')
+  const menu     = new MenuPage(page)
+  const tracking = new TrackingPage(page)
+  const bill     = new BillPage(page)
+
+  await test.step('scanning the QR code welcomes the guest to the restaurant and the table', async () => {
+    await menu.scan(table.qrCode)
+    await expect(page.getByRole('heading', { level: 1 })).toContainText('El Rincón del Chef')
+    await expect(page.getByText(table.name)).toBeVisible()
+    await page.getByRole('button', { name: 'Ver la carta y pedir' }).click()
+    await menu.waitForMenuLoaded()
   })
 
-  test('QR scan → menu loads → filter → add products → checkout → tracking follows the order live', async ({
-    page,
-    request,
-  }) => {
-    const menu     = new MenuPage(page)
-    const tracking = new TrackingPage(page)
-    const api      = new RestaurantApiHelper(request)
-
-    // ── 1. Customer opens URL with QR token ──────────────────────────────────
-    await menu.goto(TEST_QR_TOKEN)
-
-    // ── 2. Verify menu loaded — restaurant name visible ──────────────────────
-    // LandingPage shows the restaurant name from QR data in the sticky header
-    await expect(menu.restaurantName).toBeVisible({ timeout: 15_000 })
-    const restaurantName = await menu.restaurantName.textContent()
-    expect(restaurantName?.trim().length).toBeGreaterThan(0)
-
-    // Wait for product cards to appear (skeleton resolved)
-    await menu.waitForMenuLoaded()
-
-    // ── 3. Apply the "Vegano" filter ─────────────────────────────────────────
+  await test.step('the vegan filter narrows the menu and lifts again', async () => {
+    const all = await menu.dishes.count()
     await menu.filterBy('Vegano')
-    expect(await menu.isFilterActive('Vegano')).toBe(true)
-
-    // Products may be reduced — check there are still visible cards or "no results" message
-    const hasProducts  = await page.locator('article[data-product-id]').count()
-    const hasNoResults = await page.getByText('Ningún plato cumple los filtros').isVisible().catch(() => false)
-    expect(hasProducts > 0 || hasNoResults).toBe(true)
-
-    // ── 4. Deactivate filter and add 2 products to cart ──────────────────────
-    // Deactivate to ensure products are available
+    await expect(page.getByRole('button', { name: 'Vegano', exact: true })).toHaveAttribute('aria-pressed', 'true')
+    await expect.poll(() => menu.dishes.count()).toBeLessThan(all)
     await menu.filterBy('Vegano')
-    await menu.waitForMenuLoaded()
+    await expect.poll(() => menu.dishes.count()).toBe(all)
+  })
 
-    await menu.addFirstAvailableProduct()
-    // Add a second time to get quantity 2, or add another product
-    await menu.addFirstAvailableProduct()
+  const dishName = await test.step('the dish sheet adds two of a dish', async () => {
+    const dish  = menu.firstQuickDish()
+    const name  = (await dish.locator('h3').textContent())?.trim() ?? ''
+    const sheet = await menu.openDish(dish)
+    await expect(sheet.getByRole('heading', { name })).toBeVisible()
+    await sheet.getByRole('button', { name: 'Añadir una' }).click()
+    await sheet.getByRole('button', { name: /^Añadir · / }).click()
+    await expect(sheet).toBeHidden()
+    await expect(page.getByRole('button', { name: /^Ver pedido: 2 platos/ })).toBeVisible()
+    return name
+  })
 
-    // ── 5. Open the cart → the dishes are there ─────────────────────────────
+  await test.step('the cart lists the dish with its VAT breakdown', async () => {
     await menu.openCart()
-    await expect(page).toHaveURL(/\/menu\/[^/]+\/cart/)
     const lines = page.getByRole('region', { name: 'Platos del pedido' }).getByRole('listitem')
-    await expect(lines.first()).toBeVisible()
+    await expect(lines).toHaveCount(1)
+    await expect(lines.first()).toContainText(dishName)
+    await expect(page.getByText('IVA (10 %)')).toBeVisible()
+  })
 
-    // ── 6. Send the order from the cart screen ──────────────────────────────
-    await expect(page.getByRole('heading', { level: 1, name: /^(Tu pedido|Nueva ronda)$/ })).toBeVisible()
-    await menu.confirmOrder()
+  const orderId = await test.step('sending opens tracking on the new order', async () => {
+    const id = await menu.sendOrder()
+    await tracking.waitForStatus('Pending')
+    return id
+  })
 
-    // ── 7. The order opens straight on tracking ─────────────────────────────
-    await expect(page).toHaveURL(/\/menu\/[^/]+\/orders\/[0-9a-f-]+/)
-
-    // ── 8. Tracking shows the order as received ─────────────────────────────
-    await tracking.waitForStatus('Pending', 15_000)
-    expect(await tracking.isReady()).toBe(false)
-
-    // ── 9. Via API: advance order to Ready ──────────────────────────────────
-    // Extract orderId from URL
-    const url     = page.url()
-    const orderId = url.split('/orders/')[1]?.split('?')[0] ?? ''
-    expect(orderId).toMatch(/^[0-9a-f-]+$/)
-
-    const token = await api.login(OWNER_EMAIL, DEMO_PASSWORD)
-
-    // Walk through required status transitions: Confirmed → Preparing → Ready
-    await api.updateOrderStatus(token, orderId, 'Confirmed')
-    await api.updateOrderStatus(token, orderId, 'Preparing')
-    await api.updateOrderStatus(token, orderId, 'Ready')
-
-    // ── 10. Tracking updates over SignalR without a reload ──────────────────
-    await tracking.waitForStatus('Ready', 5_000)
+  await test.step('tracking follows the kitchen live, without reloading', async () => {
+    await api.advanceOrder(orderId, 'Preparing')
+    await tracking.waitForStatus('Preparing')
+    await api.advanceOrder(orderId, 'Ready')
+    await tracking.waitForStatus('Ready')
     await expect(page.getByRole('heading', { level: 1, name: '¡Tu pedido está listo!' })).toBeVisible()
+  })
+
+  await test.step('asking for the bill shows the table total', async () => {
+    await page.getByRole('button', { name: 'Pedir la cuenta' }).click()
+    await bill.waitForBill()
+    await expect(page.getByText(new RegExp(`^${table.name} · \\d+ rondas? · total`))).toBeVisible()
+  })
+
+  if (!(await api.stripeConfigured())) {
+    expect(process.env.STRIPE_REQUIRED, 'STRIPE_REQUIRED is set but the API has no Stripe test key').not.toBe('1')
+    test.skip(true, 'The API has no Stripe test key: the card payment cannot run here')
+  }
+
+  await test.step('paying by test card waits for the webhook before saying it is paid', async () => {
+    await bill.payByCard(TEST_CARDS.succeeds, TEST_CARDS.expiry, TEST_CARDS.cvc)
+    await expect(page.getByRole('heading', { name: 'Pago completado' })).toBeVisible({ timeout: 45_000 })
+    await expect.poll(async () => (await api.order(orderId)).paidAt ?? null, { timeout: 15_000 }).not.toBeNull()
   })
 })
