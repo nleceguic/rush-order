@@ -6,6 +6,9 @@ import { VitePWA } from 'vite-plugin-pwa'
 import { visualizer } from 'rollup-plugin-visualizer'
 import { resolve } from 'path'
 
+// The dev and preview servers proxy the API; end-to-end runs point it at their own instance.
+const apiTarget = process.env.API_PROXY_TARGET ?? 'http://localhost:5143'
+
 export default defineConfig(({ mode }) => ({
   plugins: [
     react(),
@@ -14,7 +17,7 @@ export default defineConfig(({ mode }) => ({
     VitePWA({
       registerType:   'autoUpdate',
       manifestFilename: 'manifest.json',
-      includeAssets: ['favicon.ico', 'favicon.svg', 'apple-touch-icon.png', 'icons/*.png', 'offline.html'],
+      includeAssets: ['favicon.ico', 'favicon.svg', 'apple-touch-icon.png', 'icons/*.png'],
       manifest: {
         name:             'Rush Order',
         short_name:       'Rush Order',
@@ -107,16 +110,16 @@ export default defineConfig(({ mode }) => ({
     port: 5173,
     proxy: {
       '/api': {
-        target:      'http://localhost:5143',
+        target:      apiTarget,
         changeOrigin: true,
       },
       '/hubs': {
-        target:      'http://localhost:5143',
+        target:      apiTarget,
         changeOrigin: true,
         ws:           true,
       },
       '/ws': {
-        target:      'http://localhost:5143',
+        target:      apiTarget,
         changeOrigin: true,
         ws:           true,
       },

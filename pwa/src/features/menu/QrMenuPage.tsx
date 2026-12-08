@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useRef, useState } from 'react'
+import { useDeferredValue, useEffect, useMemo, useRef, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { useLocation, useNavigate, useSearchParams } from 'react-router-dom'
 import { useTableContext } from './TableLayout'
@@ -52,7 +52,8 @@ export default function QrMenuPage() {
   const completedOrders = useCartStore((s) => s.completedOrders)
   const hasCart         = useCartStore((s) => s.items.length > 0)
 
-  const menu = useMenu(qr !== undefined ? qrToken : undefined, locale)
+  // The menu hangs off the code in the address, so it loads alongside the table, not after it.
+  const menu = useMenu(qrToken, locale)
   const { data: promotions } = usePromotions(qr?.restaurantId)
   useMenuAvailability(qrToken, menu.data !== undefined)
 
@@ -66,6 +67,10 @@ export default function QrMenuPage() {
     () => filteredCategories.filter((c) => c.products.length > 0),
     [filteredCategories],
   )
+  // Building every dish in one go held a mid-range phone's main thread for over a second. The
+  // deferred copy lets React build the list in slices it can interrupt, once the header and the
+  // chips are on screen; a filter change stays responsive the same way.
+  const shownCategories = useDeferredValue(visibleCategories)
   const visibleIds = useMemo(() => visibleCategories.map((c) => c.id), [visibleCategories])
   const { activeId, navRef, scrollToCategory } = useCategoryScroll(visibleIds, headerRef)
 
@@ -165,8 +170,13 @@ export default function QrMenuPage() {
                   {t('menu.clearFilters')}
                 </Button>
               </div>
+            ) : visibleCategories.length === 0 ? (
+              <div role="status" className="flex flex-col items-center gap-2 px-6 py-16 text-center">
+                <p className="text-16 font-semibold">{t('menu.empty')}</p>
+                <p className="text-14 text-light-text-muted">{t('menu.emptyHint')}</p>
+              </div>
             ) : (
-              visibleCategories.map((category) => (
+              shownCategories.map((category) => (
                 <CategorySection key={category.id} category={category} onOpenProduct={openProduct} />
               ))
             )}
