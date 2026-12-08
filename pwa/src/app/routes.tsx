@@ -11,6 +11,7 @@ const DEV_TABLE_QR = import.meta.env.VITE_RESTAURANT_ID ?? 'demo'
 const PaymentPage       = lazy(() => import('@features/payment/PaymentPage'))
 const PaymentResultPage = lazy(() => import('@features/payment/PaymentResultPage'))
 const TrackingPage      = lazy(() => import('@features/tracking/TrackingPage'))
+const TrackingRedirect  = lazy(() => import('@features/tracking/TrackingRedirect'))
 const LoyaltyPage       = lazy(() => import('@features/loyalty/LoyaltyPage'))
 const ProfilePage       = lazy(() => import('@features/profile/ProfilePage'))
 const OrderHistoryPage  = lazy(() => import('@features/profile/OrderHistoryPage'))
@@ -37,6 +38,7 @@ export const router = createBrowserRouter([
       { index: true,   element: wrap(<LandingPage />) },
       { path: 'order', element: wrap(<QrMenuPage />) },
       { path: 'cart',  element: wrap(<CartPage />) },
+      { path: 'orders/:orderId', element: wrap(<TrackingPage />) },
     ],
   },
 
@@ -45,7 +47,8 @@ export const router = createBrowserRouter([
   // static /payment/result MUST come before the dynamic /payment/:orderId
   { path: '/payment/result',   element: wrap(<PaymentResultPage />) },
   { path: '/payment/:orderId', element: wrap(<PaymentPage />) },
-  { path: '/tracking/:orderId', element: wrap(<TrackingPage />) },
+  // Older links and the payment screens: tracking lives under the table that ordered.
+  { path: '/tracking/:orderId', element: wrap(<TrackingRedirect />) },
   { path: '/loyalty',         element: wrap(<LoyaltyPage />) },
   { path: '/profile',         element: wrap(<ProfilePage />) },
   { path: '/profile/orders',  element: wrap(<OrderHistoryPage />) },

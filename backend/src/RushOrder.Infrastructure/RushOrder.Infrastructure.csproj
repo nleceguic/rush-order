@@ -17,6 +17,7 @@
     <PackageReference Include="MailKit" />
     <PackageReference Include="Microsoft.AspNetCore.Authentication.JwtBearer" />
     <PackageReference Include="Otp.NET" />
+    <PackageReference Include="Lib.Net.Http.WebPush" />
     <PackageReference Include="QRCoder" />
     <PackageReference Include="MediatR" />
     <PackageReference Include="Microsoft.EntityFrameworkCore" />

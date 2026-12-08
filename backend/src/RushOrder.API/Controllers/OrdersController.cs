@@ -8,6 +8,7 @@ using RushOrder.API.RateLimiting;
 using RushOrder.Application.Common.Security;
 using RushOrder.Application.Orders.Commands;
 using RushOrder.Application.Orders.DTOs;
+using RushOrder.Application.Orders.Push;
 using RushOrder.Application.Orders.Queries;
 using RushOrder.Domain.Enums;
 using RushOrder.Infrastructure.Identity;
@@ -84,6 +85,57 @@ public sealed class OrdersController : ApiController
             return result is null
                 ? NotFoundResponse($"Order {id} not found.")
                 : OkData(result);
+        });
+
+    // GET /api/v1/orders/{id}/tracking
+    [HttpGet("{id:guid}/tracking")]
+    [Authorize(Policy = AuthPolicies.TableSessionOrStaff)]
+    [EndpointSummary("Follow an order from the table")]
+    [EndpointDescription(
+        "Current status, when each status was first reached and the kitchen's estimate. Guests read " +
+        "orders of their own table only; live changes arrive on /ws/order-tracking as OrderStatusChanged " +
+        "and OrderEstimateChanged after JoinTableAsync.")]
+    [ProducesResponseType(typeof(ApiResponse<OrderTrackingDto>), StatusCodes.Status200OK)]
+    [ProducesResponseType(typeof(ApiResponse<object>), StatusCodes.Status404NotFound)]
+    public Task<IActionResult> GetTracking(Guid id, CancellationToken ct) =>
+        ExecuteAsync(async () =>
+        {
+            var result = await Mediator.Send(new GetOrderTrackingQuery(id), ct);
+            return result is null
+                ? NotFoundResponse($"Order {id} not found.")
+                : OkData(result);
+        });
+
+    // PUT /api/v1/orders/{id}/push-subscription
+    [HttpPut("{id:guid}/push-subscription")]
+    [Authorize(Policy = AuthPolicies.TableSessionOrStaff)]
+    [EndpointSummary("Notify this browser when the order is ready")]
+    [EndpointDescription(
+        "Takes the browser's PushSubscription (endpoint and keys). Sending the same endpoint again " +
+        "replaces its keys. The subscription is dropped once the order is ready, served or cancelled.")]
+    [ProducesResponseType(StatusCodes.Status204NoContent)]
+    [ProducesResponseType(typeof(ApiResponse<object>), StatusCodes.Status400BadRequest)]
+    [ProducesResponseType(typeof(ApiResponse<object>), StatusCodes.Status404NotFound)]
+    [ProducesResponseType(typeof(ApiResponse<object>), StatusCodes.Status422UnprocessableEntity)]
+    public Task<IActionResult> SubscribeToReady(Guid id, [FromBody] PushSubscriptionRequest req, CancellationToken ct) =>
+        ExecuteAsync(async () =>
+        {
+            await Mediator.Send(new SubscribeToOrderReadyCommand(
+                id, req.Endpoint, req.Keys?.P256dh ?? string.Empty, req.Keys?.Auth ?? string.Empty, req.Language), ct);
+            return NoContent();
+        });
+
+    // DELETE /api/v1/orders/{id}/push-subscription?endpoint=...
+    [HttpDelete("{id:guid}/push-subscription")]
+    [Authorize(Policy = AuthPolicies.TableSessionOrStaff)]
+    [EndpointSummary("Stop notifying this browser about the order")]
+    [ProducesResponseType(StatusCodes.Status204NoContent)]
+    [ProducesResponseType(typeof(ApiResponse<object>), StatusCodes.Status404NotFound)]
+    public Task<IActionResult> UnsubscribeFromReady(Guid id, [FromQuery] string endpoint, CancellationToken ct) =>
+        ExecuteAsync(async () =>
+        {
+            await Mediator.Send(new UnsubscribeFromOrderReadyCommand(id, endpoint), ct);
+            return NoContent();
         });
 
     // PATCH /api/v1/orders/{id}/status
@@ -179,4 +231,8 @@ public sealed class OrdersController : ApiController
     public sealed record AddItemRequest(Guid ProductId, int Quantity, string? Notes, IReadOnlyList<Guid>? OptionIds = null);
     public sealed record CancelOrderRequest(string Reason);
     public sealed record RateOrderRequest(int Food, int Speed, int Service, string? Comment);
+
+    // The shape of PushSubscription.toJSON() in the browser, plus the app's language.
+    public sealed record PushSubscriptionRequest(string Endpoint, PushSubscriptionKeys? Keys, string? Language);
+    public sealed record PushSubscriptionKeys(string P256dh, string Auth);
 }

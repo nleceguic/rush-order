@@ -130,6 +130,15 @@ public sealed class OrderRepository : Repository<Order>, IOrderRepository
                 && o.Status != OrderStatus.Cancelled,
                 cancellationToken);
 
+    public async Task<IReadOnlyList<OrderStatusHistory>> GetStatusHistoryAsync(
+        Guid orderId,
+        CancellationToken cancellationToken = default)
+        => await Context.OrderStatusHistories
+            .AsNoTracking()
+            .Where(h => h.OrderId == orderId)
+            .OrderBy(h => h.ChangedAt)
+            .ToListAsync(cancellationToken);
+
     public async Task<IReadOnlyList<Order>> GetKitchenOrdersAsync(
         Guid restaurantId,
         CancellationToken cancellationToken = default)

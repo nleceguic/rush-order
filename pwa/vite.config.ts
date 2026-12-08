@@ -39,48 +39,13 @@ export default defineConfig(({ mode }) => ({
           },
         ],
       },
-      workbox: {
-        // Pre-cache app shell
+      // Our own service worker (src/sw.ts) so it can show the "order ready" web push.
+      strategies:    'injectManifest',
+      srcDir:        'src',
+      filename:      'sw.ts',
+      injectManifest: {
         globPatterns: ['**/*.{js,css,html,ico,png,svg,woff2}'],
         globIgnores:  ['**/node_modules/**', '**/stats.html'],
-
-        // Offline fallback for navigation requests
-        navigateFallback:          '/offline.html',
-        navigateFallbackDenylist:  [/^\/api\//, /^\/hubs\//],
-
-        runtimeCaching: [
-          // Menu API — NetworkFirst: show live data, fallback to cached
-          {
-            urlPattern: /\/api\/v1\/menu\/public\/.*/i,
-            handler:    'NetworkFirst',
-            options: {
-              cacheName:            'menu-api-cache',
-              networkTimeoutSeconds: 3,
-              expiration:           { maxEntries: 50, maxAgeSeconds: 60 * 60 * 24 },
-              cacheableResponse:    { statuses: [0, 200] },
-            },
-          },
-          // Product images — StaleWhileRevalidate: instant from cache, update in background
-          {
-            urlPattern: /\.(png|jpg|jpeg|webp|avif|svg)(\?.*)?$/i,
-            handler:    'StaleWhileRevalidate',
-            options: {
-              cacheName:         'product-images-cache',
-              expiration:        { maxEntries: 150, maxAgeSeconds: 60 * 60 * 24 * 7 },
-              cacheableResponse: { statuses: [0, 200] },
-            },
-          },
-          // Self-hosted fonts — CacheFirst (immutable)
-          {
-            urlPattern: /\.(woff|woff2|ttf|otf)(\?.*)?$/i,
-            handler:    'CacheFirst',
-            options: {
-              cacheName:         'font-cache',
-              expiration:        { maxEntries: 20, maxAgeSeconds: 60 * 60 * 24 * 365 },
-              cacheableResponse: { statuses: [0, 200] },
-            },
-          },
-        ],
       },
     }),
 
@@ -122,7 +87,6 @@ export default defineConfig(({ mode }) => ({
           if (id.includes('@stripe'))         return 'vendor-stripe'
           if (id.includes('@microsoft/signalr')) return 'vendor-signalr'
           if (id.includes('i18next') || id.includes('react-i18next')) return 'vendor-i18n'
-          if (id.includes('canvas-confetti')) return 'vendor-misc'
           if (id.includes('axios'))           return 'vendor-misc'
 
           // Anything else is left to Rollup. Forcing it into one catch-all chunk made a cycle

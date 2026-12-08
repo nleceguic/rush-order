@@ -322,6 +322,51 @@ namespace RushOrder.Infrastructure.Persistence.Migrations
                     b.ToTable("orders", (string)null);
                 });
 
+            modelBuilder.Entity("RushOrder.Domain.Entities.OrderPushSubscription", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .HasColumnType("uuid");
+
+                    b.Property<string>("Auth")
+                        .IsRequired()
+                        .HasMaxLength(200)
+                        .HasColumnType("character varying(200)");
+
+                    b.Property<DateTimeOffset>("CreatedAt")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<string>("Endpoint")
+                        .IsRequired()
+                        .HasMaxLength(1000)
+                        .HasColumnType("character varying(1000)");
+
+                    b.Property<string>("Language")
+                        .IsRequired()
+                        .HasMaxLength(5)
+                        .HasColumnType("character varying(5)");
+
+                    b.Property<Guid>("OrderId")
+                        .HasColumnType("uuid");
+
+                    b.Property<string>("P256dh")
+                        .IsRequired()
+                        .HasMaxLength(200)
+                        .HasColumnType("character varying(200)");
+
+                    b.Property<Guid>("TenantId")
+                        .HasColumnType("uuid");
+
+                    b.Property<DateTimeOffset>("UpdatedAt")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("OrderId", "Endpoint")
+                        .IsUnique();
+
+                    b.ToTable("order_push_subscriptions", (string)null);
+                });
+
             modelBuilder.Entity("RushOrder.Domain.Entities.OrderRating", b =>
                 {
                     b.Property<Guid>("Id")
@@ -1465,6 +1510,15 @@ namespace RushOrder.Infrastructure.Persistence.Migrations
                         .IsRequired();
 
                     b.Navigation("Total")
+                        .IsRequired();
+                });
+
+            modelBuilder.Entity("RushOrder.Domain.Entities.OrderPushSubscription", b =>
+                {
+                    b.HasOne("RushOrder.Domain.Entities.Order", null)
+                        .WithMany()
+                        .HasForeignKey("OrderId")
+                        .OnDelete(DeleteBehavior.Cascade)
                         .IsRequired();
                 });
 

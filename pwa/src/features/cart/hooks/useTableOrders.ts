@@ -2,12 +2,21 @@ import { useQuery } from '@tanstack/react-query'
 import { apiClient } from '@shared/api/axios'
 import { ENDPOINTS } from '@shared/api/endpoints'
 
+export interface TableOrderItem {
+  id:        string
+  name:      string
+  quantity:  number
+  modifiers: string[]
+  lineTotal: number
+}
+
 export interface TableOrder {
   id:          string
   orderNumber: string
   status:      string
   total:       number
   createdAt:   string
+  items:       TableOrderItem[]
 }
 
 export const tableOrdersKey = (tableId: string | undefined) => ['table-orders', tableId] as const

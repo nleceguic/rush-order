@@ -52,6 +52,9 @@ services:
       Stripe__SecretKey: "${STRIPE_SECRET_KEY}"
       Stripe__PublishableKey: "${STRIPE_PUBLISHABLE_KEY}"
       Stripe__WebhookSecret: "${STRIPE_WEBHOOK_SECRET}"
+      WebPush__Subject: "${VAPID_SUBJECT:-}"
+      WebPush__PublicKey: "${VAPID_PUBLIC_KEY:-}"
+      WebPush__PrivateKey: "${VAPID_PRIVATE_KEY:-}"
       Smtp__Host: "${SMTP_HOST:-localhost}"
       Smtp__Port: "${SMTP_PORT:-587}"
       Smtp__FromName: "${SMTP_FROM_NAME:-Rush Order}"
@@ -84,7 +87,6 @@ services:
         VITE_API_URL: "${VITE_API_URL}"
         VITE_RESTAURANT_ID: "${VITE_RESTAURANT_ID}"
         VITE_STRIPE_PUBLISHABLE_KEY: "${STRIPE_PUBLISHABLE_KEY}"
-        VITE_VAPID_PUBLIC_KEY: "${VITE_VAPID_PUBLIC_KEY:-}"
     image: rushorder-pwa:latest
     ports:
       - "${PWA_PORT:-3000}:80"

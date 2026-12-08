@@ -97,9 +97,9 @@ function renderCart({ qr = {}, openOrders = [], recommendations = [] }: Setup = 
         children: [
           { path: 'order', element: <p>Carta</p> },
           { path: 'cart', element: <CartPage /> },
+          { path: 'orders/:orderId', element: <p>Seguimiento</p> },
         ],
       },
-      { path: '/tracking/:orderId', element: <p>Seguimiento</p> },
       { path: '/payment/:orderId', element: <p>Pago</p> },
     ],
     { initialEntries: ['/menu/QR1/cart'] },
@@ -160,7 +160,7 @@ describe('CartPage', () => {
 
     await userEvent.click(await cta(/^Enviar a cocina/))
 
-    await waitFor(() => expect(router.state.location.pathname).toBe('/tracking/o1'))
+    await waitFor(() => expect(router.state.location.pathname).toBe('/menu/QR1/orders/o1'))
     expect(post).toHaveBeenCalledTimes(1)
     expect(post).toHaveBeenCalledWith('/v1/orders', {
       tableId: 't1', customerId: null, source: 'QR', notes: 'Primero el gazpacho',
@@ -182,7 +182,7 @@ describe('CartPage', () => {
 
     await userEvent.click(await cta(/^Enviar a cocina/))
 
-    await waitFor(() => expect(router.state.location.pathname).toBe('/tracking/o1'))
+    await waitFor(() => expect(router.state.location.pathname).toBe('/menu/QR1/orders/o1'))
     expect(post).toHaveBeenCalledWith('/v1/orders', expect.objectContaining({ tableId: 't1' }))
     expect(post.mock.calls.some(([url]) => String(url).includes('/items'))).toBe(false)
   })

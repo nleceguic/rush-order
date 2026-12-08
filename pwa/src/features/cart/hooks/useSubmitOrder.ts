@@ -2,7 +2,7 @@ import { useState } from 'react'
 import { isAxiosError } from 'axios'
 import { useTranslation } from 'react-i18next'
 import type { TFunction } from 'i18next'
-import { useNavigate } from 'react-router-dom'
+import { useNavigate, useParams } from 'react-router-dom'
 import { useQueryClient } from '@tanstack/react-query'
 import { apiClient } from '@shared/api/axios'
 import { ENDPOINTS } from '@shared/api/endpoints'
@@ -49,6 +49,7 @@ interface SubmitInput {
 export function useSubmitOrder() {
   const { t } = useTranslation()
   const navigate    = useNavigate()
+  const { qrToken = '' } = useParams<{ qrToken: string }>()
   const queryClient = useQueryClient()
   const [submitting, setSubmitting] = useState(false)
   const [error, setError]           = useState<string | null>(null)
@@ -85,7 +86,7 @@ export function useSubmitOrder() {
 
       cart.nextRound(completed)
       void queryClient.invalidateQueries({ queryKey: tableOrdersKey(tableId) })
-      void navigate(payTiming === 'now' ? `/payment/${data.orderId}` : `/tracking/${data.orderId}`)
+      void navigate(payTiming === 'now' ? `/payment/${data.orderId}` : `/menu/${qrToken}/orders/${data.orderId}`)
     } catch (err) {
       setError(orderErrorMessage(err, t))
     } finally {

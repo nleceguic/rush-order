@@ -18,6 +18,7 @@ using RushOrder.Infrastructure.Identity;
 using RushOrder.Infrastructure.Interceptors;
 using RushOrder.Infrastructure.Persistence;
 using RushOrder.Infrastructure.Persistence.Repositories;
+using RushOrder.Infrastructure.Push;
 using RushOrder.Infrastructure.Services;
 using RushOrder.Infrastructure.Settings;
 using StackExchange.Redis;
@@ -60,6 +61,7 @@ public static class DependencyInjection
         services.AddScoped<IProductRepository, ProductRepository>();
         services.AddScoped<ITableRepository, TableRepository>();
         services.AddScoped<ITableServiceRequestRepository, TableServiceRequestRepository>();
+        services.AddScoped<IOrderPushSubscriptionRepository, OrderPushSubscriptionRepository>();
         services.AddScoped<ITerminalRepository, TerminalRepository>();
         services.AddScoped<IRestaurantRepository, RestaurantRepository>();
         services.AddScoped<IUserRepository, UserRepository>();
@@ -133,6 +135,10 @@ public static class DependencyInjection
         // ── Stripe ────────────────────────────────────────────────────────────
         QuestPDF.Settings.License = LicenseType.Community;
         services.AddSingleton<IPdfReceiptService, QuestPdfReceiptService>();
+
+        // ── Web push ──────────────────────────────────────────────────────────
+        services.Configure<WebPushOptions>(configuration.GetSection(WebPushOptions.Section));
+        services.AddHttpClient<IWebPushSender, WebPushSender>(client => client.Timeout = TimeSpan.FromSeconds(10));
 
         services.Configure<StripeOptions>(configuration.GetSection(StripeOptions.Section));
         var stripeSecretKey = configuration[$"{StripeOptions.Section}:SecretKey"];

@@ -1,14 +1,12 @@
 import { type Page } from '@playwright/test'
 
-/** Maps domain status values to the Spanish UI labels shown in TrackingPage. */
-const STATUS_LABELS: Record<string, string> = {
-  New:       'Pendiente',
-  Pending:   'Pendiente',
-  Confirmed: 'Confirmado',
-  Preparing: 'En preparación',
-  Ready:     'Listo',
-  Served:    'Servido',
-  Paid:      'Pagado',
+/** The step each order status shows on the tracking screen. */
+const STEP_LABELS: Record<string, string> = {
+  Pending:   'Recibido',
+  Confirmed: 'Recibido',
+  Preparing: 'En cocina',
+  Ready:     'Listo para servir',
+  Served:    'En tu mesa',
 }
 
 export class TrackingPage {
@@ -18,46 +16,31 @@ export class TrackingPage {
     this.page = page
   }
 
+  /** Needs the table session of the tab: /tracking/:id forwards to the table's tracking route. */
   async goto(orderId: string): Promise<void> {
     await this.page.goto(`/tracking/${orderId}`)
-    await this.page.waitForLoadState('networkidle')
+    await this.page.waitForURL(/\/menu\/[^/]+\/orders\//)
   }
 
-  /**
-   * Returns the raw text of the currently-highlighted status in the ProgressStepper.
-   * Falls back to any visible status label if no highlighted step is found.
-   */
+  /** The label of the step the order is on, from the list of steps. */
   async getCurrentStatus(): Promise<string> {
-    // ProgressStepper marks the active step — try aria-current first
-    const ariaCurrent = this.page.locator('[aria-current="step"]').first()
-    if (await ariaCurrent.isVisible({ timeout: 2_000 }).catch(() => false)) {
-      return (await ariaCurrent.textContent())?.trim() ?? ''
-    }
-
-    // Fallback: look for a step styled as active (ember or green)
-    const activeStep = this.page
-      .locator('.text-ember-text, .text-green-600, .text-amber-600')
-      .filter({ hasText: /Pendiente|preparación|Listo|Servido|Pagado/ })
-      .first()
-    return (await activeStep.textContent())?.trim() ?? ''
+    const text = await this.page.locator('ol [aria-current="step"]').first().textContent()
+    return text?.split(',')[0]?.trim() ?? ''
   }
 
-  /**
-   * Waits until the given status label appears anywhere on the page.
-   * Accepts both the domain key (e.g. 'Ready') and the Spanish UI label (e.g. 'Listo').
-   */
+  /** Waits until the order is on the step of the given status (or a step label itself). */
   async waitForStatus(status: string, timeout = 20_000): Promise<void> {
-    const label = STATUS_LABELS[status] ?? status
-    await this.page.getByText(label, { exact: false }).first().waitFor({ state: 'visible', timeout })
+    const label = STEP_LABELS[status] ?? status
+    await this.page
+      .locator('ol [aria-current="step"]', { hasText: label })
+      .waitFor({ state: 'visible', timeout })
   }
 
-  /** Returns true if the ReadyBanner ("¡Listo!") is currently visible. */
-  async isReadyBannerVisible(): Promise<boolean> {
-    return this.page.getByText('¡Listo', { exact: false }).isVisible()
+  async isReady(): Promise<boolean> {
+    return this.page.getByRole('heading', { level: 1, name: '¡Tu pedido está listo!' }).isVisible()
   }
 
-  async getEstimatedTime(): Promise<string> {
-    const el = this.page.locator('[class*="estimat"], text=/\\d+ minutos?/').first()
-    return (await el.textContent())?.trim() ?? ''
+  async getHeadline(): Promise<string> {
+    return (await this.page.getByRole('heading', { level: 1 }).textContent())?.trim() ?? ''
   }
 }

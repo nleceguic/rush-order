@@ -7,6 +7,8 @@ using RushOrder.Application.Orders.DTOs;
 using RushOrder.Application.Orders.Queries;
 using RushOrder.Application.Tables.Commands;
 using RushOrder.Application.Tables.DTOs;
+using RushOrder.Application.TableServiceRequests.DTOs;
+using RushOrder.Application.TableServiceRequests.Queries;
 using RushOrder.Application.Tables.Queries;
 using RushOrder.Domain.Enums;
 
@@ -53,6 +55,19 @@ public sealed class TablesController : ApiController
             var result = await Mediator.Send(new GetActiveOrdersByTableQuery(id), ct);
             return OkData(result);
         });
+
+    // GET /api/v1/tables/{id}/service-requests
+    [HttpGet("{id:guid}/service-requests")]
+    [Authorize(Policy = AuthPolicies.TableSessionOrStaff)]
+    [EndpointSummary("The table's open service requests")]
+    [EndpointDescription(
+        "Pending and acknowledged requests of one table. Guests read their own table to show whether " +
+        "the waiter was called and whether someone has seen it.")]
+    [ProducesResponseType(typeof(ApiResponse<IReadOnlyList<TableServiceRequestDto>>), StatusCodes.Status200OK)]
+    [ProducesResponseType(typeof(ApiResponse<object>), StatusCodes.Status404NotFound)]
+    public Task<IActionResult> GetOpenServiceRequests(Guid id, CancellationToken ct) =>
+        ExecuteAsync(async () =>
+            OkData(await Mediator.Send(new GetOpenTableServiceRequestsForTableQuery(id), ct)));
 
     // POST /api/v1/tables
     [HttpPost]

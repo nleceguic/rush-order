@@ -1,6 +1,6 @@
 import { useCallback } from 'react'
 import { useTranslation } from 'react-i18next'
-import { Outlet, useOutletContext, useParams } from 'react-router-dom'
+import { Outlet, useMatch, useOutletContext, useParams } from 'react-router-dom'
 import { useQRMenu } from './hooks/useQRMenu'
 import { useQRSession } from '@features/cart/hooks/useQRSession'
 import { InvalidQrScreen } from './components/InvalidQrScreen'
@@ -33,11 +33,14 @@ export default function TableLayout() {
     toast.warning(t('tableSession.warning'))
   }, [t])
 
+  const following = useMatch('/menu/:qrToken/orders/:orderId') !== null
+
   const sessionEndedBy = useQRSession({
     qrCode:           qrToken,
     sessionToken:     data?.sessionToken,
     sessionExpiresAt: data?.sessionExpiresAt,
     onWarning:        handleWarning,
+    keepAlive:        following,
   })
 
   const status = error?.response?.status

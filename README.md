@@ -261,13 +261,14 @@ JWT_KEY= JWT_ISSUER= JWT_AUDIENCE= JWT_EXPIRY_MINUTES=
 # .env.production.example (prod — copied to .env.production)
 POSTGRES_DB= POSTGRES_USER= POSTGRES_PASSWORD=
 API_PORT= JWT_ISSUER= JWT_AUDIENCE=
-PWA_PORT= PWA_ORIGIN= VITE_API_URL= VITE_RESTAURANT_ID= VITE_VAPID_PUBLIC_KEY=
+PWA_PORT= PWA_ORIGIN= VITE_API_URL= VITE_RESTAURANT_ID=
 STRIPE_SECRET_KEY= STRIPE_PUBLISHABLE_KEY= STRIPE_WEBHOOK_SECRET=   # required — see note below
+VAPID_SUBJECT= VAPID_PUBLIC_KEY= VAPID_PRIVATE_KEY=   # optional — npx web-push generate-vapid-keys
 SMTP_HOST= SMTP_PORT= SMTP_FROM_NAME= SMTP_FROM_ADDRESS= SMTP_USE_SSL= SMTP_ADMIN_EMAIL=  # optional
 APPINSIGHTS_CONNECTION_STRING=   # optional
 ```
 
-The three Stripe variables are enforced by startup validation — the API refuses to start in a non-Development environment without them (if you start the backend with `ASPNETCORE_ENVIRONMENT` unset, it throws an `OptionsValidationException` for the missing connection string and Stripe key on boot). SMTP and Application Insights degrade gracefully — if unset, the relevant service logs a warning and no-ops instead of failing startup.
+The three Stripe variables are enforced by startup validation — the API refuses to start in a non-Development environment without them (if you start the backend with `ASPNETCORE_ENVIRONMENT` unset, it throws an `OptionsValidationException` for the missing connection string and Stripe key on boot). Web push, SMTP and Application Insights degrade gracefully — if unset, the relevant service logs a warning and no-ops instead of failing startup.
 
 ## Running the tests
 

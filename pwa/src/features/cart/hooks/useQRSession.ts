@@ -8,6 +8,9 @@ interface UseQRSessionOptions {
   sessionToken:     string | undefined
   sessionExpiresAt: string | undefined
   onWarning:        () => void
+  // While true the inactivity timer is held: a guest waiting for the kitchen on the tracking
+  // screen does not touch the phone, and must not find the session gone when the food is ready.
+  keepAlive?:       boolean
 }
 
 const WARN_MS         = 25 * 60 * 1000
@@ -17,10 +20,10 @@ const RENEW_BEFORE_MS = 2 * 60 * 1000
 /**
  * Owns the guest's table session: stores the token the QR response carries (the API client
  * sends it on order and payment requests), renews it shortly before it expires, and ends it
- * after 30 minutes without any interaction. Returns why the session ended, if it did.
+ * after 30 minutes without any interaction (unless held open). Returns why the session ended, if it did.
  */
 export function useQRSession({
-  qrCode, sessionToken, sessionExpiresAt, onWarning,
+  qrCode, sessionToken, sessionExpiresAt, onWarning, keepAlive = false,
 }: UseQRSessionOptions): TableSessionEndReason | null {
   const start     = useTableSessionStore((s) => s.start)
   const end       = useTableSessionStore((s) => s.end)
@@ -63,6 +66,11 @@ export function useQRSession({
   useEffect(() => {
     if (endedBy !== null) return
     const timer = setInterval(() => {
+      if (keepAlive) {
+        lastActivityRef.current = Date.now()
+        warnedRef.current       = false
+        return
+      }
       const elapsed = Date.now() - lastActivityRef.current
       if (elapsed >= EXPIRE_MS) {
         end('inactive')
@@ -72,7 +80,7 @@ export function useQRSession({
       }
     }, 60_000)
     return () => clearInterval(timer)
-  }, [endedBy, end, onWarning])
+  }, [endedBy, end, onWarning, keepAlive])
 
   if (sessionToken === undefined || startedTokenRef.current !== sessionToken) return null
   return endedBy

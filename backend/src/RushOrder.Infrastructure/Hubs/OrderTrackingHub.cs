@@ -16,6 +16,8 @@ public sealed class OrderTrackingHub : Hub
 
     public static string MenuGroup(Guid restaurantId) => $"menu:{restaurantId}";
 
+    public static string OrderGroup(Guid orderId) => $"order:{orderId}";
+
     // Customer joins their order's tracking group after token verification
     public async Task JoinOrderTrackingAsync(string orderId, string? verificationToken)
     {
@@ -23,7 +25,7 @@ public sealed class OrderTrackingHub : Hub
         if (!Guid.TryParse(orderId, out var orderGuid)) return;
         if (!_verificationService.VerifyToken(orderGuid, verificationToken)) return;
 
-        await Groups.AddToGroupAsync(Context.ConnectionId, $"order:{orderId}");
+        await Groups.AddToGroupAsync(Context.ConnectionId, OrderGroup(orderGuid));
     }
 
     /// <summary>
