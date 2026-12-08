@@ -72,33 +72,6 @@
       "generic":  "No s'ha pogut enviar la comanda. Segueix aquí: torna-ho a provar d'aquí a un moment."
     }
   },
-  "payment": {
-    "title":         "Pagament digital",
-    "online":        "Pagar ara",
-    "cash":          "Pagar al final",
-    "tip":           "Propina",
-    "noTip":         "Sense propina",
-    "custom":        "Altre",
-    "split":         "Dividir el compte",
-    "processing":    "Processant…",
-    "pay":           "Pagar {{amount}} €",
-    "secure":        "🔒 Pagament segur · Stripe",
-    "error":         "Error en el pagament",
-    "errorGeneric":  "Ha ocorregut un error inesperat. Torna-ho a intentar.",
-    "success":       "Pagament completat!",
-    "successRedirect":"Redirigint al seguiment de la comanda…",
-    "canceled":      "Pagament cancel·lat",
-    "canceledDesc":  "Has cancel·lat el pagament. Pots tornar-ho a intentar quan vulguis.",
-    "failedDesc":    "No s'ha pogut processar el pagament. Verifica la teva targeta.",
-    "retryBtn":      "Torna-ho a intentar",
-    "splitTitle":    "Dividir el compte",
-    "splitDesc":     "Cada persona paga la seva part des del seu mòbil",
-    "howMany":       "Quants paguen?",
-    "persons":       "{{n}} persones",
-    "perPerson":     "Cada persona paga",
-    "paymentsReceived": "Pagaments rebuts",
-    "applyDivision": "Aplicar divisió"
-  },
   "confirmation": {
     "title":         "Comanda confirmada!",
     "orderNumber":   "Comanda #{{number}}",
@@ -450,6 +423,101 @@
       "noteCount":       "{{count}} de {{max}} caràcters",
       "upTo":            "fins a {{count}}",
       "optional":        "opcional"
+    }
+  },
+  "bill": {
+    "title": "El compte",
+    "back": "Tornar",
+    "summary_one": "{{table}} · {{count}} ronda · total {{total}}",
+    "summary_other": "{{table}} · {{count}} rondes · total {{total}}",
+    "modes": {
+      "label": "Com pagar",
+      "Full": "Tot",
+      "Equal": "A parts",
+      "Items": "Per plats"
+    },
+    "alreadyPaid": "Ja pagat {{paid}} · queden {{remaining}}",
+    "people": {
+      "title": "Entre quantes persones",
+      "fewer": "Una persona menys",
+      "more": "Una persona més"
+    },
+    "items": {
+      "label": "Plats del compte",
+      "paid": "Pagat",
+      "reserved": "Ho paga un altre comensal"
+    },
+    "tip": {
+      "title": "Propina per a l'equip",
+      "none": "Sense",
+      "custom": "Altra",
+      "customLabel": "Import de la propina",
+      "customInvalid": "Escriu un import entre 0 i 500 €, amb dos decimals com a màxim."
+    },
+    "breakdown": {
+      "full": "Compte complet",
+      "rest": "El que queda",
+      "equal": "La teva part ({{n}} de {{count}})",
+      "items": "Els teus plats",
+      "tip": "Propina",
+      "total": "Pagues tu"
+    },
+    "blocked": {
+      "busy": "Un altre comensal està pagant ara mateix. Espera un moment.",
+      "modeLocked": "La taula ja està pagant així: {{mode}}.",
+      "partsLocked": "La taula ja divideix el compte entre {{count}} persones.",
+      "sharesTaken": "Totes les parts estan pagades o pagant-se.",
+      "nothingPicked": "Marca els plats que pagues tu.",
+      "settled": "El compte ja està pagat."
+    },
+    "pay": {
+      "card": "Pagar amb targeta",
+      "cardTitle": "Pagar amb targeta",
+      "submit": "Pagar {{amount}}",
+      "secure": "Pagament segur amb Stripe",
+      "unavailable": "El pagament amb targeta no està disponible ara mateix."
+    },
+    "refused": {
+      "generic": "No s'ha pogut iniciar el pagament. Torna-ho a provar.",
+      "items_unavailable": "Un altre comensal acaba d'agafar algun d'aquests plats. Revisa la selecció.",
+      "busy": "Un altre comensal està pagant ara mateix. Espera un moment.",
+      "amount_changed": "El compte ha canviat. Revisa l'import i torna a pagar.",
+      "parts_locked": "La taula ja divideix el compte entre un altre nombre de persones.",
+      "mode_locked": "La taula ja està pagant d'una altra manera.",
+      "shares_taken": "Totes les parts estan pagades o pagant-se.",
+      "empty": "El compte ja està pagat."
+    },
+    "outcome": {
+      "waitingTitle": "Confirmant el pagament…",
+      "waitingBody": "Esperem la confirmació del banc. No tanquis aquesta pantalla.",
+      "lost": "Ara mateix no podem comprovar el pagament. Si te l'han cobrat, apareixerà quan torni la connexió.",
+      "successTitle": "Pagament completat",
+      "successAmount": "Has pagat {{amount}}",
+      "settled": "El compte de la taula està pagat. Gràcies!",
+      "remaining": "A la taula queden {{amount}} per pagar.",
+      "failedTitle": "No s'ha pogut cobrar",
+      "failedBody": "El banc ha rebutjat el pagament. No se t'ha cobrat res.",
+      "cancelledBody": "El pagament s'ha cancel·lat. No se t'ha cobrat res.",
+      "retry": "Torna-ho a provar",
+      "backToTable": "Tornar a la carta",
+      "receipt": {
+        "label": "Rebut per correu",
+        "placeholder": "tu@correu.cat",
+        "send": "Enviar",
+        "sent": "T'hem enviat el rebut a {{email}}.",
+        "already": "El rebut ja s'ha enviat.",
+        "failed": "No s'ha pogut enviar el rebut. Torna-ho a provar.",
+        "invalid": "Escriu un correu vàlid."
+      }
+    },
+    "empty": {
+      "title": "No hi ha res per pagar",
+      "body": "La taula no té cap ronda pendent.",
+      "action": "Veure la carta"
+    },
+    "error": {
+      "title": "No s'ha pogut carregar el compte",
+      "body": "Comprova la connexió i torna-ho a provar."
     }
   }
 }

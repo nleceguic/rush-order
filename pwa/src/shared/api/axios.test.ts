@@ -44,7 +44,7 @@ describe('apiClient with a table session', () => {
     const seen = respondWith(() => ({ status: 200 }))
 
     await apiClient.post('/v1/orders', {})
-    await apiClient.post('/v1/payments/intent', {})
+    await apiClient.post('/v1/payments/bill/p1/cancel', {})
 
     expect(seen.map(bearer)).toEqual(['Bearer session-token', 'Bearer session-token'])
   })

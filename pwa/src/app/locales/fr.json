@@ -72,33 +72,6 @@
       "generic":  "La commande n'a pas pu être envoyée. Elle est toujours là : réessayez dans un instant."
     }
   },
-  "payment": {
-    "title":         "Paiement en ligne",
-    "online":        "Payer maintenant",
-    "cash":          "Payer à la fin",
-    "tip":           "Pourboire",
-    "noTip":         "Sans pourboire",
-    "custom":        "Autre",
-    "split":         "Partager l'addition",
-    "processing":    "Traitement…",
-    "pay":           "Payer {{amount}} €",
-    "secure":        "🔒 Paiement sécurisé · Stripe",
-    "error":         "Erreur de paiement",
-    "errorGeneric":  "Une erreur inattendue s'est produite. Veuillez réessayer.",
-    "success":       "Paiement effectué !",
-    "successRedirect":"Redirection vers le suivi de commande…",
-    "canceled":      "Paiement annulé",
-    "canceledDesc":  "Vous avez annulé le paiement. Vous pouvez réessayer quand vous voulez.",
-    "failedDesc":    "Le paiement n'a pas pu être traité. Vérifiez votre carte et réessayez.",
-    "retryBtn":      "Réessayer",
-    "splitTitle":    "Partager l'addition",
-    "splitDesc":     "Chaque personne paie sa part depuis son téléphone",
-    "howMany":       "Combien paient ?",
-    "persons":       "{{n}} personnes",
-    "perPerson":     "Chaque personne paie",
-    "paymentsReceived": "Paiements reçus",
-    "applyDivision": "Appliquer le partage"
-  },
   "confirmation": {
     "title":         "Commande confirmée !",
     "orderNumber":   "Commande #{{number}}",
@@ -450,6 +423,101 @@
       "noteCount":       "{{count}} sur {{max}} caractères",
       "upTo":            "jusqu'à {{count}}",
       "optional":        "facultatif"
+    }
+  },
+  "bill": {
+    "title": "L'addition",
+    "back": "Retour",
+    "summary_one": "{{table}} · {{count}} tournée · total {{total}}",
+    "summary_other": "{{table}} · {{count}} tournées · total {{total}}",
+    "modes": {
+      "label": "Comment payer",
+      "Full": "Tout",
+      "Equal": "À parts égales",
+      "Items": "Par plat"
+    },
+    "alreadyPaid": "Déjà payé {{paid}} · reste {{remaining}}",
+    "people": {
+      "title": "Entre combien de personnes",
+      "fewer": "Une personne de moins",
+      "more": "Une personne de plus"
+    },
+    "items": {
+      "label": "Plats de l'addition",
+      "paid": "Payé",
+      "reserved": "Un autre convive paie"
+    },
+    "tip": {
+      "title": "Pourboire pour l'équipe",
+      "none": "Aucun",
+      "custom": "Autre",
+      "customLabel": "Montant du pourboire",
+      "customInvalid": "Saisissez un montant entre 0 et 500 €, avec deux décimales au plus."
+    },
+    "breakdown": {
+      "full": "Addition complète",
+      "rest": "Ce qui reste",
+      "equal": "Votre part ({{n}} sur {{count}})",
+      "items": "Vos plats",
+      "tip": "Pourboire",
+      "total": "Vous payez"
+    },
+    "blocked": {
+      "busy": "Un autre convive est en train de payer. Patientez un instant.",
+      "modeLocked": "La table paie déjà ainsi : {{mode}}.",
+      "partsLocked": "La table partage déjà l'addition entre {{count}} personnes.",
+      "sharesTaken": "Toutes les parts sont payées ou en cours de paiement.",
+      "nothingPicked": "Cochez les plats que vous payez.",
+      "settled": "L'addition est déjà payée."
+    },
+    "pay": {
+      "card": "Payer par carte",
+      "cardTitle": "Payer par carte",
+      "submit": "Payer {{amount}}",
+      "secure": "Paiement sécurisé avec Stripe",
+      "unavailable": "Le paiement par carte n'est pas disponible pour le moment."
+    },
+    "refused": {
+      "generic": "Le paiement n'a pas pu démarrer. Réessayez.",
+      "items_unavailable": "Un autre convive vient de prendre l'un de ces plats. Vérifiez votre sélection.",
+      "busy": "Un autre convive est en train de payer. Patientez un instant.",
+      "amount_changed": "L'addition a changé. Vérifiez le montant et payez à nouveau.",
+      "parts_locked": "La table partage déjà l'addition entre un autre nombre de personnes.",
+      "mode_locked": "La table paie déjà d'une autre façon.",
+      "shares_taken": "Toutes les parts sont payées ou en cours de paiement.",
+      "empty": "L'addition est déjà payée."
+    },
+    "outcome": {
+      "waitingTitle": "Confirmation du paiement…",
+      "waitingBody": "Nous attendons la confirmation de la banque. Ne fermez pas cet écran.",
+      "lost": "Impossible de vérifier le paiement pour le moment. Si vous avez été débité, il apparaîtra dès le retour de la connexion.",
+      "successTitle": "Paiement effectué",
+      "successAmount": "Vous avez payé {{amount}}",
+      "settled": "L'addition de la table est réglée. Merci !",
+      "remaining": "Il reste {{amount}} à payer à la table.",
+      "failedTitle": "Le paiement n'a pas abouti",
+      "failedBody": "La banque a refusé le paiement. Vous n'avez pas été débité.",
+      "cancelledBody": "Le paiement a été annulé. Vous n'avez pas été débité.",
+      "retry": "Réessayer",
+      "backToTable": "Retour à la carte",
+      "receipt": {
+        "label": "Reçu par e-mail",
+        "placeholder": "vous@email.fr",
+        "send": "Envoyer",
+        "sent": "Nous avons envoyé le reçu à {{email}}.",
+        "already": "Le reçu a déjà été envoyé.",
+        "failed": "Le reçu n'a pas pu être envoyé. Réessayez.",
+        "invalid": "Saisissez un e-mail valide."
+      }
+    },
+    "empty": {
+      "title": "Rien à payer",
+      "body": "La table n'a aucune tournée en attente.",
+      "action": "Voir la carte"
+    },
+    "error": {
+      "title": "Impossible de charger l'addition",
+      "body": "Vérifiez votre connexion et réessayez."
     }
   }
 }

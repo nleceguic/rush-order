@@ -102,7 +102,7 @@ export default function TrackingPage() {
         <StatusSteps step={step} times={stepTimes(data)} />
         {!kitchenDone && <PushToggle orderId={data.id} />}
         <OrderSummary tableId={data.tableId} />
-        <TrackingActions qrToken={qrToken} tableId={data.tableId} orderId={data.id} />
+        <TrackingActions qrToken={qrToken} tableId={data.tableId} />
       </main>
 
       <RatingSheet orderId={data.id} open={ratingOpen} onClose={() => setRatingOpen(false)} />

@@ -1,104 +1,60 @@
 /**
- * E2E — Payment flow with Stripe test card.
+ * E2E — paying the table's bill with Stripe test cards.
  *
- * Requires: PWA + API running, Stripe configured in test mode (sk_test_... / pk_test_...)
- *
- * Stripe test card: 4242 4242 4242 4242, any future date, any 3-digit CVC.
- *
- * NOTE: Stripe's PaymentElement renders inside sandboxed iframes. Playwright accesses
- * them via frameLocator. If VITE_STRIPE_PUBLISHABLE_KEY is not set the PaymentPage
- * renders a fallback — this test skips gracefully in that case.
+ * Requires the PWA and the API running against Stripe in test mode, with Stripe's webhooks
+ * forwarded to the API (stripe listen --forward-to …/api/v1/payments/webhook): only the webhook
+ * marks a payment as done. Skips itself when the API is down or card payments are not set up.
  */
 import { test, expect, OWNER_EMAIL, DEMO_PASSWORD } from '../fixtures/app.fixture'
-import { PaymentPage }         from '../pages/pwa/PaymentPage'
-import { TrackingPage }        from '../pages/pwa/TrackingPage'
+import type { Page } from '@playwright/test'
+import { BillPage } from '../pages/pwa/BillPage'
 import { RestaurantApiHelper } from '../helpers/RestaurantApiHelper'
 
-const STRIPE_TEST_CARD   = '4242424242424242'
-const STRIPE_TEST_EXPIRY = '12/34'
-const STRIPE_TEST_CVC    = '123'
+const SUCCEEDS = '4242424242424242'
+const DECLINED = '4000000000000002'
+const EXPIRY   = '12/34'
+const CVC      = '123'
 
-test.describe('Payment flow — Stripe test card', () => {
-  let ownerToken:  string
-  let orderId:     string
+test.describe('Paying the bill — Stripe test cards', () => {
+  let qrCode: string
 
-  test.beforeEach(async ({ request, page }) => {
+  test.beforeEach(async ({ request }) => {
     const api = new RestaurantApiHelper(request)
+    if (!(await api.isHealthy())) test.skip(true, 'API server is not reachable')
 
-    if (!(await api.isHealthy())) {
-      test.skip(true, 'API server is not reachable — skipping payment E2E test')
-    }
-
-    // Warm the app so Stripe's config is loaded before the test navigates to
-    // the payment page — actual detection happens via the stripeError check
-    // inside the test itself.
-    await page.goto('/')
-
-    // Set up: create an order via API so we have a valid orderId for the payment page
-    ownerToken = await api.login(OWNER_EMAIL, DEMO_PASSWORD)
-    const restaurantId = await api.getRestaurantId(ownerToken)
-    const tableId      = await api.getFirstTableId(ownerToken, restaurantId)
+    const token        = await api.login(OWNER_EMAIL, DEMO_PASSWORD)
+    const restaurantId = await api.getRestaurantId(token)
+    const table        = await api.getFirstTable(token, restaurantId)
     const product      = await api.getFirstAvailableProduct(restaurantId)
-
-    orderId = await api.createOrder(ownerToken, tableId, [
-      { productId: product.id, quantity: 2 },
-    ])
-
-    // Advance to Served so payment is valid
-    await api.updateOrderStatus(ownerToken, orderId, 'Confirmed')
-    await api.updateOrderStatus(ownerToken, orderId, 'Preparing')
-    await api.updateOrderStatus(ownerToken, orderId, 'Ready')
-    await api.updateOrderStatus(ownerToken, orderId, 'Served')
+    await api.createOrder(token, table.id, [{ productId: product.id, quantity: 2 }])
+    qrCode = table.qrCode
   })
 
-  test('fills Stripe test card and confirms payment, then lands on the result or tracking', async ({ page }) => {
-    const paymentPage = new PaymentPage(page)
-    const trackingPage = new TrackingPage(page)
-
-    // ── 1. Navigate to payment page ──────────────────────────────────────────
-    await paymentPage.goto(orderId)
-
-    // ── 2. Wait for payment form / Stripe iframe ─────────────────────────────
-    // If Stripe key is missing the page shows an error banner — detect and skip
-    const stripeError = page.getByText(/Stripe.*no.*configur|payment.*unavailable/i)
-    if (await stripeError.isVisible({ timeout: 5_000 }).catch(() => false)) {
+  async function openBill(page: Page): Promise<BillPage> {
+    const bill = new BillPage(page)
+    await bill.goto(qrCode)
+    if (await page.getByText('El pago con tarjeta no está disponible').isVisible({ timeout: 5_000 }).catch(() => false)) {
       test.skip(true, 'Stripe is not configured in this environment')
     }
+    return bill
+  }
 
-    // Wait for the PaymentElement iframe to render
-    const stripeIframe = page.locator(
-      'iframe[title*="Secure payment"], iframe[name*="__privateStripeFrame"]',
-    ).first()
-    await stripeIframe.waitFor({ state: 'attached', timeout: 20_000 })
+  test('pays the whole bill by card and waits for the webhook before saying so', async ({ page }) => {
+    const bill = await openBill(page)
 
-    // ── 3. Fill Stripe test card ─────────────────────────────────────────────
-    await paymentPage.fillStripeCard(STRIPE_TEST_CARD, STRIPE_TEST_EXPIRY, STRIPE_TEST_CVC)
+    await bill.payByCard(SUCCEEDS, EXPIRY, CVC)
 
-    // ── 4. Confirm payment ───────────────────────────────────────────────────
-    await paymentPage.confirmPayment()
-
-    // ── 5. Verify redirect → result or tracking ────────────
-    await expect(page).toHaveURL(/\/(payment\/result|menu\/[^/]+\/orders\/)/, { timeout: 30_000 })
-
-    // Tracking keeps a paid order on its kitchen step; the page itself proves the redirect.
-    if (page.url().includes('/orders/')) {
-      await trackingPage.waitForStatus('Pending', 20_000)
-    } else {
-      // PaymentResultPage — verify success indicator
-      await expect(
-        page.getByText(/pago.*realizado|pago.*confirmado|¡gracias|success/i),
-      ).toBeVisible({ timeout: 10_000 })
-    }
+    await expect(page.getByRole('heading', { name: 'Pago completado' })).toBeVisible({ timeout: 45_000 })
+    await expect(page.getByText('La cuenta de la mesa está pagada. ¡Gracias!')).toBeVisible()
   })
 
-  test('shows order total on payment page', async ({ page }) => {
-    const paymentPage = new PaymentPage(page)
-    await paymentPage.goto(orderId)
+  test('shows a declined card as failed and lets the guest try again', async ({ page }) => {
+    const bill = await openBill(page)
 
-    // PaymentPage renders the order total
-    const totalEl = page.locator('[class*="total"], [class*="amount"]').filter({ hasText: /€/ }).first()
-    await expect(totalEl).toBeVisible({ timeout: 10_000 })
-    const totalText = await totalEl.textContent()
-    expect(totalText).toMatch(/\d+[,.]?\d*\s*€/)
+    await bill.payByCard(DECLINED, EXPIRY, CVC)
+
+    await expect(page.getByRole('heading', { name: 'No se ha podido cobrar' })).toBeVisible({ timeout: 45_000 })
+    await page.getByRole('button', { name: 'Intentar de nuevo' }).click()
+    await expect(page.getByRole('heading', { level: 1, name: 'La cuenta' })).toBeVisible()
   })
 })

@@ -10,11 +10,10 @@ import { useTableServiceRequests } from '@features/menu/hooks/useServiceRequests
 interface TrackingActionsProps {
   qrToken: string
   tableId: string
-  orderId: string
 }
 
 /** Another round, the waiter and the bill: what the guest can do while waiting. */
-export function TrackingActions({ qrToken, tableId, orderId }: TrackingActionsProps) {
+export function TrackingActions({ qrToken, tableId }: TrackingActionsProps) {
   const { t } = useTranslation()
   const navigate = useNavigate()
   const callWaiter = useCallWaiter(tableId)
@@ -60,7 +59,7 @@ export function TrackingActions({ qrToken, tableId, orderId }: TrackingActionsPr
           {waiterLabel}
         </Button>
       </div>
-      <Button size={56} onClick={() => { void navigate(`/payment/${orderId}`) }} className="w-full">
+      <Button size={56} onClick={() => { void navigate(`/menu/${qrToken}/bill`) }} className="w-full">
         {t('tracking.actions.bill')}
       </Button>
     </div>

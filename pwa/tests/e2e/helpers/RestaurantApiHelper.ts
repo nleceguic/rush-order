@@ -77,15 +77,15 @@ export class RestaurantApiHelper {
 
   // ── Tables ────────────────────────────────────────────────────────────────
 
-  async getFirstTableId(token: string, restaurantId: string): Promise<string> {
+  async getFirstTable(token: string, restaurantId: string): Promise<{ id: string; qrCode: string }> {
     const res = await this.request.get(
       `${this.baseUrl}/api/v1/tables?restaurantId=${restaurantId}`,
       { headers: { Authorization: `Bearer ${token}` } },
     )
     if (!res.ok()) throw new Error(`Get tables failed (${res.status()}): ${await res.text()}`)
-    const body = await res.json() as { data: Array<{ id: string }> }
+    const body = await res.json() as { data: Array<{ id: string; qrCode: string }> }
     if (body.data.length === 0) throw new Error('No tables found for restaurant')
-    return body.data[0].id
+    return { id: body.data[0].id, qrCode: body.data[0].qrCode }
   }
 
   // ── Menu ─────────────────────────────────────────────────────────────────

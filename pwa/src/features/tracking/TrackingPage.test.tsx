@@ -90,9 +90,9 @@ function renderTracking(initial: Tracking, requests: unknown[] = []) {
       children: [
         { path: 'order', element: <p>Carta</p> },
         { path: 'orders/:orderId', element: <TrackingPage /> },
+        { path: 'bill', element: <p>Cuenta</p> },
       ],
-    },
-    { path: '/payment/:orderId', element: <p>Pago</p> }],
+    }],
     { initialEntries: ['/menu/QR1/orders/o1'] },
   )
   render(
@@ -223,6 +223,6 @@ describe('TrackingPage', () => {
     const router = renderTracking(tracking())
 
     await user.click(await screen.findByRole('button', { name: 'Pedir la cuenta' }))
-    expect(router.state.location.pathname).toBe('/payment/o1')
+    expect(router.state.location.pathname).toBe('/menu/QR1/bill')
   })
 })
