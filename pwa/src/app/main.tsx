@@ -3,7 +3,9 @@ import { createRoot } from 'react-dom/client'
 import { registerSW } from 'virtual:pwa-register'
 import { configureApiClient } from '@shared/api/axios'
 import { useAuthStore } from '@shared/store/authStore'
+import { prefetchTableMenu } from '@features/menu/api/tableMenuQueries'
 import App from './App'
+import { queryClient } from './queryClient'
 import '@fontsource/inter/latin-400.css'
 import '@fontsource/inter/latin-500.css'
 import '@fontsource/inter/latin-600.css'
@@ -25,6 +27,8 @@ configureApiClient({
 })
 
 registerSW({ immediate: true })
+
+prefetchTableMenu(queryClient, window.location.pathname)
 
 const rootEl = document.getElementById('root')
 if (rootEl === null) throw new Error('Root element not found')

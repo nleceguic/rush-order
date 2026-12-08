@@ -1,4 +1,4 @@
-import { useRef, type ReactNode } from 'react'
+import { useRef, useState, type ReactNode } from 'react'
 import { Drawer } from 'vaul'
 
 interface CommonProps {
@@ -35,6 +35,11 @@ export function Sheet(props: SheetProps) {
   // Sheets open from state, not from a Radix trigger, so Radix has nothing to give focus back
   // to on close. Remember what had it when the sheet opened and return it there.
   const opener = useRef<HTMLElement | null>(null)
+  // A screen holds several sheets the guest may never open. The drawer only mounts the first
+  // time it opens, and then stays so it can animate closed; until then it costs nothing.
+  const [used, setUsed] = useState(open)
+  if (open && !used) setUsed(true)
+  if (!used) return null
 
   return (
     // Focus moves into the sheet when it opens and stays there until it closes, so keyboard
