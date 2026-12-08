@@ -44,4 +44,16 @@ describe('SegmentedControl', () => {
     expect(current).toHaveClass('h-touch')
     expect(current.className).toContain(focusVisible)
   })
+
+  it('moves to the next option and chooses it with each arrow key, as a radio group does', async () => {
+    render(<Harness />)
+    await userEvent.tab()
+    await userEvent.keyboard('{ArrowRight}')
+    expect(screen.getByRole('radio', { name: 'A partes' })).toHaveFocus()
+    expect(screen.getByText('Modo: split')).toBeInTheDocument()
+    await userEvent.keyboard('{ArrowRight}')
+    expect(screen.getByText('Modo: items')).toBeInTheDocument()
+    await userEvent.keyboard('{ArrowLeft}')
+    expect(screen.getByText('Modo: split')).toBeInTheDocument()
+  })
 })
