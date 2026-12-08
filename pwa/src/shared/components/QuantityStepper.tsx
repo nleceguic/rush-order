@@ -46,7 +46,7 @@ export function QuantityStepper({
       >
         <Minus size={20} aria-hidden="true" />
       </button>
-      <output aria-live="polite" className="min-w-6 text-center font-mono text-15 font-bold tabular-nums">
+      <output aria-live="polite" className="min-w-6 text-center text-15 font-bold tabular-nums">
         {value}
       </output>
       <button

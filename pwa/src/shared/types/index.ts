@@ -17,10 +17,13 @@ export interface Product {
   allergens?: string[]
 }
 
+// One option the guest picked: "Ración: Ración · 12 uds", +7,00 €. The order sends only the
+// option id; the server works out the price and the label again.
 export interface CartModifier {
-  name:  string
-  value: string
-  price: number
+  optionId: string
+  name:     string
+  value:    string
+  price:    number
 }
 
 export interface CartItem {
