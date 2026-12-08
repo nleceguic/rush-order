@@ -50,8 +50,11 @@ public sealed class QrSessionSecurityTests : RlsIntegrationTestBase
             new { productId, quantity = 1, notes = (string?)null });
         roundResponse.StatusCode.Should().Be(HttpStatusCode.NotFound);
 
-        var payResponse = await otherGuest.PostAsJsonAsync("/api/v1/payments/intent",
-            new { orderId, method = "Card", customerId = (Guid?)null });
+        var billResponse = await otherGuest.GetAsync($"/api/v1/tables/{tableId}/bill");
+        billResponse.StatusCode.Should().Be(HttpStatusCode.NotFound);
+
+        var payResponse = await otherGuest.PostAsJsonAsync($"/api/v1/tables/{tableId}/bill/payments",
+            new { mode = "Full", tipAmount = 0m, expectedAmount = 1m, method = "Card" });
         payResponse.StatusCode.Should().Be(HttpStatusCode.NotFound);
 
         var tableOrdersResponse = await otherGuest.GetAsync($"/api/v1/tables/{tableId}/orders/active");
@@ -72,6 +75,9 @@ public sealed class QrSessionSecurityTests : RlsIntegrationTestBase
 
         var readResponse = await foreignGuest.GetAsync($"/api/v1/orders/{orderId}");
         readResponse.StatusCode.Should().Be(HttpStatusCode.NotFound);
+
+        var billResponse = await foreignGuest.GetAsync($"/api/v1/tables/{tableId}/bill");
+        billResponse.StatusCode.Should().Be(HttpStatusCode.NotFound);
     }
 
     [Fact]

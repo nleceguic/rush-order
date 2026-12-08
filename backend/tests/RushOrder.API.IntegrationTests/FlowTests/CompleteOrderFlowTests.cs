@@ -1,7 +1,5 @@
 using System.Net;
 using System.Net.Http.Json;
-using System.Security.Cryptography;
-using System.Text;
 using System.Text.Json;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.DependencyInjection;
@@ -16,7 +14,7 @@ public sealed class CompleteOrderFlowTests : IntegrationTestBase
     public CompleteOrderFlowTests(ApiFactory factory) : base(factory) { }
 
     /// <summary>
-    /// Full E2E happy path: QR scan → order creation → status lifecycle → payment intent
+    /// Full E2E happy path: QR scan → order creation → status lifecycle → the guest pays the bill
     /// → Stripe webhook → order marked Paid → analytics reflect the revenue.
     /// </summary>
     [Fact]
@@ -64,69 +62,37 @@ public sealed class CompleteOrderFlowTests : IntegrationTestBase
         await PatchStatusAsync(kitchenClient, orderId, OrderStatus.Ready);
         await PatchStatusAsync(ownerClient,   orderId, OrderStatus.Served);
 
-        // ── 4. POST /payments/intent — create payment intent ─────────────────
+        // ── 4. POST /tables/{id}/bill/payments — the guest pays the whole bill ─
         var guestClient = await Auth.GetTableSessionClientAsync(qrCode);
-        var intentResp = await guestClient.PostAsJsonAsync("/api/v1/payments/intent", new
+        var billResp = await guestClient.GetAsync($"/api/v1/tables/{tableId}/bill");
+        billResp.StatusCode.Should().Be(HttpStatusCode.OK);
+        var remaining = (await billResp.Content.ReadFromJsonAsync<JsonElement>())
+            .GetProperty("data").GetProperty("remaining").GetDecimal();
+
+        var startResp = await guestClient.PostAsJsonAsync($"/api/v1/tables/{tableId}/bill/payments", new
         {
-            orderId,
-            method     = "Card",
-            customerId = (Guid?)null
+            mode           = "Full",
+            tipAmount      = 0m,
+            expectedAmount = remaining,
+            method         = "Card"
         });
-        intentResp.StatusCode.Should().Be(HttpStatusCode.OK);
+        startResp.StatusCode.Should().Be(HttpStatusCode.OK);
+        var started   = (await startResp.Content.ReadFromJsonAsync<JsonElement>()).GetProperty("data");
+        var paymentId = started.GetProperty("paymentId").GetGuid();
+        started.GetProperty("clientSecret").GetString().Should().NotBeNullOrEmpty();
 
-        var intentBody  = await intentResp.Content.ReadFromJsonAsync<JsonElement>();
-        var intentId    = intentBody.GetProperty("data").GetProperty("paymentIntentId").GetString()!;
-        var clientSecret = intentBody.GetProperty("data").GetProperty("clientSecret").GetString()!;
-        intentId.Should().StartWith("pi_test_");
-        clientSecret.Should().NotBeNullOrEmpty();
-
-        // ── 5. Simulate Stripe webhook: payment_intent.succeeded ─────────────
-        var webhookBody = JsonSerializer.Serialize(new
-        {
-            id          = $"evt_test_{Guid.NewGuid():N}",
-            @object     = "event",
-            api_version = Stripe.StripeConfiguration.ApiVersion,
-            created     = DateTimeOffset.UtcNow.ToUnixTimeSeconds(),
-            livemode    = false,
-            pending_webhooks = 0,
-            request     = new { id = (string?)null, idempotency_key = (string?)null },
-            type        = "payment_intent.succeeded",
-            data = new
-            {
-                @object = new
-                {
-                    id       = intentId,
-                    @object  = "payment_intent",
-                    amount   = 5000,
-                    currency = "eur",
-                    status   = "succeeded"
-                }
-            }
-        });
-
-        var signature = BuildStripeSignature(webhookBody, TestConstants.StripeWebhookSecret);
-        using var webhookContent = new StringContent(webhookBody, Encoding.UTF8, "application/json");
-
-        var webhookReq = new HttpRequestMessage(HttpMethod.Post, "/api/v1/payments/webhook")
-        {
-            Content = webhookContent
-        };
-        webhookReq.Headers.Add("Stripe-Signature", signature);
-
-        var webhookResp = await Factory.CreateClient().SendAsync(webhookReq);
+        // ── 5. Stripe webhook: payment_intent.succeeded ─────────────────────
+        var webhookResp = await Factory.CreateClient().SendAsync(
+            StripeWebhooks.IntentSucceeded($"pi_test_{paymentId:N}", (long)(remaining * 100)));
         webhookResp.StatusCode.Should().Be(HttpStatusCode.OK,
             "webhook with valid signature must be accepted");
 
-        // ── 6. GET /orders/{id} — order should be Paid ───────────────────────
-        // The FakeStripeGateway stores payment intent ID as pi_test_{orderId:N}.
-        // When the webhook arrives with that ID, the handler marks the order Paid.
+        // ── 6. GET /orders/{id} — the served order is now Paid ────────────────
         var getResp = await ownerClient.GetAsync($"/api/v1/orders/{orderId}");
         getResp.StatusCode.Should().Be(HttpStatusCode.OK);
 
         var getBody = await getResp.Content.ReadFromJsonAsync<JsonElement>();
-        var finalStatus = getBody.GetProperty("data").GetProperty("status").GetString();
-        finalStatus.Should().BeOneOf("Served", "Paid",
-            "order is either Paid (webhook processed) or Served (webhook payment ID lookup found no record)");
+        getBody.GetProperty("data").GetProperty("status").GetString().Should().Be("Paid");
 
         // ── 7. GET /analytics/dashboard — dashboard must return 200 ──────────
         var dashResp = await ownerClient.GetAsync(
@@ -164,14 +130,5 @@ public sealed class CompleteOrderFlowTests : IntegrationTestBase
             new { status = status.ToString(), note = (string?)null });
         resp.StatusCode.Should().Be(HttpStatusCode.NoContent,
             $"transitioning to {status} should succeed");
-    }
-
-    private static string BuildStripeSignature(string payload, string secret)
-    {
-        var timestamp     = DateTimeOffset.UtcNow.ToUnixTimeSeconds();
-        var signedPayload = $"{timestamp}.{payload}";
-        using var hmac    = new HMACSHA256(Encoding.UTF8.GetBytes(secret));
-        var hash          = hmac.ComputeHash(Encoding.UTF8.GetBytes(signedPayload));
-        return $"t={timestamp},v1={Convert.ToHexString(hash).ToLowerInvariant()}";
     }
 }

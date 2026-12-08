@@ -94,7 +94,8 @@ public class ApiFactory : WebApplicationFactory<Program>, IAsyncLifetime
             // Replace real Stripe gateway with an in-memory fake
             var stripeDescriptor = services.Single(d => d.ServiceType == typeof(IStripeGateway));
             services.Remove(stripeDescriptor);
-            services.AddScoped<IStripeGateway, FakeStripeGateway>();
+            services.AddSingleton<FakeStripeGateway>();
+            services.AddSingleton<IStripeGateway>(sp => sp.GetRequiredService<FakeStripeGateway>());
 
             // Record web pushes instead of reaching a real push service
             foreach (var sd in services.Where(d => d.ServiceType == typeof(IWebPushSender)).ToList())

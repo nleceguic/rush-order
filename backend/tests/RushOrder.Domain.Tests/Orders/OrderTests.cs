@@ -1,5 +1,6 @@
 using System.Globalization;
 using FluentAssertions;
+using RushOrder.Domain.Entities;
 using RushOrder.Domain.Enums;
 using RushOrder.Domain.Events;
 using RushOrder.Domain.ValueObjects;
@@ -162,7 +163,7 @@ public sealed class OrderTests
     }
 
     [Fact]
-    public void Pay_RaisesStatusChangedEventCarryingTheTable()
+    public void Pay_RaisesOrderPaidEventCarryingTheTable()
     {
         var order = new OrderBuilder().Build();
         order.Confirm();
@@ -170,8 +171,8 @@ public sealed class OrderTests
 
         order.Pay();
 
-        order.DomainEvents.OfType<OrderStatusChangedEvent>()
-            .Should().ContainSingle(ev => ev.NewStatus == OrderStatus.Paid && ev.TableId == order.TableId);
+        order.DomainEvents.OfType<OrderPaidEvent>()
+            .Should().ContainSingle(ev => ev.OrderId == order.Id && ev.TableId == order.TableId);
     }
 
     [Fact]
@@ -214,25 +215,87 @@ public sealed class OrderTests
     }
 
     [Fact]
-    public void Pay_FromConfirmed_StatusBecomesPaid()
+    public void Pay_FromServed_RaisesStatusChangedToPaid()
     {
-        // Pay is allowed from Confirmed too (direct payment at ordering)
-        var order = new OrderBuilder().Build();
-        order.Confirm();
+        var order = ServedOrder();
+        order.ClearDomainEvents();
 
         order.Pay();
+
+        order.DomainEvents.OfType<OrderStatusChangedEvent>()
+            .Should().ContainSingle(ev => ev.NewStatus == OrderStatus.Paid && ev.TableId == order.TableId);
+    }
+
+    [Theory]
+    [InlineData(OrderStatus.Pending)]
+    [InlineData(OrderStatus.Confirmed)]
+    [InlineData(OrderStatus.Preparing)]
+    [InlineData(OrderStatus.Ready)]
+    public void Pay_BeforeServed_KeepsTheKitchenStatus(OrderStatus status)
+    {
+        var order = OrderIn(status);
+
+        order.Pay();
+
+        order.Status.Should().Be(status);
+        order.IsPaid.Should().BeTrue();
+    }
+
+    [Fact]
+    public void PaidRoundStillCooking_ClosesAsPaidWhenServed()
+    {
+        var order = OrderIn(OrderStatus.Preparing);
+        order.Pay();
+        order.MarkReady();
+
+        order.MarkServed();
 
         order.Status.Should().Be(OrderStatus.Paid);
     }
 
     [Fact]
-    public void Pay_FromPending_ThrowsInvalidOperationException()
+    public void Pay_Twice_ThrowsInvalidOperationException()
     {
-        var order = new OrderBuilder().Build();
+        var order = OrderIn(OrderStatus.Confirmed);
+        order.Pay();
 
         var act = () => order.Pay();
 
         act.Should().Throw<InvalidOperationException>();
+    }
+
+    [Fact]
+    public void Pay_Cancelled_ThrowsInvalidOperationException()
+    {
+        var order = new OrderBuilder().Build();
+        order.Cancel("razón");
+
+        var act = () => order.Pay();
+
+        act.Should().Throw<InvalidOperationException>();
+    }
+
+    [Fact]
+    public void PaidOrder_CannotChangeItsDishes()
+    {
+        var order = OrderIn(OrderStatus.Confirmed);
+        order.Pay();
+
+        var act = () => order.AddItem(Guid.NewGuid(), "Caña", new Money(2.5m, "EUR"), 1);
+
+        act.Should().Throw<InvalidOperationException>();
+    }
+
+    private static Order ServedOrder() => OrderIn(OrderStatus.Served);
+
+    private static Order OrderIn(OrderStatus status)
+    {
+        var order = new OrderBuilder().Build();
+        if (status >= OrderStatus.Confirmed) order.Confirm();
+        if (status >= OrderStatus.Preparing) order.StartPreparation();
+        if (status >= OrderStatus.Ready) order.MarkReady();
+        if (status >= OrderStatus.Served) order.MarkServed();
+        return order;
     }
 
     // ── CalculateTotals ────────────────────────────────────────────────────────
