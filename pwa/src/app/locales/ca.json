@@ -277,10 +277,8 @@
     "later":        "Ara no"
   },
   "offline": {
-    "title":   "Sense connexió",
-    "desc":    "No hi ha xarxa disponible. Mostrant l'últim menú guardat.",
-    "noCache": "No hi ha contingut en memòria cau per mostrar.",
-    "retry":   "Tornar a intentar"
+    "title": "Sense connexió",
+    "desc":  "Pots consultar la carta desada; per enviar la comanda o pagar cal connexió."
   },
   "rating": {
     "title":     "Com ha anat la teva experiència?",
@@ -397,6 +395,8 @@
     "addMore": "Afegir una altra unitat de {{name}}, {{count}} a la comanda",
     "soldOut": "Esgotat",
     "viewDetails": "{{name}}, veure detall",
+    "empty": "La carta és buida ara mateix",
+    "emptyHint": "El restaurant encara no ha publicat plats. Pregunta al personal.",
     "noResults": "Cap plat compleix els filtres",
     "noResultsHint": "Treu algun filtre per veure més plats.",
     "clearFilters": "Treure filtres",

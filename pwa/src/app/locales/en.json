@@ -277,10 +277,8 @@
     "later":        "Not now"
   },
   "offline": {
-    "title":   "No connection",
-    "desc":    "No network available. Showing the last saved menu.",
-    "noCache": "No cached content to show.",
-    "retry":   "Retry"
+    "title": "No connection",
+    "desc":  "You can still read the saved menu; sending the order or paying needs a connection."
   },
   "rating": {
     "title":     "How was your experience?",
@@ -397,6 +395,8 @@
     "addMore": "Add another {{name}}, {{count}} in your order",
     "soldOut": "Sold out",
     "viewDetails": "{{name}}, see details",
+    "empty": "The menu is empty right now",
+    "emptyHint": "The restaurant has not published any dishes yet. Ask the staff.",
     "noResults": "No dish matches your filters",
     "noResultsHint": "Remove a filter to see more dishes.",
     "clearFilters": "Clear filters",

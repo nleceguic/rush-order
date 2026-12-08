@@ -15,28 +15,30 @@ clientsClaim()
 precacheAndRoute(self.__WB_MANIFEST)
 cleanupOutdatedCaches()
 
-// Pages come from the network; the offline page only stands in when there is none.
+// Pages come from the network. Without one the app shell starts from the precache, so a guest
+// who already opened the table's menu can still read it; every route of the app is in it.
 const network = new NetworkOnly()
 registerRoute(new NavigationRoute(
   async (options) => {
     try {
       return await network.handle(options)
     } catch {
-      return (await matchPrecache('/offline.html')) ?? Response.error()
+      return (await matchPrecache('/index.html')) ?? Response.error()
     }
   },
   { denylist: [/^\/api\//, /^\/hubs\//, /^\/ws\//] },
 ))
 
-// Menu API: live data first, the cached copy when the network is slow or gone.
+// The table behind a QR code and its menu: live data first, the cached copy when the network is
+// slow or gone. Without the table the app cannot even place the menu.
 registerRoute(
-  /\/api\/v1\/menu\/public\/.*/i,
+  /\/api\/v1\/(qr|menu\/public)\/.*/i,
   new NetworkFirst({
     cacheName:             'menu-api-cache',
     networkTimeoutSeconds: 3,
     plugins: [
       new ExpirationPlugin({ maxEntries: 50, maxAgeSeconds: 60 * 60 * 24 }),
-      new CacheableResponsePlugin({ statuses: [0, 200] }),
+      new CacheableResponsePlugin({ statuses: [200] }),
     ],
   }),
 )

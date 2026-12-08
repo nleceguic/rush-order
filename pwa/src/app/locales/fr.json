@@ -277,10 +277,8 @@
     "later":        "Pas maintenant"
   },
   "offline": {
-    "title":   "Pas de connexion",
-    "desc":    "Aucun réseau disponible. Affichage du dernier menu enregistré.",
-    "noCache": "Aucun contenu en cache à afficher.",
-    "retry":   "Réessayer"
+    "title": "Pas de connexion",
+    "desc":  "Vous pouvez consulter la carte enregistrée ; pour envoyer la commande ou payer, il faut du réseau."
   },
   "rating": {
     "title":     "Comment s'est passée votre expérience ?",
@@ -397,6 +395,8 @@
     "addMore": "Ajouter un autre {{name}}, {{count}} dans la commande",
     "soldOut": "Épuisé",
     "viewDetails": "{{name}}, voir le détail",
+    "empty": "La carte est vide pour le moment",
+    "emptyHint": "Le restaurant n'a encore publié aucun plat. Demandez au personnel.",
     "noResults": "Aucun plat ne correspond aux filtres",
     "noResultsHint": "Retirez un filtre pour voir plus de plats.",
     "clearFilters": "Retirer les filtres",

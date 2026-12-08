@@ -7,6 +7,7 @@ import { InvalidQrScreen } from './components/InvalidQrScreen'
 import { ConnectionErrorScreen } from './components/ConnectionErrorScreen'
 import { TableSessionEnded } from './components/TableSessionEnded'
 import { toast } from '@shared/components/Toast'
+import { OfflineBanner } from '@shared/components/OfflineBanner'
 import type { QRData } from './types'
 
 export interface TableContext {
@@ -52,5 +53,10 @@ export default function TableLayout() {
     return <ConnectionErrorScreen retrying={isRefetching} onRetry={() => { void refetch() }} />
   }
 
-  return <Outlet context={{ qrToken, qr: data } satisfies TableContext} />
+  return (
+    <>
+      <OfflineBanner />
+      <Outlet context={{ qrToken, qr: data } satisfies TableContext} />
+    </>
+  )
 }
