@@ -14,7 +14,7 @@ import '@fontsource/jetbrains-mono/latin-500.css'
 import '@fontsource/jetbrains-mono/latin-600.css'
 import '@fontsource/jetbrains-mono/latin-700.css'
 import '../shared/styles/globals.css'
-import './i18n'
+import i18n from './i18n'
 
 configureApiClient({
   getToken:        () => useAuthStore.getState().accessToken,
@@ -28,7 +28,7 @@ configureApiClient({
 
 registerSW({ immediate: true })
 
-prefetchTableMenu(queryClient, window.location.pathname)
+prefetchTableMenu(queryClient, i18n.resolvedLanguage ?? 'es')
 
 const rootEl = document.getElementById('root')
 if (rootEl === null) throw new Error('Root element not found')

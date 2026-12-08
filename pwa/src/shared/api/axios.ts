@@ -60,15 +60,14 @@ let _refreshPromise: Promise<string> | null = null
 // ── Response: unwrap the backend's { status, data, message, ... } envelope ──
 // (ApiResponse<T> from ApiController.OkData) so callers can type useGet<T>/
 // apiClient.get<T> against the actual payload shape, not the wrapper.
+/** The API wraps every answer as { status, data }; screens work with what is inside. */
+export function unwrapEnvelope(body: unknown): unknown {
+  if (body !== null && typeof body === 'object' && 'status' in body && 'data' in body) return body.data
+  return body
+}
+
 apiClient.interceptors.response.use((res) => {
-  if (
-    res.data !== null &&
-    typeof res.data === 'object' &&
-    'status' in res.data &&
-    'data' in res.data
-  ) {
-    res.data = res.data.data
-  }
+  res.data = unwrapEnvelope(res.data)
   return res
 })
 
