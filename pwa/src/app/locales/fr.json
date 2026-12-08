@@ -163,6 +163,24 @@
       "glutenFree": "Sans gluten",
       "dairyFree":  "Sans lactose",
       "spicy":      "J'aime le piment"
+    },
+    "history": {
+      "repeat":                "↺ Commander à nouveau",
+      "repeating":             "Ajout…",
+      "repeated_one":          "{{count}} plat ajouté à la commande",
+      "repeated_other":        "{{count}} plats ajoutés à la commande",
+      "repeatSkipped":         "Non ajouté : {{dishes}}",
+      "repeatNeedsTable":      "Scannez le code QR de votre table pour commander à nouveau.",
+      "repeatOtherRestaurant": "Vous ne pouvez la recommander que depuis une table de {{restaurant}}.",
+      "repeatFailed":          "La carte n'a pas pu être chargée. Réessayez.",
+      "loadError":             "Votre historique n'a pas pu être chargé",
+      "loadErrorHint":         "Vérifiez la connexion et réessayez.",
+      "skip": {
+        "gone":        "n'est plus à la carte",
+        "soldOut":     "épuisé",
+        "optionGone":  "cette option n'existe plus",
+        "needsChoice": "il faut maintenant choisir des options"
+      }
     }
   },
   "loyalty": {
