@@ -1,48 +1,41 @@
-import { useState } from 'react'
+import { useState, type ReactNode } from 'react'
 
 interface BlurImageProps {
   src:          string
   alt:          string
   placeholder?: string | undefined
   className?:   string
-  sizes?:       string
+  /** Shown instead of the picture when it cannot be loaded. */
+  fallback?:    ReactNode
 }
 
-export function BlurImage({ src, alt, placeholder, className = '', sizes }: BlurImageProps) {
+// Pictures load as they come from the menu: nothing in front of them resizes images, so asking
+// for size or format variants would only produce broken links.
+export function BlurImage({ src, alt, placeholder, className = '', fallback }: BlurImageProps) {
   const [loaded, setLoaded] = useState(false)
-  const resolvedSizes = sizes ?? '(min-width: 640px) 50vw, 100vw'
+  const [failed, setFailed] = useState(false)
+
+  if (failed && fallback !== undefined) return <>{fallback}</>
 
   return (
-    <div className={`relative overflow-hidden bg-gray-100 ${className}`}>
+    <div className={`relative overflow-hidden bg-light-image-placeholder ${className}`}>
       {placeholder !== undefined && !loaded && (
         <img
           src={placeholder}
           aria-hidden="true"
           alt=""
-          className="absolute inset-0 w-full h-full object-cover scale-110 blur-xl"
+          className="absolute inset-0 h-full w-full scale-110 object-cover blur-xl"
         />
       )}
-      <picture>
-        {/* WebP — served when the CDN/server supports ?format=webp */}
-        <source
-          type="image/webp"
-          sizes={resolvedSizes}
-          srcSet={`${src}?w=400&format=webp 400w, ${src}?w=800&format=webp 800w`}
-        />
-        {/* Fallback JPEG/PNG */}
-        <img
-          src={src}
-          alt={alt}
-          loading="lazy"
-          decoding="async"
-          sizes={resolvedSizes}
-          srcSet={`${src}?w=400 400w, ${src}?w=800 800w`}
-          onLoad={() => setLoaded(true)}
-          className={`w-full h-full object-cover transition-opacity duration-500 ${
-            loaded ? 'opacity-100' : 'opacity-0'
-          }`}
-        />
-      </picture>
+      <img
+        src={src}
+        alt={alt}
+        loading="lazy"
+        decoding="async"
+        onLoad={() => setLoaded(true)}
+        onError={() => setFailed(true)}
+        className={`h-full w-full object-cover transition-opacity duration-500 ${loaded ? 'opacity-100' : 'opacity-0'}`}
+      />
     </div>
   )
 }

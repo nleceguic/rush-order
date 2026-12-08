@@ -1,50 +1,37 @@
-import { useRef } from 'react'
+import { useTranslation } from 'react-i18next'
+import { Chip } from '@shared/components/Chip'
 import type { DietFilter } from '../types'
-import { useEdgeBounce } from '@shared/hooks/useEdgeBounce'
 
-const FILTERS: Array<{ key: DietFilter; label: string; emoji: string }> = [
-  { key: 'vegetarian', label: 'Vegetariano', emoji: '🌿' },
-  { key: 'vegan',      label: 'Vegano',      emoji: '🥦' },
-  { key: 'glutenFree', label: 'Sin Gluten',  emoji: '🌾' },
-  { key: 'dairyFree',  label: 'Sin Lactosa', emoji: '🥛' },
-  { key: 'spicy',      label: 'Picante',     emoji: '🌶️' },
-]
+const DIETS: DietFilter[] = ['vegan', 'glutenFree']
 
 interface FilterBarProps {
-  activeFilters: Set<DietFilter>
-  onToggle:      (filter: DietFilter) => void
+  diets:             readonly DietFilter[]
+  onToggleDiet:      (diet: DietFilter) => void
+  excludedCount:     number
+  onOpenAllergens:   () => void
 }
 
-export function FilterBar({ activeFilters, onToggle }: FilterBarProps) {
-  const ref = useRef<HTMLDivElement>(null)
-  useEdgeBounce(ref, 'x')
+export function FilterBar({ diets, onToggleDiet, excludedCount, onOpenAllergens }: FilterBarProps) {
+  const { t } = useTranslation()
 
   return (
-    <div
-      ref={ref}
-      className="flex gap-2 overflow-x-auto scrollbar-hide px-4 py-2"
-      role="group"
-      aria-label="Filtros de dieta"
-    >
-      {FILTERS.map(({ key, label, emoji }) => {
-        const active = activeFilters.has(key)
-        return (
-          <button
-            key={key}
-            onClick={() => onToggle(key)}
-            aria-pressed={active}
-            className={[
-              'flex-shrink-0 inline-flex items-center gap-1 rounded-full px-3 py-1.5 text-xs font-medium border transition-colors',
-              active
-                ? 'bg-ember text-on-ember border-ember'
-                : 'bg-white text-gray-600 border-gray-200 hover:border-gray-300 hover:text-gray-800',
-            ].join(' ')}
-          >
-            <span aria-hidden>{emoji}</span>
-            {label}
-          </button>
-        )
-      })}
+    <div role="group" aria-label={t('menu.filters')} className="flex flex-wrap gap-2">
+      {DIETS.map((diet) => (
+        <Chip
+          key={diet}
+          variant="filter"
+          compact
+          selected={diets.includes(diet)}
+          onClick={() => onToggleDiet(diet)}
+        >
+          {t(`menu.diet.${diet}`)}
+        </Chip>
+      ))}
+      <Chip variant="filter" compact selected={excludedCount > 0} onClick={onOpenAllergens}>
+        {excludedCount > 0
+          ? t('menu.hidingAllergens', { count: excludedCount })
+          : t('menu.hideAllergens')}
+      </Chip>
     </div>
   )
 }

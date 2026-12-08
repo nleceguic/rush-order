@@ -6,6 +6,7 @@ using RushOrder.Application.Menu.EventHandlers;
 using RushOrder.Application.Menu.Queries;
 using RushOrder.Domain.Entities;
 using RushOrder.Domain.Events;
+using RushOrder.Domain.ValueObjects;
 
 namespace RushOrder.Application.Tests.Menu.Queries;
 
@@ -100,7 +101,7 @@ public sealed class GetPublicMenuQueryHandlerTests
             .ReturnsAsync(restaurant);
         _categoryRepo.Setup(r => r.GetByRestaurantPublicAsync(It.IsAny<Guid>(), It.IsAny<CancellationToken>()))
             .ReturnsAsync(new List<Category>());
-        _productRepo.Setup(r => r.GetByRestaurantPublicAsync(It.IsAny<Guid>(), true, It.IsAny<CancellationToken>()))
+        _productRepo.Setup(r => r.GetByRestaurantPublicAsync(It.IsAny<Guid>(), false, It.IsAny<CancellationToken>()))
             .ReturnsAsync(new List<Product>());
         _promotionRepo.Setup(r => r.GetActiveByRestaurantAsync(It.IsAny<Guid>(), It.IsAny<CancellationToken>()))
             .ReturnsAsync(new List<Promotion>());
@@ -133,7 +134,7 @@ public sealed class GetPublicMenuQueryHandlerTests
             .ReturnsAsync(restaurant);
         _categoryRepo.Setup(r => r.GetByRestaurantPublicAsync(It.IsAny<Guid>(), It.IsAny<CancellationToken>()))
             .ReturnsAsync(new List<Category>());
-        _productRepo.Setup(r => r.GetByRestaurantPublicAsync(It.IsAny<Guid>(), true, It.IsAny<CancellationToken>()))
+        _productRepo.Setup(r => r.GetByRestaurantPublicAsync(It.IsAny<Guid>(), false, It.IsAny<CancellationToken>()))
             .ReturnsAsync(new List<Product>());
         _promotionRepo.Setup(r => r.GetActiveByRestaurantAsync(It.IsAny<Guid>(), It.IsAny<CancellationToken>()))
             .ReturnsAsync(new List<Promotion> { promotion });
@@ -143,6 +144,33 @@ public sealed class GetPublicMenuQueryHandlerTests
         result.Should().NotBeNull();
         result!.ActivePromotions.Should().ContainSingle(p =>
             p.Id == promotion.Id && p.Name == "2x1 en cañas" && p.Description == "Toda la tarde");
+    }
+
+    [Fact]
+    public async Task Handle_ValidQrToken_KeepsSoldOutProductsFlaggedAsUnavailable()
+    {
+        var table = Table.Create(TenantId, RestaurantId, "Mesa 1", 4);
+        var restaurant = Restaurant.Create(TenantId, "El Restaurante", "Calle 1", "+34600000000", "test@r.com");
+        var category = Category.Create(TenantId, RestaurantId, "Entrantes");
+        var soldOut = Product.Create(TenantId, RestaurantId, category.Id, "Croquetas", new Money(8.50m, "EUR"));
+        soldOut.SetAvailability(false);
+
+        _cacheService.Setup(c => c.GetMenuAsync(It.IsAny<string>(), It.IsAny<CancellationToken>()))
+            .ReturnsAsync((PublicMenuDto?)null);
+        ResolvesTo(table);
+        _restaurantRepo.Setup(r => r.GetByIdPublicAsync(RestaurantId, It.IsAny<CancellationToken>()))
+            .ReturnsAsync(restaurant);
+        _categoryRepo.Setup(r => r.GetByRestaurantPublicAsync(It.IsAny<Guid>(), It.IsAny<CancellationToken>()))
+            .ReturnsAsync(new List<Category> { category });
+        _productRepo.Setup(r => r.GetByRestaurantPublicAsync(It.IsAny<Guid>(), false, It.IsAny<CancellationToken>()))
+            .ReturnsAsync(new List<Product> { soldOut });
+        _promotionRepo.Setup(r => r.GetActiveByRestaurantAsync(It.IsAny<Guid>(), It.IsAny<CancellationToken>()))
+            .ReturnsAsync(new List<Promotion>());
+
+        var result = await _handler.Handle(new GetPublicMenuQuery(table.QrCode), CancellationToken.None);
+
+        result!.Categories.Should().ContainSingle()
+            .Which.Products.Should().ContainSingle(p => p.Id == soldOut.Id && !p.IsAvailable);
     }
 
     [Fact]
@@ -158,7 +186,7 @@ public sealed class GetPublicMenuQueryHandlerTests
             .ReturnsAsync(restaurant);
         _categoryRepo.Setup(r => r.GetByRestaurantPublicAsync(It.IsAny<Guid>(), It.IsAny<CancellationToken>()))
             .ReturnsAsync(new List<Category>());
-        _productRepo.Setup(r => r.GetByRestaurantPublicAsync(It.IsAny<Guid>(), true, It.IsAny<CancellationToken>()))
+        _productRepo.Setup(r => r.GetByRestaurantPublicAsync(It.IsAny<Guid>(), false, It.IsAny<CancellationToken>()))
             .ReturnsAsync(new List<Product>());
         _promotionRepo.Setup(r => r.GetActiveByRestaurantAsync(It.IsAny<Guid>(), It.IsAny<CancellationToken>()))
             .ReturnsAsync(new List<Promotion>());

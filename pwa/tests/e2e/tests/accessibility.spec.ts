@@ -22,9 +22,8 @@ test.describe('Accessibility @critical', () => {
     await menu.goto(TEST_QR_TOKEN)
     await menu.waitForMenuLoaded()
 
-    // Click the product card itself (not the add button, which stops
-    // propagation) to open the ProductDetailSheet dialog.
-    await page.locator('article[role="button"] h3').first().click()
+    // The dish name opens the ProductDetailSheet dialog; the add button only adds.
+    await page.locator('article[data-product-id] h3 button').first().click()
 
     const dialog = page.getByRole('dialog')
     await expect(dialog).toBeVisible({ timeout: 5_000 })

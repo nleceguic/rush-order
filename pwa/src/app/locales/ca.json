@@ -270,5 +270,67 @@
       "title": "No hem pogut connectar",
       "body": "Comprova la connexió a internet i torna-ho a provar."
     }
+  },
+  "menu": {
+    "back": "Tornar",
+    "search": "Cercar a la carta",
+    "searchPlaceholder": "Cerca un plat",
+    "searchCancel": "Cancel·lar",
+    "signIn": "Inicia la sessió",
+    "searchEmpty": "No hi ha res que coincideixi amb «{{query}}»",
+    "categories": "Categories",
+    "filters": "Filtres",
+    "diet": {
+      "vegan": "Vegà",
+      "glutenFree": "Sense gluten"
+    },
+    "hideAllergens": "Amagar al·lèrgens…",
+    "hidingAllergens_one": "Sense {{count}} al·lergen",
+    "hidingAllergens_other": "Sense {{count}} al·lèrgens",
+    "allergenSheet": {
+      "title": "Amagar al·lèrgens",
+      "description": "Marca els al·lèrgens que no vols veure a la carta.",
+      "clear": "Treure'ls tots",
+      "done_one": "Veure {{count}} plat",
+      "done_other": "Veure {{count}} plats",
+      "none": "Cap plat d'aquesta carta declara al·lèrgens."
+    },
+    "allergens": {
+      "gluten": "Gluten",
+      "crustaceans": "Crustacis",
+      "eggs": "Ou",
+      "fish": "Peix",
+      "peanuts": "Cacauets",
+      "soybeans": "Soja",
+      "dairy": "Llet",
+      "nuts": "Fruits de closca",
+      "celery": "Api",
+      "mustard": "Mostassa",
+      "sesame": "Sèsam",
+      "sulphites": "Sulfits",
+      "lupin": "Tramussos",
+      "molluscs": "Mol·luscs",
+      "shellfish": "Marisc"
+    },
+    "tags": {
+      "popular": "El més demanat",
+      "vegan": "Vegà",
+      "glutenFree": "Sense gluten"
+    },
+    "add": "Afegir {{name}}",
+    "addMore": "Afegir una altra unitat de {{name}}, {{count}} a la comanda",
+    "soldOut": "Esgotat",
+    "viewDetails": "{{name}}, veure detall",
+    "noResults": "Cap plat compleix els filtres",
+    "noResultsHint": "Treu algun filtre per veure més plats.",
+    "clearFilters": "Treure filtres",
+    "loadError": "No s'ha pogut carregar la carta",
+    "loadErrorHint": "Revisa la connexió i torna-ho a provar.",
+    "promotions": "Promocions",
+    "cartBar": {
+      "label": "Veure comanda",
+      "aria_one": "Veure comanda: {{count}} plat, {{total}}",
+      "aria_other": "Veure comanda: {{count}} plats, {{total}}"
+    }
   }
 }

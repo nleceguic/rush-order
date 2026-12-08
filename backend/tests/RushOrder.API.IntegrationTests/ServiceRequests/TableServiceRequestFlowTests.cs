@@ -151,9 +151,8 @@ public sealed class TableServiceRequestFlowTests : RlsIntegrationTestBase
 
     private async Task<Guid> PlaceOrderAsync(HttpClient guest, Guid tableId)
     {
-        // Read from the database rather than the public menu: the menu cache is keyed by QR code,
-        // which survives the reseed between tests, so reading it here would hand the next test
-        // product ids that no longer exist.
+        // Any available product of the table's restaurant will do; the database is the quickest
+        // place to find one.
         var productId = await AsOwnerAsync(db => db.Products.IgnoreQueryFilters()
             .Where(p => p.IsAvailable && db.Tables.IgnoreQueryFilters()
                 .Any(t => t.Id == tableId && t.RestaurantId == p.RestaurantId))

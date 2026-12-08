@@ -125,7 +125,11 @@ export default defineConfig(({ mode }) => ({
           if (id.includes('canvas-confetti')) return 'vendor-misc'
           if (id.includes('axios'))           return 'vendor-misc'
 
-          return 'vendor-misc'
+          // Anything else is left to Rollup. Forcing it into one catch-all chunk made a cycle
+          // with vendor-react once the bottom sheet shipped: Radix lands in vendor-react by
+          // name while its helpers (aria-hidden, tslib) and vaul landed here, so one of the two
+          // chunks ran before React existed.
+          return undefined
         },
         // Deterministic chunk names for long-term caching
         chunkFileNames:  'assets/[name]-[hash].js',
@@ -143,6 +147,11 @@ export default defineConfig(({ mode }) => ({
         changeOrigin: true,
       },
       '/hubs': {
+        target:      'http://localhost:5143',
+        changeOrigin: true,
+        ws:           true,
+      },
+      '/ws': {
         target:      'http://localhost:5143',
         changeOrigin: true,
         ws:           true,

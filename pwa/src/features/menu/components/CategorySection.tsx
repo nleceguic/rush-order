@@ -1,29 +1,26 @@
-import type { MenuCategory, MenuProduct } from '../types'
+import { sectionId } from '../hooks/useCategoryScroll'
 import { ProductCard } from './ProductCard'
+import type { MenuCategory, MenuProduct } from '../types'
 
 interface CategorySectionProps {
-  category:       MenuCategory
-  columns:        1 | 2
-  onProductClick: (product: MenuProduct) => void
+  category:      MenuCategory
+  onOpenProduct: (product: MenuProduct) => void
 }
 
-export function CategorySection({ category, columns, onProductClick }: CategorySectionProps) {
-  if (category.products.length === 0) return null
+export function CategorySection({ category, onOpenProduct }: CategorySectionProps) {
+  const headingId = `${sectionId(category.id)}-title`
 
   return (
-    <section id={`cat-section-${category.id}`} className="scroll-mt-32">
-      <h2 className="px-4 pt-5 pb-3 text-lg font-bold text-light-text">
-        {category.emoji !== undefined && (
-          <span className="mr-1.5" aria-hidden>{category.emoji}</span>
-        )}
-        {category.name}
-      </h2>
-
-      <div className={`px-4 grid gap-3 pb-4 ${columns === 2 ? 'grid-cols-2' : 'grid-cols-1'}`}>
-        {category.products.map((p) => (
-          <ProductCard key={p.id} product={p} onViewDetails={onProductClick} />
-        ))}
-      </div>
+    <section
+      id={sectionId(category.id)}
+      aria-labelledby={headingId}
+      tabIndex={-1}
+      className="flex flex-col gap-3 outline-hidden"
+    >
+      <h2 id={headingId} className="mt-2 text-20 font-bold tracking-tight">{category.name}</h2>
+      {category.products.map((product) => (
+        <ProductCard key={product.id} product={product} onOpen={onOpenProduct} />
+      ))}
     </section>
   )
 }

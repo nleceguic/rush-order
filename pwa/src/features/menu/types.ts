@@ -1,12 +1,8 @@
 export type ProductTag =
   | 'new' | 'popular' | 'vegetarian' | 'vegan' | 'spicy' | 'glutenFree' | 'dairyFree'
 
-export type AllergenKey =
-  | 'gluten' | 'crustaceans' | 'eggs' | 'fish' | 'peanuts' | 'soybeans'
-  | 'dairy'  | 'nuts'        | 'celery' | 'mustard' | 'sesame' | 'sulphites'
-  | 'lupin'  | 'molluscs'
-
-export type DietFilter = 'vegetarian' | 'vegan' | 'glutenFree' | 'dairyFree' | 'spicy'
+// The diet filters the menu offers. Each one only lets through dishes the restaurant tagged.
+export type DietFilter = 'vegan' | 'glutenFree'
 
 export interface VariantOption {
   id:            string
@@ -50,7 +46,8 @@ export interface MenuProduct {
   imagePlaceholder?: string
   isAvailable:      boolean
   tags?:            ProductTag[]
-  allergens?:       AllergenKey[]
+  /** Free text as staff typed it ("leche", "Gluten"); compare through allergenId. */
+  allergens?:       string[]
   nutrition?:       NutritionInfo
   variants?:        VariantGroup[]
   extras?:          ExtraGroup[]

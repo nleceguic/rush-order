@@ -57,5 +57,7 @@ export const ENDPOINTS = {
     orders:        '/hubs/orders',
     orderTracking: '/hubs/order-tracking',
     payments:      '/hubs/payments',
+    // Guests with a table session token: menu availability and table updates.
+    tableSession:  '/ws/order-tracking',
   },
 } as const
