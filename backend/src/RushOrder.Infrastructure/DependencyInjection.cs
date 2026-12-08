@@ -37,6 +37,7 @@ public static class DependencyInjection
         services.AddScoped<IQrSessionContext, QrSessionContext>();
         services.AddScoped<TenantDbCommandInterceptor>();
         services.AddScoped<AfterCommitActions>();
+        services.AddScoped<IBillNotifier, SignalRBillNotifier>();
 
         var connectionString = configuration.GetSection("Database")["ConnectionString"]
             ?? throw new InvalidOperationException("Database:ConnectionString is not configured.");

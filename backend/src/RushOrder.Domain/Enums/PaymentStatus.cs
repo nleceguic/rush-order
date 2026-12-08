@@ -1,3 +1,3 @@
 namespace RushOrder.Domain.Enums;
 
-public enum PaymentStatus { Pending, Completed, Failed, Refunded }
+public enum PaymentStatus { Pending, Completed, Failed, Refunded, Cancelled }

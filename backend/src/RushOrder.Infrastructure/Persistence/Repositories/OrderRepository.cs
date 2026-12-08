@@ -111,6 +111,7 @@ public sealed class OrderRepository : Repository<Order>, IOrderRepository
         => await DbSet
             .AsNoTracking()
             .Where(o => o.TableId == tableId
+                && o.PaidAt == null
                 && o.Status != OrderStatus.Paid
                 && o.Status != OrderStatus.Cancelled)
             .OrderByDescending(o => o.CreatedAt)
@@ -119,16 +120,35 @@ public sealed class OrderRepository : Repository<Order>, IOrderRepository
     public async Task<bool> HasUnpaidOrdersOnTableAsync(
         Guid tenantId,
         Guid tableId,
-        Guid excludingOrderId,
         CancellationToken cancellationToken = default)
-        => await DbSet
+    {
+        var unpaidInDatabase = await UnpaidOnTable(tenantId, tableId)
+            .Select(o => o.Id)
+            .ToListAsync(cancellationToken);
+
+        // Settling a bill pays several orders in one save, and its handlers run before that save:
+        // an order the database still lists as unpaid may already be paid in memory.
+        return unpaidInDatabase.Any(id =>
+            DbSet.Local.FirstOrDefault(o => o.Id == id) is not { } tracked
+            || (!tracked.IsPaid && tracked.Status != OrderStatus.Cancelled));
+    }
+
+    public async Task<IReadOnlyList<Order>> GetUnpaidByTableAsync(
+        Guid tenantId,
+        Guid tableId,
+        CancellationToken cancellationToken = default)
+        => await UnpaidOnTable(tenantId, tableId)
+            .OrderBy(o => o.CreatedAt)
+            .ToListAsync(cancellationToken);
+
+    private IQueryable<Order> UnpaidOnTable(Guid tenantId, Guid tableId)
+        => DbSet
             .IgnoreQueryFilters()
-            .AnyAsync(o => o.TenantId == tenantId
+            .Where(o => o.TenantId == tenantId
                 && o.TableId == tableId
-                && o.Id != excludingOrderId
+                && o.PaidAt == null
                 && o.Status != OrderStatus.Paid
-                && o.Status != OrderStatus.Cancelled,
-                cancellationToken);
+                && o.Status != OrderStatus.Cancelled);
 
     public async Task<IReadOnlyList<OrderStatusHistory>> GetStatusHistoryAsync(
         Guid orderId,

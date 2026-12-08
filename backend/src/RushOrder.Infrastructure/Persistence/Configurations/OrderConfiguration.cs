@@ -30,6 +30,7 @@ public sealed class OrderConfiguration : IEntityTypeConfiguration<Order>
         builder.Property(o => o.CancellationReason).HasMaxLength(500);
         builder.Property(o => o.TaxRate).HasPrecision(5, 4);
         builder.Property(o => o.RedeemedPoints).HasDefaultValue(0);
+        builder.Ignore(o => o.IsPaid);
 
         builder.OwnsOne(o => o.Subtotal, m =>
         {

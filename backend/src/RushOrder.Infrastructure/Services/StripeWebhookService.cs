@@ -1,4 +1,6 @@
+using MediatR;
 using Microsoft.Extensions.Logging;
+using RushOrder.Application.Payments.Commands;
 using Microsoft.Extensions.Options;
 using RushOrder.Application.Common.Interfaces;
 using RushOrder.Infrastructure.Settings;
@@ -10,37 +12,34 @@ namespace RushOrder.Infrastructure.Services;
 public sealed class StripeWebhookService : IStripeWebhookService
 {
     private readonly StripeOptions _options;
+    private readonly ISender _sender;
     private readonly IPaymentRepository _paymentRepository;
     private readonly IOrderRepository _orderRepository;
     private readonly IRestaurantRepository _restaurantRepository;
     private readonly ICustomerRepository _customerRepository;
     private readonly INotificationService _notificationService;
-    private readonly IPdfReceiptService _pdfReceiptService;
     private readonly ISubscriptionService _subscriptionService;
-    private readonly IUnitOfWork _unitOfWork;
     private readonly ILogger<StripeWebhookService> _logger;
 
     public StripeWebhookService(
         IOptions<StripeOptions> options,
+        ISender sender,
         IPaymentRepository paymentRepository,
         IOrderRepository orderRepository,
         IRestaurantRepository restaurantRepository,
         ICustomerRepository customerRepository,
         INotificationService notificationService,
-        IPdfReceiptService pdfReceiptService,
         ISubscriptionService subscriptionService,
-        IUnitOfWork unitOfWork,
         ILogger<StripeWebhookService> logger)
     {
         _options = options.Value;
+        _sender = sender;
         _paymentRepository = paymentRepository;
         _orderRepository = orderRepository;
         _restaurantRepository = restaurantRepository;
         _customerRepository = customerRepository;
         _notificationService = notificationService;
-        _pdfReceiptService = pdfReceiptService;
         _subscriptionService = subscriptionService;
-        _unitOfWork = unitOfWork;
         _logger = logger;
     }
 
@@ -93,41 +92,28 @@ public sealed class StripeWebhookService : IStripeWebhookService
 
     private async Task HandlePaymentSucceededAsync(Event stripeEvent, CancellationToken ct)
     {
-        var intent = stripeEvent.Data.Object as PaymentIntent;
-        if (intent is null) return;
+        if (stripeEvent.Data.Object is not PaymentIntent intent) return;
 
-        var payment = await _paymentRepository.GetByProviderPaymentIdAsync(intent.Id, ct);
+        var payment = await _sender.Send(new RecordPaymentSucceededCommand(intent.Id), ct);
         if (payment is null)
         {
             _logger.LogWarning("No payment found for PaymentIntent {Id} in payment_intent.succeeded webhook.", intent.Id);
             return;
         }
 
-        if (payment.Status == Domain.Enums.PaymentStatus.Completed) return;
-
-        payment.Complete(intent.Id);
-
-        var order = await _orderRepository.GetByIdPublicAsync(payment.OrderId, ct);
-        if (order is not null) order.Pay();
-
-        await _unitOfWork.SaveChangesAsync(ct);
-
-        _ = TrySendReceiptAsync(payment, order, ct);
+        // Awaited: the request scope, and the DbContext the receipt reads, ends with the response.
+        await TrySendReceiptAsync(payment, ct);
     }
 
     private async Task HandlePaymentFailedAsync(Event stripeEvent, CancellationToken ct)
     {
-        var intent = stripeEvent.Data.Object as PaymentIntent;
-        if (intent is null) return;
-
-        var payment = await _paymentRepository.GetByProviderPaymentIdAsync(intent.Id, ct);
-        if (payment is null) return;
+        if (stripeEvent.Data.Object is not PaymentIntent intent) return;
 
         var reason = intent.LastPaymentError?.Message ?? "Payment failed";
-        payment.Fail(reason);
-        await _unitOfWork.SaveChangesAsync(ct);
+        var payment = await _sender.Send(new RecordPaymentFailedCommand(intent.Id, reason), ct);
+        if (payment is null) return;
 
-        _ = TrySendFailureNotificationAsync(payment, reason, ct);
+        await TrySendFailureNotificationAsync(payment, reason, ct);
     }
 
     private async Task HandleDisputeCreatedAsync(Event stripeEvent, CancellationToken ct)
@@ -138,7 +124,7 @@ public sealed class StripeWebhookService : IStripeWebhookService
         var payment = await _paymentRepository.GetByProviderPaymentIdAsync(dispute.PaymentIntentId, ct);
         if (payment is null) return;
 
-        var order = await _orderRepository.GetByIdPublicAsync(payment.OrderId, ct);
+        var order = await _orderRepository.GetByIdPublicAsync(payment.OrderIds.FirstOrDefault(), ct);
         var restaurant = order is not null
             ? await _restaurantRepository.GetByIdPublicAsync(order.RestaurantId, ct)
             : null;
@@ -153,38 +139,18 @@ public sealed class StripeWebhookService : IStripeWebhookService
         }
     }
 
-    private async Task TrySendReceiptAsync(Domain.Entities.Payment payment, Domain.Entities.Order? order, CancellationToken ct)
+    // A guest with an account gets the receipt without asking; anonymous guests ask for it on the
+    // success screen.
+    private async Task TrySendReceiptAsync(Domain.Entities.Payment payment, CancellationToken ct)
     {
         try
         {
-            if (order is null || !payment.CustomerId.HasValue) return;
+            if (!payment.CustomerId.HasValue || payment.Status != Domain.Enums.PaymentStatus.Completed) return;
 
             var customer = await _customerRepository.GetByIdPublicAsync(payment.CustomerId.Value, ct);
             if (customer?.Email is null) return;
 
-            var restaurant = await _restaurantRepository.GetByIdPublicAsync(order.RestaurantId, ct);
-            if (restaurant is null) return;
-
-            var receiptData = new ReceiptData(
-                PaymentId: payment.Id,
-                OrderNumber: order.OrderNumber,
-                PaidAt: payment.UpdatedAt,
-                RestaurantName: restaurant.Name,
-                RestaurantAddress: restaurant.Address,
-                RestaurantPhone: restaurant.Phone,
-                RestaurantEmail: restaurant.Email,
-                Items: order.Items.Select(i => new ReceiptLineItem(
-                    i.Name, i.Quantity, i.UnitPrice.Amount, i.LineTotal.Amount, i.LineTotal.Currency)).ToList(),
-                Subtotal: order.Subtotal.Amount,
-                TaxAmount: order.TaxAmount.Amount,
-                TaxRate: order.TaxRate,
-                DiscountAmount: order.DiscountAmount.Amount,
-                TipAmount: order.TipAmount.Amount,
-                Total: order.Total.Amount,
-                Currency: order.Total.Currency);
-
-            var pdfBytes = _pdfReceiptService.GenerateReceipt(receiptData);
-            await _notificationService.SendPaymentReceiptAsync(customer.Email.Value, order.OrderNumber, pdfBytes, ct);
+            await _sender.Send(new EmailPaymentReceiptCommand(payment.Id, customer.Email.Value), ct);
         }
         catch (Exception ex)
         {
@@ -237,7 +203,8 @@ public sealed class StripeWebhookService : IStripeWebhookService
             var customer = await _customerRepository.GetByIdPublicAsync(payment.CustomerId.Value, ct);
             if (customer?.Email is null) return;
 
-            var order = await _orderRepository.GetByIdPublicAsync(payment.OrderId, ct);
+            var orderId = payment.OrderIds.FirstOrDefault();
+            var order = await _orderRepository.GetByIdPublicAsync(orderId, ct);
             if (order is null) return;
 
             await _notificationService.SendPaymentFailedAsync(customer.Email.Value, order.OrderNumber, reason, ct);
