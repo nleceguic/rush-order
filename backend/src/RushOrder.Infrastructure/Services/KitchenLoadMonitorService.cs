@@ -12,12 +12,13 @@ namespace RushOrder.Infrastructure.Services;
 
 // Every 2 minutes, recomputes the ETA for every in-flight order (Confirmed /
 // Preparing) — kitchen load changes as new orders come in and others finish,
-// so an ETA set at order-creation time can go stale. Pushes "EtaUpdated" over
-// the existing order-tracking SignalR group when the change is material
-// (>= 2 min), so the PWA's tracking page and the customer aren't spammed
-// with noise from 30-second fluctuations.
+// so an ETA set at order-creation time can go stale. Tells the guests at the
+// order's table when the change is material (>= 2 min), so the tracking
+// screen isn't redrawn for 30-second fluctuations.
 public sealed class KitchenLoadMonitorService : BackgroundService
 {
+    public const string EstimateMethod = "OrderEstimateChanged";
+
     private static readonly TimeSpan Interval = TimeSpan.FromMinutes(2);
     private const int MaterialChangeMinutes = 2;
 
@@ -99,8 +100,8 @@ public sealed class KitchenLoadMonitorService : BackgroundService
                 await context.SaveChangesAsync(ct);
 
                 await _trackingHub.Clients
-                    .Group($"order:{order.Id}")
-                    .SendAsync("EtaUpdated", order.Id.ToString(), newEstimatedReadyAt, ct);
+                    .Groups(OrderTrackingHub.TableGroup(order.TableId), OrderTrackingHub.OrderGroup(order.Id))
+                    .SendAsync(EstimateMethod, order.Id, newEstimatedReadyAt, ct);
             }
             catch (Exception ex)
             {
