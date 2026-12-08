@@ -5,11 +5,20 @@ on:
     - cron: '0 9 * * 1'  # Monday 09:00 UTC
   workflow_dispatch:       # allow manual run
 
+# The scan reports what it finds as an issue; the default token is read-only here.
+permissions:
+  contents: read
+  issues: write
+
 jobs:
   # ─── Check .NET outdated packages ──────────────────────────────────────────
   check-dotnet:
     name: .NET Outdated Packages
     runs-on: ubuntu-latest
+    # The desktop projects target Windows. Set for the whole job because `dotnet list package`
+    # evaluates the projects again and fails on Linux without it.
+    env:
+      EnableWindowsTargeting: true
     steps:
       - uses: actions/checkout@v7
 
