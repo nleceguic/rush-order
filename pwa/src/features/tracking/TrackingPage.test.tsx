@@ -199,7 +199,7 @@ describe('TrackingPage', () => {
     act(() => {
       hub.handlers.get('ServiceRequestUpdated')?.({ id: 'r1', tableId: 't1', type: 'CallWaiter', status: 'Acknowledged', createdAt: '' })
     })
-    expect(await screen.findByRole('button', { name: 'El camarero va de camino' })).toBeDisabled()
+    expect(await screen.findByRole('button', { name: 'Camarero en camino' })).toBeDisabled()
   })
 
   it('explains how to install the app on an iPhone instead of offering a switch that cannot work', async () => {

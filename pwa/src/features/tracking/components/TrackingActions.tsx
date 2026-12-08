@@ -54,7 +54,7 @@ export function TrackingActions({ qrToken, tableId, orderId }: TrackingActionsPr
           loading={callWaiter.isPending}
           onClick={onCallWaiter}
           aria-live="polite"
-          className={`px-3 text-15 ${waiter !== undefined ? 'disabled:opacity-100' : ''}`}
+          className={`px-2 leading-tight ${waiter !== undefined ? 'disabled:opacity-100' : ''}`}
         >
           {waiter !== undefined && <Check aria-hidden="true" className="h-5 w-5 flex-none text-state-ok-dot" />}
           {waiterLabel}
