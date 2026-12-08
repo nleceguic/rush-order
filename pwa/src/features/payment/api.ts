@@ -66,6 +66,8 @@ export interface BillPayment {
   currency:       string
   failureReason:  string | null
   receiptEmailed: boolean
+  /** The rounds the payment went towards, oldest first. */
+  orderIds:       string[]
 }
 
 export const billKey = (tableId: string | undefined) => ['bill', tableId] as const

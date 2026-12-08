@@ -13,9 +13,8 @@ import { PushToggle } from './components/PushToggle'
 import { OrderSummary } from './components/OrderSummary'
 import { TrackingActions } from './components/TrackingActions'
 import { RatingSheet } from './components/RatingSheet'
+import { claimRatingPrompt } from './utils/rating'
 import { currentStep, minutesLeft, stepTimes } from './utils/status'
-
-const RATED_PREFIX = 'rush-order-rating-asked:'
 
 /** Re-renders every 30 s so "about 12 minutes" counts down between server updates. */
 function useNow(intervalMs = 30_000): number {
@@ -40,13 +39,10 @@ export default function TrackingPage() {
   const step = data === undefined ? null : currentStep(data.status, data.history)
 
   // Ask for a rating once the food is on the table, never before, and only once per order.
-  const ratingKey = RATED_PREFIX + orderId
   const [ratingOpen, setRatingOpen] = useState(false)
   useEffect(() => {
-    if (step !== 'served' || sessionStorage.getItem(ratingKey) !== null) return
-    sessionStorage.setItem(ratingKey, '1')
-    setRatingOpen(true)
-  }, [step, ratingKey])
+    if (step === 'served' && claimRatingPrompt(orderId)) setRatingOpen(true)
+  }, [step, orderId])
 
   // A short buzz when the order turns ready while the guest is looking, not on opening a ready order.
   const previousStep = useRef(step)

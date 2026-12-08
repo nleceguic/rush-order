@@ -45,7 +45,9 @@ public record BillPaymentDto(
     decimal ChargedAmount,
     string Currency,
     string? FailureReason,
-    bool ReceiptEmailed)
+    bool ReceiptEmailed,
+    // The rounds the payment went towards, oldest first.
+    IReadOnlyList<Guid> OrderIds)
 {
     public static BillPaymentDto From(Domain.Entities.Payment payment) => new(
         payment.Id,
@@ -57,5 +59,6 @@ public record BillPaymentDto(
         payment.ChargedAmount.Amount,
         payment.Amount.Currency,
         payment.FailureReason,
-        payment.ReceiptEmailedAt is not null);
+        payment.ReceiptEmailedAt is not null,
+        payment.OrderIds);
 }

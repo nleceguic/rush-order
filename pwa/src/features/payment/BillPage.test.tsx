@@ -67,8 +67,8 @@ const QR: QRData = {
   sessionToken: 'session', sessionExpiresAt: new Date(Date.now() + 60 * 60_000).toISOString(),
 }
 
-function line(id: string, name: string, lineTotal: number, state: BillLine['state'] = 'Unpaid', quantity = 1): BillLine {
-  return { orderItemId: id, orderId: 'o1', name, quantity, modifiers: [], lineTotal, state }
+function line(id: string, name: string, lineTotal: number, state: BillLine['state'] = 'Unpaid', quantity = 1, orderId = 'o1'): BillLine {
+  return { orderItemId: id, orderId, name, quantity, modifiers: [], lineTotal, state }
 }
 
 function bill(overrides: Partial<TableBill> = {}): TableBill {
@@ -91,7 +91,7 @@ function bill(overrides: Partial<TableBill> = {}): TableBill {
 function payment(status: BillPayment['status']): BillPayment {
   return {
     id: 'p1', tableId: 't1', status, splitMode: 'Full', amount: 34.5, tipAmount: 0, chargedAmount: 34.5,
-    currency: 'EUR', failureReason: null, receiptEmailed: false,
+    currency: 'EUR', failureReason: null, receiptEmailed: false, orderIds: ['o0', 'o1'],
   }
 }
 
@@ -291,6 +291,37 @@ describe('BillPage', () => {
 
     expect(await screen.findByText('Otro comensal está pagando ahora mismo. Espera un momento.')).toBeInTheDocument()
     expect(stripe.confirmPayment).not.toHaveBeenCalled()
+  })
+
+  it('opened from the cart, picks that order\'s dishes and leaves the other rounds', async () => {
+    renderBill(bill({ lines: [
+      line('i1', 'Croquetas de jamón ibérico', 8.5, 'Unpaid', 1, 'o0'),
+      line('i2', 'Gazpacho andaluz', 5.5, 'Unpaid', 1, 'o2'),
+      line('i6', 'Tarta de queso', 3, 'Unpaid', 1, 'o2'),
+    ], total: 17, remaining: 17 }), '/menu/QR1/bill?order=o2')
+
+    expect(await screen.findByRole('radio', { name: 'Por platos' })).toBeChecked()
+    expect(screen.getByRole('checkbox', { name: /Gazpacho/ })).toHaveAttribute('aria-checked', 'true')
+    expect(screen.getByRole('checkbox', { name: /Tarta de queso/ })).toHaveAttribute('aria-checked', 'true')
+    expect(screen.getByRole('checkbox', { name: /Croquetas/ })).toHaveAttribute('aria-checked', 'false')
+    expect(amountOf(/Tus platos/)).toMatch(/8,50/)
+  })
+
+  it('asks how it went about the latest round once paid, and only once', async () => {
+    currentPayment = payment('Completed')
+    renderBill(bill(), '/menu/QR1/bill?payment=p1')
+
+    expect(await screen.findByRole('dialog', { name: '¿Cómo fue tu experiencia?' })).toBeInTheDocument()
+    expect(sessionStorage.getItem('rush-order-rating-asked:o1')).toBe('1')
+  })
+
+  it('does not ask again for a round tracking already asked about', async () => {
+    sessionStorage.setItem('rush-order-rating-asked:o1', '1')
+    currentPayment = payment('Completed')
+    renderBill(bill(), '/menu/QR1/bill?payment=p1')
+
+    expect(await screen.findByRole('heading', { name: 'Pago completado' })).toBeInTheDocument()
+    expect(screen.queryByRole('dialog')).not.toBeInTheDocument()
   })
 
   it('tells the guest there is nothing to pay once the bill is settled', async () => {

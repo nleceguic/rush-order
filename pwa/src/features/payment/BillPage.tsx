@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState, type ReactNode } from 'react'
+import { useEffect, useMemo, useRef, useState, type ReactNode } from 'react'
 import { Elements } from '@stripe/react-stripe-js'
 import type { Appearance, StripeElementLocale } from '@stripe/stripe-js'
 import { useTranslation } from 'react-i18next'
@@ -50,6 +50,7 @@ export default function BillPage() {
   const location = useLocation()
   const [params, setParams] = useSearchParams()
   const paymentId = params.get('payment') ?? undefined
+  const ownOrderId = params.get('order')
 
   const tableId = qr?.tableId
   useTableLiveUpdates(tableId)
@@ -70,8 +71,20 @@ export default function BillPage() {
     if (lockedParts !== null) setPeople(lockedParts)
   }, [lockedMode, lockedParts])
 
-  // Dishes another guest has just taken drop out of this guest's selection.
   const lines = bill.data?.lines
+  // Paying straight from the cart picks that order's dishes once, unless the table already splits equally.
+  const ownOrderPicked = useRef(false)
+  useEffect(() => {
+    if (ownOrderId === null || ownOrderPicked.current || lines === undefined) return
+    ownOrderPicked.current = true
+    if (lockedMode === 'Equal') return
+    const own = lines.filter((l) => l.orderId === ownOrderId && l.state === 'Unpaid').map((l) => l.orderItemId)
+    if (own.length === 0) return
+    setMode('Items')
+    setPicked(new Set(own))
+  }, [ownOrderId, lines, lockedMode])
+
+  // Dishes another guest has just taken drop out of this guest's selection.
   useEffect(() => {
     if (lines !== undefined) setPicked((p) => stillPickable(lines, p))
   }, [lines])

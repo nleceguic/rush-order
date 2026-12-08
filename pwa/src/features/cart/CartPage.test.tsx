@@ -216,13 +216,14 @@ describe('CartPage', () => {
     expect(screen.queryByRole('radio', { name: /Ahora, desde el móvil/ })).not.toBeInTheDocument()
   })
 
-  it('pays and sends when the guest pays now, then opens the bill', async () => {
+  it('pays and sends when the guest pays now, then opens the bill on that order', async () => {
     const router = renderCart({ qr: { onlinePaymentEnabled: true } })
 
     await userEvent.click(await screen.findByRole('radio', { name: /Ahora, desde el móvil/ }))
     await userEvent.click(await cta(/^Pagar y enviar · 21,00\s€$/))
 
     await waitFor(() => expect(router.state.location.pathname).toBe('/menu/QR1/bill'))
+    expect(router.state.location.search).toBe('?order=o1')
   })
 
   it('turns the minus into a cross at one unit and undoes the removal from the toast', async () => {

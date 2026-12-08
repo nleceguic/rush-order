@@ -1,7 +1,9 @@
-import { useId, useState, type FormEvent, type ReactNode } from 'react'
+import { useEffect, useId, useState, type FormEvent, type ReactNode } from 'react'
 import { useMutation } from '@tanstack/react-query'
 import { CircleAlert, CircleCheck, LoaderCircle } from 'lucide-react'
 import { useTranslation } from 'react-i18next'
+import { RatingSheet } from '@features/tracking/components/RatingSheet'
+import { claimRatingPrompt } from '@features/tracking/utils/rating'
 import { Button } from '@shared/components/Button'
 import { formatCurrency } from '@shared/utils/format'
 import { emailReceipt, type BillPayment, type TableBill } from '../api'
@@ -36,6 +38,7 @@ export function PaymentOutcome({ payment, bill, lost, onRetry, onRecheck, onDone
   if (payment.status === 'Completed') {
     const settled = bill !== undefined && bill.rounds === 0
     return (
+      <>
       <Screen icon={<CircleCheck aria-hidden="true" className="h-12 w-12 text-state-ok-dot" />}
         title={t('bill.outcome.successTitle')}
         body={t('bill.outcome.successAmount', { amount: formatCurrency(payment.chargedAmount) })}
@@ -48,6 +51,8 @@ export function PaymentOutcome({ payment, bill, lost, onRetry, onRecheck, onDone
         <ReceiptForm paymentId={payment.id} alreadySent={payment.receiptEmailed} />
         <Button size={56} variant="secondary" className="w-full" onClick={onDone}>{t('bill.outcome.backToTable')}</Button>
       </Screen>
+      <RateAfterPaying orderId={payment.orderIds.at(-1)} />
+      </>
     )
   }
 
@@ -72,6 +77,16 @@ function Screen({ icon, title, body, children }: { icon: ReactNode; title: strin
       {children}
     </main>
   )
+}
+
+/** Once paid, asks how it went about the latest round, unless tracking already asked. */
+function RateAfterPaying({ orderId }: { orderId: string | undefined }) {
+  const [open, setOpen] = useState(false)
+  useEffect(() => {
+    if (orderId !== undefined && claimRatingPrompt(orderId)) setOpen(true)
+  }, [orderId])
+  if (orderId === undefined) return null
+  return <RatingSheet orderId={orderId} open={open} onClose={() => setOpen(false)} />
 }
 
 function ReceiptForm({ paymentId, alreadySent }: { paymentId: string; alreadySent: boolean }) {
