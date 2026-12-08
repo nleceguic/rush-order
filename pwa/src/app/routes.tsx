@@ -1,11 +1,13 @@
-import { createBrowserRouter } from 'react-router-dom'
+import { Navigate, createBrowserRouter } from 'react-router-dom'
 import { lazy, Suspense, type ReactNode } from 'react'
 import { Spinner } from '@shared/components/Spinner'
 
 const TableLayout   = lazy(() => import('@features/menu/TableLayout'))
 const LandingPage   = lazy(() => import('@features/menu/LandingPage'))
 const QrMenuPage    = lazy(() => import('@features/menu/QrMenuPage'))
-const MenuPage      = lazy(() => import('@features/menu/MenuPage'))
+const CartPage      = lazy(() => import('@features/cart/CartPage'))
+
+const DEV_TABLE_QR = import.meta.env.VITE_RESTAURANT_ID ?? 'demo'
 const PaymentPage       = lazy(() => import('@features/payment/PaymentPage'))
 const PaymentResultPage = lazy(() => import('@features/payment/PaymentResultPage'))
 const TrackingPage      = lazy(() => import('@features/tracking/TrackingPage'))
@@ -34,11 +36,12 @@ export const router = createBrowserRouter([
     children: [
       { index: true,   element: wrap(<LandingPage />) },
       { path: 'order', element: wrap(<QrMenuPage />) },
+      { path: 'cart',  element: wrap(<CartPage />) },
     ],
   },
 
-  // Fallback direct menu (dev / standalone)
-  { path: '/',                element: wrap(<MenuPage />) },
+  // Development shortcut: the root opens the table named in VITE_RESTAURANT_ID, a QR code.
+  { path: '/',                element: <Navigate to={`/menu/${DEV_TABLE_QR}/order`} replace /> },
   // static /payment/result MUST come before the dynamic /payment/:orderId
   { path: '/payment/result',   element: wrap(<PaymentResultPage />) },
   { path: '/payment/:orderId', element: wrap(<PaymentPage />) },

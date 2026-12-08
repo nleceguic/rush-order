@@ -53,6 +53,9 @@ public sealed class QrSessionSecurityTests : RlsIntegrationTestBase
         var payResponse = await otherGuest.PostAsJsonAsync("/api/v1/payments/intent",
             new { orderId, method = "Card", customerId = (Guid?)null });
         payResponse.StatusCode.Should().Be(HttpStatusCode.NotFound);
+
+        var tableOrdersResponse = await otherGuest.GetAsync($"/api/v1/tables/{tableId}/orders/active");
+        tableOrdersResponse.StatusCode.Should().Be(HttpStatusCode.NotFound);
     }
 
     [Fact]

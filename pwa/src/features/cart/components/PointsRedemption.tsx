@@ -1,8 +1,9 @@
 import { useTranslation } from 'react-i18next'
+import { focusVisible } from '@shared/components/focus'
 import { useAuthStore } from '@shared/store/authStore'
 import { formatCurrency, formatNumber } from '@shared/utils/format'
+import { maxRedeemablePoints, pointsToEuros } from '../utils/order'
 
-const POINTS_PER_EURO = 100
 
 interface PointsRedemptionProps {
   cartTotal:      number
@@ -16,35 +17,31 @@ export function PointsRedemption({ cartTotal, redeemedPoints, onChange }: Points
 
   if (user === null || user.loyaltyPoints === 0) return null
 
-  const maxByPolicy   = Math.floor(cartTotal * 0.20 * POINTS_PER_EURO)
-  const maxRedeemable = Math.min(user.loyaltyPoints, maxByPolicy)
-  const redeemEuros   = redeemedPoints / POINTS_PER_EURO
+  const maxRedeemable = maxRedeemablePoints(user.loyaltyPoints, cartTotal)
+  const redeemEuros   = pointsToEuros(redeemedPoints)
 
   if (maxRedeemable <= 0) return null
 
   return (
-    <div className="rounded-2xl border border-amber-200 bg-amber-50 p-4 space-y-3">
-      <div className="flex items-center justify-between">
-        <div className="flex items-center gap-2">
-          <span className="text-lg">⭐</span>
-          <div>
-            <p className="text-sm font-semibold text-light-text">
-              {t('loyalty.points.available', { n: formatNumber(user.loyaltyPoints) })}
-            </p>
-            <p className="text-xs text-gray-500">
-              {t('loyalty.points.maxRedeem', { amount: formatCurrency(maxRedeemable / POINTS_PER_EURO) })}
-            </p>
-          </div>
+    <div className="mb-1 flex flex-col gap-3 rounded-xl border border-light-border bg-light-surface p-4">
+      <div className="flex items-center justify-between gap-3">
+        <div>
+          <p className="text-14 font-semibold text-light-text">
+            {t('loyalty.points.available', { n: formatNumber(user.loyaltyPoints) })}
+          </p>
+          <p className="text-13 text-light-text-muted">
+            {t('loyalty.points.maxRedeem', { amount: formatCurrency(pointsToEuros(maxRedeemable)) })}
+          </p>
         </div>
         {redeemedPoints > 0 && (
-          <span className="text-sm font-bold text-green-600">
+          <span className="text-14 font-bold text-light-text tabular-nums">
             -{formatCurrency(redeemEuros)}
           </span>
         )}
       </div>
 
-      <div className="space-y-1.5">
-        <div className="flex justify-between text-xs text-gray-500">
+      <div className="flex flex-col gap-1.5">
+        <div className="flex justify-between text-12 text-light-text-muted">
           <span>{t('loyalty.points.unit', { n: formatNumber(0) })}</span>
           <span className="font-medium text-light-text">
             {redeemedPoints > 0
@@ -60,7 +57,7 @@ export function PointsRedemption({ cartTotal, redeemedPoints, onChange }: Points
           step={Math.max(1, Math.floor(maxRedeemable / 20))}
           value={redeemedPoints}
           onChange={(e) => onChange(parseInt(e.target.value, 10))}
-          className="w-full accent-amber-500"
+          className="h-touch w-full accent-ember"
           aria-label={t('loyalty.points.ariaLabel')}
         />
       </div>
@@ -69,7 +66,7 @@ export function PointsRedemption({ cartTotal, redeemedPoints, onChange }: Points
         <button
           type="button"
           onClick={() => onChange(maxRedeemable)}
-          className="text-xs font-semibold text-amber-700 hover:text-amber-800"
+          className={`min-h-touch self-start text-14 font-semibold text-ember-text ${focusVisible}`}
         >
           {t('loyalty.points.useAll')}
         </button>
@@ -78,7 +75,7 @@ export function PointsRedemption({ cartTotal, redeemedPoints, onChange }: Points
         <button
           type="button"
           onClick={() => onChange(0)}
-          className="text-xs text-gray-400 hover:text-gray-600"
+          className={`min-h-touch self-start text-14 font-semibold text-light-text-muted ${focusVisible}`}
         >
           {t('loyalty.points.remove')}
         </button>

@@ -20,7 +20,7 @@ describe('PriceSummary', () => {
   it('applies VAT after the points discount', () => {
     render(<PriceSummary subtotal={21} vatRate={0.1} discount={2} />)
 
-    expect(rowText('Descuento puntos')).toBe('Descuento puntos-2,00 €')
+    expect(rowText('Descuento con puntos')).toBe('Descuento con puntos-2,00 €')
     expect(rowText('Base imponible')).toBe('Base imponible17,27 €')
     expect(rowText(/^IVA /)).toBe('IVA (10 %)1,73 €')
     expect(rowText('Total')).toBe('Total19,00 €')
