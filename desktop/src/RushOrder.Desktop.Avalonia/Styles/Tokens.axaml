@@ -75,6 +75,10 @@
   <SolidColorBrush x:Key="LightInverseTextSecondaryBrush" Color="#D6D9DD" />
   <Color x:Key="LightInverseTextMutedColor">#B9BDC3</Color>
   <SolidColorBrush x:Key="LightInverseTextMutedBrush" Color="#B9BDC3" />
+  <Color x:Key="LightDangerColor">#B42318</Color>
+  <SolidColorBrush x:Key="LightDangerBrush" Color="#B42318" />
+  <Color x:Key="LightDangerTintColor">#FDEDEC</Color>
+  <SolidColorBrush x:Key="LightDangerTintBrush" Color="#FDEDEC" />
   <Color x:Key="StateNewFgColor">#8CC4FF</Color>
   <SolidColorBrush x:Key="StateNewFgBrush" Color="#8CC4FF" />
   <Color x:Key="StateNewBgColor">#16283D</Color>

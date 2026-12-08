@@ -39,6 +39,8 @@ export const colorValues = {
   "light-inverse-text": "#F5F5F3",
   "light-inverse-text-secondary": "#D6D9DD",
   "light-inverse-text-muted": "#B9BDC3",
+  "light-danger": "#B42318",
+  "light-danger-tint": "#FDEDEC",
   "state-new-fg": "#8CC4FF",
   "state-new-bg": "#16283D",
   "state-cooking-fg": "#F2C94C",
