@@ -17,7 +17,7 @@ test.describe('Complete customer journey — QR to order confirmation', () => {
     }
   })
 
-  test('QR scan → menu loads → filter → add products → checkout → tracking shows Pendiente', async ({
+  test('QR scan → menu loads → filter → add products → checkout → tracking follows the order live', async ({
     page,
     request,
   }) => {
@@ -66,16 +66,16 @@ test.describe('Complete customer journey — QR to order confirmation', () => {
     await menu.confirmOrder()
 
     // ── 7. The order opens straight on tracking ─────────────────────────────
-    await expect(page).toHaveURL(/\/tracking\/[0-9a-f-]+/)
+    await expect(page).toHaveURL(/\/menu\/[^/]+\/orders\/[0-9a-f-]+/)
 
-    // ── 8. Tracking shows "Pendiente" (New/Pending status) ──────────────────
-    await tracking.waitForStatus('Pendiente', 15_000)
-    expect(await tracking.isReadyBannerVisible()).toBe(false)
+    // ── 8. Tracking shows the order as received ─────────────────────────────
+    await tracking.waitForStatus('Pending', 15_000)
+    expect(await tracking.isReady()).toBe(false)
 
     // ── 9. Via API: advance order to Ready ──────────────────────────────────
     // Extract orderId from URL
     const url     = page.url()
-    const orderId = url.split('/tracking/')[1]?.split('?')[0] ?? ''
+    const orderId = url.split('/orders/')[1]?.split('?')[0] ?? ''
     expect(orderId).toMatch(/^[0-9a-f-]+$/)
 
     const token = await api.login(OWNER_EMAIL, DEMO_PASSWORD)
@@ -85,9 +85,8 @@ test.describe('Complete customer journey — QR to order confirmation', () => {
     await api.updateOrderStatus(token, orderId, 'Preparing')
     await api.updateOrderStatus(token, orderId, 'Ready')
 
-    // ── 10. Tracking auto-updates to "¡Listo!" (polling or SignalR) ──────────
-    // TrackingPage polls or receives a SignalR push — wait up to 30 s for the update
-    await tracking.waitForStatus('Listo', 30_000)
-    await expect(page.getByText('¡Listo', { exact: false })).toBeVisible({ timeout: 5_000 })
+    // ── 10. Tracking updates over SignalR without a reload ──────────────────
+    await tracking.waitForStatus('Ready', 5_000)
+    await expect(page.getByRole('heading', { level: 1, name: '¡Tu pedido está listo!' })).toBeVisible()
   })
 })

@@ -107,28 +107,94 @@
     "track":         "Seguir el pedido"
   },
   "tracking": {
-    "title": "Seguimiento del pedido",
+    "orderAtTable": "Pedido #{{number}} · {{table}}",
+    "order": "Pedido #{{number}}",
+    "sentAt": "Enviado {{time}}",
     "steps": {
-      "new":       "Pedido recibido",
-      "preparing": "En preparación",
-      "ready":     "¡Listo!",
-      "served":    "Servido"
+      "received": "Recibido",
+      "kitchen": "En cocina",
+      "ready": "Listo para servir",
+      "served": "En tu mesa"
     },
-    "ready": {
-      "title":    "¡Tu pedido está listo!",
-      "subtitle": "El camarero se dirige a tu mesa."
+    "stepState": {
+      "done": "hecho",
+      "now": "ahora",
+      "next": "pendiente"
     },
-    "estimatedTime": "Tiempo estimado",
-    "elapsed":       "Tiempo transcurrido",
-    "calculating":   "Calculando…",
-    "bon":           "¡Buen provecho!",
-    "delivered":     "Tu pedido ha sido entregado.",
-    "yourOrder":     "Tu pedido",
-    "itemStatus": {
-      "new":       "Pendiente",
-      "preparing": "En preparación",
-      "ready":     "Listo",
-      "served":    "Servido"
+    "status": {
+      "received": "Recibido",
+      "kitchen": "En cocina",
+      "ready": "Listo",
+      "served": "En tu mesa",
+      "cancelled": "Cancelado"
+    },
+    "headline": {
+      "eta_one": "Listo en 1 minuto",
+      "eta_other": "Listo en unos {{count}} minutos",
+      "received": "Hemos recibido tu pedido",
+      "kitchen": "Tu pedido está en cocina",
+      "ready": "¡Tu pedido está listo!",
+      "served": "Ya está en tu mesa",
+      "cancelled": "Pedido cancelado"
+    },
+    "sub": {
+      "received": "Cocina lo empezará en breve.",
+      "kitchen": "Te avisamos en cuanto salga de cocina.",
+      "ready": "Te lo llevamos a la mesa.",
+      "served": "¡Que aproveche!",
+      "cancelled": "Si no sabes por qué, pregunta al personal."
+    },
+    "progress": "Paso {{current}} de {{total}}",
+    "reconnecting": "Sin conexión. Reconectando…",
+    "push": {
+      "title": "Avisarme cuando esté listo",
+      "body": "Notificación en el móvil, aunque cierres la página",
+      "failed": "No hemos podido activar el aviso. Inténtalo de nuevo.",
+      "iosInstall": "En iPhone el aviso solo llega si añades Rush Order a la pantalla de inicio: toca Compartir, luego «Añadir a pantalla de inicio», abre la app desde allí y activa el aviso.",
+      "unsupported": "Este navegador no permite avisos. Deja esta página abierta: se actualiza sola.",
+      "unavailable": "Los avisos al móvil no están disponibles aquí. Deja esta página abierta: se actualiza sola.",
+      "denied": "Has bloqueado las notificaciones de esta web. Actívalas en los ajustes del navegador.",
+      "error": "No hemos podido comprobar si los avisos están disponibles.",
+      "retry": "Reintentar"
+    },
+    "summary": {
+      "dishes_one": "{{count}} plato",
+      "dishes_other": "{{count}} platos",
+      "round": "Ronda {{round}} · #{{number}}",
+      "error": "No hemos podido cargar el resumen.",
+      "retry": "Reintentar"
+    },
+    "actions": {
+      "anotherRound": "Pedir otra ronda",
+      "callWaiter": "Llamar al camarero",
+      "waiterCalled": "Camarero avisado",
+      "waiterComing": "El camarero va de camino",
+      "bill": "Pedir la cuenta"
+    },
+    "error": {
+      "title": "No hemos podido cargar tu pedido.",
+      "notFound": "Este pedido no es de tu mesa o ya no existe.",
+      "retry": "Reintentar",
+      "backToMenu": "Volver a la carta"
+    },
+    "noTable": {
+      "title": "Abre la carta desde tu mesa",
+      "body": "Para seguir un pedido, escanea el código QR de la mesa en la que lo hiciste."
+    },
+    "rating": {
+      "title": "¿Cómo fue tu experiencia?",
+      "hint": "Tarda solo 10 segundos",
+      "food": "Comida",
+      "speed": "Rapidez",
+      "service": "Servicio",
+      "star_one": "{{count}} estrella",
+      "star_other": "{{count}} estrellas",
+      "comment": "Comentario (opcional)",
+      "skip": "Omitir",
+      "send": "Enviar valoración",
+      "thanks": "¡Gracias por tu valoración!",
+      "thanksBody": "Tu opinión nos ayuda a mejorar.",
+      "failed": "No hemos podido enviar tu valoración. Inténtalo de nuevo."
     }
   },
   "auth": {

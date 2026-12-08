@@ -20,15 +20,19 @@ export const ENDPOINTS = {
   payments: {
     intent:      '/payments/intent',
     intentById:  (id: string) => `/payments/intent/${id}`,
-    subscribe:   '/notifications/subscribe',
   },
   tables: {
     // The table's open bill, one order per round; read with the table session token.
     activeOrders: (tableId: string) => `/v1/tables/${tableId}/orders/active`,
+    serviceRequests: (tableId: string) => `/v1/tables/${tableId}/service-requests`,
   },
   tracking: {
-    order:  (id: string) => `/orders/${id}/tracking`,
-    rating: (id: string) => `/orders/${id}/rating`,
+    order:            (id: string) => `/v1/orders/${id}/tracking`,
+    rating:           (id: string) => `/v1/orders/${id}/rating`,
+    pushSubscription: (id: string) => `/v1/orders/${id}/push-subscription`,
+  },
+  webPush: {
+    publicKey: '/v1/web-push/public-key',
   },
   loyalty: {
     profile: '/v1/loyalty/profile',
