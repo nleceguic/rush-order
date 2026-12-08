@@ -28,10 +28,10 @@ const useToastStore = create<ToastStore>()((set) => ({
 
 // eslint-disable-next-line react-refresh/only-export-components -- imperative toast API lives with its store
 export const toast = {
-  success: (msg: string) => useToastStore.getState().push(msg, 'success'),
-  error:   (msg: string) => useToastStore.getState().push(msg, 'error'),
-  info:    (msg: string) => useToastStore.getState().push(msg, 'info'),
-  warning: (msg: string) => useToastStore.getState().push(msg, 'warning'),
+  success: (msg: string, duration?: number) => useToastStore.getState().push(msg, 'success', duration),
+  error:   (msg: string, duration?: number) => useToastStore.getState().push(msg, 'error', duration),
+  info:    (msg: string, duration?: number) => useToastStore.getState().push(msg, 'info', duration),
+  warning: (msg: string, duration?: number) => useToastStore.getState().push(msg, 'warning', duration),
 }
 
 const TYPE_CLASSES: Record<ToastType, string> = {
@@ -63,7 +63,13 @@ export function ToastContainer() {
   const { toasts, remove } = useToastStore()
 
   return (
-    <div className="fixed bottom-4 left-1/2 -translate-x-1/2 z-50 flex flex-col gap-2 w-full max-w-sm px-4 pointer-events-none">
+    // A status region, so screen readers announce each message without moving focus. It sits
+    // above the order bar, which stays at the bottom of the menu.
+    <div
+      role="status"
+      aria-live="polite"
+      className="fixed bottom-[calc(max(1.25rem,env(safe-area-inset-bottom))+72px)] left-1/2 -translate-x-1/2 z-50 flex flex-col gap-2 w-full max-w-sm px-4 pointer-events-none"
+    >
       {toasts.map((t) => (
         <div key={t.id} className="pointer-events-auto">
           <ToastEntry item={t} onRemove={() => remove(t.id)} />
