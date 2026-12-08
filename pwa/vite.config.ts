@@ -1,4 +1,4 @@
-import { defineConfig, type Plugin } from 'vite'
+import { defineConfig, loadEnv, type Plugin } from 'vite'
 import { configDefaults } from 'vitest/config'
 import react from '@vitejs/plugin-react'
 import tailwindcss from '@tailwindcss/vite'
@@ -9,9 +9,19 @@ import { resolve } from 'path'
 // The dev and preview servers proxy the API; end-to-end runs point it at their own instance.
 const apiTarget = process.env.API_PROXY_TARGET ?? 'http://localhost:5143'
 
+// public/early-menu.js asks for the menu before the app has loaded, so it reads the API
+// address from index.html; it has to be the same one the app's client uses.
+function apiBaseUrlInHtml(apiBaseUrl: string): Plugin {
+  return {
+    name:               'api-base-url-in-html',
+    transformIndexHtml: (html) => html.replace('%API_BASE_URL%', apiBaseUrl),
+  }
+}
+
 export default defineConfig(({ mode }) => ({
   plugins: [
     react(),
+    apiBaseUrlInHtml(loadEnv(mode, process.cwd()).VITE_API_URL ?? '/api'),
     tailwindcss(),
 
     VitePWA({
