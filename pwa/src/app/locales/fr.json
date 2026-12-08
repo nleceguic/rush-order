@@ -107,28 +107,94 @@
     "track":         "Suivre ma commande"
   },
   "tracking": {
-    "title": "Suivi de commande",
+    "orderAtTable": "Commande #{{number}} · {{table}}",
+    "order": "Commande #{{number}}",
+    "sentAt": "Envoyée à {{time}}",
     "steps": {
-      "new":       "Commande reçue",
-      "preparing": "En préparation",
-      "ready":     "Prête !",
-      "served":    "Servie"
+      "received": "Reçue",
+      "kitchen": "En cuisine",
+      "ready": "Prête à servir",
+      "served": "À votre table"
     },
-    "ready": {
-      "title":    "Votre commande est prête !",
-      "subtitle": "Le serveur se dirige vers votre table."
+    "stepState": {
+      "done": "fait",
+      "now": "en cours",
+      "next": "à venir"
     },
-    "estimatedTime": "Temps estimé",
-    "elapsed":       "Temps écoulé",
-    "calculating":   "Calcul en cours…",
-    "bon":           "Bon appétit !",
-    "delivered":     "Votre commande a été livrée.",
-    "yourOrder":     "Votre commande",
-    "itemStatus": {
-      "new":       "En attente",
-      "preparing": "En préparation",
-      "ready":     "Prêt",
-      "served":    "Servi"
+    "status": {
+      "received": "Reçue",
+      "kitchen": "En cuisine",
+      "ready": "Prête",
+      "served": "À votre table",
+      "cancelled": "Annulée"
+    },
+    "headline": {
+      "eta_one": "Prête dans 1 minute",
+      "eta_other": "Prête dans environ {{count}} minutes",
+      "received": "Nous avons reçu votre commande",
+      "kitchen": "Votre commande est en cuisine",
+      "ready": "Votre commande est prête !",
+      "served": "Elle est à votre table",
+      "cancelled": "Commande annulée"
+    },
+    "sub": {
+      "received": "La cuisine va s'en occuper très vite.",
+      "kitchen": "Nous vous prévenons dès qu'elle sort de cuisine.",
+      "ready": "Nous l'apportons à votre table.",
+      "served": "Bon appétit !",
+      "cancelled": "Si vous ne savez pas pourquoi, demandez au personnel."
+    },
+    "progress": "Étape {{current}} sur {{total}}",
+    "reconnecting": "Hors ligne. Reconnexion…",
+    "push": {
+      "title": "Me prévenir quand c'est prêt",
+      "body": "Une notification sur votre téléphone, même si vous fermez la page",
+      "failed": "Impossible d'activer l'alerte. Réessayez.",
+      "iosInstall": "Sur iPhone, l'alerte n'arrive que si vous ajoutez Rush Order à l'écran d'accueil : touchez Partager, puis « Sur l'écran d'accueil », ouvrez l'app depuis là et activez l'alerte.",
+      "unsupported": "Ce navigateur ne permet pas les alertes. Laissez cette page ouverte : elle se met à jour toute seule.",
+      "unavailable": "Les alertes sur le téléphone ne sont pas disponibles ici. Laissez cette page ouverte : elle se met à jour toute seule.",
+      "denied": "Vous avez bloqué les notifications de ce site. Activez-les dans les réglages du navigateur.",
+      "error": "Impossible de vérifier si les alertes sont disponibles.",
+      "retry": "Réessayer"
+    },
+    "summary": {
+      "dishes_one": "{{count}} plat",
+      "dishes_other": "{{count}} plats",
+      "round": "Tournée {{round}} · #{{number}}",
+      "error": "Impossible de charger le récapitulatif.",
+      "retry": "Réessayer"
+    },
+    "actions": {
+      "anotherRound": "Commander une autre tournée",
+      "callWaiter": "Appeler le serveur",
+      "waiterCalled": "Serveur prévenu",
+      "waiterComing": "Serveur en route",
+      "bill": "Demander l'addition"
+    },
+    "error": {
+      "title": "Impossible de charger votre commande.",
+      "notFound": "Cette commande n'est pas de votre table ou n'existe plus.",
+      "retry": "Réessayer",
+      "backToMenu": "Retour à la carte"
+    },
+    "noTable": {
+      "title": "Ouvrez la carte depuis votre table",
+      "body": "Pour suivre une commande, scannez le code QR de la table où vous l'avez passée."
+    },
+    "rating": {
+      "title": "Comment ça s'est passé ?",
+      "hint": "Cela ne prend que 10 secondes",
+      "food": "Cuisine",
+      "speed": "Rapidité",
+      "service": "Service",
+      "star_one": "{{count}} étoile",
+      "star_other": "{{count}} étoiles",
+      "comment": "Commentaire (facultatif)",
+      "skip": "Passer",
+      "send": "Envoyer l'avis",
+      "thanks": "Merci pour votre avis !",
+      "thanksBody": "Votre avis nous aide à nous améliorer.",
+      "failed": "Impossible d'envoyer votre avis. Réessayez."
     }
   },
   "auth": {

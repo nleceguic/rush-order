@@ -107,28 +107,94 @@
     "track":         "Seguir la comanda"
   },
   "tracking": {
-    "title": "Seguiment de la comanda",
+    "orderAtTable": "Comanda #{{number}} · {{table}}",
+    "order": "Comanda #{{number}}",
+    "sentAt": "Enviada {{time}}",
     "steps": {
-      "new":       "Comanda rebuda",
-      "preparing": "En preparació",
-      "ready":     "Llesta!",
-      "served":    "Servida"
+      "received": "Rebuda",
+      "kitchen": "A la cuina",
+      "ready": "A punt per servir",
+      "served": "A la taula"
     },
-    "ready": {
-      "title":    "La teva comanda està llesta!",
-      "subtitle": "El cambrer es dirigeix a la teva taula."
+    "stepState": {
+      "done": "fet",
+      "now": "ara",
+      "next": "pendent"
     },
-    "estimatedTime": "Temps estimat",
-    "elapsed":       "Temps transcorregut",
-    "calculating":   "Calculant…",
-    "bon":           "Bon profit!",
-    "delivered":     "La teva comanda ha estat lliurada.",
-    "yourOrder":     "La teva comanda",
-    "itemStatus": {
-      "new":       "Pendent",
-      "preparing": "En preparació",
-      "ready":     "Llest",
-      "served":    "Servit"
+    "status": {
+      "received": "Rebuda",
+      "kitchen": "A la cuina",
+      "ready": "A punt",
+      "served": "A la taula",
+      "cancelled": "Cancel·lada"
+    },
+    "headline": {
+      "eta_one": "A punt en 1 minut",
+      "eta_other": "A punt en uns {{count}} minuts",
+      "received": "Hem rebut la teva comanda",
+      "kitchen": "La teva comanda és a la cuina",
+      "ready": "La teva comanda és a punt!",
+      "served": "Ja és a la teva taula",
+      "cancelled": "Comanda cancel·lada"
+    },
+    "sub": {
+      "received": "La cuina la començarà aviat.",
+      "kitchen": "T'avisem tan bon punt surti de la cuina.",
+      "ready": "Te la portem a la taula.",
+      "served": "Bon profit!",
+      "cancelled": "Si no saps per què, pregunta al personal."
+    },
+    "progress": "Pas {{current}} de {{total}}",
+    "reconnecting": "Sense connexió. Reconnectant…",
+    "push": {
+      "title": "Avisa'm quan sigui a punt",
+      "body": "Notificació al mòbil, encara que tanquis la pàgina",
+      "failed": "No hem pogut activar l'avís. Torna-ho a provar.",
+      "iosInstall": "A l'iPhone l'avís només arriba si afegeixes Rush Order a la pantalla d'inici: toca Comparteix, després «Afegeix a la pantalla d'inici», obre l'app des d'allà i activa l'avís.",
+      "unsupported": "Aquest navegador no permet avisos. Deixa aquesta pàgina oberta: s'actualitza sola.",
+      "unavailable": "Els avisos al mòbil no estan disponibles aquí. Deixa aquesta pàgina oberta: s'actualitza sola.",
+      "denied": "Has bloquejat les notificacions d'aquesta web. Activa-les a la configuració del navegador.",
+      "error": "No hem pogut comprovar si els avisos estan disponibles.",
+      "retry": "Torna-ho a provar"
+    },
+    "summary": {
+      "dishes_one": "{{count}} plat",
+      "dishes_other": "{{count}} plats",
+      "round": "Ronda {{round}} · #{{number}}",
+      "error": "No hem pogut carregar el resum.",
+      "retry": "Torna-ho a provar"
+    },
+    "actions": {
+      "anotherRound": "Demanar una altra ronda",
+      "callWaiter": "Cridar el cambrer",
+      "waiterCalled": "Cambrer avisat",
+      "waiterComing": "Cambrer en camí",
+      "bill": "Demanar el compte"
+    },
+    "error": {
+      "title": "No hem pogut carregar la teva comanda.",
+      "notFound": "Aquesta comanda no és de la teva taula o ja no existeix.",
+      "retry": "Torna-ho a provar",
+      "backToMenu": "Tornar a la carta"
+    },
+    "noTable": {
+      "title": "Obre la carta des de la teva taula",
+      "body": "Per seguir una comanda, escaneja el codi QR de la taula on la vas fer."
+    },
+    "rating": {
+      "title": "Com ha anat?",
+      "hint": "Només són 10 segons",
+      "food": "Menjar",
+      "speed": "Rapidesa",
+      "service": "Servei",
+      "star_one": "{{count}} estrella",
+      "star_other": "{{count}} estrelles",
+      "comment": "Comentari (opcional)",
+      "skip": "Ometre",
+      "send": "Enviar la valoració",
+      "thanks": "Gràcies per la teva valoració!",
+      "thanksBody": "La teva opinió ens ajuda a millorar.",
+      "failed": "No hem pogut enviar la valoració. Torna-ho a provar."
     }
   },
   "auth": {

@@ -1,32 +1,35 @@
 import { useState } from 'react'
+import { Star } from 'lucide-react'
+import { useTranslation } from 'react-i18next'
 import { apiClient } from '@shared/api/axios'
 import { ENDPOINTS } from '@shared/api/endpoints'
-import { useScrollLock } from '@shared/hooks/useScrollLock'
+import { Button } from '@shared/components/Button'
+import { Sheet } from '@shared/components/Sheet'
+import { focusVisible } from '@shared/components/focus'
 
-interface StarRatingProps {
-  value:    number
-  onChange: (v: number) => void
-  label:    string
-}
+type Aspect = 'food' | 'speed' | 'service'
+const ASPECTS: Aspect[] = ['food', 'speed', 'service']
 
-function StarRating({ value, onChange, label }: StarRatingProps) {
-  const [hovered, setHovered] = useState(0)
-
+function Stars({ label, value, onChange }: { label: string; value: number; onChange: (v: number) => void }) {
+  const { t } = useTranslation()
   return (
-    <div className="flex items-center justify-between">
-      <span className="text-sm text-gray-700">{label}</span>
-      <div className="flex gap-1" role="group" aria-label={label}>
-        {[1, 2, 3, 4, 5].map((star) => (
+    <div className="flex items-center justify-between gap-3">
+      <span id={`rating-${label}`} className="text-15">{label}</span>
+      <div role="radiogroup" aria-labelledby={`rating-${label}`} className="flex">
+        {[1, 2, 3, 4, 5].map((n) => (
           <button
-            key={star}
+            key={n}
             type="button"
-            onClick={() => onChange(star)}
-            onMouseEnter={() => setHovered(star)}
-            onMouseLeave={() => setHovered(0)}
-            aria-label={`${star} estrella${star !== 1 ? 's' : ''}`}
-            className="text-2xl leading-none transition-transform hover:scale-110"
+            role="radio"
+            aria-checked={value === n}
+            aria-label={t('tracking.rating.star', { count: n })}
+            onClick={() => onChange(n)}
+            className={`flex h-touch w-touch items-center justify-center rounded-md ${focusVisible}`}
           >
-            {(hovered || value) >= star ? '⭐' : '☆'}
+            <Star
+              aria-hidden="true"
+              className={`h-6 w-6 ${n <= value ? 'fill-ember text-ember' : 'text-light-border-strong'}`}
+            />
           </button>
         ))}
       </div>
@@ -34,106 +37,81 @@ function StarRating({ value, onChange, label }: StarRatingProps) {
   )
 }
 
-interface Props {
-  orderId:  string
-  onClose:  () => void
+interface RatingSheetProps {
+  orderId: string
+  open:    boolean
+  onClose: () => void
 }
 
-export function RatingSheet({ orderId, onClose }: Props) {
-  const [food,    setFood]    = useState(0)
-  const [speed,   setSpeed]   = useState(0)
-  const [service, setService] = useState(0)
+/** Asks how it went, once the food is on the table. */
+export function RatingSheet({ orderId, open, onClose }: RatingSheetProps) {
+  const { t } = useTranslation()
+  const [scores, setScores]   = useState<Record<Aspect, number>>({ food: 0, speed: 0, service: 0 })
   const [comment, setComment] = useState('')
-  const [sent,    setSent]    = useState(false)
-  const [loading, setLoading] = useState(false)
-  useScrollLock(true)
+  const [sending, setSending] = useState(false)
+  const [sent, setSent]       = useState(false)
+  const [failed, setFailed]   = useState(false)
 
-  const canSubmit = food > 0 && speed > 0 && service > 0
+  const complete = ASPECTS.every((a) => scores[a] > 0)
 
-  const handleSubmit = async () => {
-    if (!canSubmit || loading) return
-    setLoading(true)
+  const send = async () => {
+    if (!complete || sending) return
+    setSending(true)
+    setFailed(false)
     try {
       await apiClient.post(ENDPOINTS.tracking.rating(orderId), {
-        food, speed, service,
-        ...(comment.length > 0 ? { comment } : {}),
+        ...scores,
+        ...(comment.trim().length > 0 ? { comment: comment.trim() } : {}),
       })
       setSent(true)
-      setTimeout(onClose, 2500)
+      setTimeout(onClose, 2_000)
     } catch {
-      // submit is optional — don't block UX
-      setSent(true)
-      setTimeout(onClose, 2500)
+      setFailed(true)
     } finally {
-      setLoading(false)
+      setSending(false)
     }
   }
 
   return (
-    <>
-      <div className="fixed inset-0 z-40 bg-black/40" onClick={onClose} aria-hidden />
-      <div
-        role="dialog"
-        aria-modal
-        aria-label="Valorar pedido"
-        className="fixed inset-x-0 bottom-0 z-50 rounded-t-3xl bg-white shadow-2xl px-5 pt-4 pb-10"
-        style={{ animation: 'scale-in 0.3s ease' }}
-      >
-        <div className="flex justify-center mb-3">
-          <div className="h-1 w-10 rounded-full bg-gray-200" aria-hidden />
+    <Sheet
+      open={open}
+      onOpenChange={(next) => { if (!next) onClose() }}
+      title={sent ? t('tracking.rating.thanks') : t('tracking.rating.title')}
+      description={sent ? t('tracking.rating.thanksBody') : t('tracking.rating.hint')}
+      footer={sent ? undefined : (
+        <div className="flex gap-3">
+          <Button variant="secondary" size={56} onClick={onClose} className="flex-1">
+            {t('tracking.rating.skip')}
+          </Button>
+          <Button size={56} disabled={!complete} loading={sending} onClick={() => { void send() }} className="flex-[2]">
+            {t('tracking.rating.send')}
+          </Button>
         </div>
-
-        {sent ? (
-          <div
-            className="text-center py-8 space-y-3"
-            style={{ animation: 'scale-in 0.35s ease' }}
-          >
-            <div className="text-5xl">🙌</div>
-            <h3 className="text-lg font-black text-light-text">¡Gracias por tu valoración!</h3>
-            <p className="text-sm text-gray-500">Tu opinión nos ayuda a mejorar.</p>
-          </div>
-        ) : (
-          <>
-            <h3 className="text-lg font-bold text-light-text mb-1 text-center">¿Cómo fue tu experiencia?</h3>
-            <p className="text-xs text-gray-400 text-center mb-5">Tarda solo 10 segundos</p>
-
-            <div className="space-y-4 mb-5">
-              <StarRating value={food}    onChange={setFood}    label="Comida" />
-              <StarRating value={speed}   onChange={setSpeed}   label="Velocidad" />
-              <StarRating value={service} onChange={setService} label="Servicio" />
-            </div>
-
+      )}
+    >
+      {!sent && (
+        <div className="flex flex-col gap-3 pb-2">
+          {ASPECTS.map((a) => (
+            <Stars
+              key={a}
+              label={t(`tracking.rating.${a}`)}
+              value={scores[a]}
+              onChange={(v) => setScores((s) => ({ ...s, [a]: v }))}
+            />
+          ))}
+          <label className="flex flex-col gap-1.5 text-14 text-light-text-muted">
+            {t('tracking.rating.comment')}
             <textarea
               value={comment}
               onChange={(e) => setComment(e.target.value)}
-              placeholder="Comentario opcional…"
               maxLength={300}
               rows={3}
-              className="w-full rounded-xl border border-gray-200 p-3 text-sm resize-none focus:ring-ember focus:border-ember mb-4"
+              className={`resize-none rounded-md border border-light-border bg-light-surface p-3 text-15 text-light-text ${focusVisible}`}
             />
-
-            <div className="flex gap-3">
-              <button
-                type="button"
-                onClick={onClose}
-                className="flex-1 rounded-2xl border border-gray-200 py-3 text-sm font-medium text-gray-600 hover:border-gray-300 transition-colors"
-              >
-                Omitir
-              </button>
-              <button
-                type="button"
-                onClick={handleSubmit}
-                disabled={!canSubmit || loading}
-                className="flex-[2] rounded-2xl bg-ember py-3 text-sm font-bold text-on-ember hover:brightness-95 disabled:opacity-50 transition-colors flex items-center justify-center gap-2"
-              >
-                {loading ? (
-                  <div className="h-4 w-4 border-2 border-white border-t-transparent rounded-full animate-spin" />
-                ) : 'Enviar valoración'}
-              </button>
-            </div>
-          </>
-        )}
-      </div>
-    </>
+          </label>
+          {failed && <p role="alert" className="text-13 text-state-late-fg">{t('tracking.rating.failed')}</p>}
+        </div>
+      )}
+    </Sheet>
   )
 }

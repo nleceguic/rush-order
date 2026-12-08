@@ -8,6 +8,7 @@ using Respawn;
 using RushOrder.Application.Common.Interfaces;
 using RushOrder.Infrastructure.Persistence;
 using RushOrder.Infrastructure.Persistence.Seeders;
+using RushOrder.Infrastructure.Push;
 using RushOrder.Infrastructure.Services;
 using Testcontainers.PostgreSql;
 using Testcontainers.Redis;
@@ -94,6 +95,12 @@ public class ApiFactory : WebApplicationFactory<Program>, IAsyncLifetime
             var stripeDescriptor = services.Single(d => d.ServiceType == typeof(IStripeGateway));
             services.Remove(stripeDescriptor);
             services.AddScoped<IStripeGateway, FakeStripeGateway>();
+
+            // Record web pushes instead of reaching a real push service
+            foreach (var sd in services.Where(d => d.ServiceType == typeof(IWebPushSender)).ToList())
+                services.Remove(sd);
+            services.AddSingleton<CapturingWebPushSender>();
+            services.AddSingleton<IWebPushSender>(sp => sp.GetRequiredService<CapturingWebPushSender>());
 
             // Replace real TOTP service with a fixed-code fake for deterministic MFA tests
             var totpDescriptor = services.SingleOrDefault(d => d.ServiceType == typeof(ITotpService));

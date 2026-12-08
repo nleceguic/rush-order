@@ -107,28 +107,94 @@
     "track":         "Track my order"
   },
   "tracking": {
-    "title": "Order tracking",
+    "orderAtTable": "Order #{{number}} · {{table}}",
+    "order": "Order #{{number}}",
+    "sentAt": "Sent {{time}}",
     "steps": {
-      "new":       "Order received",
-      "preparing": "Preparing",
-      "ready":     "Ready!",
-      "served":    "Served"
+      "received": "Received",
+      "kitchen": "In the kitchen",
+      "ready": "Ready to serve",
+      "served": "At your table"
     },
-    "ready": {
-      "title":    "Your order is ready!",
-      "subtitle": "Your waiter is on their way."
+    "stepState": {
+      "done": "done",
+      "now": "now",
+      "next": "to come"
     },
-    "estimatedTime": "Estimated time",
-    "elapsed":       "Elapsed time",
-    "calculating":   "Calculating…",
-    "bon":           "Enjoy your meal!",
-    "delivered":     "Your order has been delivered.",
-    "yourOrder":     "Your order",
-    "itemStatus": {
-      "new":       "Pending",
-      "preparing": "Preparing",
-      "ready":     "Ready",
-      "served":    "Served"
+    "status": {
+      "received": "Received",
+      "kitchen": "In the kitchen",
+      "ready": "Ready",
+      "served": "At your table",
+      "cancelled": "Cancelled"
+    },
+    "headline": {
+      "eta_one": "Ready in 1 minute",
+      "eta_other": "Ready in about {{count}} minutes",
+      "received": "We've got your order",
+      "kitchen": "Your order is in the kitchen",
+      "ready": "Your order is ready!",
+      "served": "It's at your table",
+      "cancelled": "Order cancelled"
+    },
+    "sub": {
+      "received": "The kitchen will start on it shortly.",
+      "kitchen": "We'll let you know as soon as it leaves the kitchen.",
+      "ready": "We're bringing it to your table.",
+      "served": "Enjoy your meal!",
+      "cancelled": "If you're not sure why, ask the staff."
+    },
+    "progress": "Step {{current}} of {{total}}",
+    "reconnecting": "Offline. Reconnecting…",
+    "push": {
+      "title": "Tell me when it's ready",
+      "body": "A notification on your phone, even if you close the page",
+      "failed": "We couldn't turn the alert on. Please try again.",
+      "iosInstall": "On iPhone the alert only arrives if you add Rush Order to your home screen: tap Share, then “Add to Home Screen”, open the app from there and turn the alert on.",
+      "unsupported": "This browser can't show alerts. Keep this page open: it updates by itself.",
+      "unavailable": "Phone alerts aren't available here. Keep this page open: it updates by itself.",
+      "denied": "You've blocked notifications for this site. Turn them on in your browser settings.",
+      "error": "We couldn't check whether alerts are available.",
+      "retry": "Try again"
+    },
+    "summary": {
+      "dishes_one": "{{count}} dish",
+      "dishes_other": "{{count}} dishes",
+      "round": "Round {{round}} · #{{number}}",
+      "error": "We couldn't load the summary.",
+      "retry": "Try again"
+    },
+    "actions": {
+      "anotherRound": "Order another round",
+      "callWaiter": "Call the waiter",
+      "waiterCalled": "Waiter called",
+      "waiterComing": "Waiter on the way",
+      "bill": "Ask for the bill"
+    },
+    "error": {
+      "title": "We couldn't load your order.",
+      "notFound": "This order isn't from your table or no longer exists.",
+      "retry": "Try again",
+      "backToMenu": "Back to the menu"
+    },
+    "noTable": {
+      "title": "Open the menu from your table",
+      "body": "To follow an order, scan the QR code on the table you ordered from."
+    },
+    "rating": {
+      "title": "How was it?",
+      "hint": "It only takes 10 seconds",
+      "food": "Food",
+      "speed": "Speed",
+      "service": "Service",
+      "star_one": "{{count}} star",
+      "star_other": "{{count}} stars",
+      "comment": "Comment (optional)",
+      "skip": "Skip",
+      "send": "Send rating",
+      "thanks": "Thanks for your rating!",
+      "thanksBody": "Your feedback helps us improve.",
+      "failed": "We couldn't send your rating. Please try again."
     }
   },
   "auth": {
