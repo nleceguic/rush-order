@@ -198,7 +198,8 @@ export default function BillPage() {
 
           <TipPicker choice={tip} onChange={setTip} />
 
-          <dl className="flex flex-col gap-2 text-14">
+          {/* Read out whole whenever the people, the dishes or the tip change what the guest pays. */}
+          <dl aria-live="polite" aria-atomic="true" className="flex flex-col gap-2 text-14">
             <div className="flex justify-between text-light-text-muted">
               <dt>{shareLabel}</dt>
               <dd className="tabular-nums">{formatCurrency(share.amount)}</dd>
@@ -237,7 +238,7 @@ export default function BillPage() {
           </Elements>
         ) : stripe.isError ? (
           <div className="flex flex-col gap-2">
-            <p role="alert" className="text-14 text-state-late-fg">{t('bill.pay.unavailable')}</p>
+            <p role="alert" className="text-14 text-light-danger">{t('bill.pay.unavailable')}</p>
             <Button variant="secondary" className="w-full" loading={stripe.isRefetching} onClick={() => { void stripe.refetch() }}>
               {t('action.retry')}
             </Button>

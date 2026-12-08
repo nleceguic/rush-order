@@ -1,5 +1,7 @@
 import { create } from 'zustand'
 import { useEffect } from 'react'
+import { useTranslation } from 'react-i18next'
+import { X } from 'lucide-react'
 import { generateUUID } from '../utils/deviceFingerprint'
 
 type ToastType = 'success' | 'error' | 'info' | 'warning'
@@ -43,14 +45,17 @@ export const toast = {
     useToastStore.getState().push(msg, 'info', duration, action),
 }
 
-const TYPE_CLASSES: Record<ToastType, string> = {
-  success: 'bg-green-600 text-white',
-  error:   'bg-red-600 text-white',
-  info:    'bg-light-inverse text-white',
-  warning: 'bg-yellow-500 text-white',
+// Every toast sits on the dark inverse surface, where its text keeps AA contrast. The kind is
+// told by a dot beside the message, which says it in words anyway.
+const DOT_CLASSES: Record<ToastType, string> = {
+  success: 'bg-state-ok-dot',
+  error:   'bg-state-danger-dot',
+  info:    'bg-light-inverse-text-muted',
+  warning: 'bg-ember',
 }
 
 function ToastEntry({ item, onRemove }: { item: ToastItem; onRemove: () => void }) {
+  const { t } = useTranslation()
   useEffect(() => {
     const timer = setTimeout(onRemove, item.duration)
     return () => clearTimeout(timer)
@@ -58,9 +63,11 @@ function ToastEntry({ item, onRemove }: { item: ToastItem; onRemove: () => void 
 
   return (
     <div
-      className={`flex items-center gap-3 rounded-xl px-4 py-3 shadow-lg text-sm font-medium ${TYPE_CLASSES[item.type]}`}
+      data-type={item.type}
+      className="flex items-center gap-3 rounded-xl bg-light-inverse py-1 pr-1 pl-4 text-14 font-medium text-light-inverse-text shadow-lg"
     >
-      <span className="flex-1">{item.message}</span>
+      <span aria-hidden="true" className={`h-2 w-2 flex-none rounded-pill ${DOT_CLASSES[item.type]}`} />
+      <span className="flex-1 py-2">{item.message}</span>
       {item.action !== undefined && (
         <button
           type="button"
@@ -68,13 +75,18 @@ function ToastEntry({ item, onRemove }: { item: ToastItem; onRemove: () => void 
             item.action?.onClick()
             onRemove()
           }}
-          className="-my-2 min-h-touch rounded-md px-2 font-bold text-ember-link underline-offset-2 hover:underline"
+          className="min-h-touch rounded-md px-2 font-bold text-ember-link underline-offset-2 hover:underline focus-visible:outline-2 focus-visible:outline-ember"
         >
           {item.action.label}
         </button>
       )}
-      <button onClick={onRemove} className="opacity-70 hover:opacity-100 transition-opacity" aria-label="Cerrar">
-        ✕
+      <button
+        type="button"
+        onClick={onRemove}
+        aria-label={t('action.close')}
+        className="flex h-touch w-touch flex-none items-center justify-center rounded-md text-light-inverse-text-muted hover:text-light-inverse-text focus-visible:outline-2 focus-visible:outline-ember"
+      >
+        <X aria-hidden="true" className="h-4 w-4" />
       </button>
     </div>
   )

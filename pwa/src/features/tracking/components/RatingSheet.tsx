@@ -109,7 +109,7 @@ export function RatingSheet({ orderId, open, onClose }: RatingSheetProps) {
               className={`resize-none rounded-md border border-light-border bg-light-surface p-3 text-15 text-light-text ${focusVisible}`}
             />
           </label>
-          {failed && <p role="alert" className="text-13 text-state-late-fg">{t('tracking.rating.failed')}</p>}
+          {failed && <p role="alert" className="text-13 text-light-danger">{t('tracking.rating.failed')}</p>}
         </div>
       )}
     </Sheet>

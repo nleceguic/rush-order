@@ -14,43 +14,42 @@ export function PwaInstallBanner() {
     track('app_installed')
   }
 
+  // A labelled region rather than role="banner": the page header is already the banner landmark.
   return (
-    <div
-      role="banner"
+    <section
       aria-label={t('pwa.installTitle')}
-      className="fixed bottom-20 inset-x-4 z-40 rounded-2xl bg-light-inverse text-white shadow-2xl flex items-center gap-3 px-4 py-3"
+      className="fixed bottom-20 inset-x-4 z-40 flex items-center gap-3 rounded-2xl bg-light-inverse px-4 py-3 text-light-inverse-text shadow-2xl"
       style={{ animation: 'scale-in 0.3s ease' }}
     >
-      {/* Rush Order icon */}
-      <div className="h-10 w-10 rounded-xl bg-ember flex items-center justify-center flex-shrink-0">
-        <svg className="h-6 w-6 text-on-ember" viewBox="0 0 24 24" fill="none" stroke="currentColor">
+      <div className="flex h-10 w-10 flex-shrink-0 items-center justify-center rounded-xl bg-ember">
+        <svg aria-hidden="true" className="h-6 w-6 text-on-ember" viewBox="0 0 24 24" fill="none" stroke="currentColor">
           <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2.5}
             d="M12 2L2 7l10 5 10-5-10-5zM2 17l10 5 10-5M2 12l10 5 10-5"
           />
         </svg>
       </div>
 
-      <div className="flex-1 min-w-0">
-        <p className="font-bold text-sm leading-tight">{t('pwa.installTitle')}</p>
-        <p className="text-xs text-white/70 leading-tight">{t('pwa.installDesc')}</p>
+      <div className="min-w-0 flex-1">
+        <p className="text-14 font-bold leading-tight">{t('pwa.installTitle')}</p>
+        <p className="text-13 leading-tight text-light-inverse-text-muted">{t('pwa.installDesc')}</p>
       </div>
 
-      <div className="flex flex-col gap-1.5 flex-shrink-0">
+      <div className="flex flex-shrink-0 flex-col">
         <button
           type="button"
-          onClick={handleInstall}
-          className="text-xs font-bold px-3 py-1.5 rounded-lg bg-ember text-on-ember hover:brightness-95 transition-colors"
+          onClick={() => { void handleInstall() }}
+          className="min-h-touch rounded-lg bg-ember px-3 text-13 font-bold text-on-ember hover:brightness-95 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ember"
         >
           {t('pwa.install')}
         </button>
         <button
           type="button"
           onClick={dismiss}
-          className="text-xs text-white/60 hover:text-white/90 text-center transition-colors"
+          className="min-h-touch rounded-lg px-3 text-13 text-light-inverse-text-muted hover:text-light-inverse-text focus-visible:outline-2 focus-visible:outline-ember"
         >
           {t('pwa.later')}
         </button>
       </div>
-    </div>
+    </section>
   )
 }

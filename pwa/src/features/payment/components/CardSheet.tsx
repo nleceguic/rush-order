@@ -28,7 +28,7 @@ export function CardSheet({ open, onOpenChange, amount, paying, error, onPay }: 
       title={t('bill.pay.cardTitle')}
       footer={
         <div className="flex flex-col gap-2">
-          {error !== null && <p role="alert" className="text-14 text-state-late-fg">{error}</p>}
+          {error !== null && <p role="alert" className="text-14 text-light-danger">{error}</p>}
           <Button size={56} className="w-full tabular-nums" loading={paying} disabled={!complete} onClick={onPay}>
             {t('bill.pay.submit', { amount: formatCurrency(amount) })}
           </Button>

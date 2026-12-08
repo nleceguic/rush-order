@@ -57,7 +57,7 @@ export function PaymentOutcome({ payment, bill, lost, onRetry, onRecheck, onDone
   }
 
   return (
-    <Screen icon={<CircleAlert aria-hidden="true" className="h-12 w-12 text-state-danger-dot" />}
+    <Screen icon={<CircleAlert aria-hidden="true" className="h-12 w-12 text-light-danger" />}
       title={t('bill.outcome.failedTitle')}
       body={payment.status === 'Failed' ? t('bill.outcome.failedBody') : t('bill.outcome.cancelledBody')}
     >
@@ -129,8 +129,8 @@ function ReceiptForm({ paymentId, alreadySent }: { paymentId: string; alreadySen
         />
         <Button type="submit" variant="secondary" loading={send.isPending}>{t('bill.outcome.receipt.send')}</Button>
       </div>
-      {invalid && <p role="alert" className="text-13 text-state-late-fg">{t('bill.outcome.receipt.invalid')}</p>}
-      {send.isError && <p role="alert" className="text-13 text-state-late-fg">{t('bill.outcome.receipt.failed')}</p>}
+      {invalid && <p role="alert" className="text-13 text-light-danger">{t('bill.outcome.receipt.invalid')}</p>}
+      {send.isError && <p role="alert" className="text-13 text-light-danger">{t('bill.outcome.receipt.failed')}</p>}
     </form>
   )
 }
