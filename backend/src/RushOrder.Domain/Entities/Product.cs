@@ -174,6 +174,7 @@ public sealed class Product : TenantEntity
 
         var price = Price;
         var modifiers = new List<string>();
+        var picks = new List<Guid>();
 
         foreach (var group in _optionGroups)
         {
@@ -193,9 +194,10 @@ public sealed class Product : TenantEntity
 
                 price += new Money(option.Supplement, Price.Currency);
                 modifiers.Add($"{group.Name}: {option.Name}");
+                picks.Add(option.Id);
             }
         }
 
-        return new PricedSelection(price, modifiers);
+        return new PricedSelection(price, modifiers, picks);
     }
 }

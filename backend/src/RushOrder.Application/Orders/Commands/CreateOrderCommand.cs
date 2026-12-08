@@ -157,7 +157,8 @@ public sealed class CreateOrderCommandHandler : IRequestHandler<CreateOrderComma
                 priced.UnitPrice,
                 itemInput.Quantity,
                 itemInput.Notes,
-                priced.Modifiers);
+                priced.Modifiers,
+                priced.OptionIds);
 
             prepTimeItems.Add(new PrepTimeItem(product.Id, product.PreparationMinutes, itemInput.Quantity));
         }

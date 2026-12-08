@@ -73,6 +73,7 @@ public sealed class ProductOptionTests
         var priced = product.PriceSelection([Fries, Rare, FullPortion]);
 
         priced.Modifiers.Should().Equal("Ración: Ración", "Punto: Poco hecho", "Extras: Patatas");
+        priced.OptionIds.Should().Equal(FullPortion, Rare, Fries);
     }
 
     [Fact]

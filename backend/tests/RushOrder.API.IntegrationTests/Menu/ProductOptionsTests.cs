@@ -65,6 +65,7 @@ public sealed class ProductOptionsTests : IntegrationTestBase
         var item = order.Items.Should().ContainSingle().Subject;
         item.UnitPrice.Amount.Should().Be(15.50m);
         item.Modifiers.Should().Equal("Ración: Ración · 12 uds");
+        item.OptionIds.Should().Equal(fullPortion);
         item.Notes.Should().Be("Bien doradas");
         order.Total.Amount.Should().Be(31.00m);
     }
@@ -213,7 +214,7 @@ public sealed class ProductOptionsTests : IntegrationTestBase
             await using var owner = Factory.CreateOwnerDbContext(scope);
             await owner.Database.ExecuteSqlRawAsync("""
                 UPDATE orders
-                SET items = (SELECT jsonb_agg(i - 'Modifiers') FROM jsonb_array_elements(items) i)
+                SET items = (SELECT jsonb_agg(i - 'Modifiers' - 'OptionIds') FROM jsonb_array_elements(items) i)
                 """);
             await owner.Database.ExecuteSqlRawAsync(AddProductOptionGroups.BackfillOrderItemModifiersSql);
         }
@@ -223,7 +224,7 @@ public sealed class ProductOptionsTests : IntegrationTestBase
         var orders = await db.Orders.IgnoreQueryFilters().ToListAsync();
 
         orders.Should().NotBeEmpty();
-        orders.SelectMany(o => o.Items).Should().OnlyContain(i => i.Modifiers.Count == 0);
+        orders.SelectMany(o => o.Items).Should().OnlyContain(i => i.Modifiers.Count == 0 && i.OptionIds.Count == 0);
     }
 
     // ── Helpers ──────────────────────────────────────────────────────────────────

@@ -7,13 +7,13 @@ namespace RushOrder.Infrastructure.Persistence.Migrations
     /// <inheritdoc />
     public partial class AddProductOptionGroups : Migration
     {
-        // Order items have always had modifiers in the domain but they were never stored,
-        // so saved items lack the key and would load with a null list.
+        // Order items have always had modifiers in the domain but they were never stored, and
+        // option ids are new, so saved items lack both keys and would load with null lists.
         public const string BackfillOrderItemModifiersSql = """
             UPDATE orders
             SET items = (
                 SELECT jsonb_agg(
-                    CASE WHEN item ? 'Modifiers' THEN item ELSE item || jsonb_build_object('Modifiers', '[]'::jsonb) END
+                    jsonb_build_object('Modifiers', '[]'::jsonb, 'OptionIds', '[]'::jsonb) || item
                     ORDER BY position)
                 FROM jsonb_array_elements(items) WITH ORDINALITY AS t(item, position))
             WHERE jsonb_typeof(items) = 'array' AND jsonb_array_length(items) > 0;

@@ -175,6 +175,7 @@ public sealed class CreateOrderCommandHandlerTests
         var item = captured!.Items.Should().ContainSingle().Subject;
         item.UnitPrice.Amount.Should().Be(16.70m);
         item.Modifiers.Should().Equal("Ración: Ración", "Extras: Huevo");
+        item.OptionIds.Should().Equal(full, egg);
         captured.Total.Amount.Should().Be(33.40m);
     }
 

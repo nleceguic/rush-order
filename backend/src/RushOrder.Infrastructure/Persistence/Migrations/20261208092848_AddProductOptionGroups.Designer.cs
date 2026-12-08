@@ -12,7 +12,7 @@ using RushOrder.Infrastructure.Persistence;
 namespace RushOrder.Infrastructure.Persistence.Migrations
 {
     [DbContext(typeof(AppDbContext))]
-    [Migration("20261208084359_AddProductOptionGroups")]
+    [Migration("20261208092848_AddProductOptionGroups")]
     partial class AddProductOptionGroups
     {
         /// <inheritdoc />
@@ -1409,6 +1409,9 @@ namespace RushOrder.Infrastructure.Persistence.Migrations
 
                             b1.Property<string>("Notes")
                                 .HasMaxLength(300);
+
+                            b1.PrimitiveCollection<string>("OptionIds")
+                                .IsRequired();
 
                             b1.Property<Guid>("ProductId");
 

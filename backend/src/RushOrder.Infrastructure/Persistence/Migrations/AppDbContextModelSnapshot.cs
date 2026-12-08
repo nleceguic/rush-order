@@ -1407,6 +1407,9 @@ namespace RushOrder.Infrastructure.Persistence.Migrations
                             b1.Property<string>("Notes")
                                 .HasMaxLength(300);
 
+                            b1.PrimitiveCollection<string>("OptionIds")
+                                .IsRequired();
+
                             b1.Property<Guid>("ProductId");
 
                             b1.Property<int>("Quantity");

@@ -103,5 +103,6 @@ public sealed record ProductOptionGroupSpec(
 
 public sealed record ProductOptionSpec(Guid? Id, string Name, decimal Supplement, bool IsAvailable = true);
 
-// The price of one unit with the chosen options, and how the kitchen reads them.
-public sealed record PricedSelection(Money UnitPrice, IReadOnlyList<string> Modifiers);
+// The price of one unit with the chosen options, how the kitchen reads them and which
+// options they were, in menu order.
+public sealed record PricedSelection(Money UnitPrice, IReadOnlyList<string> Modifiers, IReadOnlyList<Guid> OptionIds);

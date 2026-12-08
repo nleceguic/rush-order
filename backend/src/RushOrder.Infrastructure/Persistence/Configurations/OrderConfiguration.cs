@@ -69,6 +69,9 @@ public sealed class OrderConfiguration : IEntityTypeConfiguration<Order>
             item.PrimitiveCollection(i => i.Modifiers)
                 .HasField("_modifiers")
                 .UsePropertyAccessMode(PropertyAccessMode.Field);
+            item.PrimitiveCollection(i => i.OptionIds)
+                .HasField("_optionIds")
+                .UsePropertyAccessMode(PropertyAccessMode.Field);
             item.OwnsOne(i => i.UnitPrice, m =>
             {
                 m.Property(x => x.Amount).HasPrecision(18, 2);

@@ -74,7 +74,7 @@ public sealed class AddItemToOrderCommandHandler : IRequestHandler<AddItemToOrde
             throw new BusinessRuleException($"Product '{product.Name}' is not available.");
 
         var priced = OrderItemPricing.PriceFor(product, request.OptionIds);
-        order.AddItem(product.Id, product.Name, priced.UnitPrice, request.Quantity, request.Notes, priced.Modifiers);
+        order.AddItem(product.Id, product.Name, priced.UnitPrice, request.Quantity, request.Notes, priced.Modifiers, priced.OptionIds);
 
         await _orderRepository.UpdateAsync(order, cancellationToken);
         await _unitOfWork.SaveChangesAsync(cancellationToken);

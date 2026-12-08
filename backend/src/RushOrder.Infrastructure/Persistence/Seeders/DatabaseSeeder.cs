@@ -344,7 +344,7 @@ public sealed class DatabaseSeeder
         // 2. CONFIRMED — Mesa 2, 3 items
         var o2 = Order.Create(tenantId, restaurantId, tables[1].Id, 2, OrderSource.Manual, 0.10m, "EUR");
         var croquetas = products[1].PriceSelection([products[1].OptionGroups[0].Options[0].Id]);
-        o2.AddItem(products[1].Id, products[1].Name, croquetas.UnitPrice, 1, modifiers: croquetas.Modifiers);
+        o2.AddItem(products[1].Id, products[1].Name, croquetas.UnitPrice, 1, modifiers: croquetas.Modifiers, optionIds: croquetas.OptionIds);
         o2.AddItem(products[4].Id, products[4].Name, products[4].Price, 2);  // Paella x2 pers
         o2.AddItem(products[16].Id, products[16].Name, products[16].Price, 2); // Agua x2
         o2.Confirm();
@@ -354,7 +354,7 @@ public sealed class DatabaseSeeder
         var o3 = Order.Create(tenantId, restaurantId, tables[2].Id, 3, OrderSource.QR, 0.10m, "EUR");
         o3.AddItem(products[6].Id, products[6].Name, products[6].Price, 1);  // Pulpo
         var entrecot = products[9].PriceSelection(products[9].OptionGroups.Take(2).Select(g => g.Options[1].Id).ToList());
-        o3.AddItem(products[9].Id, products[9].Name, entrecot.UnitPrice, 1, modifiers: entrecot.Modifiers);
+        o3.AddItem(products[9].Id, products[9].Name, entrecot.UnitPrice, 1, modifiers: entrecot.Modifiers, optionIds: entrecot.OptionIds);
         o3.Confirm();
         o3.StartPreparation();
         orders.Add(o3);
