@@ -1,5 +1,5 @@
 /**
- * E2E — Complete customer journey: QR scan → menu → filter → cart → confirm → tracking.
+ * E2E — Complete customer journey: QR scan → menu → filter → cart → send to kitchen → tracking.
  *
  * Requires: PWA dev server on BASE_URL (default http://localhost:5173)
  *           API server on API_BASE_URL (default http://localhost:5143)
@@ -55,37 +55,24 @@ test.describe('Complete customer journey — QR to order confirmation', () => {
     // Add a second time to get quantity 2, or add another product
     await menu.addFirstAvailableProduct()
 
-    // ── 5. Open cart → verify item count ────────────────────────────────────
+    // ── 5. Open the cart → the dishes are there ─────────────────────────────
     await menu.openCart()
-    await expect(page.getByText('Tu pedido')).toBeVisible()
+    await expect(page).toHaveURL(/\/menu\/[^/]+\/cart/)
+    const lines = page.getByRole('region', { name: 'Platos del pedido' }).getByRole('listitem')
+    await expect(lines.first()).toBeVisible()
 
-    // Cart should show at least 1 item
-    const itemRows = page.locator('[class*="CartItemRow"], [data-testid="cart-item"]')
-    const rowCount = await itemRows.count()
-    // If no data-testid, count via product name rows inside the cart sheet
-    if (rowCount === 0) {
-      // Fallback: the order bar's accessible name carries the count
-      const orderBar  = page.getByRole('button', { name: /^Ver pedido/ })
-      const ariaLabel = await orderBar.getAttribute('aria-label').catch(() => '')
-      expect(ariaLabel).toMatch(/[1-9]\d*\s+platos?/)
-    }
-
-    // ── 6. Complete order through multi-step cart flow ───────────────────────
+    // ── 6. Send the order from the cart screen ──────────────────────────────
+    await expect(page.getByRole('heading', { level: 1, name: /^(Tu pedido|Nueva ronda)$/ })).toBeVisible()
     await menu.confirmOrder()
 
-    // ── 7. Order sent — see animated confirmation ────────────────────────────
-    await menu.waitForOrderConfirmation()
-    await expect(page.getByText('¡Pedido enviado!')).toBeVisible()
-
-    // ── 8. Navigate to tracking page ────────────────────────────────────────
-    await menu.navigateToTracking()
+    // ── 7. The order opens straight on tracking ─────────────────────────────
     await expect(page).toHaveURL(/\/tracking\/[0-9a-f-]+/)
 
-    // ── 9. Tracking shows "Pendiente" (New/Pending status) ──────────────────
+    // ── 8. Tracking shows "Pendiente" (New/Pending status) ──────────────────
     await tracking.waitForStatus('Pendiente', 15_000)
     expect(await tracking.isReadyBannerVisible()).toBe(false)
 
-    // ── 10. Via API: advance order to Ready ──────────────────────────────────
+    // ── 9. Via API: advance order to Ready ──────────────────────────────────
     // Extract orderId from URL
     const url     = page.url()
     const orderId = url.split('/tracking/')[1]?.split('?')[0] ?? ''
@@ -98,7 +85,7 @@ test.describe('Complete customer journey — QR to order confirmation', () => {
     await api.updateOrderStatus(token, orderId, 'Preparing')
     await api.updateOrderStatus(token, orderId, 'Ready')
 
-    // ── 11. Tracking auto-updates to "¡Listo!" (polling or SignalR) ──────────
+    // ── 10. Tracking auto-updates to "¡Listo!" (polling or SignalR) ──────────
     // TrackingPage polls or receives a SignalR push — wait up to 30 s for the update
     await tracking.waitForStatus('Listo', 30_000)
     await expect(page.getByText('¡Listo', { exact: false })).toBeVisible({ timeout: 5_000 })

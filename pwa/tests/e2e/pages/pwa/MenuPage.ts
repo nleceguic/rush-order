@@ -68,26 +68,9 @@ export class MenuPage {
     await this.page.getByRole('button', { name: /^Ver pedido/ }).click()
   }
 
-  /** Full cart flow: CartStep → GuestCount → Review → submit order. */
+  /** Sends the order from the cart screen; the guest lands on tracking. */
   async confirmOrder(): Promise<void> {
-    // Step 1 — CartStep footer button
-    await this.page.getByRole('button', { name: /Confirmar pedido/ }).first().click()
-
-    // Step 2 — GuestCountStep: pick 2 comensales then continue
-    await this.page.waitForSelector('text=¿Cuántos comensales?')
-    await this.page.getByRole('button', { name: '2 comensales' }).click()
-    await this.page.getByRole('button', { name: 'Continuar' }).click()
-
-    // Step 3 — ReviewStep: confirm
-    await this.page.waitForSelector('text=Revisa tu pedido')
-    await this.page.getByRole('button', { name: /Confirmar pedido/ }).last().click()
-  }
-
-  async waitForOrderConfirmation(): Promise<void> {
-    await this.page.waitForSelector('text=¡Pedido enviado!', { timeout: 20_000 })
-  }
-
-  async navigateToTracking(): Promise<void> {
-    await this.page.getByRole('button', { name: 'Seguir el pedido' }).click()
+    await this.page.getByRole('button', { name: /^Enviar a cocina/ }).click()
+    await this.page.waitForURL(/\/tracking\/[0-9a-f-]+/, { timeout: 20_000 })
   }
 }

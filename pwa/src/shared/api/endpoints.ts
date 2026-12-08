@@ -22,6 +22,10 @@ export const ENDPOINTS = {
     intentById:  (id: string) => `/payments/intent/${id}`,
     subscribe:   '/notifications/subscribe',
   },
+  tables: {
+    // The table's open bill, one order per round; read with the table session token.
+    activeOrders: (tableId: string) => `/v1/tables/${tableId}/orders/active`,
+  },
   tracking: {
     order:  (id: string) => `/orders/${id}/tracking`,
     rating: (id: string) => `/orders/${id}/rating`,

@@ -20,10 +20,10 @@ import { PromoCarousel } from './components/PromoCard'
 import { CartBar } from './components/CartBar'
 import { AccountButton } from './components/AccountButton'
 import { ProductDetailSheet } from './components/ProductDetailSheet'
-import { CartFlow } from '@features/cart/CartFlow'
 import { AuthSheet } from '@features/auth/AuthSheet'
 import { PastOrdersPanel } from '@features/cart/components/PastOrdersPanel'
 import { Button } from '@shared/components/Button'
+import type { CartRouteState } from '@features/cart/CartPage'
 import { useCartStore } from '@shared/store/cartStore'
 import type { MenuCategory, MenuProduct } from './types'
 
@@ -44,7 +44,6 @@ export default function QrMenuPage() {
   const location                          = useLocation()
   const navigate                          = useNavigate()
   const selectedId                        = searchParams.get(DISH_PARAM)
-  const [cartOpen, setCartOpen]           = useState(false)
   const [allergensOpen, setAllergensOpen] = useState(false)
   const [searchOpen, setSearchOpen]       = useState(false)
   const [authOpen, setAuthOpen]           = useState(false)
@@ -77,13 +76,6 @@ export default function QrMenuPage() {
   const selected: MenuProduct | null = selectedId === null
     ? null
     : allCategories.flatMap((c) => c.products).find((p) => p.id === selectedId) ?? null
-
-  const availableProductIds = useMemo(
-    () => menu.data === undefined
-      ? undefined
-      : new Set(allCategories.flatMap((c) => c.products.filter((p) => p.isAvailable).map((p) => p.id))),
-    [menu.data, allCategories],
-  )
 
   const withDish = (id: string | null) => (current: URLSearchParams) => {
     const next = new URLSearchParams(current)
@@ -195,17 +187,9 @@ export default function QrMenuPage() {
 
       <ProductDetailSheet product={selected} onClose={closeProduct} />
 
-      <CartBar hidden={selected !== null || cartOpen} onClick={() => setCartOpen(true)} />
-
-      <CartFlow
-        open={cartOpen}
-        onClose={() => setCartOpen(false)}
-        onNewRound={() => setCartOpen(false)}
-        vatRate={qr.vatRate}
-        onlinePayEnabled={qr.onlinePaymentEnabled ?? false}
-        availableProductIds={availableProductIds}
-        categories={allCategories}
-        upsellingEnabled={qr.upsellingEnabled ?? true}
+      <CartBar
+        hidden={selected !== null}
+        onClick={() => { void navigate(`/menu/${qrToken}/cart`, { state: { fromMenu: true } satisfies CartRouteState }) }}
       />
 
       <AuthSheet open={authOpen} onClose={() => setAuthOpen(false)} />
