@@ -35,6 +35,7 @@ public sealed class GetProductByIdQueryHandler : IRequestHandler<GetProductByIdQ
             product.SortOrder,
             product.PreparationMinutes,
             product.CreatedAt,
-            product.UpdatedAt);
+            product.UpdatedAt,
+            ProductOptionGroupDto.From(product.OptionGroups));
     }
 }

@@ -163,7 +163,7 @@ public sealed class QrSessionSecurityTests : RlsIntegrationTestBase
         AsOwnerAsync(async db =>
         {
             var table = await db.Tables.IgnoreQueryFilters().FirstAsync(t => t.QrCode == qrCode);
-            var product = await db.Products.IgnoreQueryFilters().FirstAsync(p => p.RestaurantId == table.RestaurantId && p.IsAvailable);
+            var product = await db.Products.IgnoreQueryFilters().FirstAsync(p => p.RestaurantId == table.RestaurantId && p.IsAvailable && p.OptionGroups.Count == 0);
             return (table.Id, product.Id);
         });
 
@@ -179,7 +179,7 @@ public sealed class QrSessionSecurityTests : RlsIntegrationTestBase
     {
         tableId,
         customerId = (Guid?)null,
-        items = new[] { new { productId, quantity = 1, notes = (string?)null, modifiers = Array.Empty<string>() } },
+        items = new[] { new { productId, quantity = 1, notes = (string?)null } },
         notes = (string?)null,
         source = "QR"
     };

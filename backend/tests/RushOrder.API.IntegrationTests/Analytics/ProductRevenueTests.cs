@@ -79,7 +79,7 @@ public sealed class ProductRevenueTests : IntegrationTestBase
             tableId = (await db.Tables.IgnoreQueryFilters()
                 .FirstAsync(t => t.RestaurantId == restaurantId)).Id;
             productIds = await db.Products.IgnoreQueryFilters()
-                .Where(p => p.RestaurantId == restaurantId && p.IsAvailable)
+                .Where(p => p.RestaurantId == restaurantId && p.IsAvailable && p.OptionGroups.Count == 0)
                 .Select(p => p.Id)
                 .Take(3)
                 .ToListAsync();
@@ -93,8 +93,7 @@ public sealed class ProductRevenueTests : IntegrationTestBase
             {
                 productId,
                 quantity  = i + 1,
-                notes     = (string?)null,
-                modifiers = Array.Empty<string>()
+                notes     = (string?)null
             }).ToArray(),
             notes  = (string?)null,
             source = "QR"

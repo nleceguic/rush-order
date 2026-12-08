@@ -152,13 +152,13 @@ public sealed class PaymentTests : IntegrationTestBase
         var table       = await db.Tables.IgnoreQueryFilters()
                               .FirstAsync(t => t.RestaurantId == restaurant.Id);
         var product     = await db.Products.IgnoreQueryFilters()
-                              .FirstAsync(p => p.RestaurantId == restaurant.Id && p.IsAvailable);
+                              .FirstAsync(p => p.RestaurantId == restaurant.Id && p.IsAvailable && p.OptionGroups.Count == 0);
 
         var createResp = await ownerClient.PostAsJsonAsync("/api/v1/orders", new
         {
             tableId    = table.Id,
             customerId = (Guid?)null,
-            items      = new[] { new { productId = product.Id, quantity = 1, notes = (string?)null, modifiers = Array.Empty<string>() } },
+            items      = new[] { new { productId = product.Id, quantity = 1, notes = (string?)null } },
             notes      = (string?)null,
             source     = "Manual"
         });

@@ -23,7 +23,7 @@ public sealed class OrderTests : IntegrationTestBase
         {
             tableId,
             customerId = (Guid?)null,
-            items = new[] { new { productId, quantity = 2, notes = (string?)null, modifiers = Array.Empty<string>() } },
+            items = new[] { new { productId, quantity = 2, notes = (string?)null } },
             notes = "Sin gluten",
             source = "QR"
         });
@@ -44,7 +44,7 @@ public sealed class OrderTests : IntegrationTestBase
         {
             tableId,
             customerId = (Guid?)null,
-            items = new[] { new { productId, quantity = 1, notes = (string?)null, modifiers = Array.Empty<string>() } },
+            items = new[] { new { productId, quantity = 1, notes = (string?)null } },
             notes = (string?)null,
             source = "QR"
         });
@@ -67,7 +67,7 @@ public sealed class OrderTests : IntegrationTestBase
         {
             var db = scope.ServiceProvider.GetRequiredService<AppDbContext>();
             var product = await db.Products.IgnoreQueryFilters()
-                .FirstAsync(p => p.RestaurantId == restaurantId);
+                .FirstAsync(p => p.RestaurantId == restaurantId && p.OptionGroups.Count == 0);
             product.SetAvailability(false);
             await db.SaveChangesAsync();
             unavailableProductId = product.Id;
@@ -77,7 +77,7 @@ public sealed class OrderTests : IntegrationTestBase
         {
             tableId,
             customerId = (Guid?)null,
-            items = new[] { new { productId = unavailableProductId, quantity = 1, notes = (string?)null, modifiers = Array.Empty<string>() } },
+            items = new[] { new { productId = unavailableProductId, quantity = 1, notes = (string?)null } },
             notes = (string?)null,
             source = "QR"
         });
@@ -96,7 +96,7 @@ public sealed class OrderTests : IntegrationTestBase
         {
             tableId = Guid.NewGuid(), // non-existent
             customerId = (Guid?)null,
-            items = new[] { new { productId, quantity = 1, notes = (string?)null, modifiers = Array.Empty<string>() } },
+            items = new[] { new { productId, quantity = 1, notes = (string?)null } },
             notes = (string?)null,
             source = "QR"
         });
@@ -150,7 +150,7 @@ public sealed class OrderTests : IntegrationTestBase
         {
             tableId,
             customerId = (Guid?)null,
-            items = new[] { new { productId, quantity = 1, notes = (string?)null, modifiers = Array.Empty<string>() } },
+            items = new[] { new { productId, quantity = 1, notes = (string?)null } },
             notes = (string?)null,
             source = "Manual"
         });
@@ -187,7 +187,7 @@ public sealed class OrderTests : IntegrationTestBase
             .FirstAsync();
 
         var product = await db.Products.IgnoreQueryFilters()
-            .Where(p => p.RestaurantId == restaurant.Id && p.IsAvailable)
+            .Where(p => p.RestaurantId == restaurant.Id && p.IsAvailable && p.OptionGroups.Count == 0)
             .FirstAsync();
 
         return (restaurant.Id, table.Id, product.Id);

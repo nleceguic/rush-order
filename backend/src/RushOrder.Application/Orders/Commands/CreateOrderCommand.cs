@@ -11,11 +11,13 @@ namespace RushOrder.Application.Orders.Commands;
 
 // --- Input model ---
 
+// Options are sent as ids, never as text: the server prices them and writes the
+// labels the kitchen reads, so a client cannot order a full portion at half price.
 public record CreateOrderItemInput(
     Guid ProductId,
     int Quantity,
     string? Notes = null,
-    IEnumerable<string>? Modifiers = null);
+    IReadOnlyList<Guid>? OptionIds = null);
 
 // --- Command ---
 
@@ -51,6 +53,12 @@ public sealed class CreateOrderCommandValidator : AbstractValidator<CreateOrderC
                 .NotEmpty().WithMessage("ProductId is required.");
             item.RuleFor(i => i.Quantity)
                 .InclusiveBetween(1, 50).WithMessage("Quantity must be between 1 and 50.");
+            item.RuleFor(i => i.Notes)
+                .MaximumLength(OrderItemPricing.MaxNotesLength)
+                .WithMessage($"Notes for the kitchen are at most {OrderItemPricing.MaxNotesLength} characters.");
+            item.RuleFor(i => i.OptionIds)
+                .Must(ids => ids is null || ids.Count <= OrderItemPricing.MaxOptionIds)
+                .WithMessage("Too many options on one item.");
         });
     }
 }
@@ -141,13 +149,16 @@ public sealed class CreateOrderCommandHandler : IRequestHandler<CreateOrderComma
             if (!product.IsAvailable)
                 throw new BusinessRuleException($"Product '{product.Name}' is not available.");
 
+            var priced = OrderItemPricing.PriceFor(product, itemInput.OptionIds);
+
             order.AddItem(
                 product.Id,
                 product.Name,
-                product.Price,
+                priced.UnitPrice,
                 itemInput.Quantity,
                 itemInput.Notes,
-                itemInput.Modifiers);
+                priced.Modifiers,
+                priced.OptionIds);
 
             prepTimeItems.Add(new PrepTimeItem(product.Id, product.PreparationMinutes, itemInput.Quantity));
         }

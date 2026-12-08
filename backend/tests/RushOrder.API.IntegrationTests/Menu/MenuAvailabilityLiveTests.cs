@@ -31,7 +31,7 @@ public sealed class MenuAvailabilityLiveTests : RlsIntegrationTestBase
         var sessionToken = table.GetProperty("sessionToken").GetString()!;
 
         var productId = await AsOwnerAsync(db => db.Products.IgnoreQueryFilters()
-            .Where(p => p.RestaurantId == restaurantId && p.IsAvailable)
+            .Where(p => p.RestaurantId == restaurantId && p.IsAvailable && p.OptionGroups.Count == 0)
             .Select(p => p.Id)
             .FirstAsync());
 

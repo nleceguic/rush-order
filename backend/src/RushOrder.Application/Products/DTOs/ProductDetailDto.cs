@@ -17,4 +17,5 @@ public record ProductDetailDto(
     int SortOrder,
     int PreparationMinutes,
     DateTimeOffset CreatedAt,
-    DateTimeOffset UpdatedAt);
+    DateTimeOffset UpdatedAt,
+    IReadOnlyList<ProductOptionGroupDto> OptionGroups);

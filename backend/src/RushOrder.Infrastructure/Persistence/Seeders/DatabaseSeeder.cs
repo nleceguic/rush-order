@@ -256,7 +256,7 @@ public sealed class DatabaseSeeder
         {
             // Entrantes (4)
             (StartersCatId,  "Pan con tomate",              "Pan de cristal con tomate rallado, aceite de oliva virgen extra y sal marina",  3.50m, 5,  [],                                   [ProductTag.Vegetarian, ProductTag.Vegan],                            "bread,tomato"),
-            (StartersCatId,  "Croquetas de jamón ibérico",  "Croquetas caseras de jamón ibérico de bellota con bechamel cremosa (6 uds)",     8.50m, 12, ["gluten","leche","huevo"],           [ProductTag.Popular],                                                 "croquette,spanishfood"),
+            (StartersCatId,  "Croquetas de jamón ibérico",  "Caseras, con jamón ibérico de bellota y bechamel cremosa. Fritas al momento.",     8.50m, 12, ["gluten","leche","huevo"],           [ProductTag.Popular],                                                 "croquette,spanishfood"),
             (StartersCatId,  "Gazpacho andaluz",             "Gazpacho tradicional con verduras de temporada, servido frío",                  5.50m, 5,  [],                                   [ProductTag.Vegetarian, ProductTag.Vegan, ProductTag.GlutenFree],    "gazpacho,soup"),
             (StartersCatId,  "Tabla de ibéricos",            "Selección de jamón ibérico, lomo, chorizo y salchichón con pan de hogaza",      18.00m, 10, [],                                  [ProductTag.GlutenFree, ProductTag.Popular],                          "charcuterie,jamon"),
 
@@ -298,7 +298,32 @@ public sealed class DatabaseSeeder
             products.Add(p);
         }
 
+        AddSampleOptions(products);
         return products;
+    }
+
+    private static void AddSampleOptions(List<Product> products)
+    {
+        ProductOptionGroupSpec Single(string name, params (string Name, decimal Supplement)[] options) =>
+            new(null, name, OptionSelection.Single, Required: true, MaxSelections: null,
+                options.Select(o => new ProductOptionSpec(null, o.Name, o.Supplement)).ToList());
+
+        products.Single(p => p.Name == "Croquetas de jamón ibérico").SetOptionGroups(
+        [
+            Single("Ración", ("Media ración · 6 uds", 0m), ("Ración · 12 uds", 7.00m)),
+        ]);
+
+        products.Single(p => p.Name == "Entrecot de ternera (250g)").SetOptionGroups(
+        [
+            Single("Punto de la carne", ("Poco hecho", 0m), ("Al punto", 0m), ("Hecho", 0m)),
+            Single("Salsa", ("Pimienta verde", 0m), ("Roquefort", 1.00m), ("Sin salsa", 0m)),
+            new(null, "Extras", OptionSelection.Multiple, Required: false, MaxSelections: 3,
+            [
+                new ProductOptionSpec(null, "Huevo frito", 1.50m),
+                new ProductOptionSpec(null, "Patatas fritas extra", 2.50m),
+                new ProductOptionSpec(null, "Pimientos de Padrón", 3.00m),
+            ]),
+        ]);
     }
 
     private static List<Order> CreateSampleOrders(
@@ -318,7 +343,8 @@ public sealed class DatabaseSeeder
 
         // 2. CONFIRMED — Mesa 2, 3 items
         var o2 = Order.Create(tenantId, restaurantId, tables[1].Id, 2, OrderSource.Manual, 0.10m, "EUR");
-        o2.AddItem(products[1].Id, products[1].Name, products[1].Price, 1);  // Croquetas
+        var croquetas = products[1].PriceSelection([products[1].OptionGroups[0].Options[0].Id]);
+        o2.AddItem(products[1].Id, products[1].Name, croquetas.UnitPrice, 1, modifiers: croquetas.Modifiers, optionIds: croquetas.OptionIds);
         o2.AddItem(products[4].Id, products[4].Name, products[4].Price, 2);  // Paella x2 pers
         o2.AddItem(products[16].Id, products[16].Name, products[16].Price, 2); // Agua x2
         o2.Confirm();
@@ -327,7 +353,8 @@ public sealed class DatabaseSeeder
         // 3. PREPARING — Mesa 3, 2 items
         var o3 = Order.Create(tenantId, restaurantId, tables[2].Id, 3, OrderSource.QR, 0.10m, "EUR");
         o3.AddItem(products[6].Id, products[6].Name, products[6].Price, 1);  // Pulpo
-        o3.AddItem(products[9].Id, products[9].Name, products[9].Price, 1);  // Entrecot
+        var entrecot = products[9].PriceSelection(products[9].OptionGroups.Take(2).Select(g => g.Options[1].Id).ToList());
+        o3.AddItem(products[9].Id, products[9].Name, entrecot.UnitPrice, 1, modifiers: entrecot.Modifiers, optionIds: entrecot.OptionIds);
         o3.Confirm();
         o3.StartPreparation();
         orders.Add(o3);
