@@ -1,6 +1,6 @@
 import { useEffect } from 'react'
 import { useQueryClient, type QueryClient } from '@tanstack/react-query'
-import * as signalR from '@microsoft/signalr'
+import type { HubConnection } from '@microsoft/signalr'
 import { ENDPOINTS } from '@shared/api/endpoints'
 import { hubUrl } from '@shared/api/baseUrl'
 import { useTableSessionStore } from '@shared/store/tableSessionStore'
@@ -44,45 +44,56 @@ export function useMenuAvailability(qrCode: string, enabled: boolean): void {
   useEffect(() => {
     if (!enabled || !hasSession) return
 
-    const connection = new signalR.HubConnectionBuilder()
-      .withUrl(hubUrl(ENDPOINTS.hubs.tableSession), {
-        // Read on every (re)connect: the session token is renewed while the page stays open.
-        accessTokenFactory: () => useTableSessionStore.getState().token ?? '',
-      })
-      .withAutomaticReconnect()
-      .configureLogging(signalR.LogLevel.Warning)
-      .build()
-
-    connection.on('ProductAvailabilityChanged', (productId: unknown, isAvailable: unknown) => {
-      if (typeof productId !== 'string' || typeof isAvailable !== 'boolean') return
-      applyAvailability(queryClient, qrCode, productId, isAvailable)
-    })
-
-    // Changes made while the connection was down never arrive, so read the menu again.
-    connection.onreconnected(() => {
-      void connection.invoke('JoinMenuAsync')
-      void queryClient.invalidateQueries({ queryKey: ['menu', qrCode] })
-    })
-
     let stopped = false
     let retry: ReturnType<typeof setTimeout> | undefined
-    const start = async () => {
-      try {
-        await connection.start()
-        await connection.invoke('JoinMenuAsync')
-      } catch {
-        // The menu still works without live updates; keep trying in the background.
-        if (stopped) return
-        await connection.stop()
-        if (!stopped) retry = setTimeout(() => { void start() }, RETRY_MS)
+    let connection: HubConnection | undefined
+
+    const connect = async () => {
+      // Live updates are a refinement of a menu that is already on screen, so the client
+      // library is fetched after it instead of delaying the first paint of the dishes.
+      const signalR = await import('@microsoft/signalr')
+      if (stopped) return
+      const hub = new signalR.HubConnectionBuilder()
+        .withUrl(hubUrl(ENDPOINTS.hubs.tableSession), {
+          // Read on every (re)connect: the session token is renewed while the page stays open.
+          accessTokenFactory: () => useTableSessionStore.getState().token ?? '',
+        })
+        .withAutomaticReconnect()
+        .configureLogging(signalR.LogLevel.Warning)
+        .build()
+      connection = hub
+
+      hub.on('ProductAvailabilityChanged', (productId: unknown, isAvailable: unknown) => {
+        if (typeof productId !== 'string' || typeof isAvailable !== 'boolean') return
+        applyAvailability(queryClient, qrCode, productId, isAvailable)
+      })
+
+      // Changes made while the connection was down never arrive, so read the menu again.
+      hub.onreconnected(() => {
+        void hub.invoke('JoinMenuAsync')
+        void queryClient.invalidateQueries({ queryKey: ['menu', qrCode] })
+      })
+
+      const start = async () => {
+        try {
+          await hub.start()
+          await hub.invoke('JoinMenuAsync')
+        } catch {
+          // The menu still works without live updates; keep trying in the background.
+          if (stopped) return
+          await hub.stop()
+          if (!stopped) retry = setTimeout(() => { void start() }, RETRY_MS)
+        }
       }
+      await start()
     }
-    void start()
+    // Without the library (offline, say) the menu simply stays without live updates.
+    connect().catch(() => undefined)
 
     return () => {
       stopped = true
       clearTimeout(retry)
-      void connection.stop()
+      void connection?.stop()
     }
   }, [enabled, hasSession, qrCode, queryClient])
 }

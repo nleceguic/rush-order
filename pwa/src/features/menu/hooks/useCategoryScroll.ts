@@ -47,7 +47,9 @@ export function useCategoryScroll(categoryIds: string[], headerRef: RefObject<HT
     }
     const onScroll = () => { if (frame === 0) frame = requestAnimationFrame(update) }
 
-    update()
+    // Measured on the next frame, with the layout the browser does anyway, rather than forcing
+    // one in the middle of the render that put the sections on the page.
+    onScroll()
     window.addEventListener('scroll', onScroll, { passive: true })
     window.addEventListener('resize', onScroll)
     return () => {

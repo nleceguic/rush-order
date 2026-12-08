@@ -2,9 +2,12 @@ import { Navigate, createBrowserRouter } from 'react-router-dom'
 import { lazy, Suspense, type ReactNode } from 'react'
 import { Spinner } from '@shared/components/Spinner'
 
-const TableLayout   = lazy(() => import('@features/menu/TableLayout'))
-const LandingPage   = lazy(() => import('@features/menu/LandingPage'))
-const QrMenuPage    = lazy(() => import('@features/menu/QrMenuPage'))
+// Every guest starts on the welcome screen or the menu of a table: they come in the first bundle,
+// so opening a QR code waits for one round of scripts instead of three.
+import TableLayout from '@features/menu/TableLayout'
+import LandingPage from '@features/menu/LandingPage'
+import QrMenuPage from '@features/menu/QrMenuPage'
+
 const CartPage      = lazy(() => import('@features/cart/CartPage'))
 
 const DEV_TABLE_QR = import.meta.env.VITE_RESTAURANT_ID ?? 'demo'
