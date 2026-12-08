@@ -146,16 +146,31 @@ jobs:
           path: pwa/dist/
           retention-days: 1
 
-  # ─── JOB 2b: Lighthouse CI (runs against local preview server) ──────────────
+  # ─── JOB 2b: Lighthouse CI (the menu, on a phone profile, against the real API) ──
   lighthouse-ci:
     name: Lighthouse CI
     runs-on: ubuntu-latest
     needs: pwa-ci
-    defaults:
-      run:
-        working-directory: pwa
+    services: &api-services
+      postgres:
+        image: postgres:16-alpine
+        env:
+          POSTGRES_USER: rushorder
+          POSTGRES_PASSWORD: rushorder_dev_pass
+          POSTGRES_DB: rushorder_dev
+        ports: ['5432:5432']
+        options: >-
+          --health-cmd "pg_isready -U rushorder" --health-interval 5s --health-timeout 5s --health-retries 10
+      redis:
+        image: redis:7-alpine
+        ports: ['6379:6379']
+        options: >-
+          --health-cmd "redis-cli ping" --health-interval 5s --health-timeout 5s --health-retries 10
     steps:
       - uses: actions/checkout@v7
+
+      - name: Start the API
+        uses: ./.github/actions/start-api
 
       - name: Setup Node 20
         uses: actions/setup-node@v7
@@ -165,6 +180,7 @@ jobs:
           cache-dependency-path: pwa/package-lock.json
 
       - name: Install dependencies
+        working-directory: pwa
         run: npm ci
 
       - name: Download PWA build
@@ -173,9 +189,11 @@ jobs:
           name: pwa-build-${{ github.sha }}
           path: pwa/dist
 
-      - name: Run Lighthouse CI (score > 90 required)
+      - name: Run Lighthouse CI (90 in performance, accessibility and best practices)
+        working-directory: pwa
         run: npm run lhci
         env:
+          API_PROXY_TARGET: http://localhost:5143
           LHCI_GITHUB_APP_TOKEN: ${{ secrets.LHCI_GITHUB_APP_TOKEN }}
 
       - name: Upload Lighthouse report
@@ -184,6 +202,72 @@ jobs:
         with:
           name: lighthouse-report-${{ github.sha }}
           path: pwa/.lighthouseci/
+          retention-days: 14
+
+  # ─── JOB 2c: PWA end to end (Playwright, Chromium and WebKit, against the real API) ──
+  pwa-e2e:
+    name: PWA E2E (Playwright)
+    runs-on: ubuntu-latest
+    needs: pwa-ci
+    services: *api-services
+    steps:
+      - uses: actions/checkout@v7
+
+      - name: Start the API
+        id: api
+        uses: ./.github/actions/start-api
+        with:
+          stripe-secret-key: ${{ secrets.STRIPE_TEST_SECRET_KEY }}
+          stripe-publishable-key: ${{ secrets.STRIPE_TEST_PUBLISHABLE_KEY }}
+
+      - name: Setup Node 20
+        uses: actions/setup-node@v7
+        with:
+          node-version: '20'
+          cache: 'npm'
+          cache-dependency-path: pwa/package-lock.json
+
+      - name: Install dependencies
+        working-directory: pwa
+        run: npm ci
+
+      - name: Install Chromium and WebKit
+        working-directory: pwa
+        run: npx playwright install --with-deps chromium webkit
+
+      - name: Download PWA build
+        uses: actions/download-artifact@v8
+        with:
+          name: pwa-build-${{ github.sha }}
+          path: pwa/dist
+
+      - name: Serve the build
+        working-directory: pwa
+        run: |
+          nohup npx vite preview --port 4173 --strictPort > "$RUNNER_TEMP/preview.log" 2>&1 &
+          for _ in $(seq 1 30); do curl -sf http://localhost:4173/ > /dev/null && exit 0; sleep 1; done
+          cat "$RUNNER_TEMP/preview.log"; exit 1
+        env:
+          API_PROXY_TARGET: http://localhost:5143
+
+      - name: Run Playwright
+        working-directory: pwa
+        run: npx playwright test --config=tests/e2e/playwright.config.ts --project=chromium --project=webkit
+        env:
+          BASE_URL: http://localhost:4173
+          API_BASE_URL: http://localhost:5143
+          # With Stripe test keys in the repository secrets, paying by card must work, not be skipped.
+          STRIPE_REQUIRED: ${{ steps.api.outputs.stripe == 'true' && '1' || '' }}
+
+      - name: Upload Playwright report and API log
+        uses: actions/upload-artifact@v7
+        if: failure()
+        with:
+          name: playwright-report-${{ github.sha }}
+          path: |
+            pwa/tests/e2e/playwright-report/
+            pwa/tests/e2e/test-results/
+            ${{ runner.temp }}/api.log
           retention-days: 14
 
   # ─── JOB 3: Docker build + Trivy security scan ─────────────────────────────

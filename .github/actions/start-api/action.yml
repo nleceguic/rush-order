@@ -1,0 +1,81 @@
+name: Start the API
+description: >
+  Builds the API and runs it in the background on http://localhost:5143 against the job's
+  Postgres and Redis services, in Development so it migrates and seeds the demo tenant.
+  With Stripe test keys it also forwards Stripe's webhooks to it through the Stripe CLI.
+
+inputs:
+  stripe-secret-key:
+    description: Stripe test secret key (sk_test_…). Card payments stay off without it.
+    required: false
+    default: ''
+  stripe-publishable-key:
+    description: Stripe test publishable key (pk_test_…).
+    required: false
+    default: ''
+
+outputs:
+  stripe:
+    description: "'true' when the API runs with Stripe test keys and webhook forwarding."
+    value: ${{ steps.stripe.outputs.enabled }}
+
+runs:
+  using: composite
+  steps:
+    - name: Setup .NET 10
+      uses: actions/setup-dotnet@v6
+      with:
+        dotnet-version: '10.0.x'
+
+    - name: Cache NuGet packages
+      uses: actions/cache@v6
+      with:
+        path: ~/.nuget/packages
+        key: nuget-${{ runner.os }}-${{ hashFiles('**/*.csproj', 'Directory.Packages.props') }}
+        restore-keys: nuget-${{ runner.os }}-
+
+    - name: Build the API
+      shell: bash
+      run: dotnet build backend/src/RushOrder.API -c Release
+
+    - name: Forward Stripe webhooks
+      id: stripe
+      shell: bash
+      env:
+        STRIPE_SECRET_KEY: ${{ inputs.stripe-secret-key }}
+      run: |
+        if [ -z "$STRIPE_SECRET_KEY" ]; then
+          echo "enabled=false" >> "$GITHUB_OUTPUT"
+          exit 0
+        fi
+        curl -sSL https://github.com/stripe/stripe-cli/releases/download/v1.31.0/stripe_1.31.0_linux_x86_64.tar.gz | tar -xz -C "$RUNNER_TEMP"
+        secret=$("$RUNNER_TEMP/stripe" listen --api-key "$STRIPE_SECRET_KEY" --print-secret)
+        echo "::add-mask::$secret"
+        echo "STRIPE_WEBHOOK_SECRET=$secret" >> "$GITHUB_ENV"
+        nohup "$RUNNER_TEMP/stripe" listen --api-key "$STRIPE_SECRET_KEY" \
+          --forward-to http://localhost:5143/api/v1/payments/webhook > "$RUNNER_TEMP/stripe.log" 2>&1 &
+        echo "enabled=true" >> "$GITHUB_OUTPUT"
+
+    - name: Run the API
+      shell: bash
+      env:
+        ASPNETCORE_ENVIRONMENT: Development
+        ASPNETCORE_URLS: http://localhost:5143
+        Database__ConnectionString: Host=localhost;Port=5432;Database=rushorder_dev;Username=rushorder;Password=rushorder_dev_pass
+        Redis__ConnectionString: localhost:6379
+        # Journeys fire bursts of staff calls from one address; the limiter is tested on its own.
+        DisableRateLimit: 'true'
+        Stripe__SecretKey: ${{ inputs.stripe-secret-key }}
+        Stripe__PublishableKey: ${{ inputs.stripe-publishable-key }}
+      run: |
+        if [ -n "${STRIPE_WEBHOOK_SECRET:-}" ]; then export Stripe__WebhookSecret="$STRIPE_WEBHOOK_SECRET"; fi
+        if [ -z "$Stripe__SecretKey" ]; then unset Stripe__SecretKey Stripe__PublishableKey; fi
+        nohup dotnet run --project backend/src/RushOrder.API -c Release --no-build --no-launch-profile \
+          > "$RUNNER_TEMP/api.log" 2>&1 &
+        for _ in $(seq 1 60); do
+          if curl -sf http://localhost:5143/health > /dev/null; then exit 0; fi
+          sleep 2
+        done
+        echo "::error::The API did not become healthy"
+        tail -100 "$RUNNER_TEMP/api.log"
+        exit 1
