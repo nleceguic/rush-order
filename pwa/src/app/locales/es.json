@@ -163,6 +163,24 @@
       "glutenFree": "Sin gluten",
       "dairyFree":  "Sin lactosa",
       "spicy":      "Me gusta picante"
+    },
+    "history": {
+      "repeat":                "↺ Repetir pedido",
+      "repeating":             "Añadiendo…",
+      "repeated_one":          "Añadido {{count}} plato al pedido",
+      "repeated_other":        "Añadidos {{count}} platos al pedido",
+      "repeatSkipped":         "No se ha añadido: {{dishes}}",
+      "repeatNeedsTable":      "Escanea el código QR de tu mesa para repetir este pedido.",
+      "repeatOtherRestaurant": "Solo puedes repetirlo desde una mesa de {{restaurant}}.",
+      "repeatFailed":          "No se ha podido cargar la carta. Vuelve a intentarlo.",
+      "loadError":             "No se ha podido cargar tu historial",
+      "loadErrorHint":         "Revisa la conexión y vuelve a intentarlo.",
+      "skip": {
+        "gone":        "ya no está en la carta",
+        "soldOut":     "agotado",
+        "optionGone":  "esa opción ya no está",
+        "needsChoice": "ahora hay que elegir opciones"
+      }
     }
   },
   "loyalty": {

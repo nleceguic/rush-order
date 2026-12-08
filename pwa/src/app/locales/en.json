@@ -163,6 +163,24 @@
       "glutenFree": "Gluten-free",
       "dairyFree":  "Dairy-free",
       "spicy":      "I like spicy food"
+    },
+    "history": {
+      "repeat":                "↺ Order again",
+      "repeating":             "Adding…",
+      "repeated_one":          "{{count}} dish added to your order",
+      "repeated_other":        "{{count}} dishes added to your order",
+      "repeatSkipped":         "Not added: {{dishes}}",
+      "repeatNeedsTable":      "Scan your table's QR code to order this again.",
+      "repeatOtherRestaurant": "You can only order this again from a table at {{restaurant}}.",
+      "repeatFailed":          "The menu couldn't load. Try again.",
+      "loadError":             "Your order history couldn't load",
+      "loadErrorHint":         "Check your connection and try again.",
+      "skip": {
+        "gone":        "no longer on the menu",
+        "soldOut":     "sold out",
+        "optionGone":  "that option is gone",
+        "needsChoice": "now needs a choice"
+      }
     }
   },
   "loyalty": {

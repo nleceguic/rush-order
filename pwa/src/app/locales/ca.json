@@ -163,6 +163,24 @@
       "glutenFree": "Sense gluten",
       "dairyFree":  "Sense lactosa",
       "spicy":      "M'agrada el picant"
+    },
+    "history": {
+      "repeat":                "↺ Repetir la comanda",
+      "repeating":             "Afegint…",
+      "repeated_one":          "Afegit {{count}} plat a la comanda",
+      "repeated_other":        "Afegits {{count}} plats a la comanda",
+      "repeatSkipped":         "No s'ha afegit: {{dishes}}",
+      "repeatNeedsTable":      "Escaneja el codi QR de la teva taula per repetir aquesta comanda.",
+      "repeatOtherRestaurant": "Només la pots repetir des d'una taula de {{restaurant}}.",
+      "repeatFailed":          "No s'ha pogut carregar la carta. Torna-ho a provar.",
+      "loadError":             "No s'ha pogut carregar el teu historial",
+      "loadErrorHint":         "Revisa la connexió i torna-ho a provar.",
+      "skip": {
+        "gone":        "ja no és a la carta",
+        "soldOut":     "exhaurit",
+        "optionGone":  "aquesta opció ja no hi és",
+        "needsChoice": "ara cal triar opcions"
+      }
     }
   },
   "loyalty": {
