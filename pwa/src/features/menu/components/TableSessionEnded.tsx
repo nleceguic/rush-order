@@ -26,7 +26,7 @@ export function TableSessionEnded({ reason }: TableSessionEndedProps) {
     <main
       id="main-content"
       aria-live="polite"
-      className="min-h-screen bg-gray-50 flex flex-col items-center justify-center gap-6 px-6 text-center"
+      className="min-h-screen bg-light-bg flex flex-col items-center justify-center gap-6 px-6 text-center"
     >
       <svg className="h-12 w-12 text-light-text" viewBox="0 0 24 24" fill="none" stroke="currentColor" aria-hidden="true">
         <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2}
@@ -35,8 +35,8 @@ export function TableSessionEnded({ reason }: TableSessionEndedProps) {
       </svg>
       <div className="flex flex-col gap-2 max-w-sm">
         <h1 className="text-xl font-semibold text-light-text">{t('tableSession.endedTitle')}</h1>
-        <p className="text-base text-gray-600">{t(`tableSession.${reason}`)}</p>
-        <p className="text-sm text-gray-500">{t('tableSession.cartKept')}</p>
+        <p className="text-base text-light-text-muted">{t(`tableSession.${reason}`)}</p>
+        <p className="text-sm text-light-text-muted">{t('tableSession.cartKept')}</p>
       </div>
       <Button
         size={56}

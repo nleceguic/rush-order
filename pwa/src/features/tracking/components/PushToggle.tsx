@@ -54,7 +54,7 @@ export function PushToggle({ orderId }: { orderId: string }) {
           />
         </span>
       </button>
-      {failed && <p role="alert" className="text-13 text-state-late-fg">{t('tracking.push.failed')}</p>}
+      {failed && <p role="alert" className="text-13 text-light-danger">{t('tracking.push.failed')}</p>}
     </div>
   )
 }

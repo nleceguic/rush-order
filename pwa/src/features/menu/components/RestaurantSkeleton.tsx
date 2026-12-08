@@ -1,13 +1,15 @@
 import type { CSSProperties } from 'react'
+import { useTranslation } from 'react-i18next'
 
 function Pulse({ className = '', style }: { className?: string; style?: CSSProperties }) {
   return <div className={`animate-pulse bg-light-divider ${className}`} style={style} />
 }
 
-/** Same layout as the menu, so nothing jumps when it arrives. */
+/** Same layout as the menu, so nothing jumps when it arrives. A screen reader hears it is loading. */
 export function RestaurantSkeleton() {
+  const { t } = useTranslation()
   return (
-    <div aria-busy="true" className="mx-auto min-h-dvh max-w-md bg-light-bg">
+    <div role="status" aria-busy="true" aria-label={t('common.loading')} className="mx-auto min-h-dvh max-w-md bg-light-bg">
       <div className="flex flex-col gap-3.5 border-b border-light-border px-4 pt-4 pb-3">
         <div className="flex items-center gap-2.5">
           <Pulse className="h-touch w-touch rounded-pill" />

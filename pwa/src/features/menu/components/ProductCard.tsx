@@ -19,8 +19,10 @@ export function ProductCard({ product, onOpen }: ProductCardProps) {
   const soldOut = !product.isAvailable
   const tags = visibleTags(product.tags)
   const open = soldOut ? undefined : () => onOpen(product)
-  // Dim the dish but not the "sold out" label, which has to stay readable.
-  const dim = soldOut ? 'opacity-50' : ''
+  // A sold-out dish is dimmed by fading its photo and greying its text. Fading the text as well
+  // would take it below 4.5:1, and the guest still reads it to know what is off the menu.
+  const dimPhoto = soldOut ? 'opacity-50' : ''
+  const dimText  = soldOut ? 'text-light-text-muted' : ''
 
   const emptyPhoto = (
     <span className="flex h-24 w-24 items-center justify-center rounded-xl bg-light-image-placeholder">
@@ -44,7 +46,7 @@ export function ProductCard({ product, onOpen }: ProductCardProps) {
       className="flex gap-3 rounded-2xl border border-light-border bg-light-surface p-3"
     >
       {open === undefined ? (
-        <div className={`flex-none self-start ${dim}`}>{photo}</div>
+        <div className={`flex-none self-start ${dimPhoto}`}>{photo}</div>
       ) : (
         <button
           type="button"
@@ -59,7 +61,7 @@ export function ProductCard({ product, onOpen }: ProductCardProps) {
 
       <div className="flex min-w-0 flex-1 flex-col gap-1.5">
         {tags.length > 0 && (
-          <div className={`flex flex-wrap gap-1.5 ${dim}`}>
+          <div className="flex flex-wrap gap-1.5">
             {tags.map(({ tag, tone }) => (
               <Chip key={tag} variant="tag" tone={tone}>
                 {t(`menu.tags.${tag}`)}
@@ -68,7 +70,7 @@ export function ProductCard({ product, onOpen }: ProductCardProps) {
           </div>
         )}
 
-        <h3 className={`text-15 font-semibold leading-snug ${dim}`}>
+        <h3 className={`text-15 font-semibold leading-snug ${dimText}`}>
           {open === undefined ? (
             product.name
           ) : (
@@ -84,11 +86,11 @@ export function ProductCard({ product, onOpen }: ProductCardProps) {
         </h3>
 
         {product.description !== undefined && product.description !== '' && (
-          <p className={`line-clamp-2 text-13 leading-[1.4] text-light-text-muted ${dim}`}>{product.description}</p>
+          <p className={`line-clamp-2 text-13 leading-[1.4] text-light-text-muted`}>{product.description}</p>
         )}
 
         <div className="mt-auto flex items-center justify-between gap-2">
-          <span className={`text-15 font-bold tabular-nums ${dim}`}>{formatCurrency(product.price)}</span>
+          <span className={`text-15 font-bold tabular-nums ${dimText}`}>{formatCurrency(product.price)}</span>
           {soldOut ? (
             <span className="inline-flex h-touch items-center text-13 font-semibold text-light-text">
               {t('menu.soldOut')}

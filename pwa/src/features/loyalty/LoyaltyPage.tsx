@@ -27,17 +27,11 @@ interface LoyaltyDashboard {
 }
 
 // ── Level config ─────────────────────────────────────────────────
-const LEVEL_CONFIG: Record<LoyaltyLevel, {
-  icon:     string
-  label:    string
-  gradient: string
-  ring:     string
-  text:     string
-}> = {
-  Bronze:   { icon: '🥉', label: 'Bronce',   gradient: 'from-amber-700 to-amber-500',    ring: 'ring-amber-300',  text: 'text-amber-800' },
-  Silver:   { icon: '🥈', label: 'Plata',    gradient: 'from-slate-500 to-slate-400',     ring: 'ring-slate-300',  text: 'text-slate-700' },
-  Gold:     { icon: '🥇', label: 'Oro',      gradient: 'from-yellow-500 to-yellow-400',   ring: 'ring-yellow-300', text: 'text-yellow-700' },
-  Platinum: { icon: '💎', label: 'Platino',  gradient: 'from-purple-700 to-purple-500',   ring: 'ring-purple-300', text: 'text-purple-800' },
+const LEVEL_CONFIG: Record<LoyaltyLevel, { icon: string; label: string }> = {
+  Bronze:   { icon: '🥉', label: 'Bronce' },
+  Silver:   { icon: '🥈', label: 'Plata' },
+  Gold:     { icon: '🥇', label: 'Oro' },
+  Platinum: { icon: '💎', label: 'Platino' },
 }
 
 // ── Animated counter ─────────────────────────────────────────────
@@ -77,10 +71,10 @@ export default function LoyaltyPage() {
 
   if (!isAuthenticated) {
     return (
-      <div className="min-h-screen bg-gray-50 flex flex-col items-center justify-center px-6 text-center gap-5">
+      <div className="min-h-screen bg-light-bg flex flex-col items-center justify-center px-6 text-center gap-5">
         <div className="text-5xl">⭐</div>
         <h1 className="text-xl font-black text-light-text">Programa de fidelización</h1>
-        <p className="text-gray-500 text-sm max-w-xs">
+        <p className="text-light-text-muted text-sm max-w-xs">
           Acumula puntos en cada pedido y canjéalos por descuentos. Inicia sesión para ver tu saldo.
         </p>
         <button
@@ -100,7 +94,7 @@ export default function LoyaltyPage() {
 
   if (data === undefined) {
     return (
-      <div className="min-h-screen flex items-center justify-center text-sm text-gray-400">
+      <div className="min-h-screen flex items-center justify-center text-sm text-light-text-faint">
         Sin datos de fidelización aún.
       </div>
     )
@@ -112,11 +106,11 @@ export default function LoyaltyPage() {
     : '¡Nivel máximo alcanzado!'
 
   return (
-    <div className="min-h-screen bg-gray-50">
+    <div className="min-h-screen bg-light-bg">
       {/* Header */}
-      <header className="sticky top-0 z-20 bg-white border-b px-4 py-3 flex items-center gap-3 shadow-xs">
+      <header className="sticky top-0 z-20 bg-light-surface border-b px-4 py-3 flex items-center gap-3 shadow-xs">
         <Link to="/profile" aria-label="Volver">
-          <svg className="h-6 w-6 text-gray-600" viewBox="0 0 24 24" fill="none" stroke="currentColor">
+          <svg className="h-6 w-6 text-light-text-muted" viewBox="0 0 24 24" fill="none" stroke="currentColor">
             <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M15 19l-7-7 7-7" />
           </svg>
         </Link>
@@ -125,14 +119,14 @@ export default function LoyaltyPage() {
 
       <main className="max-w-md mx-auto px-4 py-6 space-y-5">
         {/* Hero card */}
-        <div className={`rounded-3xl bg-linear-to-br/srgb ${cfg.gradient} text-white p-6 shadow-xl`}>
+        <div className={`rounded-3xl bg-light-inverse text-light-inverse-text p-6 shadow-xl`}>
           {/* Level badge */}
           <div className="flex items-center gap-3 mb-5">
-            <div className={`h-14 w-14 rounded-full bg-white/20 ring-2 ${cfg.ring} flex items-center justify-center text-3xl`}>
+            <div className={`h-14 w-14 rounded-full bg-light-inverse-raised ring-2 ring-ember flex items-center justify-center text-3xl`}>
               {cfg.icon}
             </div>
             <div>
-              <p className="text-xs font-medium opacity-80 uppercase tracking-wider">Nivel actual</p>
+              <p className="text-xs font-medium text-light-inverse-text-secondary uppercase tracking-wider">Nivel actual</p>
               <p className="text-xl font-black">{cfg.label}</p>
             </div>
           </div>
@@ -142,48 +136,48 @@ export default function LoyaltyPage() {
             <p className="text-6xl font-black tabular-nums">
               <AnimatedCounter target={data.points} />
             </p>
-            <p className="text-sm opacity-80 mt-1">puntos disponibles</p>
+            <p className="text-sm text-light-inverse-text-secondary mt-1">puntos disponibles</p>
           </div>
 
           {/* Progress bar */}
           {data.pointsToNext !== null && (
             <div className="space-y-1.5">
-              <div className="h-2 rounded-full bg-white/30 overflow-hidden">
+              <div className="h-2 rounded-full bg-light-surface/30 overflow-hidden">
                 <div
-                  className="h-full bg-white rounded-full transition-all duration-1000"
+                  className="h-full bg-light-surface rounded-full transition-all duration-1000"
                   style={{ width: `${Math.min(data.progressPercent, 100)}%` }}
                 />
               </div>
-              <p className="text-xs text-center opacity-75">{nextLevel}</p>
+              <p className="text-xs text-center text-light-inverse-text-secondary">{nextLevel}</p>
             </div>
           )}
           {data.pointsToNext === null && (
-            <p className="text-sm text-center opacity-90 font-semibold">✨ {nextLevel}</p>
+            <p className="text-sm text-center text-light-inverse-text font-semibold">✨ {nextLevel}</p>
           )}
         </div>
 
         {/* Benefits */}
-        <section className="rounded-2xl bg-white border border-gray-100 divide-y overflow-hidden">
+        <section className="rounded-2xl bg-light-surface border border-light-divider divide-y overflow-hidden">
           <div className="px-4 py-3">
             <h2 className="font-semibold text-light-text text-sm">Beneficios de tu nivel</h2>
           </div>
           {data.currentBenefits.map((b, i) => (
             <div key={i} className="flex items-center gap-3 px-4 py-2.5">
-              <span className="text-green-500 flex-shrink-0">✓</span>
-              <span className="text-sm text-gray-700">{b}</span>
+              <span className="text-tag-vegan-fg flex-shrink-0">✓</span>
+              <span className="text-sm text-light-text">{b}</span>
             </div>
           ))}
           {data.nextBenefits.length > 0 && (
             <>
-              <div className="px-4 py-2 bg-gray-50">
-                <p className="text-xs font-semibold text-gray-400 uppercase tracking-wider">
+              <div className="px-4 py-2 bg-light-bg">
+                <p className="text-xs font-semibold text-light-text-faint uppercase tracking-wider">
                   Próximo nivel — {nextLevelLabel(data.level)}
                 </p>
               </div>
               {data.nextBenefits.map((b, i) => (
-                <div key={i} className="flex items-center gap-3 px-4 py-2.5 opacity-60">
-                  <span className="text-gray-300 flex-shrink-0">◦</span>
-                  <span className="text-sm text-gray-500">{b}</span>
+                <div key={i} className="flex items-center gap-3 px-4 py-2.5">
+                  <span className="text-light-text-faint flex-shrink-0">◦</span>
+                  <span className="text-sm text-light-text-muted">{b}</span>
                 </div>
               ))}
             </>
@@ -193,29 +187,29 @@ export default function LoyaltyPage() {
         {/* History */}
         <section>
           <h2 className="font-semibold text-light-text mb-3">Historial de puntos</h2>
-          <div className="rounded-2xl bg-white border border-gray-100 divide-y overflow-hidden">
+          <div className="rounded-2xl bg-light-surface border border-light-divider divide-y overflow-hidden">
             {data.history.length === 0 && (
-              <p className="text-center text-gray-400 py-8 text-sm">Sin movimientos aún</p>
+              <p className="text-center text-light-text-faint py-8 text-sm">Sin movimientos aún</p>
             )}
             {data.history.map((entry) => (
               <div key={entry.id} className="flex items-center gap-3 px-4 py-3">
                 <div
                   className={[
                     'h-8 w-8 rounded-full flex items-center justify-center text-sm font-bold flex-shrink-0',
-                    entry.points > 0 ? 'bg-green-100 text-green-700' : 'bg-red-100 text-red-600',
+                    entry.points > 0 ? 'bg-tag-vegan-bg text-tag-vegan-fg' : 'bg-light-danger-tint text-light-danger',
                   ].join(' ')}
                 >
                   {entry.points > 0 ? '+' : '−'}
                 </div>
                 <div className="flex-1 min-w-0">
                   <p className="text-sm font-medium text-light-text truncate">{entry.description}</p>
-                  <p className="text-xs text-gray-400">
+                  <p className="text-xs text-light-text-faint">
                     {formatDate(entry.date)}
                   </p>
                 </div>
                 <span className={[
                   'font-bold text-sm tabular-nums flex-shrink-0',
-                  entry.points > 0 ? 'text-green-600' : 'text-red-500',
+                  entry.points > 0 ? 'text-tag-vegan-fg' : 'text-light-danger',
                 ].join(' ')}>
                   {entry.points > 0 ? '+' : ''}{entry.points}
                 </span>

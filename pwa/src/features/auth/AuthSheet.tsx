@@ -68,21 +68,21 @@ export function AuthSheet({ open, onClose }: AuthSheetProps) {
     handleClose()
   }
 
-  const inputCls = 'w-full rounded-xl border border-gray-200 px-4 py-3 text-sm focus:outline-hidden focus:ring-2 focus:ring-ember placeholder:text-gray-400'
+  const inputCls = 'w-full rounded-xl border border-light-border px-4 py-3 text-sm focus:outline-hidden focus:ring-2 focus:ring-ember placeholder:text-light-text-faint'
 
   return (
     <>
-      <div className="fixed inset-0 z-50 bg-black/40" onClick={handleClose} aria-hidden />
+      <div className="fixed inset-0 z-50 bg-light-inverse/40" onClick={handleClose} aria-hidden />
       <div
         role="dialog"
         aria-modal
         aria-label="Iniciar sesión o registrarse"
-        className="fixed inset-x-0 bottom-0 z-50 rounded-t-3xl bg-white shadow-2xl px-5 pt-4 pb-10"
+        className="fixed inset-x-0 bottom-0 z-50 rounded-t-3xl bg-light-surface shadow-2xl px-5 pt-4 pb-10"
         style={{ animation: 'scale-in 0.25s ease' }}
       >
         {/* Handle */}
         <div className="flex justify-center mb-4">
-          <div className="h-1 w-10 rounded-full bg-gray-200" aria-hidden />
+          <div className="h-1 w-10 rounded-full bg-light-border" aria-hidden />
         </div>
 
         {/* Logo / title */}
@@ -91,7 +91,7 @@ export function AuthSheet({ open, onClose }: AuthSheetProps) {
         </h2>
 
         {/* Tab switcher */}
-        <div className="flex rounded-xl bg-gray-100 p-1 mb-5">
+        <div className="flex rounded-xl bg-light-divider p-1 mb-5">
           {(['login', 'register'] as Tab[]).map((t) => (
             <button
               key={t}
@@ -99,7 +99,7 @@ export function AuthSheet({ open, onClose }: AuthSheetProps) {
               onClick={() => handleTabChange(t)}
               className={[
                 'flex-1 rounded-lg py-2 text-sm font-semibold transition-all',
-                tab === t ? 'bg-white shadow-sm text-light-text' : 'text-gray-500',
+                tab === t ? 'bg-light-surface shadow-sm text-light-text' : 'text-light-text-muted',
               ].join(' ')}
             >
               {t === 'login' ? 'Entrar' : 'Registrarse'}
@@ -140,7 +140,7 @@ export function AuthSheet({ open, onClose }: AuthSheetProps) {
           />
 
           {error !== null && (
-            <p className="text-sm text-red-700 font-medium">{error}</p>
+            <p className="text-sm text-light-danger font-medium">{error}</p>
           )}
 
           <button
@@ -149,23 +149,23 @@ export function AuthSheet({ open, onClose }: AuthSheetProps) {
             className="w-full rounded-2xl bg-ember py-3.5 font-bold text-on-ember hover:brightness-95 disabled:opacity-50 transition-colors flex items-center justify-center gap-2"
           >
             {loading ? (
-              <div className="h-4 w-4 border-2 border-white border-t-transparent rounded-full animate-spin" />
+              <div className="h-4 w-4 border-2 border-light-surface border-t-transparent rounded-full animate-spin" />
             ) : tab === 'login' ? 'Entrar' : 'Crear cuenta'}
           </button>
         </form>
 
         {/* Divider */}
         <div className="relative flex items-center my-4">
-          <div className="flex-1 border-t border-gray-200" />
-          <span className="px-3 text-xs text-gray-400">o</span>
-          <div className="flex-1 border-t border-gray-200" />
+          <div className="flex-1 border-t border-light-border" />
+          <span className="px-3 text-xs text-light-text-faint">o</span>
+          <div className="flex-1 border-t border-light-border" />
         </div>
 
         {/* Google OAuth */}
         <button
           type="button"
           onClick={loginWithGoogle}
-          className="w-full flex items-center justify-center gap-3 rounded-2xl border border-gray-200 py-3.5 text-sm font-semibold text-gray-700 hover:border-gray-300 hover:bg-gray-50 transition-colors mb-3"
+          className="w-full flex items-center justify-center gap-3 rounded-2xl border border-light-border py-3.5 text-sm font-semibold text-light-text hover:border-light-border-strong hover:bg-light-bg transition-colors mb-3"
         >
           {/* Google G icon */}
           <svg className="h-5 w-5" viewBox="0 0 24 24">
@@ -181,7 +181,7 @@ export function AuthSheet({ open, onClose }: AuthSheetProps) {
         <button
           type="button"
           onClick={handleGuest}
-          className="w-full text-center text-sm text-gray-400 py-1 hover:text-gray-600 transition-colors"
+          className="w-full text-center text-sm text-light-text-faint py-1 hover:text-light-text-muted transition-colors"
         >
           Continuar como invitado →
         </button>

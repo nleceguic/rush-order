@@ -30,13 +30,13 @@ const STATUS_LABEL: Record<string, string> = {
 }
 
 const STATUS_COLOR: Record<string, string> = {
-  Served:    'bg-green-100 text-green-700',
-  Paid:      'bg-blue-100 text-blue-700',
-  Cancelled: 'bg-red-100 text-red-600',
+  Served:    'bg-tag-vegan-bg text-tag-vegan-fg',
+  Paid:      'bg-ember-tint text-ember-tint-on',
+  Cancelled: 'bg-light-danger-tint text-light-danger',
 }
 
 function StatusPill({ status }: { status: string }) {
-  const cls = STATUS_COLOR[status] ?? 'bg-gray-100 text-gray-600'
+  const cls = STATUS_COLOR[status] ?? 'bg-light-divider text-light-text-muted'
   return (
     <span className={`text-xs font-semibold px-2 py-0.5 rounded-full ${cls}`}>
       {STATUS_LABEL[status] ?? status}
@@ -110,10 +110,10 @@ export default function OrderHistoryPage() {
   }
 
   return (
-    <div className="min-h-screen bg-gray-50">
-      <header className="sticky top-0 z-20 bg-white border-b px-4 py-3 flex items-center gap-3 shadow-xs">
+    <div className="min-h-screen bg-light-bg">
+      <header className="sticky top-0 z-20 bg-light-surface border-b px-4 py-3 flex items-center gap-3 shadow-xs">
         <Link to="/profile" aria-label="Volver">
-          <svg className="h-6 w-6 text-gray-600" viewBox="0 0 24 24" fill="none" stroke="currentColor">
+          <svg className="h-6 w-6 text-light-text-muted" viewBox="0 0 24 24" fill="none" stroke="currentColor">
             <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M15 19l-7-7 7-7" />
           </svg>
         </Link>
@@ -139,12 +139,12 @@ export default function OrderHistoryPage() {
           <div className="text-center py-16 space-y-3">
             <p className="text-4xl">🧾</p>
             <p className="font-semibold text-light-text">Sin pedidos aún</p>
-            <p className="text-sm text-gray-400">Tus pedidos aparecerán aquí.</p>
+            <p className="text-sm text-light-text-faint">Tus pedidos aparecerán aquí.</p>
           </div>
         )}
 
         {(orders ?? []).map((order) => (
-          <div key={order.id} className="rounded-2xl bg-white border border-gray-100 overflow-hidden">
+          <div key={order.id} className="rounded-2xl bg-light-surface border border-light-divider overflow-hidden">
             {/* Collapsible header */}
             <button
               type="button"
@@ -157,15 +157,15 @@ export default function OrderHistoryPage() {
                     <span className="font-bold text-light-text text-sm">{order.orderNumber}</span>
                     <StatusPill status={order.status} />
                   </div>
-                  <p className="text-xs text-gray-500 mt-0.5">{order.restaurantName}</p>
-                  <p className="text-xs text-gray-400">
+                  <p className="text-xs text-light-text-muted mt-0.5">{order.restaurantName}</p>
+                  <p className="text-xs text-light-text-faint">
                     {formatDate(order.createdAt, { day: 'numeric', month: 'short', year: 'numeric', hour: '2-digit', minute: '2-digit' })}
                   </p>
                 </div>
                 <div className="flex flex-col items-end gap-1 flex-shrink-0">
                   <span className="font-bold text-ember-text">{formatCurrency(order.total)}</span>
                   <svg
-                    className={`h-4 w-4 text-gray-400 transition-transform ${expanded === order.id ? 'rotate-180' : ''}`}
+                    className={`h-4 w-4 text-light-text-faint transition-transform ${expanded === order.id ? 'rotate-180' : ''}`}
                     viewBox="0 0 20 20" fill="currentColor"
                   >
                     <path fillRule="evenodd" d="M5.293 7.293a1 1 0 011.414 0L10 10.586l3.293-3.293a1 1 0 111.414 1.414l-4 4a1 1 0 01-1.414 0l-4-4a1 1 0 010-1.414z" clipRule="evenodd" />
@@ -173,7 +173,7 @@ export default function OrderHistoryPage() {
                 </div>
               </div>
               {expanded !== order.id && (
-                <p className="text-xs text-gray-400 mt-1.5 truncate">
+                <p className="text-xs text-light-text-faint mt-1.5 truncate">
                   {order.items.map((i) => `${i.quantity}× ${i.name}`).join(', ')}
                 </p>
               )}
@@ -181,10 +181,10 @@ export default function OrderHistoryPage() {
 
             {/* Expanded detail */}
             {expanded === order.id && (
-              <div className="border-t border-gray-50 px-4 py-3 space-y-2">
+              <div className="border-t border-light-divider px-4 py-3 space-y-2">
                 {order.items.map((item, idx) => (
                   <div key={`${item.productId}-${idx}`} className="flex justify-between gap-3 text-sm">
-                    <span className="flex min-w-0 flex-col text-gray-700">
+                    <span className="flex min-w-0 flex-col text-light-text">
                       <span>{item.quantity}× {item.name}</span>
                       {item.modifiers.length > 0 && (
                         <span className="text-xs text-light-text-muted">{item.modifiers.join(' · ')}</span>
@@ -193,7 +193,7 @@ export default function OrderHistoryPage() {
                         <span className="text-xs italic text-light-text-muted">{item.notes}</span>
                       )}
                     </span>
-                    <span className="shrink-0 text-gray-500 tabular-nums">
+                    <span className="shrink-0 text-light-text-muted tabular-nums">
                       {formatCurrency(item.unitPrice * item.quantity)}
                     </span>
                   </div>
@@ -215,7 +215,7 @@ export default function OrderHistoryPage() {
                   </button>
                   <Link
                     to={`/tracking/${order.id}`}
-                    className="flex-1 rounded-xl border border-gray-200 text-gray-600 font-medium text-sm py-2.5 text-center hover:border-gray-300 transition-colors"
+                    className="flex-1 rounded-xl border border-light-border text-light-text-muted font-medium text-sm py-2.5 text-center hover:border-light-border-strong transition-colors"
                   >
                     Ver detalle
                   </Link>

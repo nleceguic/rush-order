@@ -86,7 +86,7 @@ export function TipPicker({ choice, onChange }: TipPickerProps) {
             />
             <span aria-hidden="true" className="pointer-events-none absolute inset-y-0 right-3 flex items-center text-15 text-light-text-muted">€</span>
           </div>
-          {invalid && <p id={errorId} role="alert" className="text-13 text-state-late-fg">{t('bill.tip.customInvalid')}</p>}
+          {invalid && <p id={errorId} role="alert" className="text-13 text-light-danger">{t('bill.tip.customInvalid')}</p>}
         </div>
       )}
     </section>
