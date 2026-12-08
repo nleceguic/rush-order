@@ -331,6 +331,22 @@
       "label": "Veure comanda",
       "aria_one": "Veure comanda: {{count}} plat, {{total}}",
       "aria_other": "Veure comanda: {{count}} plats, {{total}}"
+    },
+    "addWithOptions": "Afegir {{name}}: tria les opcions",
+    "addMoreWithOptions": "{{name}}, {{count}} a la comanda: afegir-ne un altre amb les seves opcions",
+    "product": {
+      "add":             "Afegir · {{total}}",
+      "added_one":       "Afegit a la comanda: {{name}}",
+      "added_other":     "Afegits a la comanda: {{count}} × {{name}}",
+      "choose":          "Tria: {{group}}",
+      "decrease":        "Treure'n una",
+      "increase":        "Afegir-ne una",
+      "allergens":       "Al·lèrgens",
+      "note":            "Nota per a la cuina",
+      "notePlaceholder": "P. ex.: ben fetes, sense julivert…",
+      "noteCount":       "{{count}} de {{max}} caràcters",
+      "upTo":            "fins a {{count}}",
+      "optional":        "opcional"
     }
   }
 }

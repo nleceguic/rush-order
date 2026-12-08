@@ -331,6 +331,22 @@
       "label": "View order",
       "aria_one": "View order: {{count}} dish, {{total}}",
       "aria_other": "View order: {{count}} dishes, {{total}}"
+    },
+    "addWithOptions": "Add {{name}}: choose options",
+    "addMoreWithOptions": "{{name}}, {{count}} in your order: add another with its options",
+    "product": {
+      "add":             "Add · {{total}}",
+      "added_one":       "Added to your order: {{name}}",
+      "added_other":     "Added to your order: {{count}} × {{name}}",
+      "choose":          "Choose: {{group}}",
+      "decrease":        "Remove one",
+      "increase":        "Add one",
+      "allergens":       "Allergens",
+      "note":            "Note for the kitchen",
+      "notePlaceholder": "E.g. well done, no parsley…",
+      "noteCount":       "{{count}} of {{max}} characters",
+      "upTo":            "up to {{count}}",
+      "optional":        "optional"
     }
   }
 }

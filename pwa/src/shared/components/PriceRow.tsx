@@ -21,7 +21,7 @@ export function PriceRow({ label, amount, total = false, className = '' }: Price
       ].join(' ')}
     >
       <span>{label}</span>
-      <span className="font-mono tabular-nums">{formatCurrency(amount)}</span>
+      <span className="tabular-nums">{formatCurrency(amount)}</span>
     </div>
   )
 }

@@ -8,13 +8,15 @@ interface AddButtonProps {
   name:      string
   price:     number
   onAdded?:  () => void
+  // The dish needs a choice first (its portion, say): open it instead of adding a plain unit.
+  onChoose?: () => void
 }
 
 /**
  * Adds one plain unit of a dish. Once the dish is in the order the button shows how many there
  * are, counting every cart line for it, including the ones customised in the detail sheet.
  */
-export function AddButton({ productId, name, price, onAdded }: AddButtonProps) {
+export function AddButton({ productId, name, price, onAdded, onChoose }: AddButtonProps) {
   const { t } = useTranslation()
   const addItem  = useCartStore((s) => s.addItem)
   const quantity = useCartStore((s) =>
@@ -26,10 +28,17 @@ export function AddButton({ productId, name, price, onAdded }: AddButtonProps) {
     <button
       type="button"
       onClick={() => {
+        if (onChoose !== undefined) {
+          onChoose()
+          return
+        }
         addItem({ productId, name, price })
         onAdded?.()
       }}
-      aria-label={inCart ? t('menu.addMore', { name, count: quantity }) : t('menu.add', { name })}
+      aria-label={onChoose !== undefined
+        ? t(inCart ? 'menu.addMoreWithOptions' : 'menu.addWithOptions', { name, count: quantity })
+        : inCart ? t('menu.addMore', { name, count: quantity }) : t('menu.add', { name })}
+      aria-haspopup={onChoose !== undefined ? 'dialog' : undefined}
       className={[
         'inline-flex h-touch min-w-touch shrink-0 items-center justify-center rounded-pill px-2.5 font-bold tabular-nums',
         'transition-[filter,background-color] duration-150 active:scale-95',

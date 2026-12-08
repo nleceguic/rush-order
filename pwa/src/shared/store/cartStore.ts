@@ -14,12 +14,10 @@ export function cartStorageKey(qrCode: string | null): string {
 
 const emptyCart = { items: [], round: 1, completedOrders: [] }
 
+// The same dish with the same options and note is one line; any difference is another.
 function makeKey(productId: string, notes: string | undefined, modifiers: CartModifier[]): string {
-  const modStr = [...modifiers]
-    .sort((a, b) => a.name.localeCompare(b.name))
-    .map((m) => `${m.name}:${m.value}`)
-    .join('|')
-  return `${productId}::${notes ?? ''}::${modStr}`
+  const options = modifiers.map((m) => m.optionId).sort().join('|')
+  return `${productId}::${notes ?? ''}::${options}`
 }
 
 interface AddItemInput {

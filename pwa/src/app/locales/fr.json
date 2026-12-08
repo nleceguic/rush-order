@@ -331,6 +331,22 @@
       "label": "Voir la commande",
       "aria_one": "Voir la commande : {{count}} plat, {{total}}",
       "aria_other": "Voir la commande : {{count}} plats, {{total}}"
+    },
+    "addWithOptions": "Ajouter {{name}} : choisir les options",
+    "addMoreWithOptions": "{{name}}, {{count}} dans la commande : en ajouter un autre avec ses options",
+    "product": {
+      "add":             "Ajouter · {{total}}",
+      "added_one":       "Ajouté à la commande : {{name}}",
+      "added_other":     "Ajoutés à la commande : {{count}} × {{name}}",
+      "choose":          "Choisissez : {{group}}",
+      "decrease":        "En retirer un",
+      "increase":        "En ajouter un",
+      "allergens":       "Allergènes",
+      "note":            "Note pour la cuisine",
+      "notePlaceholder": "Ex. : bien cuites, sans persil…",
+      "noteCount":       "{{count}} sur {{max}} caractères",
+      "upTo":            "jusqu'à {{count}}",
+      "optional":        "facultatif"
     }
   }
 }
