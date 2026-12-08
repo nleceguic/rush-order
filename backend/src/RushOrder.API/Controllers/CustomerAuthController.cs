@@ -54,6 +54,11 @@ public sealed class CustomerAuthController : ControllerBase
     public async Task<IActionResult> LoyaltyProfile(CancellationToken ct)
         => OkData(await _mediator.Send(new GetLoyaltyDashboardQuery(CurrentCustomerId), ct));
 
+    [HttpGet("profile/orders")]
+    [Authorize(AuthenticationSchemes = CustomerAuthentication.Scheme, Roles = CustomerAuthentication.Role)]
+    public async Task<IActionResult> OrderHistory(CancellationToken ct)
+        => OkData(await _mediator.Send(new GetCustomerOrderHistoryQuery(CurrentCustomerId), ct));
+
     public sealed record RegisterCustomerRequest(
         Guid RestaurantId, string FullName, string Email, string Password, string DeviceFingerprint);
 

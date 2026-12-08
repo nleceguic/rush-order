@@ -192,6 +192,60 @@ public sealed class CustomerAccountTests : IntegrationTestBase
             .LoyaltyPoints.Should().Be(100_000);
     }
 
+    [Fact]
+    public async Task OrderHistory_ListsOnlyTheCustomersOrders_WithTheOptionsToOrderThemAgain()
+    {
+        var (restaurantId, tableId, _) = await GetSeededIdsAsync();
+        Guid croquetasId, fullPortion;
+        using (var scope = Factory.Services.CreateScope())
+        {
+            var db = scope.ServiceProvider.GetRequiredService<AppDbContext>();
+            var croquetas = await db.Products.IgnoreQueryFilters().SingleAsync(p => p.Name == "Croquetas de jamón ibérico");
+            croquetasId = croquetas.Id;
+            fullPortion = croquetas.OptionGroups[0].Options[1].Id;
+        }
+        var ana = await RegisterAsync(restaurantId, "ana@example.com");
+        var luis = await RegisterAsync(restaurantId, "luis@example.com");
+
+        var asAna = await GuestAtTableAsync(tableId, ana.AccessToken);
+        (await asAna.PostAsJsonAsync("/api/v1/orders", new
+        {
+            tableId, source = "QR",
+            items = new[] { new { productId = croquetasId, quantity = 2, notes = "Bien doradas", optionIds = new[] { fullPortion } } },
+        })).StatusCode.Should().Be(HttpStatusCode.Created);
+        var asGuest = await GuestAtTableAsync(tableId);
+        (await asGuest.PostAsJsonAsync("/api/v1/orders", new
+        {
+            tableId, source = "QR",
+            items = new[] { new { productId = croquetasId, quantity = 1, optionIds = new[] { fullPortion } } },
+        })).StatusCode.Should().Be(HttpStatusCode.Created);
+
+        var anaHistory = await ClientWith(ana.AccessToken).GetFromJsonAsync<JsonElement>("/api/v1/profile/orders");
+        var luisHistory = await ClientWith(luis.AccessToken).GetFromJsonAsync<JsonElement>("/api/v1/profile/orders");
+
+        var order = anaHistory.GetProperty("data").EnumerateArray().Should().ContainSingle().Subject;
+        order.GetProperty("restaurantName").GetString().Should().NotBeNullOrEmpty();
+        order.GetProperty("total").GetDecimal().Should().Be(31.00m);
+        order.GetProperty("status").GetString().Should().Be("Pending");
+        var item = order.GetProperty("items").EnumerateArray().Should().ContainSingle().Subject;
+        item.GetProperty("productId").GetGuid().Should().Be(croquetasId);
+        item.GetProperty("quantity").GetInt32().Should().Be(2);
+        item.GetProperty("notes").GetString().Should().Be("Bien doradas");
+        item.GetProperty("modifiers").EnumerateArray().Select(m => m.GetString()).Should().Equal("Ración: Ración · 12 uds");
+        item.GetProperty("optionIds").EnumerateArray().Select(m => m.GetGuid()).Should().Equal(fullPortion);
+        luisHistory.GetProperty("data").GetArrayLength().Should().Be(0);
+    }
+
+    [Fact]
+    public async Task OrderHistory_NeedsACustomerToken()
+    {
+        var anonymous = await Factory.CreateClient().GetAsync("/api/v1/profile/orders");
+        var staff = await (await Auth.GetOwnerClientAsync()).GetAsync("/api/v1/profile/orders");
+
+        anonymous.StatusCode.Should().Be(HttpStatusCode.Unauthorized);
+        staff.StatusCode.Should().BeOneOf(HttpStatusCode.Unauthorized, HttpStatusCode.Forbidden);
+    }
+
     private sealed record CustomerSession(Guid CustomerId, string AccessToken, string RefreshToken);
 
     private async Task<CustomerSession> RegisterAsync(Guid restaurantId, string email)
