@@ -270,5 +270,67 @@
       "title": "We couldn't connect",
       "body": "Check your internet connection and try again."
     }
+  },
+  "menu": {
+    "back": "Back",
+    "search": "Search the menu",
+    "searchPlaceholder": "Search for a dish",
+    "searchCancel": "Cancel",
+    "signIn": "Sign in",
+    "searchEmpty": "Nothing matches “{{query}}”",
+    "categories": "Categories",
+    "filters": "Filters",
+    "diet": {
+      "vegan": "Vegan",
+      "glutenFree": "Gluten-free"
+    },
+    "hideAllergens": "Hide allergens…",
+    "hidingAllergens_one": "Without {{count}} allergen",
+    "hidingAllergens_other": "Without {{count}} allergens",
+    "allergenSheet": {
+      "title": "Hide allergens",
+      "description": "Tick the allergens you don't want to see on the menu.",
+      "clear": "Clear all",
+      "done_one": "Show {{count}} dish",
+      "done_other": "Show {{count}} dishes",
+      "none": "No dish on this menu lists allergens."
+    },
+    "allergens": {
+      "gluten": "Gluten",
+      "crustaceans": "Crustaceans",
+      "eggs": "Egg",
+      "fish": "Fish",
+      "peanuts": "Peanuts",
+      "soybeans": "Soy",
+      "dairy": "Milk",
+      "nuts": "Tree nuts",
+      "celery": "Celery",
+      "mustard": "Mustard",
+      "sesame": "Sesame",
+      "sulphites": "Sulphites",
+      "lupin": "Lupin",
+      "molluscs": "Molluscs",
+      "shellfish": "Shellfish"
+    },
+    "tags": {
+      "popular": "Most ordered",
+      "vegan": "Vegan",
+      "glutenFree": "Gluten-free"
+    },
+    "add": "Add {{name}}",
+    "addMore": "Add another {{name}}, {{count}} in your order",
+    "soldOut": "Sold out",
+    "viewDetails": "{{name}}, see details",
+    "noResults": "No dish matches your filters",
+    "noResultsHint": "Remove a filter to see more dishes.",
+    "clearFilters": "Clear filters",
+    "loadError": "The menu could not be loaded",
+    "loadErrorHint": "Check your connection and try again.",
+    "promotions": "Offers",
+    "cartBar": {
+      "label": "View order",
+      "aria_one": "View order: {{count}} dish, {{total}}",
+      "aria_other": "View order: {{count}} dishes, {{total}}"
+    }
   }
 }

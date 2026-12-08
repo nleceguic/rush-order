@@ -1,4 +1,5 @@
-import { useCartStore } from '@shared/store/cartStore'
+import { UtensilsCrossed } from 'lucide-react'
+import { AddButton } from '@features/menu/components/AddButton'
 import { formatCurrency } from '@shared/utils/format'
 import type { Recommendation } from '../hooks/useRecommendations'
 
@@ -8,109 +9,42 @@ interface RecommendationsRailProps {
   onAdd?:          (recommendation: Recommendation) => void
 }
 
-// Reused by ProductDetailSheet ("También te puede gustar") and the cart
-// drawer's CartStep ("¿Añadirías algo más?") — same card, same quick-add
-// behavior, different title/slice of the recommendation list.
+// Shared by the dish detail and the cart: same card and the same quick add as the menu.
 export function RecommendationsRail({ title, recommendations, onAdd }: RecommendationsRailProps) {
-  const addItem        = useCartStore((s) => s.addItem)
-  const updateQuantity = useCartStore((s) => s.updateQuantity)
-  const cartItems       = useCartStore((s) => s.items)
-
   if (recommendations.length === 0) return null
 
-  const handleAdd = (recommendation: Recommendation) => {
-    addItem({
-      productId: recommendation.productId,
-      name:      recommendation.name,
-      price:     recommendation.price,
-      quantity:  1,
-    })
-    onAdd?.(recommendation)
-  }
-
   return (
-    <div>
-      <p className="text-xs font-semibold text-gray-400 uppercase tracking-wider mb-2 px-5">{title}</p>
-      <div className="flex gap-3 overflow-x-auto px-5 pb-1 snap-x scrollbar-hide">
-        {recommendations.map((recommendation) => {
-          // Total units of this product in the order, across every cart line —
-          // not just the plain one — so an item added elsewhere with notes/extras
-          // still shows as selected here.
-          const matches = cartItems.filter((i) => i.productId === recommendation.productId)
-          const quantity = matches.reduce((sum, i) => sum + i.quantity, 0)
-          const plainItem = matches.find((i) => i.notes === undefined && i.modifiers.length === 0)
-          return (
-            <RecommendationCard
-              key={recommendation.productId}
-              recommendation={recommendation}
-              quantity={quantity}
-              onAdd={() => handleAdd(recommendation)}
-              onRemove={() => {
-                const target = plainItem ?? matches[0]
-                if (target !== undefined) updateQuantity(target.key, target.quantity - 1)
-              }}
-            />
-          )
-        })}
-      </div>
-    </div>
-  )
-}
-
-function RecommendationCard({
-  recommendation, quantity, onAdd, onRemove,
-}: { recommendation: Recommendation; quantity: number; onAdd: () => void; onRemove: () => void }) {
-  return (
-    <div className="flex-shrink-0 w-32 snap-start rounded-2xl border border-gray-100 bg-white overflow-hidden shadow-xs">
-      {recommendation.imageUrl !== undefined ? (
-        <img
-          src={recommendation.imageUrl}
-          alt={recommendation.name}
-          className="h-20 w-full object-cover"
-          loading="lazy"
-        />
-      ) : (
-        <div className="h-20 w-full bg-gray-100" aria-hidden />
-      )}
-      <div className="p-2">
-        <p className="text-[10px] font-medium text-ember-text truncate">{recommendation.reason}</p>
-        <p className="text-xs font-semibold text-light-text line-clamp-2 mt-0.5 min-h-[2rem]">
-          {recommendation.name}
-        </p>
-        <div className="flex items-center justify-between mt-1.5">
-          <span className="text-xs font-bold text-light-text">{formatCurrency(recommendation.price)}</span>
-          {quantity === 0 ? (
-            <button
-              type="button"
-              onClick={onAdd}
-              className="h-6 w-6 rounded-full bg-ember text-on-ember flex items-center justify-center text-sm leading-none hover:brightness-95 transition-colors"
-              aria-label={`Añadir ${recommendation.name}`}
-            >
-              +
-            </button>
-          ) : (
-            <div className="flex items-center gap-1">
-              <button
-                type="button"
-                onClick={onRemove}
-                className="h-6 w-6 rounded-full border-2 border-ember text-ember-text flex items-center justify-center text-sm leading-none hover:bg-ember-tint transition-colors"
-                aria-label={`Quitar una unidad de ${recommendation.name}`}
-              >
-                −
-              </button>
-              <span className="w-3 text-center text-xs font-bold tabular-nums">{quantity}</span>
-              <button
-                type="button"
-                onClick={onAdd}
-                className="h-6 w-6 rounded-full bg-ember text-on-ember flex items-center justify-center text-sm leading-none hover:brightness-95 transition-colors"
-                aria-label={`Añadir otra unidad de ${recommendation.name}`}
-              >
-                +
-              </button>
+    <section aria-label={title}>
+      <h2 className="mb-2 px-5 text-13 font-semibold tracking-caps text-light-text-muted uppercase">{title}</h2>
+      <ul className="scrollbar-hide flex snap-x gap-3 overflow-x-auto px-5 pb-1">
+        {recommendations.map((recommendation) => (
+          <li
+            key={recommendation.productId}
+            className="flex w-36 flex-none snap-start flex-col overflow-hidden rounded-2xl border border-light-border bg-light-surface"
+          >
+            {recommendation.imageUrl !== undefined ? (
+              <img src={recommendation.imageUrl} alt="" className="h-20 w-full object-cover" loading="lazy" />
+            ) : (
+              <span className="flex h-20 w-full items-center justify-center bg-light-image-placeholder">
+                <UtensilsCrossed aria-hidden="true" className="h-6 w-6 text-light-text-faint" strokeWidth={1.5} />
+              </span>
+            )}
+            <div className="flex flex-1 flex-col gap-1 p-2.5">
+              <p className="truncate text-12 font-medium text-ember-text">{recommendation.reason}</p>
+              <p className="line-clamp-2 min-h-[2.5em] text-13 leading-tight font-semibold">{recommendation.name}</p>
+              <div className="mt-auto flex items-center justify-between gap-1">
+                <span className="text-14 font-bold tabular-nums">{formatCurrency(recommendation.price)}</span>
+                <AddButton
+                  productId={recommendation.productId}
+                  name={recommendation.name}
+                  price={recommendation.price}
+                  onAdded={() => onAdd?.(recommendation)}
+                />
+              </div>
             </div>
-          )}
-        </div>
-      </div>
-    </div>
+          </li>
+        ))}
+      </ul>
+    </section>
   )
 }

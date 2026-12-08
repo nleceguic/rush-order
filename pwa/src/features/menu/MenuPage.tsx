@@ -81,7 +81,7 @@ export default function MenuPage() {
         {!isLoading && !isError && (
           <div className="grid grid-cols-1 gap-3">
             {products.map((product) => (
-              <ProductCard key={product.id} product={product} onViewDetails={setSelectedProduct} />
+              <ProductCard key={product.id} product={product} onOpen={setSelectedProduct} />
             ))}
             {products.length === 0 && (
               <p className="text-center text-gray-400 py-10 text-sm">

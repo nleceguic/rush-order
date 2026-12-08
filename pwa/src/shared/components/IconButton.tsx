@@ -1,4 +1,4 @@
-import type { ButtonHTMLAttributes, ReactNode } from 'react'
+import type { ButtonHTMLAttributes, ReactNode, Ref } from 'react'
 import { focusVisible } from './focus'
 
 export type IconButtonVariant = 'secondary' | 'primary' | 'ghost'
@@ -6,6 +6,7 @@ export type IconButtonVariant = 'secondary' | 'primary' | 'ghost'
 interface IconButtonProps extends Omit<ButtonHTMLAttributes<HTMLButtonElement>, 'aria-label' | 'children'> {
   // An icon has no text, so the name screen readers announce is mandatory.
   'aria-label': string
+  ref?:         Ref<HTMLButtonElement>
   variant?:     IconButtonVariant
   children:     ReactNode
 }

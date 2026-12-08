@@ -14,6 +14,8 @@ public sealed class OrderTrackingHub : Hub
 
     public static string TableGroup(Guid tableId) => $"table:{tableId}";
 
+    public static string MenuGroup(Guid restaurantId) => $"menu:{restaurantId}";
+
     // Customer joins their order's tracking group after token verification
     public async Task JoinOrderTrackingAsync(string orderId, string? verificationToken)
     {
@@ -38,5 +40,20 @@ public sealed class OrderTrackingHub : Hub
             throw new HubException("Joining a table requires a valid table session token.");
 
         await Groups.AddToGroupAsync(Context.ConnectionId, TableGroup(tableId));
+    }
+
+    /// <summary>
+    /// Subscribes a guest to availability changes on the menu of the restaurant their session
+    /// token belongs to, so a dish that sells out stops being orderable without a reload.
+    /// </summary>
+    public async Task JoinMenuAsync()
+    {
+        var user = Context.User;
+        if (user?.Identity?.IsAuthenticated != true
+            || user.FindFirstValue(QrSessionClaims.TokenUse) != QrSessionClaims.TokenUseValue
+            || !Guid.TryParse(user.FindFirstValue(QrSessionClaims.RestaurantId), out var restaurantId))
+            throw new HubException("Following the menu requires a valid table session token.");
+
+        await Groups.AddToGroupAsync(Context.ConnectionId, MenuGroup(restaurantId));
     }
 }

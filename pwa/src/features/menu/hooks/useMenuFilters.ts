@@ -1,36 +1,54 @@
-import { useState, useCallback } from 'react'
+import { useMemo } from 'react'
+import { useMenuFiltersStore } from '../store/menuFiltersStore'
+import { allergenId } from '../utils/allergens'
 import type { DietFilter, MenuCategory, MenuProduct } from '../types'
 
-export function useMenuFilters(categories: MenuCategory[]) {
-  const [activeFilters, setActiveFilters] = useState<Set<DietFilter>>(new Set())
+const DIET_TAG: Record<DietFilter, 'vegan' | 'glutenFree'> = {
+  vegan:      'vegan',
+  glutenFree: 'glutenFree',
+}
 
-  const toggleFilter = useCallback((filter: DietFilter) => {
-    setActiveFilters((prev) => {
-      const next = new Set(prev)
-      if (next.has(filter)) next.delete(filter)
-      else next.add(filter)
-      return next
-    })
-  }, [])
-
-  const clearFilters = useCallback(() => setActiveFilters(new Set()), [])
-
-  const matchesFilters = (product: MenuProduct): boolean => {
-    if (activeFilters.size === 0) return true
-    for (const filter of activeFilters) {
-      if (filter === 'vegetarian' && product.tags?.includes('vegetarian') !== true) return false
-      if (filter === 'vegan'      && product.tags?.includes('vegan')      !== true) return false
-      if (filter === 'spicy'      && product.tags?.includes('spicy')      !== true) return false
-      if (filter === 'glutenFree' && product.allergens?.includes('gluten') === true) return false
-      if (filter === 'dairyFree'  && product.allergens?.includes('dairy')  === true) return false
-    }
-    return true
+/**
+ * A dish passes a diet filter only when the restaurant tagged it, never because its allergen list
+ * happens to be empty: for someone with coeliac disease a missing allergen is not a promise.
+ */
+export function matchesFilters(
+  product:           MenuProduct,
+  diets:             readonly DietFilter[],
+  excludedAllergens: readonly string[],
+): boolean {
+  for (const diet of diets) {
+    if (product.tags?.includes(DIET_TAG[diet]) !== true) return false
   }
+  if (excludedAllergens.length > 0) {
+    const excluded = new Set(excludedAllergens)
+    if ((product.allergens ?? []).some((raw) => excluded.has(allergenId(raw)))) return false
+  }
+  return true
+}
 
-  const filteredCategories = categories.map((cat) => ({
-    ...cat,
-    products: cat.products.filter(matchesFilters),
-  }))
+export function useMenuFilters(categories: MenuCategory[]) {
+  const diets                = useMenuFiltersStore((s) => s.diets)
+  const excludedAllergens    = useMenuFiltersStore((s) => s.excludedAllergens)
+  const toggleDiet           = useMenuFiltersStore((s) => s.toggleDiet)
+  const setExcludedAllergens = useMenuFiltersStore((s) => s.setExcludedAllergens)
+  const clearFilters         = useMenuFiltersStore((s) => s.clear)
 
-  return { activeFilters, toggleFilter, clearFilters, filteredCategories }
+  const filteredCategories = useMemo(
+    () => categories.map((category) => ({
+      ...category,
+      products: category.products.filter((p) => matchesFilters(p, diets, excludedAllergens)),
+    })),
+    [categories, diets, excludedAllergens],
+  )
+
+  return {
+    diets,
+    excludedAllergens,
+    toggleDiet,
+    setExcludedAllergens,
+    clearFilters,
+    filteredCategories,
+    isFiltering: diets.length > 0 || excludedAllergens.length > 0,
+  }
 }

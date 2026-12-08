@@ -55,7 +55,9 @@ public sealed class GetPublicMenuQueryHandler : IRequestHandler<GetPublicMenuQue
         if (restaurant is null || !restaurant.IsActive) return null;
 
         var categories = await _categoryRepository.GetByRestaurantPublicAsync(restaurant.Id, cancellationToken);
-        var allProducts = await _productRepository.GetByRestaurantPublicAsync(restaurant.Id, onlyAvailable: true, cancellationToken: cancellationToken);
+        // Sold-out dishes stay on the menu, flagged, so guests see them come back during service.
+        // Ordering one is still refused when the order is created.
+        var allProducts = await _productRepository.GetByRestaurantPublicAsync(restaurant.Id, onlyAvailable: false, cancellationToken: cancellationToken);
 
         var productsByCategory = allProducts
             .GroupBy(p => p.CategoryId)

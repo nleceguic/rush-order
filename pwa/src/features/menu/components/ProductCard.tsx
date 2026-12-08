@@ -1,154 +1,108 @@
-import type { MenuProduct, ProductTag } from '../types'
-import { BlurImage } from './BlurImage'
-import { useCartStore } from '@shared/store/cartStore'
+import { UtensilsCrossed } from 'lucide-react'
+import { useTranslation } from 'react-i18next'
+import { Chip, type ChipTone } from '@shared/components/Chip'
+import { focusVisible } from '@shared/components/focus'
 import { formatCurrency } from '@shared/utils/format'
+import { BlurImage } from './BlurImage'
+import { AddButton } from './AddButton'
+import type { MenuProduct, ProductTag } from '../types'
 
-const TAG_CONFIG: Record<ProductTag, { label: string; cls: string }> = {
-  new:        { label: 'Nuevo',        cls: 'bg-blue-100 text-blue-700' },
-  popular:    { label: 'Popular',      cls: 'bg-amber-100 text-amber-700' },
-  vegetarian: { label: 'Vegetariano',  cls: 'bg-green-100 text-green-700' },
-  vegan:      { label: 'Vegano',       cls: 'bg-emerald-100 text-emerald-700' },
-  spicy:      { label: 'Picante 🌶️',  cls: 'bg-red-100 text-red-700' },
-  glutenFree: { label: 'Sin Gluten',   cls: 'bg-yellow-100 text-yellow-700' },
-  dairyFree:  { label: 'Sin Lactosa',  cls: 'bg-sky-100 text-sky-700' },
+// Only the tags the visual system has a colour for are shown on the card.
+const CARD_TAGS: Partial<Record<ProductTag, ChipTone>> = {
+  popular:    'popular',
+  vegan:      'vegan',
+  glutenFree: 'gluten-free',
 }
 
 interface ProductCardProps {
-  product:       MenuProduct
-  onViewDetails: (product: MenuProduct) => void
+  product: MenuProduct
+  onOpen:  (product: MenuProduct) => void
 }
 
-export function ProductCard({ product, onViewDetails }: ProductCardProps) {
-  const addItem = useCartStore((s) => s.addItem)
-  const updateQuantity = useCartStore((s) => s.updateQuantity)
+export function ProductCard({ product, onOpen }: ProductCardProps) {
+  const { t } = useTranslation()
+  const soldOut = !product.isAvailable
+  const tags = (product.tags ?? []).filter((tag) => CARD_TAGS[tag] !== undefined)
+  const open = soldOut ? undefined : () => onOpen(product)
+  // Dim the dish but not the "sold out" label, which has to stay readable.
+  const dim = soldOut ? 'opacity-50' : ''
 
-  // Total units of this product in the order, across every cart line —
-  // including ones added with notes/extras from the detail sheet — not just
-  // the plain (no customization) line the +/- buttons add to.
-  const quantity = useCartStore((s) =>
-    s.items.reduce((sum, i) => (i.productId === product.id ? sum + i.quantity : sum), 0),
+  const emptyPhoto = (
+    <span className="flex h-24 w-24 items-center justify-center rounded-xl bg-light-image-placeholder">
+      <UtensilsCrossed aria-hidden="true" className="h-8 w-8 text-light-text-faint" strokeWidth={1.5} />
+    </span>
   )
-  const plainItem = useCartStore((s) =>
-    s.items.find((i) => i.productId === product.id && i.notes === undefined && i.modifiers.length === 0),
-  )
-
-  const handleIncrement = (e: React.MouseEvent) => {
-    e.stopPropagation()
-    if (!product.isAvailable) return
-    addItem({ productId: product.id, name: product.name, price: product.price })
-  }
-
-  const handleDecrement = (e: React.MouseEvent) => {
-    e.stopPropagation()
-    if (plainItem !== undefined) {
-      updateQuantity(plainItem.key, plainItem.quantity - 1)
-      return
-    }
-    // No plain line — every unit of this product in the cart is customized
-    // (notes/extras). Fall back to trimming the first such line instead of
-    // doing nothing.
-    const customized = useCartStore.getState().items.find((i) => i.productId === product.id)
-    if (customized !== undefined) updateQuantity(customized.key, customized.quantity - 1)
-  }
+  const photo = product.imageUrl !== undefined ? (
+    <BlurImage
+      src={product.imageUrl}
+      alt=""
+      placeholder={product.imagePlaceholder}
+      className="h-24 w-24 rounded-xl"
+      fallback={emptyPhoto}
+    />
+  ) : emptyPhoto
 
   return (
     <article
-      role="button"
-      tabIndex={0}
-      onClick={() => { if (product.isAvailable) onViewDetails(product) }}
-      onKeyDown={(e) => { if (e.key === 'Enter') onViewDetails(product) }}
-      className="relative flex gap-3 rounded-xl border border-gray-100 bg-white p-3 shadow-xs cursor-pointer hover:shadow-md transition-shadow focus:outline-hidden focus:ring-2 focus:ring-ember"
+      data-product-id={product.id}
+      aria-disabled={soldOut || undefined}
+      className="flex gap-3 rounded-2xl border border-light-border bg-light-surface p-3"
     >
-      {/* Image — stretches to match the height of the text column */}
-      {product.imageUrl !== undefined && (
-        <div className="relative flex-shrink-0 w-24">
-          <BlurImage
-            src={product.imageUrl}
-            alt={`Foto de ${product.name}`}
-            placeholder={product.imagePlaceholder}
-            className="h-full w-24 rounded-lg"
-            sizes="96px"
-          />
-          {!product.isAvailable && (
-            <div className="absolute inset-0 rounded-lg bg-black/50 flex items-center justify-center">
-              <span className="text-white text-[10px] font-semibold text-center px-1">No disponible</span>
-            </div>
-          )}
-        </div>
+      {open === undefined ? (
+        <div className={`flex-none self-start ${dim}`}>{photo}</div>
+      ) : (
+        <button
+          type="button"
+          onClick={open}
+          tabIndex={-1}
+          aria-hidden="true"
+          className="flex-none self-start rounded-xl"
+        >
+          {photo}
+        </button>
       )}
 
-      {/* Content */}
-      <div className="flex flex-1 flex-col min-w-0">
-        {/* Tags */}
-        {product.tags !== undefined && product.tags.length > 0 && (
-          <div className="flex flex-wrap gap-1 mb-1">
-            {product.tags.slice(0, 2).map((tag) => {
-              const cfg: { label: string; cls: string } | undefined = TAG_CONFIG[tag]
-              if (cfg === undefined) return null
-              return (
-                <span key={tag} className={`text-[10px] font-medium px-1.5 py-0.5 rounded-full ${cfg.cls}`}>
-                  {cfg.label}
-                </span>
-              )
-            })}
+      <div className="flex min-w-0 flex-1 flex-col gap-1.5">
+        {tags.length > 0 && (
+          <div className={`flex flex-wrap gap-1.5 ${dim}`}>
+            {tags.map((tag) => (
+              <Chip key={tag} variant="tag" tone={CARD_TAGS[tag] ?? 'popular'}>
+                {t(`menu.tags.${tag}`)}
+              </Chip>
+            ))}
           </div>
         )}
 
-        {/* Name */}
-        <h3 className="font-semibold text-light-text text-sm line-clamp-2 leading-snug">{product.name}</h3>
+        <h3 className={`text-15 font-semibold leading-snug ${dim}`}>
+          {open === undefined ? (
+            product.name
+          ) : (
+            <button
+              type="button"
+              onClick={open}
+              aria-label={t('menu.viewDetails', { name: product.name })}
+              className={`rounded-sm text-left ${focusVisible}`}
+            >
+              {product.name}
+            </button>
+          )}
+        </h3>
 
-        {/* Description */}
-        {product.description !== undefined && (
-          <p className="mt-0.5 text-xs text-gray-500 line-clamp-2">{product.description}</p>
+        {product.description !== undefined && product.description !== '' && (
+          <p className={`line-clamp-2 text-13 leading-[1.4] text-light-text-muted ${dim}`}>{product.description}</p>
         )}
 
-        {/* Price + Add */}
-        <div className="flex items-center justify-between mt-auto pt-2">
-          <span className="font-bold text-light-text text-sm">{formatCurrency(product.price)}</span>
-          {quantity === 0 ? (
-            <button
-              onClick={handleIncrement}
-              disabled={!product.isAvailable}
-              aria-label={`Añadir ${product.name} al pedido`}
-              className="h-7 w-7 rounded-full bg-ember text-on-ember flex items-center justify-center hover:brightness-95 disabled:opacity-40 transition-colors flex-shrink-0"
-            >
-              <svg className="h-4 w-4" viewBox="0 0 20 20" fill="currentColor" aria-hidden>
-                <path
-                  fillRule="evenodd"
-                  d="M10 3a1 1 0 011 1v5h5a1 1 0 110 2h-5v5a1 1 0 11-2 0v-5H4a1 1 0 110-2h5V4a1 1 0 011-1z"
-                  clipRule="evenodd"
-                />
-              </svg>
-            </button>
+        <div className="mt-auto flex items-center justify-between gap-2">
+          <span className={`text-15 font-bold tabular-nums ${dim}`}>{formatCurrency(product.price)}</span>
+          {soldOut ? (
+            <span className="inline-flex h-touch items-center text-13 font-semibold text-light-text">
+              {t('menu.soldOut')}
+            </span>
           ) : (
-            <div className="flex items-center gap-2 flex-shrink-0" onClick={(e) => e.stopPropagation()}>
-              <button
-                onClick={handleDecrement}
-                aria-label={`Quitar una unidad de ${product.name}`}
-                className="h-7 w-7 rounded-full border-2 border-ember text-ember-text flex items-center justify-center hover:bg-ember-tint transition-colors"
-              >
-                −
-              </button>
-              <span className="w-4 text-center text-sm font-bold tabular-nums">{quantity}</span>
-              <button
-                onClick={handleIncrement}
-                disabled={!product.isAvailable}
-                aria-label={`Añadir otra unidad de ${product.name}`}
-                className="h-7 w-7 rounded-full bg-ember text-on-ember flex items-center justify-center hover:brightness-95 disabled:opacity-40 transition-colors"
-              >
-                +
-              </button>
-            </div>
+            <AddButton productId={product.id} name={product.name} price={product.price} />
           )}
         </div>
       </div>
-
-      {/* Sold-out overlay (no image variant) */}
-      {!product.isAvailable && product.imageUrl === undefined && (
-        <div className="absolute inset-0 rounded-xl bg-gray-100/80 flex items-center justify-center pointer-events-none">
-          <span className="text-gray-500 text-sm font-medium">No disponible</span>
-        </div>
-      )}
     </article>
   )
 }

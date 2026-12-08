@@ -109,6 +109,12 @@ public class ApiFactory : WebApplicationFactory<Program>, IAsyncLifetime
         await conn.OpenAsync();
         await _respawner!.ResetAsync(conn);
 
+        // The reseed gives every row a new id, so anything cached from the previous test (the
+        // public menu is cached by QR code, which the seed keeps) would point at rows that are gone.
+        var flush = await _redis.ExecAsync(["redis-cli", "FLUSHALL"]);
+        if (flush.ExitCode != 0)
+            throw new InvalidOperationException($"Could not flush Redis between tests: {flush.Stderr}");
+
         using var scope = Services.CreateScope();
         await using var db = CreateOwnerDbContext(scope);
         var seeder = new DatabaseSeeder();

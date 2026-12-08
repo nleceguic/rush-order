@@ -37,19 +37,18 @@ test.describe('Complete customer journey — QR to order confirmation', () => {
     // Wait for product cards to appear (skeleton resolved)
     await menu.waitForMenuLoaded()
 
-    // ── 3. Apply "Vegetariano" filter ────────────────────────────────────────
-    await menu.filterBy('Vegetariano')
-    await expect(page.getByRole('group', { name: 'Filtros de dieta' })
-      .getByText('Vegetariano')).toHaveAttribute('aria-pressed', 'true')
+    // ── 3. Apply the "Vegano" filter ─────────────────────────────────────────
+    await menu.filterBy('Vegano')
+    expect(await menu.isFilterActive('Vegano')).toBe(true)
 
     // Products may be reduced — check there are still visible cards or "no results" message
-    const hasProducts  = await page.locator('article[role="button"]').count()
-    const hasNoResults = await page.getByText('Sin resultados').isVisible().catch(() => false)
+    const hasProducts  = await page.locator('article[data-product-id]').count()
+    const hasNoResults = await page.getByText('Ningún plato cumple los filtros').isVisible().catch(() => false)
     expect(hasProducts > 0 || hasNoResults).toBe(true)
 
     // ── 4. Deactivate filter and add 2 products to cart ──────────────────────
     // Deactivate to ensure products are available
-    await menu.filterBy('Vegetariano')
+    await menu.filterBy('Vegano')
     await menu.waitForMenuLoaded()
 
     await menu.addFirstAvailableProduct()
@@ -65,10 +64,10 @@ test.describe('Complete customer journey — QR to order confirmation', () => {
     const rowCount = await itemRows.count()
     // If no data-testid, count via product name rows inside the cart sheet
     if (rowCount === 0) {
-      // Fallback: floating button aria-label has count
-      const floatingBtn = page.getByRole('button', { name: /Ver carrito/ })
-      const ariaLabel   = await floatingBtn.getAttribute('aria-label').catch(() => '')
-      expect(ariaLabel).toMatch(/[1-9]\d*\s+ítem/)
+      // Fallback: the order bar's accessible name carries the count
+      const orderBar  = page.getByRole('button', { name: /^Ver pedido/ })
+      const ariaLabel = await orderBar.getAttribute('aria-label').catch(() => '')
+      expect(ariaLabel).toMatch(/[1-9]\d*\s+platos?/)
     }
 
     // ── 6. Complete order through multi-step cart flow ───────────────────────
