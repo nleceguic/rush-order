@@ -13,7 +13,8 @@ public record AddItemToOrderCommand(
     Guid OrderId,
     Guid ProductId,
     int Quantity,
-    string? Notes = null) : ICommand<Unit>;
+    string? Notes = null,
+    IReadOnlyList<Guid>? OptionIds = null) : ICommand<Unit>;
 
 // --- Validator ---
 
@@ -24,6 +25,12 @@ public sealed class AddItemToOrderCommandValidator : AbstractValidator<AddItemTo
         RuleFor(x => x.OrderId).NotEmpty();
         RuleFor(x => x.ProductId).NotEmpty();
         RuleFor(x => x.Quantity).InclusiveBetween(1, 50);
+        RuleFor(x => x.Notes)
+            .MaximumLength(OrderItemPricing.MaxNotesLength)
+            .WithMessage($"Notes for the kitchen are at most {OrderItemPricing.MaxNotesLength} characters.");
+        RuleFor(x => x.OptionIds)
+            .Must(ids => ids is null || ids.Count <= OrderItemPricing.MaxOptionIds)
+            .WithMessage("Too many options on one item.");
     }
 }
 
@@ -66,7 +73,8 @@ public sealed class AddItemToOrderCommandHandler : IRequestHandler<AddItemToOrde
         if (!product.IsAvailable)
             throw new BusinessRuleException($"Product '{product.Name}' is not available.");
 
-        order.AddItem(product.Id, product.Name, product.Price, request.Quantity, request.Notes);
+        var priced = OrderItemPricing.PriceFor(product, request.OptionIds);
+        order.AddItem(product.Id, product.Name, priced.UnitPrice, request.Quantity, request.Notes, priced.Modifiers);
 
         await _orderRepository.UpdateAsync(order, cancellationToken);
         await _unitOfWork.SaveChangesAsync(cancellationToken);

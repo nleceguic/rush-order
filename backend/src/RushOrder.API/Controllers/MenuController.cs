@@ -153,6 +153,22 @@ public sealed class MenuController : ApiController
             return OkData(isAvailable);
         });
 
+    // PUT /api/v1/menu/products/{id}/options
+    [HttpPut("products/{id:guid}/options")]
+    [Authorize(Roles = "Admin,Owner,Manager")]
+    [ProducesResponseType(StatusCodes.Status204NoContent)]
+    [ProducesResponseType(typeof(ApiResponse<object>), StatusCodes.Status404NotFound)]
+    [ProducesResponseType(typeof(ApiResponse<object>), StatusCodes.Status422UnprocessableEntity)]
+    public Task<IActionResult> SetProductOptions(
+        Guid id,
+        [FromBody] IReadOnlyList<ProductOptionGroupInput> groups,
+        CancellationToken ct) =>
+        ExecuteAsync(async () =>
+        {
+            await Mediator.Send(new SetProductOptionGroupsCommand(id, groups), ct);
+            return NoContent();
+        });
+
     // DELETE /api/v1/menu/products/{id}
     [HttpDelete("products/{id:guid}")]
     [Authorize(Roles = "Admin,Owner")]

@@ -249,7 +249,7 @@ public sealed class CustomerAccountTests : IntegrationTestBase
         var restaurant = await db.Restaurants.IgnoreQueryFilters().FirstAsync();
         var table = await db.Tables.IgnoreQueryFilters().FirstAsync(t => t.RestaurantId == restaurant.Id);
         var product = await db.Products.IgnoreQueryFilters()
-            .FirstAsync(p => p.RestaurantId == restaurant.Id && p.IsAvailable);
+            .FirstAsync(p => p.RestaurantId == restaurant.Id && p.IsAvailable && p.OptionGroups.Count == 0);
 
         return (restaurant.Id, table.Id, product.Id);
     }

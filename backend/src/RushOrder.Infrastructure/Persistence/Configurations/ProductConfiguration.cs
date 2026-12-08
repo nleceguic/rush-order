@@ -51,6 +51,17 @@ public sealed class ProductConfiguration : IEntityTypeConfiguration<Product>
                 v => v.Aggregate(0, (h, t) => HashCode.Combine(h, t.GetHashCode())),
                 v => (IReadOnlyList<ProductTag>)v.ToList()));
 
+        // Option groups are only ever read and replaced together with their product,
+        // so they live in a jsonb column and share the product's row-level security.
+        builder.OwnsMany(p => p.OptionGroups, groups =>
+        {
+            groups.ToJson("option_groups");
+            groups.Property(g => g.Selection).HasConversion<string>();
+            groups.OwnsMany(g => g.Options);
+            groups.Navigation(g => g.Options).HasField("_options").UsePropertyAccessMode(PropertyAccessMode.Field);
+        });
+        builder.Navigation(p => p.OptionGroups).HasField("_optionGroups").UsePropertyAccessMode(PropertyAccessMode.Field);
+
         builder.HasIndex(p => new { p.CategoryId, p.IsAvailable, p.SortOrder });
     }
 }

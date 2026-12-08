@@ -9,6 +9,7 @@ public sealed class Product : TenantEntity
 {
     private readonly List<string> _allergens = [];
     private readonly List<ProductTag> _tags = [];
+    private readonly List<ProductOptionGroup> _optionGroups = [];
 
     public Guid CategoryId { get; private set; }
     public Guid RestaurantId { get; private set; }
@@ -23,6 +24,7 @@ public sealed class Product : TenantEntity
     public int? StockQuantity { get; private set; }
     public int SortOrder { get; private set; }
     public int PreparationMinutes { get; private set; }
+    public IReadOnlyList<ProductOptionGroup> OptionGroups => _optionGroups.AsReadOnly();
 
     private Product() { } // EF Core
 
@@ -129,5 +131,71 @@ public sealed class Product : TenantEntity
     {
         ImageUrl = imageUrl;
         UpdatedAt = DateTimeOffset.UtcNow;
+    }
+
+    public void SetOptionGroups(IEnumerable<ProductOptionGroupSpec> groups)
+    {
+        ArgumentNullException.ThrowIfNull(groups);
+
+        var built = groups
+            .Select(g => new ProductOptionGroup(
+                g.Id ?? Guid.NewGuid(),
+                g.Name,
+                g.Selection,
+                g.Required,
+                g.MaxSelections,
+                g.Options.Select(o => new ProductOption(o.Id ?? Guid.NewGuid(), o.Name, o.Supplement, o.IsAvailable))))
+            .ToList();
+
+        // A guest's cart refers to options by id, so an id must name exactly one option.
+        var groupIds = built.Select(g => g.Id).ToList();
+        var optionIds = built.SelectMany(g => g.Options).Select(o => o.Id).ToList();
+        if (groupIds.Distinct().Count() != groupIds.Count || optionIds.Distinct().Count() != optionIds.Count)
+            throw new ArgumentException("Option group and option ids must be unique within a product.", nameof(groups));
+
+        _optionGroups.Clear();
+        _optionGroups.AddRange(built);
+        UpdatedAt = DateTimeOffset.UtcNow;
+    }
+
+    // Prices one unit with the options a guest picked and checks the picks against
+    // each group's rules. The client shows the same total, but only this one is charged.
+    public PricedSelection PriceSelection(IReadOnlyCollection<Guid> optionIds)
+    {
+        ArgumentNullException.ThrowIfNull(optionIds);
+
+        if (optionIds.Distinct().Count() != optionIds.Count)
+            throw new InvalidOperationException($"An option of '{Name}' was picked twice.");
+
+        var known = _optionGroups.SelectMany(g => g.Options).Select(o => o.Id).ToHashSet();
+        var unknown = optionIds.Where(id => !known.Contains(id)).ToList();
+        if (unknown.Count > 0)
+            throw new InvalidOperationException($"Option {unknown[0]} does not belong to '{Name}'.");
+
+        var price = Price;
+        var modifiers = new List<string>();
+
+        foreach (var group in _optionGroups)
+        {
+            var picked = group.Options.Where(o => optionIds.Contains(o.Id)).ToList();
+
+            if (group.Required && picked.Count == 0)
+                throw new InvalidOperationException($"Choose an option for '{group.Name}' in '{Name}'.");
+
+            var limit = group.Selection == OptionSelection.Single ? 1 : group.MaxSelections ?? group.Options.Count;
+            if (picked.Count > limit)
+                throw new InvalidOperationException($"At most {limit} options can be chosen for '{group.Name}' in '{Name}'.");
+
+            foreach (var option in picked)
+            {
+                if (!option.IsAvailable)
+                    throw new InvalidOperationException($"'{option.Name}' is not available for '{Name}'.");
+
+                price += new Money(option.Supplement, Price.Currency);
+                modifiers.Add($"{group.Name}: {option.Name}");
+            }
+        }
+
+        return new PricedSelection(price, modifiers);
     }
 }

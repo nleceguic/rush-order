@@ -139,7 +139,13 @@ public sealed class Order : TenantEntity
         if (Status is OrderStatus.Paid or OrderStatus.Cancelled)
             throw new InvalidOperationException($"Cannot add items to an order in status {Status}.");
 
-        var existing = _items.FirstOrDefault(i => i.ProductId == productId && i.Notes == notes);
+        // A half portion and a full one of the same dish are different lines in the kitchen.
+        var modifierList = modifiers?.Where(m => !string.IsNullOrWhiteSpace(m)).ToList() ?? [];
+        var existing = _items.FirstOrDefault(i =>
+            i.ProductId == productId
+            && i.Notes == notes?.Trim()
+            && i.UnitPrice == unitPrice
+            && i.Modifiers.SequenceEqual(modifierList));
         if (existing is not null)
         {
             existing.UpdateQuantity(existing.Quantity + quantity);

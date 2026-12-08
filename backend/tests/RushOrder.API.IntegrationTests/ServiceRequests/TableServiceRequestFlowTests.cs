@@ -154,7 +154,7 @@ public sealed class TableServiceRequestFlowTests : RlsIntegrationTestBase
         // Any available product of the table's restaurant will do; the database is the quickest
         // place to find one.
         var productId = await AsOwnerAsync(db => db.Products.IgnoreQueryFilters()
-            .Where(p => p.IsAvailable && db.Tables.IgnoreQueryFilters()
+            .Where(p => p.IsAvailable && p.OptionGroups.Count == 0 && db.Tables.IgnoreQueryFilters()
                 .Any(t => t.Id == tableId && t.RestaurantId == p.RestaurantId))
             .Select(p => p.Id)
             .FirstAsync());
@@ -163,7 +163,7 @@ public sealed class TableServiceRequestFlowTests : RlsIntegrationTestBase
         {
             tableId,
             customerId = (Guid?)null,
-            items = new[] { new { productId, quantity = 1, notes = (string?)null, modifiers = Array.Empty<string>() } },
+            items = new[] { new { productId, quantity = 1, notes = (string?)null } },
             notes = (string?)null,
             source = "QR"
         });
