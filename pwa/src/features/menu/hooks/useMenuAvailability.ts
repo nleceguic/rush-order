@@ -49,8 +49,7 @@ export function useMenuAvailability(qrCode: string, enabled: boolean): void {
     let connection: HubConnection | undefined
 
     const connect = async () => {
-      // Live updates are a refinement of a menu that is already on screen, so the client
-      // library is fetched after it instead of delaying the first paint of the dishes.
+      // Live updates refine a menu already on screen, so the client library comes after it.
       const signalR = await import('@microsoft/signalr')
       if (stopped) return
       const hub = new signalR.HubConnectionBuilder()
@@ -87,11 +86,15 @@ export function useMenuAvailability(qrCode: string, enabled: boolean): void {
       }
       await start()
     }
-    // Without the library (offline, say) the menu simply stays without live updates.
-    connect().catch(() => undefined)
+    // Once the page has finished loading, so the connection does not compete with the dishes
+    // and their photos. Without the library (offline, say) the menu stays without live updates.
+    const begin = () => { connect().catch(() => undefined) }
+    if (document.readyState === 'complete') begin()
+    else window.addEventListener('load', begin, { once: true })
 
     return () => {
       stopped = true
+      window.removeEventListener('load', begin)
       clearTimeout(retry)
       void connection?.stop()
     }
