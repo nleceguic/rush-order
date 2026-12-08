@@ -46,7 +46,7 @@ export const ENDPOINTS = {
   profile: {
     me:                  '/profile/me',
     avatar:              '/profile/me/avatar',
-    history:             '/profile/orders',
+    history:             '/v1/profile/orders',
     historyById:         (id: string) => `/profile/orders/${id}`,
     paymentMethods:      '/profile/payment-methods',
     deletePaymentMethod: (id: string) => `/profile/payment-methods/${id}`,

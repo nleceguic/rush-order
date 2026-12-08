@@ -19,6 +19,17 @@ public sealed class OrderRepository : Repository<Order>, IOrderRepository
             .IgnoreQueryFilters()
             .FirstOrDefaultAsync(o => o.Id == id, cancellationToken);
 
+    public async Task<IReadOnlyList<Order>> GetRecentByCustomerAsync(
+        Guid customerId,
+        int count,
+        CancellationToken cancellationToken = default)
+        => await DbSet
+            .AsNoTracking()
+            .Where(o => o.CustomerId == customerId)
+            .OrderByDescending(o => o.CreatedAt)
+            .Take(count)
+            .ToListAsync(cancellationToken);
+
     public async Task<IReadOnlyList<Order>> GetActiveByRestaurantAsync(
         Guid restaurantId,
         CancellationToken cancellationToken = default)
