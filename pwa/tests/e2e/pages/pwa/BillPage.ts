@@ -1,4 +1,4 @@
-import { type FrameLocator, type Page } from '@playwright/test'
+import { expect, type FrameLocator, type Page } from '@playwright/test'
 
 export class BillPage {
   readonly page: Page
@@ -9,7 +9,11 @@ export class BillPage {
 
   async goto(qrCode: string): Promise<void> {
     await this.page.goto(`/menu/${qrCode}/bill`)
-    await this.page.getByRole('heading', { level: 1, name: 'La cuenta' }).waitFor()
+    await this.waitForBill()
+  }
+
+  async waitForBill(): Promise<void> {
+    await expect(this.page.getByRole('heading', { level: 1, name: 'La cuenta' })).toBeVisible()
   }
 
   /** Opens the card sheet and fills Stripe's Payment Element, which lives in an iframe. */
@@ -26,3 +30,10 @@ export class BillPage {
     await this.page.getByRole('dialog').getByRole('button', { name: /^Pagar / }).click()
   }
 }
+
+export const TEST_CARDS = {
+  succeeds: '4242424242424242',
+  declined: '4000000000000002',
+  expiry:   '12/34',
+  cvc:      '123',
+} as const

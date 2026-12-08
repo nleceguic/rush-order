@@ -1,76 +1,56 @@
-import { type Page, type Locator } from '@playwright/test'
+import { expect, type Page, type Locator } from '@playwright/test'
 
 export class MenuPage {
   readonly page: Page
   readonly restaurantName: Locator
-  readonly filterBar: Locator
-  readonly loadingSpinner: Locator
+  readonly dishes: Locator
 
   constructor(page: Page) {
-    this.page          = page
+    this.page           = page
     this.restaurantName = page.getByRole('banner').getByRole('heading', { level: 1 })
-    this.filterBar      = page.getByRole('group', { name: 'Filtros' })
-    this.loadingSpinner = page.locator('[class*="Spinner"], [aria-label="Cargando"]')
+    this.dishes         = page.locator('article[data-product-id]')
   }
 
-  async goto(qrToken: string): Promise<void> {
-    await this.page.goto(`/menu/${qrToken}/order`)
-    // Wait for skeleton to resolve: either restaurant name appears or error state
-    await this.page.waitForFunction(() => {
-      const spinner = document.querySelector('[class*="animate-spin"]')
-      return spinner === null
-    }, { timeout: 15_000 })
+  /** Scanning the QR code lands on the welcome screen of the table. */
+  async scan(qrCode: string): Promise<void> {
+    await this.page.goto(`/menu/${qrCode}`)
+    await expect(this.page.getByRole('button', { name: 'Ver la carta y pedir' })).toBeVisible()
+  }
+
+  async goto(qrCode: string): Promise<void> {
+    await this.page.goto(`/menu/${qrCode}/order`)
+    await this.waitForMenuLoaded()
   }
 
   async waitForMenuLoaded(): Promise<void> {
-    // Every dish is an article carrying its product id — wait for at least one
-    await this.page.waitForSelector('article[data-product-id]', { timeout: 15_000 })
+    await expect(this.dishes.first()).toBeVisible({ timeout: 15_000 })
   }
 
-  async getCategoryList(): Promise<string[]> {
-    return this.page.getByRole('navigation', { name: 'Categorías' }).getByRole('button').allTextContents()
+  /** The first dish on sale that goes straight into the order, without choosing options. */
+  firstQuickDish(): Locator {
+    return this.dishes.filter({ has: this.page.getByRole('button', { name: /^Añadir / }) }).first()
   }
 
-  async filterBy(filterLabel: string): Promise<void> {
-    await this.filterBar.getByText(filterLabel, { exact: false }).click()
+  async filterBy(label: string): Promise<void> {
+    await this.page.getByRole('button', { name: label, exact: true }).click()
   }
 
-  async isFilterActive(filterLabel: string): Promise<boolean> {
-    const btn = this.filterBar.getByText(filterLabel, { exact: false })
-    const pressed = await btn.getAttribute('aria-pressed')
-    return pressed === 'true'
-  }
-
-  async getVisibleProductNames(): Promise<string[]> {
-    const cards = this.page.locator('article[data-product-id] h3')
-    return cards.allTextContents()
-  }
-
-  async addProductToCart(productName: string): Promise<void> {
-    const addBtn = this.page.getByRole('button', {
-      name: new RegExp(`Añadir ${productName}`, 'i'),
-    })
-    await addBtn.first().click()
-  }
-
-  /** Adds one unit of the first dish on sale; sold-out dishes have no add button. */
-  async addFirstAvailableProduct(): Promise<string> {
-    const card = this.page.locator('article[data-product-id]')
-      .filter({ has: this.page.getByRole('button', { name: /^Añadir / }) })
-      .first()
-    const name = (await card.locator('h3').textContent())?.trim() ?? ''
-    await card.getByRole('button', { name: /^Añadir / }).click()
-    return name
+  async openDish(dish: Locator): Promise<Locator> {
+    await dish.locator('h3 button').click()
+    const sheet = this.page.getByRole('dialog')
+    await expect(sheet).toBeVisible()
+    return sheet
   }
 
   async openCart(): Promise<void> {
-    // The order bar appears once the cart has something in it
     await this.page.getByRole('button', { name: /^Ver pedido/ }).click()
+    await this.page.waitForURL(/\/menu\/[^/]+\/cart$/)
   }
 
-  /** Sends the order from the cart screen; the guest lands on tracking. */
-  async confirmOrder(): Promise<void> {
+  /** Sends the order from the cart screen; the guest lands on tracking. Returns the order id. */
+  async sendOrder(): Promise<string> {
     await this.page.getByRole('button', { name: /^Enviar a cocina/ }).click()
-    await this.page.waitForURL(/\/tracking\/[0-9a-f-]+/, { timeout: 20_000 })
+    await this.page.waitForURL(/\/menu\/[^/]+\/orders\/[0-9a-f-]+$/, { timeout: 20_000 })
+    return this.page.url().split('/orders/')[1] ?? ''
   }
 }

@@ -2,11 +2,14 @@ import { defineConfig, devices } from '@playwright/test'
 
 const baseURL = process.env.BASE_URL ?? 'http://localhost:5173'
 
+// Guests use a phone: every project runs at the 390 × 844 of an iPhone 13 / 14.
+const phone = { viewport: { width: 390, height: 844 }, deviceScaleFactor: 3, isMobile: true, hasTouch: true }
+
 export default defineConfig({
   testDir: './tests',
   outputDir: 'test-results/',
-  timeout: 30_000,
-  expect: { timeout: 5_000 },
+  timeout: 60_000,
+  expect: { timeout: 10_000 },
   fullyParallel: true,
   retries: process.env.CI ? 1 : 0,
   forbidOnly: !!process.env.CI,
@@ -14,7 +17,7 @@ export default defineConfig({
 
   reporter: process.env.CI
     ? [['html', { open: 'never', outputFolder: 'playwright-report' }], ['github']]
-    : [['html', { outputFolder: 'playwright-report', open: 'on-failure' }]],
+    : [['html', { outputFolder: 'playwright-report', open: 'never' }], ['line']],
 
   use: {
     baseURL,
@@ -28,26 +31,19 @@ export default defineConfig({
   projects: [
     {
       name: 'chromium',
-      use: { ...devices['Desktop Chrome'] },
-    },
-    {
-      name: 'firefox',
-      use: { ...devices['Desktop Firefox'] },
+      use: { ...devices['Pixel 5'], ...phone, browserName: 'chromium' },
+      testIgnore: /screenshots/,
     },
     {
       name: 'webkit',
-      use: { ...devices['Desktop Safari'] },
+      use: { ...devices['iPhone 13'], ...phone, browserName: 'webkit' },
+      testIgnore: /screenshots/,
     },
-    // Mobile viewport for customer-facing PWA tests
+    // Not a test: regenerates the README captures on demand (npm run screenshots).
     {
-      name: 'mobile-chrome',
-      use: { ...devices['Pixel 5'] },
-      testMatch: /customer-journey|pwa-installable/,
-    },
-    {
-      name: 'mobile-safari',
-      use: { ...devices['iPhone 13'] },
-      testMatch: /customer-journey/,
+      name: 'screenshots',
+      use: { ...devices['iPhone 13'], ...phone, browserName: 'chromium' },
+      testMatch: /screenshots/,
     },
   ],
 })

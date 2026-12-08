@@ -1,45 +1,48 @@
-import { test as base, type Page, expect } from '@playwright/test'
+import { test as base, expect } from '@playwright/test'
+import { RestaurantApiHelper, type DemoTable } from '../helpers/RestaurantApiHelper'
 
 export { expect }
 
-export const TEST_QR_TOKEN = 'TEST_QR_001'
-export const OWNER_EMAIL   = 'owner@demo.com'
-export const DEMO_PASSWORD = 'Demo1234!'
-export const API_BASE_URL  = process.env.API_BASE_URL ?? 'http://localhost:5143'
+/** Mesa 1 keeps a fixed QR code in the demo seed; read-only checks use it. */
+export const DEMO_QR = process.env.TEST_QR_TOKEN ?? 'DEMOTABLE001'
+
+/**
+ * The demo tables each spec sends orders to, one per browser, so parallel tests never share a
+ * bill. Mesa 1 is left for read-only checks, and Mesa 5 is skipped: the seed leaves it paid and
+ * waiting to be cleaned, and a table in that state takes no orders.
+ */
+const TABLES = {
+  journey:      ['Mesa 2', 'Mesa 3'],
+  offline:      ['Mesa 4', 'Mesa 6'],
+  payment:      ['Mesa 7', 'Mesa 8'],
+  screens:      ['Mesa 9', 'Mesa 10'],
+  keyboard:     ['Mesa 11', 'Mesa 12'],
+  screenReader: ['Mesa 13', 'Mesa 14'],
+  screenshots:  ['Mesa 15', 'Mesa 15'],
+} as const
 
 interface AppFixtures {
-  /** Desktop browser navigated to the QR menu. */
-  restaurantPage: Page
-  /** Mobile-viewport browser (390×844) navigated to the QR menu. */
-  customerPage: Page
-  /** Browser navigated to the admin panel (placeholder for future admin E2E). */
-  adminPage: Page
+  api: RestaurantApiHelper
+  /**
+   * The table a spec sends its orders to, in this browser. It also keeps the demo kitchen open,
+   * which otherwise only takes orders at meal times; the read-only checks that run against
+   * deployed environments never ask for a table.
+   */
+  ownTable: (use: keyof typeof TABLES) => Promise<DemoTable>
 }
 
 export const test = base.extend<AppFixtures>({
-  restaurantPage: async ({ page }, use) => {
-    await page.goto(`/menu/${TEST_QR_TOKEN}/order`)
-    await page.waitForLoadState('load')
-    await use(page)
+  api: async ({ request }, use) => {
+    const api = new RestaurantApiHelper(request)
+    if (!(await api.isHealthy())) base.skip(true, 'The API is not reachable')
+    await use(api)
   },
 
-  customerPage: async ({ browser }, use) => {
-    const context = await browser.newContext({
-      viewport: { width: 390, height: 844 },
-      deviceScaleFactor: 3,
-      isMobile: true,
-      hasTouch: true,
+  ownTable: async ({ api }, use, testInfo) => {
+    const browser = testInfo.project.name === 'webkit' ? 1 : 0
+    await use(async (key) => {
+      await api.openKitchenAllDay()
+      return api.table(TABLES[key][browser])
     })
-    const page = await context.newPage()
-    await page.goto(`/menu/${TEST_QR_TOKEN}/order`)
-    await page.waitForLoadState('load')
-    await use(page)
-    await context.close()
-  },
-
-  adminPage: async ({ page }, use) => {
-    await page.goto('/admin')
-    await page.waitForLoadState('load')
-    await use(page)
   },
 })

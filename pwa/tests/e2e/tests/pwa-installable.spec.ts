@@ -109,8 +109,6 @@ test.describe('PWA is installable', () => {
 
     expect(prevented, 'App must intercept beforeinstallprompt to show its own install UI').toBe(true)
 
-    // PwaInstallBanner (role="banner") should now render with the deferred prompt —
-    // scoped to a <div>, since the page's <header> also carries the landmark role.
-    await expect(page.locator('div[role="banner"]')).toBeVisible({ timeout: 5_000 })
+    await expect(page.getByRole('region', { name: 'Añadir a tu pantalla de inicio' })).toBeVisible({ timeout: 5_000 })
   })
 })
