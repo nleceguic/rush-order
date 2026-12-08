@@ -44,4 +44,30 @@ describe('QuantityStepper', () => {
       expect(button.className).toContain(focusVisible)
     }
   })
+
+  it('turns the minus into a cross at the last unit when the line can be removed', async () => {
+    const removed: string[] = []
+    function Removable() {
+      const [value, setValue] = useState(2)
+      return (
+        <QuantityStepper
+          value={value}
+          onChange={setValue}
+          min={1}
+          decreaseLabel="Quitar una"
+          onRemove={() => removed.push('line')}
+          removeLabel="Quitar del pedido"
+        />
+      )
+    }
+    render(<Removable />)
+
+    await userEvent.click(screen.getByRole('button', { name: 'Quitar una' }))
+    const remove = screen.getByRole('button', { name: 'Quitar del pedido' })
+    expect(remove).toBeEnabled()
+    await userEvent.click(remove)
+
+    expect(removed).toEqual(['line'])
+    expect(screen.getByRole('status')).toHaveTextContent('1')
+  })
 })

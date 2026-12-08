@@ -16,6 +16,8 @@ describe('isTableSessionRequest', () => {
     ['/v1/orders/123/items', true],
     ['/v1/payments/intent', true],
     ['/v1/service-requests', true],
+    ['/v1/tables/123/orders/active', true],
+    ['/v1/tables/123/qr', false],
     ['/orders?page=1', true],
     ['/v1/qr/ABC', false],
     ['/v1/menu/public/ABC', false],
