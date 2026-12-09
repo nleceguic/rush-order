@@ -19,8 +19,11 @@ export class BillPage {
   /** Opens the card sheet and fills Stripe's Payment Element, which lives in an iframe. */
   async payByCard(number: string, expiry: string, cvc: string): Promise<void> {
     await this.page.getByRole('button', { name: 'Pagar con tarjeta' }).click()
+    // The card fields live in the Payment Element's own frame. Stripe also mounts other frames
+    // first (Link's express checkout among them), so pick that one by its title, which Stripe
+    // translates to the page's language.
     const stripe: FrameLocator = this.page
-      .frameLocator('iframe[title*="Secure payment"], iframe[name*="__privateStripeFrame"]')
+      .frameLocator('iframe[title="Secure payment input frame"], iframe[title="Campo de entrada seguro para el pago"]')
       .first()
     await stripe.locator('input[name="number"], input[autocomplete="cc-number"]').first().fill(number)
     await stripe.locator('input[name="expiry"], input[autocomplete="cc-exp"]').first().fill(expiry)
