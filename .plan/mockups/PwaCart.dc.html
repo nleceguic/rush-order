@@ -1,0 +1,124 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<title>PWA — tu pedido</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&amp;display=swap" rel="stylesheet">
+<style>
+body{margin:0}
+.num{font-variant-numeric:tabular-nums}
+</style>
+</helmet>
+<div style="width: 390px; height: 844px; overflow: hidden; position: relative; background: #F5F5F3; font-family: Inter, system-ui, sans-serif; color: #17181A">
+  <div style="height: 100%; overflow-y: auto; padding-bottom: 112px; box-sizing: border-box">
+    <header style="padding: 16px; display: flex; align-items: center; gap: 12px">
+      <a href="PwaMenu.dc.html" aria-label="Volver a la carta" style="width: 44px; height: 44px; border-radius: 22px; background: #FFFFFF; border: 1px solid #E6E4E0; display: flex; align-items: center; justify-content: center; color: #17181A">
+        <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 5l-7 7 7 7"></path></svg>
+      </a>
+      <div style="display: flex; flex-direction: column">
+        <h1 style="margin: 0; font-size: 20px; font-weight: 700">Tu pedido</h1>
+        <span style="font-size: 13px; color: #5F646B">Mesa 4 · se envía directo a cocina</span>
+      </div>
+    </header>
+
+    <section style="margin: 0 16px; background: #FFFFFF; border: 1px solid #E6E4E0; border-radius: 16px; padding: 4px 16px">
+      <sc-for list="{{lines}}" as="l" hint-placeholder-count="3">
+        <div style="display: flex; align-items: center; gap: 12px; padding: 12px 0; border-bottom: 1px solid #EFEDEA">
+          <div style="display: flex; flex-direction: column; gap: 2px; flex: 1; min-width: 0">
+            <span style="font-size: 15px; font-weight: 600">{{l.name}}</span>
+            <span class="num" style="font-size: 13px; color: #5F646B">{{l.sub}}</span>
+          </div>
+          <div style="display: flex; align-items: center; gap: 2px; border: 1px solid #D9D6D1; border-radius: 12px; padding: 2px">
+            <button onClick="{{l.dec}}" aria-label="{{l.decLabel}}" style="width: 44px; height: 40px; border: 0; border-radius: 9px; background: transparent; font: inherit; font-size: 20px; color: #17181A; cursor: pointer">{{l.decSym}}</button>
+            <span class="num" style="width: 22px; text-align: center; font-size: 15px; font-weight: 700">{{l.qty}}</span>
+            <button onClick="{{l.inc}}" aria-label="Añadir una" style="width: 44px; height: 40px; border: 0; border-radius: 9px; background: transparent; font: inherit; font-size: 20px; color: #17181A; cursor: pointer">+</button>
+          </div>
+        </div>
+      </sc-for>
+      <label style="display: flex; flex-direction: column; gap: 6px; padding: 14px 0">
+        <span style="font-size: 13px; font-weight: 600; color: #5F646B">Nota para todo el pedido</span>
+        <input placeholder="Alergias, traer primero el gazpacho…" style="height: 48px; padding: 0 14px; border-radius: 12px; border: 1px solid #D9D6D1; font: inherit; font-size: 16px; color: #17181A">
+      </label>
+    </section>
+
+    <section style="padding: 20px 16px 0; display: flex; flex-direction: column; gap: 10px">
+      <h2 style="margin: 0; font-size: 15px; font-weight: 700">Va bien con tu pedido</h2>
+      <div style="display: flex; gap: 10px; overflow-x: auto; margin: 0 -16px; padding: 0 16px">
+        <sc-for list="{{recs}}" as="r" hint-placeholder-count="3">
+          <div style="flex: none; width: 200px; background: #FFFFFF; border: 1px solid #E6E4E0; border-radius: 14px; padding: 10px; display: flex; gap: 10px; align-items: center">
+            <span style="width: 48px; height: 48px; flex: none; border-radius: 10px; background: #EFE9E2"></span>
+            <div style="display: flex; flex-direction: column; gap: 2px; flex: 1; min-width: 0">
+              <span style="font-size: 13px; font-weight: 600">{{r.name}}</span>
+              <span class="num" style="font-size: 13px; color: #5F646B">{{r.price}}</span>
+            </div>
+            <button onClick="{{r.add}}" aria-label="Añadir {{r.name}}" style="width: 44px; height: 44px; flex: none; border-radius: 22px; border: 0; background: #E37821; color: #1A1206; font: inherit; font-size: 22px; font-weight: 700; cursor: pointer">+</button>
+          </div>
+        </sc-for>
+      </div>
+    </section>
+
+    <section style="padding: 20px 16px 0; display: flex; flex-direction: column; gap: 10px">
+      <h2 style="margin: 0; font-size: 15px; font-weight: 700">¿Cuándo quieres pagar?</h2>
+      <sc-for list="{{payOpts}}" as="p" hint-placeholder-count="2">
+        <button role="radio" aria-checked="{{p.on}}" onClick="{{p.pick}}" style="{{p.style}}">
+          <span style="width: 20px; height: 20px; flex: none; border-radius: 10px; box-sizing: border-box; border: {{p.ring}}"></span>
+          <span style="display: flex; flex-direction: column; gap: 2px; text-align: left">
+            <span style="font-size: 15px; font-weight: 600">{{p.t}}</span>
+            <span style="font-size: 13px; color: #5F646B">{{p.d}}</span>
+          </span>
+        </button>
+      </sc-for>
+    </section>
+
+    <section style="margin: 20px 16px 0; display: flex; flex-direction: column; gap: 8px; font-size: 14px">
+      <div style="display: flex; justify-content: space-between; color: #5F646B"><span>Base imponible</span><span class="num">{{base}}</span></div>
+      <div style="display: flex; justify-content: space-between; color: #5F646B"><span>IVA (10 %)</span><span class="num">{{vat}}</span></div>
+      <div style="display: flex; justify-content: space-between; padding-top: 10px; border-top: 1px solid #E6E4E0; font-size: 17px; font-weight: 700"><span>Total</span><span class="num">{{total}}</span></div>
+    </section>
+  </div>
+
+  <div style="position: absolute; left: 0; right: 0; bottom: 0; background: #F5F5F3; border-top: 1px solid #E6E4E0; padding: 14px 16px 22px">
+    <a href="PwaTracking.dc.html" class="num" style="height: 56px; border-radius: 14px; background: #E37821; color: #1A1206; font-size: 16px; font-weight: 700; display: flex; align-items: center; justify-content: center; text-decoration: none">{{cta}}</a>
+  </div>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":390,"height":844}}'>
+class Component extends DCLogic {
+  constructor(p) { super(p); this.state = { q: { croq: 1, gaz: 1, pan: 2 }, pay: 'later' }; }
+  renderVals() {
+    const eur = (n) => n.toFixed(2).replace('.', ',') + ' €';
+    const menu = { croq: ['Croquetas de jamón ibérico', 8.5], gaz: ['Gazpacho andaluz', 5.5], pan: ['Pan con tomate', 3.5], brav: ['Patatas bravas', 5.5], cana: ['Caña', 2.5] };
+    const q = this.state.q;
+    const set = (id, n) => { const nq = { ...q }; if (n <= 0) delete nq[id]; else nq[id] = n; this.setState({ q: nq }); };
+    const lines = Object.keys(q).map((id) => ({
+      name: menu[id][0], qty: String(q[id]),
+      sub: eur(menu[id][1]) + ' · ' + eur(menu[id][1] * q[id]),
+      inc: () => set(id, q[id] + 1), dec: () => set(id, q[id] - 1),
+      decSym: q[id] === 1 ? '×' : '−', decLabel: q[id] === 1 ? 'Quitar del pedido' : 'Quitar una'
+    }));
+    const total = Object.keys(q).reduce((s, id) => s + menu[id][1] * q[id], 0);
+    const base = Math.round((total / 1.1) * 100) / 100;
+    const recs = ['brav', 'cana'].filter((id) => !q[id]).map((id) => ({ name: menu[id][0], price: eur(menu[id][1]), add: () => set(id, 1) }));
+    const payOpts = [
+      { id: 'later', t: 'Al terminar', d: 'Pides más rondas y pagas una sola vez' },
+      { id: 'now', t: 'Ahora, desde el móvil', d: 'Tarjeta, Apple Pay o Google Pay' }
+    ].map((p) => {
+      const on = this.state.pay === p.id;
+      return { ...p, on: on ? 'true' : 'false', pick: () => this.setState({ pay: p.id }), ring: on ? '6px solid #E37821' : '2px solid #B9B5AF', style: 'display: flex; align-items: center; gap: 12px; padding: 14px 16px; border-radius: 14px; cursor: pointer; font: inherit; color: #17181A; background: ' + (on ? '#FFF6EE' : '#FFFFFF') + '; border: ' + (on ? '2px solid #E37821' : '1px solid #D9D6D1') };
+    });
+    return {
+      lines, recs, payOpts,
+      base: eur(base), vat: eur(total - base), total: eur(total),
+      cta: (this.state.pay === 'now' ? 'Pagar y enviar · ' : 'Enviar a cocina · ') + eur(total)
+    };
+  }
+}
+</script>
+</body>
+</html>

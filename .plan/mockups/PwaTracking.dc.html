@@ -1,0 +1,101 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<title>PWA — seguimiento del pedido</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&amp;display=swap" rel="stylesheet">
+<style>
+body{margin:0}
+.num{font-variant-numeric:tabular-nums}
+</style>
+</helmet>
+<div style="width: 390px; height: 844px; overflow: hidden; background: #F5F5F3; font-family: Inter, system-ui, sans-serif; color: #17181A; display: flex; flex-direction: column">
+  <section style="background: #17181A; color: #F5F5F3; padding: 24px 24px 28px; display: flex; flex-direction: column; gap: 18px">
+    <div style="display: flex; justify-content: space-between; align-items: center; font-size: 13px; color: #B9BDC3">
+      <span class="num">Pedido #0851 · Mesa 4</span>
+      <span class="num">Enviado 19:41</span>
+    </div>
+    <div style="display: flex; flex-direction: column; gap: 6px">
+      <span style="display: inline-flex; align-items: center; gap: 8px; font-size: 14px; font-weight: 600; color: #F2C94C"><span style="width: 8px; height: 8px; border-radius: 4px; background: #F2C94C"></span>En cocina</span>
+      <h1 style="margin: 0; font-size: 30px; line-height: 1.15; font-weight: 700; letter-spacing: -0.02em">Listo en unos 12 minutos</h1>
+      <span style="font-size: 14px; color: #D6D9DD">Te avisamos en cuanto salga de cocina.</span>
+    </div>
+    <div style="display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 6px">
+      <span style="height: 6px; border-radius: 3px; background: #E37821"></span>
+      <span style="height: 6px; border-radius: 3px; background: #E37821"></span>
+      <span style="height: 6px; border-radius: 3px; background: #3A3D41"></span>
+      <span style="height: 6px; border-radius: 3px; background: #3A3D41"></span>
+    </div>
+  </section>
+
+  <section style="flex: 1; padding: 20px 16px; display: flex; flex-direction: column; gap: 16px; overflow-y: auto">
+    <ol style="margin: 0; padding: 4px 16px; list-style: none; background: #FFFFFF; border: 1px solid #E6E4E0; border-radius: 16px">
+      <sc-for list="{{steps}}" as="s" hint-placeholder-count="4">
+        <li style="display: flex; gap: 14px; align-items: center; padding: 12px 0; border-bottom: {{s.border}}">
+          <span style="width: 28px; height: 28px; flex: none; border-radius: 14px; display: flex; align-items: center; justify-content: center; background: {{s.bg}}; color: {{s.fg}}; font-size: 13px; font-weight: 700">{{s.mark}}</span>
+          <span style="flex: 1; font-size: 15px; font-weight: {{s.weight}}; color: {{s.text}}">{{s.label}}</span>
+          <span class="num" style="font-size: 13px; color: #5F646B">{{s.time}}</span>
+        </li>
+      </sc-for>
+    </ol>
+
+    <button onClick="{{togglePush}}" aria-pressed="{{pushOn}}" style="display: flex; align-items: center; gap: 12px; padding: 14px 16px; border-radius: 16px; border: 1px solid #E6E4E0; background: #FFFFFF; font: inherit; color: #17181A; cursor: pointer; text-align: left">
+      <span style="display: flex; flex-direction: column; gap: 2px; flex: 1">
+        <span style="font-size: 15px; font-weight: 600">Avisarme cuando esté listo</span>
+        <span style="font-size: 13px; color: #5F646B">Notificación en el móvil, aunque cierres la página</span>
+      </span>
+      <span style="width: 48px; height: 28px; border-radius: 14px; background: {{trackBg}}; position: relative; flex: none"><span style="position: absolute; top: 3px; left: {{knobLeft}}; width: 22px; height: 22px; border-radius: 11px; background: #FFFFFF"></span></span>
+    </button>
+
+    <details style="background: #FFFFFF; border: 1px solid #E6E4E0; border-radius: 16px; padding: 0 16px">
+      <summary style="min-height: 52px; display: flex; align-items: center; justify-content: space-between; font-size: 15px; font-weight: 600; cursor: pointer">4 platos · <span class="num">21,00 €</span></summary>
+      <div style="display: flex; flex-direction: column; gap: 8px; padding-bottom: 14px; font-size: 14px; color: #5F646B">
+        <span>1× Croquetas de jamón ibérico</span><span>1× Gazpacho andaluz</span><span>2× Pan con tomate</span>
+      </div>
+    </details>
+
+    <div style="margin-top: auto; display: flex; flex-direction: column; gap: 10px">
+      <div style="display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px">
+        <a href="PwaMenu.dc.html" style="height: 52px; border-radius: 14px; border: 1px solid #D9D6D1; background: #FFFFFF; color: #17181A; font-size: 15px; font-weight: 600; display: flex; align-items: center; justify-content: center; text-decoration: none">Pedir otra ronda</a>
+        <button onClick="{{callWaiter}}" style="height: 52px; border-radius: 14px; border: 1px solid #D9D6D1; background: #FFFFFF; color: #17181A; font: inherit; font-size: 15px; font-weight: 600; cursor: pointer">{{callLabel}}</button>
+      </div>
+      <a href="PwaPay.dc.html" style="height: 56px; border-radius: 14px; background: #E37821; color: #1A1206; font-size: 16px; font-weight: 700; display: flex; align-items: center; justify-content: center; text-decoration: none">Pedir la cuenta</a>
+    </div>
+  </section>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":390,"height":844}}'>
+class Component extends DCLogic {
+  constructor(p) { super(p); this.state = { push: false, called: false }; }
+  renderVals() {
+    const raw = [['Recibido', '19:41', 'done'], ['En cocina', '19:42', 'now'], ['Listo para servir', '', 'next'], ['En tu mesa', '', 'next']];
+    const steps = raw.map(([label, time, s], i) => ({
+      label, time: time || '—',
+      mark: s === 'done' ? '✓' : String(i + 1),
+      bg: s === 'done' ? '#E5F4EA' : s === 'now' ? '#E37821' : '#F0EFEC',
+      fg: s === 'done' ? '#1F6B3A' : s === 'now' ? '#1A1206' : '#6B7077',
+      text: s === 'next' ? '#5F646B' : '#17181A',
+      weight: s === 'now' ? '700' : '500',
+      border: i === raw.length - 1 ? '0' : '1px solid #EFEDEA'
+    }));
+    const on = this.state.push;
+    return {
+      steps,
+      pushOn: on ? 'true' : 'false',
+      togglePush: () => this.setState({ push: !on }),
+      trackBg: on ? '#E37821' : '#CFCBC5',
+      knobLeft: on ? '23px' : '3px',
+      callWaiter: () => this.setState({ called: true }),
+      callLabel: this.state.called ? 'Camarero avisado' : 'Llamar al camarero'
+    };
+  }
+}
+</script>
+</body>
+</html>
