@@ -65,6 +65,7 @@ public sealed class GetOrderByIdQueryHandler : IRequestHandler<GetOrderByIdQuery
             order.Notes,
             order.EstimatedReadyAt,
             order.CancellationReason,
+            order.PaidAt,
             order.CreatedAt,
             order.UpdatedAt,
             order.Items.Select(i => new OrderItemDto(
