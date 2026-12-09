@@ -19,6 +19,31 @@ public sealed class PaymentTests : IntegrationTestBase
     }
 
     [Fact]
+    public async Task Webhook_FromAnAccountOnANewerApiVersion_IsStillAccepted()
+    {
+        // Stripe sends events in the account's default API version (stripe listen does too),
+        // which for a new account is newer than the one Stripe.net is pinned to.
+        var response = await Factory.CreateClient().SendAsync(StripeWebhooks.Signed(
+            "payment_intent.succeeded",
+            new { id = "pi_test_newer_api", @object = "payment_intent", amount = 2000, currency = "eur", status = "succeeded" },
+            apiVersion: "2026-11-18.endive"));
+
+        response.StatusCode.Should().Be(HttpStatusCode.OK);
+    }
+
+    [Fact]
+    public async Task Webhook_ForAnInvoiceOnANewerApiVersion_IsRefusedSoStripeRetries()
+    {
+        // Newer versions moved the subscription off the invoice: acknowledging it would lose the renewal.
+        var response = await Factory.CreateClient().SendAsync(StripeWebhooks.Signed(
+            "invoice.payment_succeeded",
+            new { id = "in_test_newer_api", @object = "invoice", customer = "cus_test", currency = "eur" },
+            apiVersion: "2026-11-18.endive"));
+
+        response.StatusCode.Should().Be(HttpStatusCode.BadRequest);
+    }
+
+    [Fact]
     public async Task Webhook_WithInvalidSignature_Returns400()
     {
         var response = await Factory.CreateClient().SendAsync(StripeWebhooks.Signed(

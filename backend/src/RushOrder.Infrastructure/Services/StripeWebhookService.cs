@@ -48,12 +48,30 @@ public sealed class StripeWebhookService : IStripeWebhookService
         Event stripeEvent;
         try
         {
-            stripeEvent = EventUtility.ConstructEvent(rawBody, stripeSignature, _options.WebhookSecret);
+            // The signature is always checked. Stripe sends events in the account's default API
+            // version (stripe listen does too), which on a newer account is ahead of the one
+            // Stripe.net is pinned to: see the version check below.
+            stripeEvent = EventUtility.ConstructEvent(
+                rawBody, stripeSignature, _options.WebhookSecret, throwOnApiVersionMismatch: false);
         }
         catch (StripeException ex)
         {
             _logger.LogWarning(ex, "Stripe webhook signature validation failed.");
             throw new InvalidOperationException("Invalid Stripe webhook signature.", ex);
+        }
+
+        // The payment intent fields read here are the same in every API version since the pinned
+        // one. Invoices and subscriptions are not (newer versions moved the subscription off the
+        // invoice), so those still need the pinned version: refusing them lets Stripe retry once
+        // the endpoint is set to it, instead of acknowledging an event that would be misread.
+        if (stripeEvent.ApiVersion != StripeConfiguration.ApiVersion
+            && !stripeEvent.Type.StartsWith("payment_intent.", StringComparison.Ordinal))
+        {
+            _logger.LogWarning(
+                "Stripe webhook event {EventType} ({EventId}) uses API version {EventApiVersion}, not {PinnedApiVersion}.",
+                stripeEvent.Type, stripeEvent.Id, stripeEvent.ApiVersion, StripeConfiguration.ApiVersion);
+            throw new InvalidOperationException(
+                $"Stripe webhook event {stripeEvent.Type} uses API version {stripeEvent.ApiVersion}; set the endpoint to {StripeConfiguration.ApiVersion}.");
         }
 
         _logger.LogInformation("Processing Stripe webhook event {EventType} ({EventId})", stripeEvent.Type, stripeEvent.Id);
