@@ -7,9 +7,10 @@ namespace RushOrder.API.IntegrationTests.Infrastructure;
 /// <summary>Builds signed Stripe webhook requests the way Stripe sends them.</summary>
 public static class StripeWebhooks
 {
-    public static HttpRequestMessage Signed(string eventType, object dataObject, string? secret = null)
+    public static HttpRequestMessage Signed(
+        string eventType, object dataObject, string? secret = null, string? apiVersion = null)
     {
-        var body = Payload(eventType, dataObject);
+        var body = Payload(eventType, dataObject, apiVersion);
         var request = new HttpRequestMessage(HttpMethod.Post, "/api/v1/payments/webhook")
         {
             Content = new StringContent(body, Encoding.UTF8, "application/json")
@@ -39,12 +40,12 @@ public static class StripeWebhooks
             last_payment_error = new { message, type = "card_error", code = "card_declined" }
         });
 
-    public static string Payload(string eventType, object dataObject) =>
+    public static string Payload(string eventType, object dataObject, string? apiVersion = null) =>
         JsonSerializer.Serialize(new
         {
             id = $"evt_test_{Guid.NewGuid():N}",
             @object = "event",
-            api_version = Stripe.StripeConfiguration.ApiVersion,
+            api_version = apiVersion ?? Stripe.StripeConfiguration.ApiVersion,
             created = DateTimeOffset.UtcNow.ToUnixTimeSeconds(),
             livemode = false,
             pending_webhooks = 0,

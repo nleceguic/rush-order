@@ -36,7 +36,10 @@ export default defineConfig({
     },
     {
       name: 'webkit',
-      use: { ...devices['iPhone 13'], ...phone, browserName: 'webkit' },
+      // Playwright's WebKit on Linux checks TLS against its own certificate store, which refuses
+      // api.stripe.com ("Unacceptable TLS certificate") and leaves Stripe's card form empty.
+      // Safari on a phone uses the system's store; this only concerns the test browser.
+      use: { ...devices['iPhone 13'], ...phone, browserName: 'webkit', ignoreHTTPSErrors: true },
       testIgnore: /screenshots/,
     },
     // Not a test: regenerates the README captures on demand (npm run screenshots).
