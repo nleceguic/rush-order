@@ -202,6 +202,8 @@ jobs:
         with:
           name: lighthouse-report-${{ github.sha }}
           path: pwa/.lighthouseci/
+          # The report folder starts with a dot, which upload-artifact skips unless told otherwise.
+          include-hidden-files: true
           retention-days: 14
 
   # ─── JOB 2c: PWA end to end (Playwright, Chromium and WebKit, against the real API) ──
