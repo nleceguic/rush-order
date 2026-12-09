@@ -93,6 +93,8 @@ public sealed class CompleteOrderFlowTests : IntegrationTestBase
 
         var getBody = await getResp.Content.ReadFromJsonAsync<JsonElement>();
         getBody.GetProperty("data").GetProperty("status").GetString().Should().Be("Paid");
+        getBody.GetProperty("data").GetProperty("paidAt").ValueKind.Should().Be(JsonValueKind.String,
+            "a paid order says when it was paid");
 
         // ── 7. GET /analytics/dashboard — dashboard must return 200 ──────────
         var dashResp = await ownerClient.GetAsync(

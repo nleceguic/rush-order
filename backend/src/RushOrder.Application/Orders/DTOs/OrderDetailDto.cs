@@ -20,6 +20,7 @@ public record OrderDetailDto(
     string? Notes,
     DateTimeOffset? EstimatedReadyAt,
     string? CancellationReason,
+    DateTimeOffset? PaidAt,
     DateTimeOffset CreatedAt,
     DateTimeOffset UpdatedAt,
     IReadOnlyList<OrderItemDto> Items);
