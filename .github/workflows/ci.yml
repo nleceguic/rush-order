@@ -34,8 +34,8 @@ jobs:
           key: nuget-${{ runner.os }}-${{ hashFiles('**/*.csproj', 'Directory.Packages.props') }}
           restore-keys: nuget-${{ runner.os }}-
 
-      # Desktop projects target Windows (net*-windows) and can't build on Linux;
-      # the backend solution filter covers the API and its tests.
+      # The backend solution filter covers the API and its tests; the Avalonia desktop
+      # app has its own job, and the legacy WinForms app targets Windows only.
       - name: Restore
         run: dotnet restore rush-order.backend.slnf
 
@@ -92,6 +92,32 @@ jobs:
           name: test-results
           path: coverage/**/*.trx
           retention-days: 14
+
+  # ─── JOB 1b: Desktop (Avalonia, built and tested on Linux) ────────────────
+  desktop-ci:
+    name: Desktop CI (Avalonia)
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+
+      - name: Setup .NET 10
+        uses: actions/setup-dotnet@v6
+        with:
+          dotnet-version: '10.0.x'
+
+      - name: Cache NuGet packages
+        uses: actions/cache@v6
+        with:
+          path: ~/.nuget/packages
+          key: nuget-${{ runner.os }}-${{ hashFiles('**/*.csproj', 'Directory.Packages.props') }}
+          restore-keys: nuget-${{ runner.os }}-
+
+      - name: Build
+        run: dotnet build desktop/src/RushOrder.Desktop.Avalonia -c Release
+
+      # View tests run on Avalonia's headless platform, so no X server is needed.
+      - name: Test
+        run: dotnet test desktop/tests/RushOrder.Desktop.Avalonia.Tests -c Release
 
   # ─── JOB 2: PWA (Node) ─────────────────────────────────────────────────────
   pwa-ci:
