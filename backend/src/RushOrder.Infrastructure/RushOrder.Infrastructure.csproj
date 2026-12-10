@@ -7,6 +7,8 @@
   <ItemGroup>
     <PackageReference Include="Azure.Messaging.ServiceBus" />
     <PackageReference Include="ClosedXML" />
+    <!-- Lifts the version Microsoft.IdentityModel.Tokens brings in past GHSA-jhxf-6qff-p2jg. -->
+    <PackageReference Include="Microsoft.Bcl.Cryptography" />
     <PackageReference Include="Dapper" />
     <PackageReference Include="BCrypt.Net-Next" />
     <PackageReference Include="Microsoft.AspNetCore.SignalR.StackExchangeRedis" />
