@@ -10,8 +10,8 @@ public static class ConnectivityIndicatorConverters
     public static readonly IValueConverter DotBrush =
         new FuncValueConverter<ConnectivityIndicator, IBrush?>(indicator => Resource(indicator switch
         {
-            ConnectivityIndicator.Online => "StateReadyFgBrush",
-            ConnectivityIndicator.Offline => "StateLateFgBrush",
+            ConnectivityIndicator.Online => "StateOkDotBrush",
+            ConnectivityIndicator.Offline => "StateDangerDotBrush",
             _ => "StateCookingFgBrush",
         }));
 

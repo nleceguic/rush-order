@@ -11,8 +11,7 @@ public sealed partial class ActiveOrdersWidgetViewModel : WidgetViewModelBase
     private readonly INavigationService _nav;
 
     [ObservableProperty] private int _waiting;
-    [ObservableProperty] private int _preparing;
-    [ObservableProperty] private int _ready;
+    [ObservableProperty] private int _inProgress;
     [ObservableProperty] private int _total;
 
     public ActiveOrdersWidgetViewModel(DashboardDataService data, INavigationService nav)
@@ -32,10 +31,9 @@ public sealed partial class ActiveOrdersWidgetViewModel : WidgetViewModelBase
         }
 
         var kpi = result.Value!;
-        Waiting = kpi.OrdersWaiting;
-        Preparing = kpi.OrdersPreparing;
-        Ready = kpi.OrdersReady;
-        Total = Waiting + Preparing + Ready;
+        Waiting = kpi.OrdersPending;
+        InProgress = kpi.OrdersInProgress;
+        Total = Waiting + InProgress;
         if (Total == 0) ShowEmpty(); else ShowReady();
     }
 

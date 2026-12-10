@@ -11,7 +11,8 @@ public sealed partial class RevenueWidgetViewModel : WidgetViewModelBase
 
     [ObservableProperty] private double _revenueToday;
     [ObservableProperty] private string _deltaText = "—";
-    [ObservableProperty] private bool _deltaIsUp;
+    /// <summary>Null when there is nothing to compare with.</summary>
+    [ObservableProperty] private bool? _deltaIsUp;
     [ObservableProperty] private IReadOnlyList<decimal> _hourly = [];
 
     public RevenueWidgetViewModel(DashboardDataService data) => _data = data;
@@ -37,12 +38,17 @@ public sealed partial class RevenueWidgetViewModel : WidgetViewModelBase
         _counterAnimation = KpiValueTransition.Animate(RevenueToday, target, TimeSpan.FromMilliseconds(500),
             value => RevenueToday = value);
 
-        var up = kpi.RevenueToday >= kpi.RevenueYesterday;
-        var pct = kpi.RevenueYesterday != 0
-            ? Math.Abs((double)((kpi.RevenueToday - kpi.RevenueYesterday) / kpi.RevenueYesterday * 100))
-            : 0;
-        DeltaIsUp = up;
-        DeltaText = $"{(up ? "▲" : "▼")} {pct:F1}% vs. ayer";
+        if (kpi.RevenueYesterday == 0)
+        {
+            DeltaIsUp = null;
+            DeltaText = WidgetMessages.NoSalesYesterday;
+        }
+        else
+        {
+            var change = (kpi.RevenueToday - kpi.RevenueYesterday) / kpi.RevenueYesterday * 100;
+            DeltaIsUp = change >= 0;
+            DeltaText = WidgetMessages.VersusYesterday(change);
+        }
         Hourly = kpi.RevenueByHour;
     }
 }
