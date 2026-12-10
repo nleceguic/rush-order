@@ -1,0 +1,11 @@
+<Window xmlns="https://github.com/avaloniaui"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        xmlns:catalog="using:RushOrder.Desktop.Avalonia.Views.Catalog"
+        x:Class="RushOrder.Desktop.Avalonia.Views.Catalog.CatalogWindow"
+        Title="Rush Order · Catálogo" Width="1440" Height="900"
+        Icon="/Assets/logo-256.png"
+        Background="{DynamicResource DarkBgBrush}">
+  <ScrollViewer HorizontalScrollBarVisibility="Auto">
+    <catalog:CatalogView />
+  </ScrollViewer>
+</Window>
