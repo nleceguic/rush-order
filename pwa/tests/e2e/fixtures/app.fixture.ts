@@ -8,17 +8,17 @@ export const DEMO_QR = process.env.TEST_QR_TOKEN ?? 'DEMOTABLE001'
 
 /**
  * The demo tables each spec sends orders to, one per browser, so parallel tests never share a
- * bill. Mesa 1 is left for read-only checks, and Mesa 5 is skipped: the seed leaves it paid and
- * waiting to be cleaned, and a table in that state takes no orders.
+ * bill. They start without one. Mesa 1 is left for read-only checks; reserved tables and the one
+ * waiting to be cleaned take no orders, so they are skipped.
  */
 const TABLES = {
-  journey:      ['Mesa 2', 'Mesa 3'],
-  offline:      ['Mesa 4', 'Mesa 6'],
-  payment:      ['Mesa 7', 'Mesa 8'],
-  screens:      ['Mesa 9', 'Mesa 10'],
-  keyboard:     ['Mesa 11', 'Mesa 12'],
-  screenReader: ['Mesa 13', 'Mesa 14'],
-  screenshots:  ['Mesa 15', 'Mesa 15'],
+  journey:      ['Mesa 13', 'Mesa 14'],
+  offline:      ['Mesa 15', 'Mesa 16'],
+  payment:      ['Mesa 17', 'Mesa 18'],
+  screens:      ['Mesa 10', 'Barra 1'],
+  keyboard:     ['Barra 2', 'Barra 3'],
+  screenReader: ['Mesa 8', 'Barra 4'],
+  screenshots:  ['Mesa 11', 'Mesa 11'],
 } as const
 
 interface AppFixtures {
