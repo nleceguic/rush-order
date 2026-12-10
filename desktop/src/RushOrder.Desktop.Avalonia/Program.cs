@@ -31,8 +31,7 @@ internal static class Program
         }
         finally
         {
-            host?.StopAsync(TimeSpan.FromSeconds(5)).GetAwaiter().GetResult();
-            host?.Dispose();
+            if (host is not null) AppHost.Shutdown(host, TimeSpan.FromSeconds(5));
             Log.CloseAndFlush();
         }
     }

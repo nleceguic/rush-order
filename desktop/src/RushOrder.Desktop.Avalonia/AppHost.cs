@@ -53,6 +53,18 @@ internal static class AppHost
         return builder.Build();
     }
 
+    /// <summary>Stops and disposes the host once the UI loop has ended. The calling thread still
+    /// carries Avalonia's synchronization context, which no longer runs anything: a hosted
+    /// service that awaits while stopping, such as the hub disconnecting, would resume on it and
+    /// never finish. Running the shutdown on the thread pool leaves that context behind.</summary>
+    public static void Shutdown(IHost host, TimeSpan timeout) =>
+        Task.Run(async () =>
+        {
+            await host.StopAsync(timeout);
+            if (host is IAsyncDisposable asyncDisposable) await asyncDisposable.DisposeAsync();
+            else host.Dispose();
+        }).GetAwaiter().GetResult();
+
     private static void AddDesktopUi(this IServiceCollection services)
     {
         services.AddSingleton<INavigationService, NavigationService>();
