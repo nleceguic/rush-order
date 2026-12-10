@@ -159,6 +159,19 @@ public sealed class OrderRepository : Repository<Order>, IOrderRepository
             .OrderBy(h => h.ChangedAt)
             .ToListAsync(cancellationToken);
 
+    public async Task<IReadOnlyDictionary<Guid, DateTimeOffset>> GetLastStatusChangesAsync(
+        IReadOnlyCollection<Guid> orderIds,
+        CancellationToken cancellationToken = default)
+    {
+        var ids = orderIds.ToArray();
+        return await Context.OrderStatusHistories
+            .AsNoTracking()
+            .Where(h => ids.Contains(h.OrderId))
+            .GroupBy(h => h.OrderId)
+            .Select(g => new { g.Key, At = g.Max(h => h.ChangedAt) })
+            .ToDictionaryAsync(x => x.Key, x => x.At, cancellationToken);
+    }
+
     public async Task<IReadOnlyList<Order>> GetKitchenOrdersAsync(
         Guid restaurantId,
         CancellationToken cancellationToken = default)

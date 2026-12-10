@@ -52,5 +52,7 @@ public sealed class GetTableBillQueryHandler : IRequestHandler<GetTableBillQuery
         bill.SplitParts,
         bill.EqualSharesTaken,
         bill.Lines.Select(l => new BillLineDto(
-            l.OrderItemId, l.OrderId, l.Name, l.Quantity, l.Modifiers, l.LineTotal, l.State.ToString())).ToList());
+            l.OrderItemId, l.OrderId, l.Name, l.Quantity, l.Modifiers, l.LineTotal, l.State.ToString())).ToList(),
+        bill.Orders.Sum(o => o.TaxAmount.Amount),
+        bill.Orders.Select(o => o.TaxRate).Distinct().ToList() is [var rate] ? rate : null);
 }

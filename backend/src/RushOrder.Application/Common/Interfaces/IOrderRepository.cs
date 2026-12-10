@@ -49,6 +49,10 @@ public interface IOrderRepository : IRepository<Order>
         CancellationToken cancellationToken = default);
     /// <summary>Every status change of the order, oldest first.</summary>
     Task<IReadOnlyList<OrderStatusHistory>> GetStatusHistoryAsync(Guid orderId, CancellationToken cancellationToken = default);
+
+    /// <summary>When each of the orders reached the status it is in.</summary>
+    Task<IReadOnlyDictionary<Guid, DateTimeOffset>> GetLastStatusChangesAsync(
+        IReadOnlyCollection<Guid> orderIds, CancellationToken cancellationToken = default);
     Task<IReadOnlyList<Order>> GetKitchenOrdersAsync(Guid restaurantId, CancellationToken cancellationToken = default);
     Task<IReadOnlyList<Order>> GetActiveByRestaurantAsync(Guid restaurantId, CancellationToken cancellationToken = default);
 }

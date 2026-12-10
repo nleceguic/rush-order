@@ -34,12 +34,15 @@ public sealed class UpdateOrderStatusCommandHandler : IRequestHandler<UpdateOrde
     private readonly IOrderRepository _orderRepository;
     private readonly IUnitOfWork _unitOfWork;
     private readonly ICustomerRepository _customerRepository;
+    private readonly IPaymentRepository _paymentRepository;
 
     public UpdateOrderStatusCommandHandler(
         IOrderRepository orderRepository,
         IUnitOfWork unitOfWork,
-        ICustomerRepository customerRepository)
+        ICustomerRepository customerRepository,
+        IPaymentRepository paymentRepository)
     {
+        _paymentRepository = paymentRepository;
         _orderRepository = orderRepository;
         _unitOfWork = unitOfWork;
         _customerRepository = customerRepository;
@@ -50,7 +53,28 @@ public sealed class UpdateOrderStatusCommandHandler : IRequestHandler<UpdateOrde
         var order = await _orderRepository.GetByIdAsync(request.OrderId, cancellationToken)
             ?? throw new NotFoundException(nameof(Order), request.OrderId);
 
-        // Domain methods enforce valid state transitions and raise OrderStatusChangedEvent
+        if (request.NewStatus == OrderStatus.Cancelled)
+            await OrderPaymentGuard.EnsureNoPaymentsAsync(order, _paymentRepository, cancellationToken);
+
+        try
+        {
+            await ApplyAsync(order, request, cancellationToken);
+        }
+        catch (InvalidOperationException ex)
+        {
+            // Usually someone else moved the order first, from another terminal.
+            throw new BusinessRuleException(ex.Message, "order.invalid_transition");
+        }
+
+        await _orderRepository.UpdateAsync(order, cancellationToken);
+        await _unitOfWork.SaveChangesAsync(cancellationToken);
+
+        return Unit.Value;
+    }
+
+    // Domain methods enforce valid state transitions and raise OrderStatusChangedEvent
+    private async Task ApplyAsync(Order order, UpdateOrderStatusCommand request, CancellationToken cancellationToken)
+    {
         switch (request.NewStatus)
         {
             case OrderStatus.Confirmed:
@@ -66,8 +90,8 @@ public sealed class UpdateOrderStatusCommandHandler : IRequestHandler<UpdateOrde
                 order.MarkServed();
                 break;
             case OrderStatus.Paid:
-                order.Pay();
-                break;
+                // Without a payment behind it, the till would not match the orders.
+                throw new BusinessRuleException("An order is paid by charging its table's bill.", "order.pay_through_bill");
             case OrderStatus.Cancelled:
                 order.Cancel(request.Note!);
                 await RedeemedPointsRefund.ReturnToCustomerAsync(order, _customerRepository, cancellationToken);
@@ -75,10 +99,5 @@ public sealed class UpdateOrderStatusCommandHandler : IRequestHandler<UpdateOrde
             default:
                 throw new BusinessRuleException($"Cannot manually transition to status '{request.NewStatus}'.");
         }
-
-        await _orderRepository.UpdateAsync(order, cancellationToken);
-        await _unitOfWork.SaveChangesAsync(cancellationToken);
-
-        return Unit.Value;
     }
 }

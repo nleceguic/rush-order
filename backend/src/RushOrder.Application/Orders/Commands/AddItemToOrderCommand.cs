@@ -65,7 +65,11 @@ public sealed class AddItemToOrderCommandHandler : IRequestHandler<AddItemToOrde
 
         if (order.Status != OrderStatus.Pending && order.Status != OrderStatus.Confirmed)
             throw new BusinessRuleException(
-                $"Items can only be added to Pending or Confirmed orders. Current status: {order.Status}.");
+                $"Items can only be added to Pending or Confirmed orders. Current status: {order.Status}.",
+                "order.not_editable");
+
+        if (order.IsPaid)
+            throw new BusinessRuleException("The order is already paid.", "order.not_editable");
 
         var product = await _productRepository.GetByIdAsync(request.ProductId, cancellationToken)
             ?? throw new NotFoundException(nameof(Product), request.ProductId);

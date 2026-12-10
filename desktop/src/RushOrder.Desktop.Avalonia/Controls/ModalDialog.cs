@@ -14,6 +14,16 @@ public sealed class ModalDialog : ContentControl
     public static readonly StyledProperty<object?> ActionsProperty =
         AvaloniaProperty.Register<ModalDialog, object?>(nameof(Actions));
 
+    public static readonly StyledProperty<double> CardMaxWidthProperty =
+        AvaloniaProperty.Register<ModalDialog, double>(nameof(CardMaxWidth), 480);
+
+    /// <summary>How wide the card may grow; dialogs with two columns need more than the default.</summary>
+    public double CardMaxWidth
+    {
+        get => GetValue(CardMaxWidthProperty);
+        set => SetValue(CardMaxWidthProperty, value);
+    }
+
     public string? Title
     {
         get => GetValue(TitleProperty);

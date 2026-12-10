@@ -14,7 +14,10 @@ public record TableBillDto(
     string? SplitMode,
     int? SplitParts,
     int EqualSharesTaken,
-    IReadOnlyList<BillLineDto> Lines);
+    IReadOnlyList<BillLineDto> Lines,
+    // The VAT already inside Total, as recorded on each order. The rate is null if they differ.
+    decimal TaxAmount,
+    decimal? TaxRate);
 
 public record BillLineDto(
     Guid OrderItemId,
@@ -33,6 +36,17 @@ public record BillPaymentStartedDto(
     decimal TipAmount,
     decimal ChargedAmount,
     string Currency);
+
+/// <summary>Money taken by staff towards a table's bill, and what is left of it.</summary>
+public record TillPaymentDto(
+    Guid PaymentId,
+    string Method,
+    decimal Amount,
+    decimal TipAmount,
+    decimal ChargedAmount,
+    string Currency,
+    decimal Remaining,
+    bool IsSettled);
 
 /// <summary>Where a guest's payment stands. Only the Stripe webhook moves it to Completed or Failed.</summary>
 public record BillPaymentDto(

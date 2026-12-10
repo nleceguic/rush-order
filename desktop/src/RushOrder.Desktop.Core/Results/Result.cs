@@ -13,7 +13,9 @@ public enum ApiErrorKind
     InvalidResponse,
 }
 
-public sealed record ApiError(ApiErrorKind Kind, string Message, int? StatusCode = null, Exception? Exception = null);
+/// <param name="Code">The API's stable reason for refusing a change, such as "bill.busy"; null when it gave none.</param>
+public sealed record ApiError(
+    ApiErrorKind Kind, string Message, int? StatusCode = null, Exception? Exception = null, string? Code = null);
 
 /// <summary>The value of an operation with no payload.</summary>
 public readonly record struct Unit

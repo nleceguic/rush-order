@@ -4,6 +4,7 @@ using Microsoft.Extensions.Hosting;
 using Microsoft.Extensions.Logging;
 using RushOrder.Desktop.Avalonia.Navigation;
 using RushOrder.Desktop.Avalonia.ViewModels.Home;
+using RushOrder.Desktop.Avalonia.ViewModels.Orders;
 using RushOrder.Desktop.Avalonia.ViewModels.Shell;
 using RushOrder.Desktop.Avalonia.ViewModels.Tables;
 using RushOrder.Desktop.Core;
@@ -79,6 +80,7 @@ internal static class AppHost
             var nav = new NavigationService();
             nav.Register(Routes.Home, _ => sp.GetRequiredService<HomeViewModel>());
             nav.Register(Routes.Tables, _ => sp.GetRequiredService<TablesViewModel>());
+            nav.Register(Routes.Orders, _ => sp.GetRequiredService<OrdersViewModel>());
             return nav;
         });
 
@@ -93,6 +95,7 @@ internal static class AppHost
         services.AddScoped<HomeSearchViewModel>();
         services.AddScoped<HomeViewModel>();
         services.AddScoped<TablesViewModel>();
+        services.AddScoped<OrdersViewModel>();
 
         services.AddSingleton<ConnectivityStatusViewModel>();
         services.AddTransient<WorkspaceViewModel>();

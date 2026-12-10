@@ -197,7 +197,12 @@ public sealed class Order : TenantEntity
 
         var item = _items.FirstOrDefault(i => i.Id == orderItemId)
             ?? throw new InvalidOperationException($"Item {orderItemId} not found in order.");
-        _items.Remove(item);
+
+        // The lines are stored as one JSON document that tracks each by its position, and EF Core
+        // cannot move a line it already tracks: the ones that stay are written again as copies.
+        var remaining = _items.Where(i => i != item).Select(i => i.Copy()).ToList();
+        _items.Clear();
+        _items.AddRange(remaining);
         CalculateTotals();
         UpdatedAt = DateTimeOffset.UtcNow;
     }

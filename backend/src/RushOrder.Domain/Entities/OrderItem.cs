@@ -45,6 +45,15 @@ public sealed class OrderItem
         if (optionIds is not null) _optionIds.AddRange(optionIds);
     }
 
+    /// <summary>The same line, with the same id, as a new object.</summary>
+    internal OrderItem Copy()
+    {
+        var copy = new OrderItem(
+            ProductId, Name, new Money(UnitPrice.Amount, UnitPrice.Currency), Quantity, Notes, _modifiers, _optionIds);
+        copy.Id = Id;
+        return copy;
+    }
+
     internal void UpdateQuantity(int quantity)
     {
         if (quantity <= 0) throw new ArgumentException("Quantity must be positive.", nameof(quantity));

@@ -128,7 +128,7 @@
         <Panel>
           <Border x:Name="PART_Scrim" Background="{DynamicResource DarkKitchenBrush}" Opacity="0.72" />
           <Border x:Name="PART_Card"
-                  MaxWidth="480" Margin="24"
+                  MaxWidth="{TemplateBinding CardMaxWidth}" Margin="24"
                   HorizontalAlignment="Stretch" VerticalAlignment="Center"
                   Background="{TemplateBinding Background}"
                   BorderBrush="{TemplateBinding BorderBrush}"

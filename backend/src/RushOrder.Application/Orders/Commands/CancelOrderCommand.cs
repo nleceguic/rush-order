@@ -31,12 +31,15 @@ public sealed class CancelOrderCommandHandler : IRequestHandler<CancelOrderComma
     private readonly IOrderRepository _orderRepository;
     private readonly IUnitOfWork _unitOfWork;
     private readonly ICustomerRepository _customerRepository;
+    private readonly IPaymentRepository _paymentRepository;
 
     public CancelOrderCommandHandler(
         IOrderRepository orderRepository,
         IUnitOfWork unitOfWork,
-        ICustomerRepository customerRepository)
+        ICustomerRepository customerRepository,
+        IPaymentRepository paymentRepository)
     {
+        _paymentRepository = paymentRepository;
         _orderRepository = orderRepository;
         _unitOfWork = unitOfWork;
         _customerRepository = customerRepository;
@@ -49,7 +52,10 @@ public sealed class CancelOrderCommandHandler : IRequestHandler<CancelOrderComma
 
         if (order.Status != OrderStatus.Pending && order.Status != OrderStatus.Confirmed)
             throw new BusinessRuleException(
-                $"Orders can only be cancelled when Pending or Confirmed. Current status: {order.Status}.");
+                $"Orders can only be cancelled when Pending or Confirmed. Current status: {order.Status}.",
+                "order.not_editable");
+
+        await OrderPaymentGuard.EnsureNoPaymentsAsync(order, _paymentRepository, cancellationToken);
 
         order.Cancel(request.Reason);
         await RedeemedPointsRefund.ReturnToCustomerAsync(order, _customerRepository, cancellationToken);

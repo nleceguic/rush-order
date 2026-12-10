@@ -73,6 +73,15 @@ public sealed class OrdersController : ApiController
             return OkPaged(result);
         });
 
+    // GET /api/v1/orders/board?restaurantId=...
+    [HttpGet("board")]
+    [Authorize(Roles = "Admin,Owner,Manager,Waiter,Kitchen")]
+    [EndpointSummary("Open orders for the staff's board")]
+    [EndpointDescription("Every order neither closed nor cancelled, oldest first, with its dishes, its guests and whether the kitchen is late with it.")]
+    [ProducesResponseType(typeof(ApiResponse<OrderBoardDto>), StatusCodes.Status200OK)]
+    public Task<IActionResult> GetBoard([FromQuery] Guid restaurantId, CancellationToken ct) =>
+        ExecuteAsync(async () => OkData(await Mediator.Send(new GetOrderBoardQuery(restaurantId), ct)));
+
     // GET /api/v1/orders/{id}
     [HttpGet("{id:guid}")]
     [Authorize(Policy = AuthPolicies.TableSessionOrStaff)]
@@ -149,6 +158,11 @@ public sealed class OrdersController : ApiController
         CancellationToken ct) =>
         ExecuteAsync(async () =>
         {
+            // The same people as the cancel endpoint: a status change is not a way around it.
+            if (req.Status == OrderStatus.Cancelled
+                && !User.IsInRole("Admin") && !User.IsInRole("Owner") && !User.IsInRole("Manager"))
+                return Forbid();
+
             await Mediator.Send(new UpdateOrderStatusCommand(id, req.Status, req.Note), ct);
             return NoContent();
         });
@@ -171,7 +185,7 @@ public sealed class OrdersController : ApiController
 
     // DELETE /api/v1/orders/{id}/items/{itemId}
     [HttpDelete("{id:guid}/items/{itemId:guid}")]
-    [Authorize(Roles = "Admin,Owner,Manager")]
+    [Authorize(Roles = "Admin,Owner,Manager,Waiter")]
     [ProducesResponseType(StatusCodes.Status204NoContent)]
     [ProducesResponseType(typeof(ApiResponse<object>), StatusCodes.Status404NotFound)]
     [ProducesResponseType(typeof(ApiResponse<object>), StatusCodes.Status422UnprocessableEntity)]
