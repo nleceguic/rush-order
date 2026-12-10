@@ -17,6 +17,9 @@ public sealed record RoleLayout(StaffRole Role, string SectionLabel, IReadOnlyLi
 /// dishes to the one it already has.</summary>
 public sealed record NewOrderForTable(Guid TableId);
 
+/// <summary>Passed with <see cref="Routes.Orders"/> to charge the bill of a table.</summary>
+public sealed record ChargeTable(Guid TableId);
+
 public static class Routes
 {
     public const string Home = "home";

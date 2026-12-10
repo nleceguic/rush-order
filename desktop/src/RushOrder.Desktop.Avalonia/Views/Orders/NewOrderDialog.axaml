@@ -1,0 +1,188 @@
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:controls="using:RushOrder.Desktop.Avalonia.Controls"
+             xmlns:vm="using:RushOrder.Desktop.Avalonia.ViewModels"
+             xmlns:orders="using:RushOrder.Desktop.Avalonia.ViewModels.Orders"
+             x:Class="RushOrder.Desktop.Avalonia.Views.Orders.NewOrderDialog"
+             x:DataType="orders:NewOrderDialogViewModel">
+  <UserControl.Styles>
+    <Style Selector="Button.dish">
+      <Setter Property="Width" Value="176" />
+      <Setter Property="MinHeight" Value="72" />
+      <Setter Property="Padding" Value="12,8" />
+      <Setter Property="HorizontalContentAlignment" Value="Stretch" />
+    </Style>
+  </UserControl.Styles>
+
+  <Panel>
+    <controls:ModalDialog Title="{Binding Title}" CardMaxWidth="1080">
+      <Panel Height="452">
+        <!-- Loading and failure -->
+        <StackPanel Spacing="8" VerticalAlignment="Center"
+                    IsVisible="{Binding State, Converter={x:Static vm:WidgetStateConverters.IsNotReady}}">
+          <TextBlock Text="{x:Static vm:WidgetMessages.Loading}" Classes="muted" HorizontalAlignment="Center"
+                     IsVisible="{Binding State, Converter={x:Static vm:WidgetStateConverters.IsLoading}}" />
+          <StackPanel Spacing="8" IsVisible="{Binding State, Converter={x:Static vm:WidgetStateConverters.IsFailure}}">
+            <TextBlock Text="{Binding ErrorMessage}" Classes="muted" TextAlignment="Center" TextWrapping="Wrap" />
+            <Button Content="Reintentar" HorizontalAlignment="Center" Command="{Binding RetryCommand}" />
+          </StackPanel>
+        </StackPanel>
+
+        <Grid ColumnDefinitions="*,340" ColumnSpacing="24"
+              IsVisible="{Binding State, Converter={x:Static vm:WidgetStateConverters.IsReady}}">
+          <!-- The menu -->
+          <Grid RowDefinitions="Auto,Auto,*" RowSpacing="12">
+            <TextBox x:Name="DishSearch" Text="{Binding Query}" PlaceholderText="Buscar un plato"
+                     AutomationProperties.Name="Buscar un plato" />
+            <ScrollViewer Grid.Row="1" HorizontalScrollBarVisibility="Auto" VerticalScrollBarVisibility="Disabled">
+              <ListBox x:Name="Categories" Theme="{StaticResource SegmentedControl}" ItemsSource="{Binding Categories}"
+                       SelectedItem="{Binding SelectedCategory}" AutomationProperties.Name="Categorías" />
+            </ScrollViewer>
+            <ScrollViewer Grid.Row="2" HorizontalScrollBarVisibility="Disabled">
+              <Panel>
+                <ItemsControl x:Name="Dishes" ItemsSource="{Binding Products}">
+                  <ItemsControl.ItemsPanel>
+                    <ItemsPanelTemplate>
+                      <WrapPanel ItemSpacing="8" LineSpacing="8" />
+                    </ItemsPanelTemplate>
+                  </ItemsControl.ItemsPanel>
+                  <ItemsControl.ItemTemplate>
+                    <DataTemplate x:DataType="orders:ProductTile">
+                      <Button Classes="dish" IsEnabled="{Binding IsAvailable}" AutomationProperties.Name="{Binding Name}"
+                              Command="{Binding $parent[UserControl].((orders:NewOrderDialogViewModel)DataContext).AddProductCommand}"
+                              CommandParameter="{Binding}">
+                        <StackPanel Spacing="4">
+                          <TextBlock Text="{Binding Name}" TextWrapping="Wrap" MaxLines="2" TextTrimming="CharacterEllipsis" />
+                          <TextBlock Text="{Binding Detail}" Classes="mono muted" FontSize="{StaticResource FontSize13}" />
+                        </StackPanel>
+                      </Button>
+                    </DataTemplate>
+                  </ItemsControl.ItemTemplate>
+                </ItemsControl>
+                <TextBlock Text="Ningún plato coincide." Classes="muted" Margin="0,24" HorizontalAlignment="Center"
+                           IsVisible="{Binding HasNoProducts}" />
+              </Panel>
+            </ScrollViewer>
+          </Grid>
+
+          <!-- The order -->
+          <Grid Grid.Column="1" RowDefinitions="Auto,*,Auto,Auto" RowSpacing="12">
+            <StackPanel Spacing="10" IsVisible="{Binding IsNewOrder}">
+              <ComboBox x:Name="TableChoice" ItemsSource="{Binding Tables}" SelectedItem="{Binding SelectedTable}"
+                        PlaceholderText="Elige la mesa" HorizontalAlignment="Stretch" AutomationProperties.Name="Mesa" />
+              <Grid ColumnDefinitions="*,Auto,Auto,Auto" ColumnSpacing="8" IsVisible="{Binding AsksForGuests}">
+                <TextBlock Text="Comensales" VerticalAlignment="Center" />
+                <controls:IconButton Grid.Column="1" Icon="{StaticResource IconMinus}" Classes="outline" Command="{Binding LessGuestsCommand}"
+                                     AutomationProperties.Name="Un comensal menos" />
+                <TextBlock Grid.Column="2" Text="{Binding Guests}" Classes="mono" MinWidth="32" TextAlignment="Center"
+                           FontSize="{StaticResource FontSize16}" VerticalAlignment="Center" Foreground="{DynamicResource DarkTextBrush}" />
+                <controls:IconButton Grid.Column="3" Icon="{StaticResource IconPlus}" Classes="outline" Command="{Binding MoreGuestsCommand}"
+                                     AutomationProperties.Name="Un comensal más" />
+              </Grid>
+            </StackPanel>
+
+            <Border Grid.Row="1" BorderBrush="{DynamicResource DarkBorderSubtleBrush}" BorderThickness="0,1">
+              <Panel>
+                <TextBlock Text="Pulsa un plato para añadirlo." Classes="muted" HorizontalAlignment="Center" VerticalAlignment="Center"
+                           IsVisible="{Binding !HasLines}" />
+                <ScrollViewer HorizontalScrollBarVisibility="Disabled">
+                  <ItemsControl x:Name="OrderLines" ItemsSource="{Binding Lines}">
+                    <ItemsControl.ItemTemplate>
+                      <DataTemplate x:DataType="orders:NewOrderLineViewModel">
+                        <Border BorderBrush="{DynamicResource DarkBorderSubtleBrush}" BorderThickness="0,0,0,1" Padding="0,8">
+                          <StackPanel Spacing="6">
+                            <Grid ColumnDefinitions="*,Auto" ColumnSpacing="8">
+                              <StackPanel Spacing="2">
+                                <TextBlock Text="{Binding Name}" TextWrapping="Wrap" FontWeight="SemiBold"
+                                           Foreground="{DynamicResource DarkTextBrush}" />
+                                <TextBlock Text="{Binding Options}" Classes="muted" FontSize="{StaticResource FontSize13}"
+                                           TextWrapping="Wrap" IsVisible="{Binding HasOptions}" />
+                              </StackPanel>
+                              <TextBlock Grid.Column="1" Text="{Binding TotalText}" Classes="mono" />
+                            </Grid>
+                            <Grid ColumnDefinitions="Auto,Auto,Auto,*,Auto" ColumnSpacing="4">
+                              <controls:IconButton Icon="{StaticResource IconMinus}" Command="{Binding LessCommand}"
+                                                   AutomationProperties.Name="{Binding LessName}" />
+                              <TextBlock Grid.Column="1" Text="{Binding Quantity}" Classes="mono" MinWidth="24" TextAlignment="Center"
+                                         VerticalAlignment="Center" Foreground="{DynamicResource DarkTextBrush}" />
+                              <controls:IconButton Grid.Column="2" Icon="{StaticResource IconPlus}" Command="{Binding MoreCommand}"
+                                                   AutomationProperties.Name="{Binding MoreName}" />
+                              <TextBox Grid.Column="3" Text="{Binding Note}" MaxLength="140" PlaceholderText="Nota"
+                                       AutomationProperties.Name="{Binding NoteName}" />
+                              <controls:IconButton Grid.Column="4" Icon="{StaticResource IconX}"
+                                                   AutomationProperties.Name="{Binding RemoveName}"
+                                                   Command="{Binding $parent[UserControl].((orders:NewOrderDialogViewModel)DataContext).RemoveLineCommand}"
+                                                   CommandParameter="{Binding}" />
+                            </Grid>
+                          </StackPanel>
+                        </Border>
+                      </DataTemplate>
+                    </ItemsControl.ItemTemplate>
+                  </ItemsControl>
+                </ScrollViewer>
+              </Panel>
+            </Border>
+
+            <TextBox x:Name="OrderNotes" Grid.Row="2" Text="{Binding Notes}" MaxLength="500" IsVisible="{Binding IsNewOrder}"
+                     PlaceholderText="Nota del pedido (alergias…)" AutomationProperties.Name="Nota del pedido" />
+            <Grid Grid.Row="3" ColumnDefinitions="*,Auto">
+              <TextBlock Text="Total (IVA incl.)" Classes="muted" VerticalAlignment="Center" />
+              <TextBlock x:Name="OrderTotal" Grid.Column="1" Text="{Binding TotalText}" Classes="mono" FontWeight="SemiBold"
+                         FontSize="{StaticResource FontSize20}" Foreground="{DynamicResource DarkTextBrush}" />
+            </Grid>
+          </Grid>
+        </Grid>
+      </Panel>
+      <controls:ModalDialog.Actions>
+        <StackPanel Orientation="Horizontal" Spacing="12">
+          <TextBlock x:Name="OrderError" Text="{Binding Error}" Foreground="{DynamicResource StateLateFgBrush}" TextWrapping="Wrap"
+                     MaxWidth="560" VerticalAlignment="Center"
+                     IsVisible="{Binding Error, Converter={x:Static ObjectConverters.IsNotNull}}" />
+          <Button Classes="ghost" Content="Cancelar" Command="{Binding CloseCommand}" VerticalAlignment="Center" />
+          <Button x:Name="SendOrder" Classes="primary large" Content="{Binding ConfirmLabel}" Command="{Binding ConfirmCommand}" />
+        </StackPanel>
+      </controls:ModalDialog.Actions>
+    </controls:ModalDialog>
+
+    <!-- Options of a dish -->
+    <ContentControl Content="{Binding Picker}" IsVisible="{Binding Picker, Converter={x:Static ObjectConverters.IsNotNull}}"
+                    HorizontalContentAlignment="Stretch" VerticalContentAlignment="Stretch">
+      <ContentControl.ContentTemplate>
+        <DataTemplate x:DataType="orders:OptionPickerViewModel">
+          <controls:ModalDialog Title="{Binding Title}">
+            <ScrollViewer MaxHeight="420" HorizontalScrollBarVisibility="Disabled">
+              <ItemsControl ItemsSource="{Binding Groups}">
+                <ItemsControl.ItemTemplate>
+                  <DataTemplate x:DataType="orders:OptionGroupViewModel">
+                    <StackPanel Spacing="4" Margin="0,0,0,16">
+                      <Grid ColumnDefinitions="*,Auto">
+                        <TextBlock Text="{Binding Name}" Classes="field-label" />
+                        <TextBlock Grid.Column="1" Text="{Binding Hint}" Classes="helper" />
+                      </Grid>
+                      <ItemsControl ItemsSource="{Binding Options}">
+                        <ItemsControl.ItemTemplate>
+                          <DataTemplate x:DataType="orders:OptionViewModel">
+                            <Grid ColumnDefinitions="*,Auto">
+                              <CheckBox Content="{Binding Name}" IsChecked="{Binding IsChosen}" IsEnabled="{Binding CanChoose}" MinHeight="44" />
+                              <TextBlock Grid.Column="1" Text="{Binding Detail}" Classes="mono muted" VerticalAlignment="Center" />
+                            </Grid>
+                          </DataTemplate>
+                        </ItemsControl.ItemTemplate>
+                      </ItemsControl>
+                    </StackPanel>
+                  </DataTemplate>
+                </ItemsControl.ItemTemplate>
+              </ItemsControl>
+            </ScrollViewer>
+            <controls:ModalDialog.Actions>
+              <StackPanel Orientation="Horizontal" Spacing="12">
+                <Button Classes="ghost" Content="Cancelar" Command="{Binding CancelCommand}" VerticalAlignment="Center" />
+                <Button Classes="primary large" Content="{Binding ConfirmLabel}" Command="{Binding ConfirmCommand}" />
+              </StackPanel>
+            </controls:ModalDialog.Actions>
+          </controls:ModalDialog>
+        </DataTemplate>
+      </ContentControl.ContentTemplate>
+    </ContentControl>
+  </Panel>
+</UserControl>

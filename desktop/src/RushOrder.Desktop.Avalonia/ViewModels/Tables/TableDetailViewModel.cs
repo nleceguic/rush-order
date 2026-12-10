@@ -34,7 +34,7 @@ public sealed partial class TableDetailViewModel : WidgetViewModelBase
 
     public ObservableCollection<TableLine> Lines { get; } = [];
 
-    /// <summary>The newest unpaid round, which "Ver pedido" and "Cobrar" open.</summary>
+    /// <summary>The newest unpaid round, which "Ver pedido" opens.</summary>
     public Guid? CurrentOrderId { get; private set; }
 
     public bool HasTable => Table is not null;

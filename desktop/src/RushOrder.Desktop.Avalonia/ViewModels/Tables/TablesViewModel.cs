@@ -301,7 +301,10 @@ public sealed partial class TablesViewModel : WidgetViewModelBase, INavigationTa
             case TablePrimaryAction.Open:
                 OpenDialog.Show(table);
                 break;
-            case TablePrimaryAction.ViewOrder or TablePrimaryAction.Charge when Detail.CurrentOrderId is { } orderId:
+            case TablePrimaryAction.Charge:
+                _nav.NavigateTo(Routes.Orders, new ChargeTable(table.Id));
+                break;
+            case TablePrimaryAction.ViewOrder when Detail.CurrentOrderId is { } orderId:
                 _nav.NavigateTo(Routes.Orders, orderId);
                 break;
             case TablePrimaryAction.AddDishes:

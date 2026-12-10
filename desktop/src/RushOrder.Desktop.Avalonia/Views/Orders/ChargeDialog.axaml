@@ -1,0 +1,155 @@
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:controls="using:RushOrder.Desktop.Avalonia.Controls"
+             xmlns:vm="using:RushOrder.Desktop.Avalonia.ViewModels"
+             xmlns:orders="using:RushOrder.Desktop.Avalonia.ViewModels.Orders"
+             x:Class="RushOrder.Desktop.Avalonia.Views.Orders.ChargeDialog"
+             x:DataType="orders:ChargeDialogViewModel">
+  <Panel>
+    <!-- Charging -->
+    <controls:ModalDialog Title="{Binding Title}" CardMaxWidth="760" IsVisible="{Binding !IsDone}">
+      <StackPanel Spacing="12">
+        <!-- Loading, nothing to pay and failure -->
+        <StackPanel Spacing="8" Margin="0,24" IsVisible="{Binding State, Converter={x:Static vm:WidgetStateConverters.IsNotReady}}">
+          <TextBlock Text="{x:Static vm:WidgetMessages.Loading}" Classes="muted" HorizontalAlignment="Center"
+                     IsVisible="{Binding State, Converter={x:Static vm:WidgetStateConverters.IsLoading}}" />
+          <TextBlock Text="A esta mesa no le queda nada por pagar." Classes="muted" HorizontalAlignment="Center"
+                     IsVisible="{Binding State, Converter={x:Static vm:WidgetStateConverters.IsEmpty}}" />
+          <StackPanel Spacing="8" IsVisible="{Binding State, Converter={x:Static vm:WidgetStateConverters.IsFailure}}">
+            <TextBlock Text="{Binding ErrorMessage}" Classes="muted" TextAlignment="Center" TextWrapping="Wrap" />
+            <Button Content="Reintentar" HorizontalAlignment="Center" Command="{Binding RetryCommand}" />
+          </StackPanel>
+        </StackPanel>
+
+        <ScrollViewer MaxHeight="440" HorizontalScrollBarVisibility="Disabled"
+                      IsVisible="{Binding State, Converter={x:Static vm:WidgetStateConverters.IsReady}}">
+          <Grid ColumnDefinitions="*,*" ColumnSpacing="28" Margin="0,0,4,0">
+            <!-- What is owed and which part of it -->
+            <StackPanel Spacing="14">
+              <Grid ColumnDefinitions="*,Auto" RowDefinitions="Auto,Auto,Auto,Auto" RowSpacing="4">
+                <TextBlock Text="Base imponible" Classes="muted" />
+                <TextBlock x:Name="ChargeBase" Grid.Column="1" Text="{Binding BaseText}" Classes="mono muted" HorizontalAlignment="Right" />
+                <TextBlock Grid.Row="1" Text="{Binding TaxLabel}" Classes="muted" />
+                <TextBlock x:Name="ChargeTax" Grid.Row="1" Grid.Column="1" Text="{Binding TaxText}" Classes="mono muted" HorizontalAlignment="Right" />
+                <TextBlock Grid.Row="2" Text="Total" FontWeight="SemiBold" VerticalAlignment="Center" Foreground="{DynamicResource DarkTextBrush}" />
+                <TextBlock x:Name="ChargeTotal" Grid.Row="2" Grid.Column="1" Text="{Binding TotalText}" Classes="mono" FontWeight="SemiBold"
+                           FontSize="{StaticResource FontSize24}" HorizontalAlignment="Right" Foreground="{DynamicResource DarkTextBrush}" />
+                <TextBlock Grid.Row="3" Text="Ya pagado" Classes="muted" IsVisible="{Binding PaidText, Converter={x:Static ObjectConverters.IsNotNull}}" />
+                <TextBlock Grid.Row="3" Grid.Column="1" Text="{Binding PaidText}" Classes="mono muted" HorizontalAlignment="Right"
+                           IsVisible="{Binding PaidText, Converter={x:Static ObjectConverters.IsNotNull}}" />
+              </Grid>
+
+              <ListBox x:Name="ModeChoice" Theme="{StaticResource SegmentedControl}" ItemsSource="{Binding Modes}"
+                       SelectedItem="{Binding SelectedMode}" AutomationProperties.Name="Qué se cobra" />
+
+              <StackPanel Spacing="8" IsVisible="{Binding IsEqual}">
+                <Grid ColumnDefinitions="*,Auto,Auto,Auto" ColumnSpacing="8">
+                  <TextBlock Text="Personas" VerticalAlignment="Center" />
+                  <controls:IconButton Grid.Column="1" Icon="{StaticResource IconMinus}" Classes="outline" Command="{Binding LessPartsCommand}"
+                                       AutomationProperties.Name="Una persona menos" />
+                  <TextBlock Grid.Column="2" Text="{Binding Parts}" Classes="mono" MinWidth="32" TextAlignment="Center"
+                             FontSize="{StaticResource FontSize16}" VerticalAlignment="Center" Foreground="{DynamicResource DarkTextBrush}" />
+                  <controls:IconButton Grid.Column="3" Icon="{StaticResource IconPlus}" Classes="outline" Command="{Binding MorePartsCommand}"
+                                       AutomationProperties.Name="Una persona más" />
+                </Grid>
+                <TextBlock x:Name="ShareText" Text="{Binding ShareText}" FontWeight="SemiBold" />
+              </StackPanel>
+
+              <ItemsControl x:Name="ChargeLines" ItemsSource="{Binding Lines}" IsVisible="{Binding IsByDish}">
+                <ItemsControl.ItemTemplate>
+                  <DataTemplate x:DataType="orders:ChargeLineViewModel">
+                    <Grid ColumnDefinitions="*,Auto" ColumnSpacing="8">
+                      <CheckBox IsChecked="{Binding IsChosen}" IsEnabled="{Binding IsPayable}" MinHeight="44"
+                                AutomationProperties.Name="{Binding Name}">
+                        <StackPanel>
+                          <TextBlock Text="{Binding Name}" TextWrapping="Wrap" />
+                          <TextBlock Text="{Binding Detail}" Classes="muted" FontSize="{StaticResource FontSize13}" TextWrapping="Wrap"
+                                     IsVisible="{Binding HasDetail}" />
+                        </StackPanel>
+                      </CheckBox>
+                      <TextBlock Grid.Column="1" Text="{Binding Price}" Classes="mono" VerticalAlignment="Center" />
+                    </Grid>
+                  </DataTemplate>
+                </ItemsControl.ItemTemplate>
+              </ItemsControl>
+
+              <TextBlock Text="{Binding Warning}" TextWrapping="Wrap" Foreground="{DynamicResource StateCookingFgBrush}"
+                         IsVisible="{Binding Warning, Converter={x:Static ObjectConverters.IsNotNull}}" />
+              <TextBlock Text="{Binding ReservedText}" TextWrapping="Wrap" Foreground="{DynamicResource StateCookingFgBrush}"
+                         IsVisible="{Binding ReservedText, Converter={x:Static ObjectConverters.IsNotNull}}" />
+            </StackPanel>
+
+            <!-- How it is paid -->
+            <StackPanel Grid.Column="1" Spacing="12">
+              <TextBlock Text="Propina" Classes="field-label" />
+              <ListBox x:Name="TipChoice" Theme="{StaticResource SegmentedControl}" ItemsSource="{Binding Tips}"
+                       SelectedItem="{Binding SelectedTip}" AutomationProperties.Name="Propina" />
+              <TextBox x:Name="TipInput" Text="{Binding TipInput}" IsVisible="{Binding IsCustomTip}" PlaceholderText="Importe de la propina"
+                       AutomationProperties.Name="Importe de la propina" />
+              <TextBlock Text="{Binding TipError}" Foreground="{DynamicResource StateLateFgBrush}"
+                         IsVisible="{Binding TipError, Converter={x:Static ObjectConverters.IsNotNull}}" />
+
+              <TextBlock Text="Forma de pago" Classes="field-label" />
+              <UniformGrid Rows="1" ColumnSpacing="10">
+                <RadioButton x:Name="PayCash" Theme="{StaticResource RadioCard}" GroupName="method" Content="Efectivo" IsChecked="{Binding IsCash}" />
+                <RadioButton x:Name="PayCard" Theme="{StaticResource RadioCard}" GroupName="method" Content="Tarjeta" IsChecked="{Binding IsCard}" />
+              </UniformGrid>
+
+              <StackPanel Spacing="10" IsVisible="{Binding IsCash}">
+                <TextBlock Text="Recibido" Classes="field-label" />
+                <TextBox x:Name="ReceivedInput" Text="{Binding ReceivedInput}" PlaceholderText="Importe exacto"
+                         AutomationProperties.Name="Importe recibido" />
+                <ItemsControl ItemsSource="{Binding QuickAmounts}">
+                  <ItemsControl.ItemsPanel>
+                    <ItemsPanelTemplate>
+                      <StackPanel Orientation="Horizontal" Spacing="8" />
+                    </ItemsPanelTemplate>
+                  </ItemsControl.ItemsPanel>
+                  <ItemsControl.ItemTemplate>
+                    <DataTemplate x:DataType="orders:QuickAmount">
+                      <Button Content="{Binding Label}" CommandParameter="{Binding}"
+                              Command="{Binding $parent[UserControl].((orders:ChargeDialogViewModel)DataContext).ReceiveCommand}" />
+                    </DataTemplate>
+                  </ItemsControl.ItemTemplate>
+                </ItemsControl>
+                <TextBlock x:Name="ChangeText" Text="{Binding ChangeText}" Classes="mono" FontSize="{StaticResource FontSize16}"
+                           FontWeight="SemiBold" Foreground="{DynamicResource DarkTextBrush}" />
+              </StackPanel>
+              <TextBlock Text="Cobra el importe en el datáfono y confírmalo aquí." Classes="muted" TextWrapping="Wrap"
+                         IsVisible="{Binding IsCard}" />
+            </StackPanel>
+          </Grid>
+        </ScrollViewer>
+
+        <TextBlock x:Name="PartMessage" Text="{Binding PartMessage}" Foreground="{DynamicResource StateReadyFgBrush}" TextWrapping="Wrap"
+                   FontWeight="SemiBold" IsVisible="{Binding PartMessage, Converter={x:Static ObjectConverters.IsNotNull}}" />
+        <TextBlock x:Name="ChargeError" Text="{Binding Error}" Foreground="{DynamicResource StateLateFgBrush}" TextWrapping="Wrap"
+                   IsVisible="{Binding Error, Converter={x:Static ObjectConverters.IsNotNull}}" />
+      </StackPanel>
+      <controls:ModalDialog.Actions>
+        <StackPanel Orientation="Horizontal" Spacing="12">
+          <Button Classes="ghost" Content="Cerrar" Command="{Binding CloseCommand}" VerticalAlignment="Center" />
+          <Button x:Name="ConfirmCharge" Classes="primary large" Content="{Binding ConfirmLabel}" Command="{Binding ConfirmCommand}"
+                  IsVisible="{Binding State, Converter={x:Static vm:WidgetStateConverters.IsReady}}" />
+        </StackPanel>
+      </controls:ModalDialog.Actions>
+    </controls:ModalDialog>
+
+    <!-- Charged -->
+    <controls:ModalDialog x:Name="ChargeDone" Title="Cobro registrado" IsVisible="{Binding IsDone}">
+      <StackPanel Spacing="12">
+        <TextBlock Text="{Binding DoneText}" TextWrapping="Wrap" />
+        <TextBlock Text="{Binding DoneChange}" Classes="mono" FontSize="{StaticResource FontSize28}" FontWeight="SemiBold"
+                   Foreground="{DynamicResource DarkTextBrush}"
+                   IsVisible="{Binding DoneChange, Converter={x:Static ObjectConverters.IsNotNull}}" />
+        <TextBlock Text="Este terminal todavía no tiene impresora." Classes="muted" />
+      </StackPanel>
+      <controls:ModalDialog.Actions>
+        <StackPanel Orientation="Horizontal" Spacing="12">
+          <Button Content="Imprimir ticket" IsEnabled="False" MinHeight="56" />
+          <Button x:Name="FinishCharge" Classes="primary large" Content="Listo" Command="{Binding CloseCommand}" />
+        </StackPanel>
+      </controls:ModalDialog.Actions>
+    </controls:ModalDialog>
+  </Panel>
+</UserControl>

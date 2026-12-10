@@ -69,6 +69,47 @@ public sealed record TableSummaryDto(
 
 public sealed record TableLayoutDto(Guid Id, double X, double Y, double Width, double Height, TableShape Shape);
 
+public enum BillSplitMode { Full, Equal, Items }
+
+public enum BillLineState { Unpaid, Reserved, Paid }
+
+public sealed record BillLineDto(
+    Guid OrderItemId, Guid OrderId, string Name, int Quantity, IReadOnlyList<string> Modifiers, decimal LineTotal,
+    BillLineState State);
+
+/// <summary>What a table owes over all its unpaid rounds.</summary>
+/// <param name="Reserved">Being paid from a guest's phone right now.</param>
+/// <param name="Remaining">Neither paid nor being paid.</param>
+/// <param name="SplitMode">How the bill started being split; null until someone pays a part.</param>
+/// <param name="TaxAmount">The VAT already inside the total.</param>
+/// <param name="TaxRate">Null if the rounds have different rates.</param>
+public sealed record TableBillDto(
+    Guid TableId,
+    string TableName,
+    int Rounds,
+    string Currency,
+    decimal Total,
+    decimal Paid,
+    decimal Reserved,
+    decimal Remaining,
+    BillSplitMode? SplitMode,
+    int? SplitParts,
+    int EqualSharesTaken,
+    IReadOnlyList<BillLineDto> Lines,
+    decimal TaxAmount,
+    decimal? TaxRate);
+
+public enum TillMethod { Cash, Card }
+
+/// <param name="RequestId">One per charge: sending it again never charges twice.</param>
+/// <param name="ExpectedAmount">What the screen showed, without the tip.</param>
+public sealed record TillPaymentRequest(
+    Guid RequestId, BillSplitMode Mode, int? SplitParts, IReadOnlyList<Guid>? OrderItemIds, decimal TipAmount,
+    decimal ExpectedAmount, TillMethod Method);
+
+public sealed record TillPaymentDto(
+    Guid PaymentId, decimal Amount, decimal TipAmount, decimal ChargedAmount, decimal Remaining, bool IsSettled);
+
 public sealed class TablesApiClient : ApiClientBase
 {
     public TablesApiClient(HttpClient http, ILogger<TablesApiClient> logger) : base(http, logger) { }
@@ -81,6 +122,13 @@ public sealed class TablesApiClient : ApiClientBase
 
     public Task<Result<TableSummaryDto>> GetSummaryAsync(Guid tableId, CancellationToken ct = default) =>
         GetAsync<TableSummaryDto>($"api/v1/tables/{tableId}/summary", ct);
+
+    public Task<Result<TableBillDto>> GetBillAsync(Guid tableId, CancellationToken ct = default) =>
+        GetAsync<TableBillDto>($"api/v1/tables/{tableId}/bill", ct);
+
+    public Task<Result<TillPaymentDto>> TakePaymentAsync(
+        Guid tableId, TillPaymentRequest payment, CancellationToken ct = default) =>
+        SendAsync<TillPaymentDto>(HttpMethod.Post, $"api/v1/tables/{tableId}/bill/till-payments", payment, ct);
 
     public Task<Result<Unit>> OpenAsync(Guid tableId, int guestCount, CancellationToken ct = default) =>
         SendWithoutResultAsync(HttpMethod.Post, $"api/v1/tables/{tableId}/open", new { guestCount }, ct);

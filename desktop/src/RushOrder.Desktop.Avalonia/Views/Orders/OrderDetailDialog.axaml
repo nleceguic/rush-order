@@ -1,0 +1,127 @@
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:controls="using:RushOrder.Desktop.Avalonia.Controls"
+             xmlns:vm="using:RushOrder.Desktop.Avalonia.ViewModels"
+             xmlns:orders="using:RushOrder.Desktop.Avalonia.ViewModels.Orders"
+             x:Class="RushOrder.Desktop.Avalonia.Views.Orders.OrderDetailDialog"
+             x:DataType="orders:OrderDetailDialogViewModel">
+  <controls:ModalDialog Title="{Binding Title}" CardMaxWidth="720">
+    <StackPanel Spacing="16">
+      <!-- Loading and failure -->
+      <StackPanel Spacing="8" Margin="0,24" IsVisible="{Binding State, Converter={x:Static vm:WidgetStateConverters.IsNotReady}}">
+        <TextBlock Text="{x:Static vm:WidgetMessages.Loading}" Classes="muted" HorizontalAlignment="Center"
+                   IsVisible="{Binding State, Converter={x:Static vm:WidgetStateConverters.IsLoading}}" />
+        <StackPanel Spacing="8" IsVisible="{Binding State, Converter={x:Static vm:WidgetStateConverters.IsFailure}}">
+          <TextBlock Text="{Binding ErrorMessage}" Classes="muted" TextAlignment="Center" TextWrapping="Wrap" />
+          <Button Content="Reintentar" HorizontalAlignment="Center" Command="{Binding RetryCommand}" />
+        </StackPanel>
+      </StackPanel>
+
+      <StackPanel Spacing="16" IsVisible="{Binding State, Converter={x:Static vm:WidgetStateConverters.IsReady}}">
+        <Grid ColumnDefinitions="*,Auto,Auto" ColumnSpacing="8">
+          <TextBlock x:Name="DetailMeta" Text="{Binding Meta}" Classes="mono muted" TextWrapping="Wrap" VerticalAlignment="Center" />
+          <controls:StatusBadge Grid.Column="1" Kind="Ready" Text="Pagado" IsVisible="{Binding IsPaid}" />
+          <controls:StatusBadge x:Name="DetailBadge" Grid.Column="2" Kind="{Binding Kind}" Text="{Binding StateLabel}" />
+        </Grid>
+        <TextBlock Text="{Binding CancellationText}" TextWrapping="Wrap"
+                   IsVisible="{Binding CancellationText, Converter={x:Static ObjectConverters.IsNotNull}}" />
+
+        <Grid ColumnDefinitions="*,200" ColumnSpacing="24">
+          <StackPanel Spacing="12">
+            <ScrollViewer MaxHeight="260" HorizontalScrollBarVisibility="Disabled">
+              <ItemsControl x:Name="DetailLines" ItemsSource="{Binding Lines}">
+                <ItemsControl.ItemTemplate>
+                  <DataTemplate x:DataType="orders:DetailLine">
+                    <Border BorderBrush="{DynamicResource DarkBorderSubtleBrush}" BorderThickness="0,0,0,1" Padding="0,4">
+                      <Grid ColumnDefinitions="32,*,Auto,Auto" ColumnSpacing="8" MinHeight="44">
+                        <TextBlock Text="{Binding Quantity}" Classes="mono faint" VerticalAlignment="Center" />
+                        <StackPanel Grid.Column="1" Spacing="2" VerticalAlignment="Center">
+                          <TextBlock Text="{Binding Name}" TextWrapping="Wrap" Foreground="{DynamicResource DarkTextBrush}" />
+                          <TextBlock Text="{Binding Detail}" Classes="muted" FontSize="{StaticResource FontSize13}"
+                                     TextWrapping="Wrap" IsVisible="{Binding HasDetail}" />
+                        </StackPanel>
+                        <TextBlock Grid.Column="2" Text="{Binding Price}" Classes="mono" VerticalAlignment="Center" />
+                        <controls:IconButton Grid.Column="3" Icon="{StaticResource IconX}" IsVisible="{Binding CanRemove}"
+                                             AutomationProperties.Name="{Binding RemoveName}"
+                                             Command="{Binding $parent[UserControl].((orders:OrderDetailDialogViewModel)DataContext).RemoveCommand}"
+                                             CommandParameter="{Binding}" />
+                      </Grid>
+                    </Border>
+                  </DataTemplate>
+                </ItemsControl.ItemTemplate>
+              </ItemsControl>
+            </ScrollViewer>
+            <Button x:Name="AddDishesButton" Content="Añadir platos" HorizontalAlignment="Left" IsVisible="{Binding CanEdit}"
+                    Command="{Binding AddDishesCommand}" />
+            <Border Background="{DynamicResource StateCookingBgBrush}" Padding="10,8" CornerRadius="{StaticResource RadiusSm}"
+                    IsVisible="{Binding Note, Converter={x:Static ObjectConverters.IsNotNull}}">
+              <TextBlock Text="{Binding Note}" TextWrapping="Wrap" FontSize="{StaticResource FontSize13}"
+                         Foreground="{DynamicResource StateCookingFgBrush}" />
+            </Border>
+            <Grid ColumnDefinitions="*,Auto" RowDefinitions="Auto,Auto,Auto,Auto" RowSpacing="4">
+              <TextBlock Text="Descuento" Classes="muted" IsVisible="{Binding DiscountText, Converter={x:Static ObjectConverters.IsNotNull}}" />
+              <TextBlock Grid.Column="1" Text="{Binding DiscountText}" Classes="mono muted" HorizontalAlignment="Right"
+                         IsVisible="{Binding DiscountText, Converter={x:Static ObjectConverters.IsNotNull}}" />
+              <TextBlock Grid.Row="1" Text="Base imponible" Classes="muted" />
+              <TextBlock Grid.Row="1" Grid.Column="1" Text="{Binding BaseText}" Classes="mono muted" HorizontalAlignment="Right" />
+              <TextBlock Grid.Row="2" Text="IVA" Classes="muted" />
+              <TextBlock Grid.Row="2" Grid.Column="1" Text="{Binding TaxText}" Classes="mono muted" HorizontalAlignment="Right" />
+              <TextBlock Grid.Row="3" Text="Total" FontWeight="SemiBold" VerticalAlignment="Bottom"
+                         Foreground="{DynamicResource DarkTextBrush}" />
+              <TextBlock x:Name="DetailTotal" Grid.Row="3" Grid.Column="1" Text="{Binding TotalText}" Classes="mono" FontWeight="SemiBold"
+                         FontSize="{StaticResource FontSize20}" Foreground="{DynamicResource DarkTextBrush}" />
+            </Grid>
+          </StackPanel>
+
+          <StackPanel Grid.Column="1" Spacing="10">
+            <TextBlock Text="Historial" Classes="field-label" />
+            <ItemsControl x:Name="DetailHistory" ItemsSource="{Binding History}">
+              <ItemsControl.ItemTemplate>
+                <DataTemplate x:DataType="orders:HistoryStep">
+                  <Grid ColumnDefinitions="*,Auto" ColumnSpacing="8" Margin="0,0,0,8">
+                    <TextBlock Text="{Binding Label}" />
+                    <TextBlock Grid.Column="1" Text="{Binding Time}" Classes="mono muted" />
+                  </Grid>
+                </DataTemplate>
+              </ItemsControl.ItemTemplate>
+            </ItemsControl>
+            <TextBlock Text="No se ha podido leer el historial." Classes="muted" TextWrapping="Wrap"
+                       IsVisible="{Binding HistoryUnavailable}" />
+          </StackPanel>
+        </Grid>
+
+        <!-- Cancelling asks why, and once more whether -->
+        <Border IsVisible="{Binding IsCancelling}" BorderBrush="{DynamicResource StateDangerBorderBrush}" BorderThickness="1"
+                CornerRadius="{StaticResource RadiusMd}" Padding="16">
+          <StackPanel Spacing="10">
+            <TextBlock Text="¿Por qué se cancela el pedido?" Classes="field-label" />
+            <TextBox x:Name="CancelReason" Text="{Binding Reason}" MaxLength="500" PlaceholderText="Por ejemplo: pedido duplicado"
+                     AutomationProperties.Name="Motivo de la cancelación" />
+            <StackPanel Orientation="Horizontal" Spacing="12" HorizontalAlignment="Right">
+              <Button Classes="ghost" Content="No cancelar" Command="{Binding KeepOrderCommand}" />
+              <Button x:Name="ConfirmCancel" Classes="danger" Content="Sí, cancelar el pedido" Command="{Binding ConfirmCancelCommand}" />
+            </StackPanel>
+          </StackPanel>
+        </Border>
+        <TextBlock Text="{Binding Error}" Foreground="{DynamicResource StateLateFgBrush}" TextWrapping="Wrap"
+                   IsVisible="{Binding Error, Converter={x:Static ObjectConverters.IsNotNull}}" />
+      </StackPanel>
+    </StackPanel>
+    <controls:ModalDialog.Actions>
+      <StackPanel Orientation="Horizontal" Spacing="12">
+        <Button x:Name="CancelOrder" Classes="danger" Content="Cancelar pedido" Command="{Binding StartCancelCommand}"
+                VerticalAlignment="Center">
+          <Button.IsVisible>
+            <MultiBinding Converter="{x:Static BoolConverters.And}">
+              <Binding Path="CanCancel" />
+              <Binding Path="!IsCancelling" />
+            </MultiBinding>
+          </Button.IsVisible>
+        </Button>
+        <Button Classes="ghost" Content="Cerrar" Command="{Binding CloseCommand}" VerticalAlignment="Center" />
+        <Button x:Name="ChargeTable" Classes="primary large" Content="Cobrar la mesa" Command="{Binding ChargeCommand}"
+                IsVisible="{Binding CanCharge}" />
+      </StackPanel>
+    </controls:ModalDialog.Actions>
+  </controls:ModalDialog>
+</UserControl>

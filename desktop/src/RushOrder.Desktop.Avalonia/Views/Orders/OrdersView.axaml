@@ -1,0 +1,217 @@
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:controls="using:RushOrder.Desktop.Avalonia.Controls"
+             xmlns:vm="using:RushOrder.Desktop.Avalonia.ViewModels"
+             xmlns:tables="using:RushOrder.Desktop.Avalonia.ViewModels.Tables"
+             xmlns:orders="using:RushOrder.Desktop.Avalonia.ViewModels.Orders"
+             xmlns:views="using:RushOrder.Desktop.Avalonia.Views.Orders"
+             x:Class="RushOrder.Desktop.Avalonia.Views.Orders.OrdersView"
+             x:DataType="orders:OrdersViewModel">
+
+  <UserControl.Styles>
+    <Style Selector="Border.order">
+      <Setter Property="Background" Value="{DynamicResource DarkSurfaceBrush}" />
+      <Setter Property="BorderBrush" Value="{DynamicResource DarkBorderSubtleBrush}" />
+      <Setter Property="BorderThickness" Value="1" />
+      <Setter Property="CornerRadius" Value="{StaticResource RadiusLg}" />
+      <Setter Property="Padding" Value="14" />
+    </Style>
+    <Style Selector="Border.order.late">
+      <Setter Property="BorderBrush" Value="{DynamicResource StateDangerBorderBrush}" />
+    </Style>
+    <Style Selector="TextBlock.time">
+      <Setter Property="Foreground" Value="{DynamicResource DarkTextMutedBrush}" />
+    </Style>
+    <Style Selector="TextBlock.time.late">
+      <Setter Property="Foreground" Value="{DynamicResource StateLateFgBrush}" />
+    </Style>
+    <!-- The body of a card opens the order; it looks like the card, not like a button. -->
+    <Style Selector="Button.open">
+      <Setter Property="Background" Value="Transparent" />
+      <Setter Property="BorderThickness" Value="0" />
+      <Setter Property="Padding" Value="0" />
+      <Setter Property="MinHeight" Value="0" />
+      <Setter Property="FontWeight" Value="Normal" />
+      <Setter Property="HorizontalAlignment" Value="Stretch" />
+      <Setter Property="HorizontalContentAlignment" Value="Stretch" />
+    </Style>
+    <Style Selector="Button.open:pointerover">
+      <Setter Property="Background" Value="Transparent" />
+    </Style>
+    <Style Selector="Button.step">
+      <Setter Property="HorizontalAlignment" Value="Stretch" />
+    </Style>
+    <Style Selector="Button.step:not(:disabled)">
+      <Setter Property="Background" Value="{DynamicResource DarkSurfaceRaisedBrush}" />
+    </Style>
+    <Style Selector="Button.step:pointerover:not(:disabled)">
+      <Setter Property="Background" Value="{DynamicResource DarkSurfaceHoverBrush}" />
+    </Style>
+  </UserControl.Styles>
+
+  <Panel>
+    <Grid RowDefinitions="Auto,Auto,*" Margin="16,8,16,16">
+
+      <Grid ColumnDefinitions="*,Auto,Auto" ColumnSpacing="12">
+        <StackPanel Spacing="4" VerticalAlignment="Center">
+          <TextBlock Text="Pedidos" FontSize="{StaticResource FontSize24}" FontWeight="Bold" LetterSpacing="-0.48" />
+          <TextBlock x:Name="SummaryText" Text="{Binding Summary}" Classes="muted" TextWrapping="Wrap" />
+        </StackPanel>
+        <ListBox x:Name="SourceFilter" Grid.Column="1" Theme="{StaticResource SegmentedControl}"
+                 ItemsSource="{Binding Filters}" SelectedItem="{Binding SelectedFilter}"
+                 AutomationProperties.Name="Origen" VerticalAlignment="Center" />
+        <Button x:Name="NewOrderButton" Grid.Column="2" Classes="primary" Command="{Binding OpenNewOrderCommand}"
+                Height="56" VerticalAlignment="Center" AutomationProperties.Name="Nuevo pedido">
+          <StackPanel Orientation="Horizontal" Spacing="8">
+            <controls:Icon Data="{StaticResource IconPlus}" Width="18" Height="18" StrokeThickness="2.25" />
+            <TextBlock Text="Nuevo pedido" VerticalAlignment="Center" />
+          </StackPanel>
+        </Button>
+      </Grid>
+
+      <!-- What could not be done -->
+      <Border x:Name="ActionErrorBar" Grid.Row="1" Margin="0,16,0,0" Padding="16,4,4,4"
+              CornerRadius="{StaticResource RadiusMd}" Background="{DynamicResource StateLateBgBrush}"
+              IsVisible="{Binding ActionError, Converter={x:Static ObjectConverters.IsNotNull}}">
+        <Grid ColumnDefinitions="*,Auto">
+          <TextBlock Text="{Binding ActionError}" Foreground="{DynamicResource StateLateFgBrush}" TextWrapping="Wrap"
+                     VerticalAlignment="Center" />
+          <controls:IconButton Grid.Column="1" Icon="{StaticResource IconX}" Command="{Binding DismissErrorCommand}"
+                               AutomationProperties.Name="Cerrar aviso" />
+        </Grid>
+      </Border>
+
+      <Panel Grid.Row="2" Margin="0,20,0,0">
+        <!-- The board -->
+        <ScrollViewer x:Name="Board" HorizontalScrollBarVisibility="Auto" VerticalScrollBarVisibility="Disabled"
+                      IsVisible="{Binding State, Converter={x:Static vm:WidgetStateConverters.IsReady}}">
+          <ItemsControl x:Name="BoardColumns" ItemsSource="{Binding Columns}" MinWidth="960">
+            <ItemsControl.ItemsPanel>
+              <ItemsPanelTemplate>
+                <UniformGrid Rows="1" ColumnSpacing="16" />
+              </ItemsPanelTemplate>
+            </ItemsControl.ItemsPanel>
+            <ItemsControl.ItemTemplate>
+              <DataTemplate x:DataType="orders:OrderColumnViewModel">
+                <Border Background="{DynamicResource DarkBgBrush}" BorderBrush="{DynamicResource DarkBorderSubtleBrush}"
+                        BorderThickness="1" CornerRadius="{StaticResource Radius2xl}" Padding="13"
+                        AutomationProperties.Name="{Binding Title}">
+                  <Grid RowDefinitions="Auto,*" RowSpacing="12">
+                    <Grid ColumnDefinitions="Auto,*,Auto" ColumnSpacing="10" Margin="4,2">
+                      <Ellipse Width="10" Height="10" VerticalAlignment="Center"
+                               Fill="{Binding Kind, Converter={x:Static tables:TableConverters.Foreground}}" />
+                      <TextBlock Grid.Column="1" Text="{Binding Title}" FontSize="{StaticResource FontSize15}"
+                                 FontWeight="SemiBold" TextTrimming="CharacterEllipsis" />
+                      <TextBlock Grid.Column="2" Text="{Binding Count}" Classes="mono muted"
+                                 FontSize="{StaticResource FontSize13}" VerticalAlignment="Center" />
+                    </Grid>
+
+                    <Border Grid.Row="1" VerticalAlignment="Top" IsVisible="{Binding IsEmpty}" Padding="12,24">
+                      <Panel>
+                        <Rectangle Stroke="{DynamicResource DarkBorderStrongBrush}" StrokeThickness="1"
+                                   StrokeDashArray="4,3" RadiusX="12" RadiusY="12" Margin="-12,-24" />
+                        <TextBlock Text="Nada por aquí" Classes="faint" FontSize="{StaticResource FontSize13}"
+                                   HorizontalAlignment="Center" />
+                      </Panel>
+                    </Border>
+
+                    <ScrollViewer Grid.Row="1" HorizontalScrollBarVisibility="Disabled">
+                      <ItemsControl ItemsSource="{Binding Cards}">
+                        <ItemsControl.ItemsPanel>
+                          <ItemsPanelTemplate>
+                            <StackPanel Spacing="12" />
+                          </ItemsPanelTemplate>
+                        </ItemsControl.ItemsPanel>
+                        <ItemsControl.ItemTemplate>
+                          <DataTemplate x:DataType="orders:OrderCardViewModel">
+                            <Border Classes="order" Classes.late="{Binding IsLate}">
+                              <StackPanel Spacing="10">
+                                <Button Classes="open" AutomationProperties.Name="{Binding AccessibleName}"
+                                        Command="{Binding $parent[UserControl].((orders:OrdersViewModel)DataContext).OpenOrderCommand}"
+                                        CommandParameter="{Binding}">
+                                  <StackPanel Spacing="10">
+                                    <Grid ColumnDefinitions="*,Auto,Auto" ColumnSpacing="8">
+                                      <TextBlock Text="{Binding TableName}" FontSize="{StaticResource FontSize16}"
+                                                 FontWeight="Bold" TextTrimming="CharacterEllipsis" VerticalAlignment="Center" />
+                                      <controls:StatusBadge Grid.Column="1" Kind="Ready" Text="Pagado"
+                                                            FontSize="{StaticResource FontSize12}" Padding="8,3"
+                                                            IsVisible="{Binding IsPaid}" />
+                                      <Border Grid.Column="2" Background="{DynamicResource DarkSurfaceHoverBrush}"
+                                              CornerRadius="{StaticResource RadiusSm}" Padding="8,3">
+                                        <TextBlock Text="{Binding SourceLabel}" FontSize="{StaticResource FontSize12}"
+                                                   FontWeight="SemiBold" Foreground="{DynamicResource DarkTextSecondaryBrush}" />
+                                      </Border>
+                                    </Grid>
+                                    <TextBlock Text="{Binding Meta}" Classes="mono muted" FontSize="{StaticResource FontSize13}"
+                                               TextTrimming="CharacterEllipsis" />
+                                    <ItemsControl ItemsSource="{Binding Lines}">
+                                      <ItemsControl.ItemsPanel>
+                                        <ItemsPanelTemplate>
+                                          <StackPanel Spacing="6" />
+                                        </ItemsPanelTemplate>
+                                      </ItemsControl.ItemsPanel>
+                                      <ItemsControl.ItemTemplate>
+                                        <DataTemplate x:DataType="orders:CardLine">
+                                          <Grid ColumnDefinitions="26,*" ColumnSpacing="4">
+                                            <TextBlock Text="{Binding Quantity}" Classes="mono faint" />
+                                            <StackPanel Grid.Column="1" Spacing="2">
+                                              <TextBlock Text="{Binding Name}" TextWrapping="Wrap" />
+                                              <TextBlock Text="{Binding Detail}" Classes="muted" TextWrapping="Wrap"
+                                                         FontSize="{StaticResource FontSize13}" IsVisible="{Binding HasDetail}" />
+                                            </StackPanel>
+                                          </Grid>
+                                        </DataTemplate>
+                                      </ItemsControl.ItemTemplate>
+                                    </ItemsControl>
+                                    <Border Background="{DynamicResource StateCookingBgBrush}" Padding="10,8"
+                                            CornerRadius="{StaticResource RadiusSm}" IsVisible="{Binding HasNote}">
+                                      <TextBlock Text="{Binding Note}" TextWrapping="Wrap" FontSize="{StaticResource FontSize13}"
+                                                 Foreground="{DynamicResource StateCookingFgBrush}" />
+                                    </Border>
+                                    <Border BorderBrush="{DynamicResource DarkBorderStrongBrush}" BorderThickness="0,1,0,0" Padding="0,10,0,0">
+                                      <Grid ColumnDefinitions="*,Auto" ColumnSpacing="8">
+                                        <TextBlock Text="{Binding TimeText}" Classes="mono time" Classes.late="{Binding IsLate}"
+                                                   FontSize="{StaticResource FontSize13}" FontWeight="SemiBold"
+                                                   TextWrapping="Wrap" VerticalAlignment="Center" />
+                                        <TextBlock Grid.Column="1" Text="{Binding TotalText}" Classes="mono" FontWeight="SemiBold"
+                                                   VerticalAlignment="Center" />
+                                      </Grid>
+                                    </Border>
+                                  </StackPanel>
+                                </Button>
+                                <Button Classes="step" Content="{Binding ActionLabel}" IsEnabled="{Binding !IsBusy}"
+                                        Command="{Binding $parent[UserControl].((orders:OrdersViewModel)DataContext).AdvanceCommand}"
+                                        CommandParameter="{Binding}" />
+                              </StackPanel>
+                            </Border>
+                          </DataTemplate>
+                        </ItemsControl.ItemTemplate>
+                      </ItemsControl>
+                    </ScrollViewer>
+                  </Grid>
+                </Border>
+              </DataTemplate>
+            </ItemsControl.ItemTemplate>
+          </ItemsControl>
+        </ScrollViewer>
+
+        <!-- Loading, error and offline -->
+        <StackPanel x:Name="BoardStatus" HorizontalAlignment="Center" VerticalAlignment="Center" Spacing="8" MaxWidth="320"
+                    IsVisible="{Binding State, Converter={x:Static vm:WidgetStateConverters.IsNotReady}}">
+          <TextBlock Text="{x:Static vm:WidgetMessages.Loading}" Classes="muted" HorizontalAlignment="Center"
+                     IsVisible="{Binding State, Converter={x:Static vm:WidgetStateConverters.IsLoading}}" />
+          <StackPanel Spacing="8" IsVisible="{Binding State, Converter={x:Static vm:WidgetStateConverters.IsFailure}}">
+            <TextBlock Text="{Binding State, Converter={x:Static vm:WidgetStateConverters.FailureTitle}}"
+                       FontWeight="SemiBold" HorizontalAlignment="Center" />
+            <TextBlock Text="{Binding ErrorMessage}" Classes="muted" TextAlignment="Center" TextWrapping="Wrap" />
+            <Button x:Name="BoardRetry" Content="Reintentar" HorizontalAlignment="Center" Command="{Binding RetryCommand}" />
+          </StackPanel>
+        </StackPanel>
+      </Panel>
+    </Grid>
+
+    <views:OrderDetailDialog DataContext="{Binding Detail}" IsVisible="{Binding IsOpen}" x:DataType="orders:OrderDetailDialogViewModel" />
+    <views:NewOrderDialog DataContext="{Binding NewOrder}" IsVisible="{Binding IsOpen}" x:DataType="orders:NewOrderDialogViewModel" />
+    <views:ChargeDialog DataContext="{Binding Charge}" IsVisible="{Binding IsOpen}" x:DataType="orders:ChargeDialogViewModel" />
+  </Panel>
+</UserControl>

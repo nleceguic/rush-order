@@ -28,7 +28,7 @@ internal static class ApiErrors
         _ => new ApiError(ApiErrorKind.Server, ex.Message, null, ex),
     };
 
-    public static ApiError FromStatus(HttpStatusCode status, string? message)
+    public static ApiError FromStatus(HttpStatusCode status, string? message, string? code = null)
     {
         var kind = status switch
         {
@@ -37,6 +37,6 @@ internal static class ApiErrors
             HttpStatusCode.NotFound => ApiErrorKind.NotFound,
             _ => ApiErrorKind.Server,
         };
-        return new ApiError(kind, message ?? $"The API answered {(int)status} {status}.", (int)status);
+        return new ApiError(kind, message ?? $"The API answered {(int)status} {status}.", (int)status, Code: code);
     }
 }

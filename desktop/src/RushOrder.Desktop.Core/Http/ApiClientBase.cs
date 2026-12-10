@@ -74,8 +74,8 @@ public abstract class ApiClientBase
                 using var response = await _http.SendAsync(request, ct);
                 if (!response.IsSuccessStatusCode)
                 {
-                    var message = await ReadErrorMessageAsync(response, ct);
-                    var error = ApiErrors.FromStatus(response.StatusCode, message);
+                    var (message, code) = await ReadErrorAsync(response, ct);
+                    var error = ApiErrors.FromStatus(response.StatusCode, message, code);
                     _logger.LogWarning("{Method} {Uri} failed with {Status}: {Message}",
                         request.Method, request.RequestUri, (int)response.StatusCode, error.Message);
                     return Result<JsonElement>.Fail(error);
@@ -114,22 +114,29 @@ public abstract class ApiClientBase
         return request;
     }
 
-    private static async Task<string?> ReadErrorMessageAsync(HttpResponseMessage response, CancellationToken ct)
+    private static async Task<(string? Message, string? Code)> ReadErrorAsync(HttpResponseMessage response, CancellationToken ct)
     {
         try
         {
             // Controllers answer with the envelope's message; exceptions that reach the global
             // handler answer with a ProblemDetails, whose detail carries the same text.
             var body = await response.Content.ReadFromJsonAsync<JsonElement>(JsonOptions, ct);
-            if (body.ValueKind != JsonValueKind.Object) return null;
+            if (body.ValueKind != JsonValueKind.Object) return default;
+
+            // A refused business rule carries its code as the first error.
+            string? code = null;
+            if (body.TryGetProperty("errors", out var errors) && errors.ValueKind == JsonValueKind.Array
+                && errors.GetArrayLength() > 0 && errors[0].ValueKind == JsonValueKind.String)
+                code = errors[0].GetString();
+
             foreach (var name in (string[])["message", "detail"])
                 if (body.TryGetProperty(name, out var value) && value.ValueKind == JsonValueKind.String)
-                    return value.GetString();
-            return null;
+                    return (value.GetString(), code);
+            return (null, code);
         }
         catch (Exception ex) when (ex is JsonException or NotSupportedException)
         {
-            return null;
+            return default;
         }
     }
 
