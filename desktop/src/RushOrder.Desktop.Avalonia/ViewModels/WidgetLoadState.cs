@@ -1,8 +1,6 @@
 namespace RushOrder.Desktop.Avalonia.ViewModels;
 
-/// <summary>
-/// Reflects only the result of the real data-source fetch — never the presence of
-/// simulated fallback data. See <see cref="WidgetViewModelBase.IsShowingSimulatedData"/>
-/// for that orthogonal dimension. <see cref="Loaded"/> never coexists with simulated data.
-/// </summary>
-public enum WidgetLoadState { Loading, Loaded, Empty, Error }
+/// <summary>What a widget can show. Only <see cref="Ready"/> shows figures, and they always come
+/// from the API: on <see cref="Error"/> and <see cref="Offline"/> the widget says what happened
+/// and offers a retry.</summary>
+public enum WidgetLoadState { Loading, Ready, Empty, Error, Offline }

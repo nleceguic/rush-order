@@ -5,7 +5,7 @@
              x:Class="RushOrder.Desktop.Avalonia.Views.Dashboard.AlertsWidgetView"
              x:DataType="local:AlertsWidgetViewModel">
   <controls:KpiCardBase Title="ALERTAS ACTIVAS" State="{Binding State}"
-                         IsShowingSimulatedData="{Binding IsShowingSimulatedData}"
+                         ErrorMessage="{Binding ErrorMessage}"
                          RetryCommand="{Binding RetryCommand}">
     <controls:KpiCardBase.Content>
       <ScrollViewer>

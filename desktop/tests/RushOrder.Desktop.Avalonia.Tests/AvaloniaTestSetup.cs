@@ -6,26 +6,9 @@ using RushOrder.Desktop.Avalonia.Tests;
 
 namespace RushOrder.Desktop.Avalonia.Tests;
 
-/// <summary>
-/// <c>KpiValueTransition.Animate</c> drives its
-/// counter interpolation via <c>Avalonia.Threading.DispatcherTimer</c>, which only ticks
-/// when a real Avalonia platform (with a registered <c>IDispatcherImpl</c>) is running. A
-/// bare xunit host has none, so the timer never fires (verified empirically — even a raw
-/// DispatcherTimer produces zero ticks after 300ms of real waiting under plain xunit), and
-/// any widget-view-model test that asserts an animated value after <c>LoadAsync</c> fails
-/// with the property stuck at its initial value.
-///
-/// A hand-rolled <c>[ModuleInitializer]</c> calling
-/// <c>AppBuilder.Configure&lt;App&gt;().UseHeadless(...).SetupWithoutStarting()</c> was
-/// tried first and hung the test host indefinitely (headless setup needs to run inside the
-/// dispatcher loop it creates, not synchronously before any loop exists). The supported
-/// fix is Avalonia's own <c>Avalonia.Headless.XUnit</c> package: it registers a headless
-/// platform per test run via <c>[AvaloniaTestApplication]</c> below and pumps the
-/// dispatcher for each <c>[AvaloniaFact]</c>-attributed test, so <c>Dispatcher.UIThread</c>
-/// — and therefore <c>KpiValueTransition</c> — behaves the same as inside the real running
-/// app. No widget view model or animation code is altered; only tests that assert an
-/// animated value need <c>[AvaloniaFact]</c> instead of <c>[Fact]</c>.
-/// </summary>
+/// <summary>Runs <c>[AvaloniaFact]</c> tests inside Avalonia's headless platform with the real
+/// <see cref="App"/>, so the tokens and styles load and <c>Dispatcher.UIThread</c> is pumped.
+/// View tests build a window and inspect its controls; nothing is drawn.</summary>
 public static class TestAppBuilder
 {
     public static AppBuilder BuildAvaloniaApp() =>

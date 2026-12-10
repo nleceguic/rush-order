@@ -5,7 +5,7 @@
              x:Class="RushOrder.Desktop.Avalonia.Views.Dashboard.AvgTicketWidgetView"
              x:DataType="local:AvgTicketWidgetViewModel">
   <controls:KpiCardBase Title="TICKET MEDIO" State="{Binding State}"
-                         IsShowingSimulatedData="{Binding IsShowingSimulatedData}"
+                         ErrorMessage="{Binding ErrorMessage}"
                          RetryCommand="{Binding RetryCommand}">
     <controls:KpiCardBase.Content>
       <StackPanel Margin="{StaticResource SpaceThickness2}" Spacing="{StaticResource Space1}">

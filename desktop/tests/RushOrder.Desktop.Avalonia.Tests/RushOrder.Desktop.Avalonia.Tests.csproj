@@ -1,7 +1,9 @@
 <Project Sdk="Microsoft.NET.Sdk">
 
   <PropertyGroup>
-    <TargetFramework>net8.0-windows</TargetFramework>
+    <TargetFramework>net10.0</TargetFramework>
+    <!-- xUnit v3 test projects are executables. -->
+    <OutputType>Exe</OutputType>
     <ImplicitUsings>enable</ImplicitUsings>
     <Nullable>enable</Nullable>
     <IsPackable>false</IsPackable>
@@ -11,12 +13,14 @@
     <PackageReference Include="Avalonia.Headless" />
     <PackageReference Include="Avalonia.Headless.XUnit" />
     <PackageReference Include="Microsoft.NET.Test.Sdk" />
-    <PackageReference Include="xunit" />
-    <PackageReference Include="xunit.runner.visualstudio" />
+    <PackageReference Include="xunit.v3" />
+    <!-- The 2.x runner the other test projects use cannot run xUnit v3 tests. -->
+    <PackageReference Include="xunit.runner.visualstudio" VersionOverride="3.1.5" />
   </ItemGroup>
 
   <ItemGroup>
     <ProjectReference Include="..\..\src\RushOrder.Desktop.Avalonia\RushOrder.Desktop.Avalonia.csproj" />
+    <ProjectReference Include="..\..\src\RushOrder.Desktop.Core\RushOrder.Desktop.Core.csproj" />
   </ItemGroup>
 
 </Project>

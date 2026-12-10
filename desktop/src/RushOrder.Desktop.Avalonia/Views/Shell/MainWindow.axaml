@@ -25,27 +25,52 @@
   </Window.DataTemplates>
   <Grid ColumnDefinitions="220,*">
     <Border Grid.Column="0" Background="{DynamicResource DarkSidebarBrush}">
-      <ItemsControl ItemsSource="{Binding NavItems}">
-        <ItemsControl.ItemTemplate>
-          <DataTemplate x:DataType="vm:NavItem">
-            <Button Command="{Binding $parent[ItemsControl].((vm:MainWindowViewModel)DataContext).SelectNavCommand}"
-                    CommandParameter="{Binding}"
-                    HorizontalContentAlignment="Left"
-                    HorizontalAlignment="Stretch"
-                    Padding="16"
-                    Background="Transparent"
-                    BorderThickness="0">
-              <StackPanel Orientation="Horizontal" Spacing="{StaticResource Space2}">
-                <TextBlock Text="{Binding Icon}" Foreground="{DynamicResource DarkTextBrush}" />
-                <TextBlock Text="{Binding Label}"
-                           FontFamily="{StaticResource FontSans}"
-                           FontSize="{StaticResource FontSize12}"
-                           Foreground="{DynamicResource DarkTextBrush}" />
-              </StackPanel>
-            </Button>
-          </DataTemplate>
-        </ItemsControl.ItemTemplate>
-      </ItemsControl>
+      <DockPanel>
+        <Border x:Name="ConnectivityCard"
+                DockPanel.Dock="Bottom"
+                Margin="{StaticResource SpaceThickness3}"
+                Padding="12,10"
+                CornerRadius="{StaticResource RadiusLg}"
+                Background="{DynamicResource DarkSurfaceBrush}"
+                BorderBrush="{DynamicResource DarkBorderSubtleBrush}"
+                BorderThickness="1"
+                DataContext="{Binding Connectivity}"
+                x:DataType="vm:ConnectivityStatusViewModel">
+          <StackPanel Orientation="Horizontal" Spacing="10">
+            <Ellipse Width="8" Height="8" VerticalAlignment="Center"
+                     Fill="{Binding Indicator, Converter={x:Static vm:ConnectivityIndicatorConverters.DotBrush}}" />
+            <StackPanel Spacing="1">
+              <TextBlock x:Name="ConnectivityLabel" Text="{Binding Label}"
+                         FontFamily="{StaticResource FontSans}" FontSize="{StaticResource FontSize13}"
+                         FontWeight="SemiBold" Foreground="{DynamicResource DarkTextBrush}" />
+              <TextBlock x:Name="ConnectivityDetail" Text="{Binding Detail}"
+                         FontFamily="{StaticResource FontSans}" FontSize="{StaticResource FontSize12}"
+                         Foreground="{DynamicResource DarkTextMutedBrush}" />
+            </StackPanel>
+          </StackPanel>
+        </Border>
+        <ItemsControl ItemsSource="{Binding NavItems}">
+          <ItemsControl.ItemTemplate>
+            <DataTemplate x:DataType="vm:NavItem">
+              <Button Command="{Binding $parent[ItemsControl].((vm:MainWindowViewModel)DataContext).SelectNavCommand}"
+                      CommandParameter="{Binding}"
+                      HorizontalContentAlignment="Left"
+                      HorizontalAlignment="Stretch"
+                      Padding="16"
+                      Background="Transparent"
+                      BorderThickness="0">
+                <StackPanel Orientation="Horizontal" Spacing="{StaticResource Space2}">
+                  <TextBlock Text="{Binding Icon}" Foreground="{DynamicResource DarkTextBrush}" />
+                  <TextBlock Text="{Binding Label}"
+                             FontFamily="{StaticResource FontSans}"
+                             FontSize="{StaticResource FontSize12}"
+                             Foreground="{DynamicResource DarkTextBrush}" />
+                </StackPanel>
+              </Button>
+            </DataTemplate>
+          </ItemsControl.ItemTemplate>
+        </ItemsControl>
+      </DockPanel>
     </Border>
     <ContentControl Grid.Column="1" Content="{Binding CurrentContent}" Margin="16" />
   </Grid>

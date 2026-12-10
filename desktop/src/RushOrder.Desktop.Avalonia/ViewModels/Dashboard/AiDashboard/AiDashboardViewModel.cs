@@ -1,12 +1,13 @@
 using Avalonia.Threading;
-using RushOrder.Desktop.Avalonia.Services;
 using RushOrder.Desktop.Avalonia.ViewModels.Dashboard;
+using RushOrder.Desktop.Core.Dashboard;
+using RushOrder.Desktop.Core.Realtime;
 
 namespace RushOrder.Desktop.Avalonia.ViewModels.Dashboard.AiDashboard;
 
 public sealed class AiDashboardViewModel : IDisposable
 {
-    private readonly RealTimeService _realTime;
+    private readonly RealtimeService _realTime;
     private readonly System.Timers.Timer _refreshTimer;
 
     public TodayForecastWidgetViewModel Forecast { get; }
@@ -16,7 +17,7 @@ public sealed class AiDashboardViewModel : IDisposable
 
     public AiDashboardViewModel(
         TodayForecastWidgetViewModel forecast, SuggestionOfTheDayWidgetViewModel suggestion,
-        AlertsWidgetViewModel alerts, KitchenEtaWidgetViewModel eta, RealTimeService realTime)
+        AlertsWidgetViewModel alerts, KitchenEtaWidgetViewModel eta, RealtimeService realTime)
     {
         Forecast = forecast; Suggestion = suggestion; Alerts = alerts; Eta = eta;
         _realTime = realTime;
@@ -34,15 +35,14 @@ public sealed class AiDashboardViewModel : IDisposable
     private async Task RefreshAllAsync() =>
         await Task.WhenAll(Forecast.InitializeAsync(), Suggestion.InitializeAsync(), Alerts.InitializeAsync(), Eta.InitializeAsync());
 
-    /// <summary>The production <c>KitchenAlert</c> handler — also called directly by the unit
-    /// test, since <see cref="RealTimeService"/>'s SignalR connection isn't started in unit tests
-    /// (same pattern as <c>DashboardViewModel</c>'s real-time handlers). Kept as a named method
-    /// (not an inline lambda) so <see cref="Dispose"/> can unsubscribe it by reference.</summary>
+    /// <summary>The <c>KitchenAlert</c> handler. Internal so the unit test can call it directly:
+    /// the hub connection is not started in tests. A named method so <see cref="Dispose"/> can
+    /// unsubscribe it.</summary>
     internal async Task OnKitchenAlert(string message, string severity) =>
         await Dispatcher.UIThread.InvokeAsync(() =>
         {
-            var sev = Enum.TryParse<Models.AlertSeverity>(severity, true, out var s) ? s : Models.AlertSeverity.Info;
-            Alerts.Prepend(new Models.AlertDto(Guid.NewGuid(), message, sev, null, "Order", DateTimeOffset.Now));
+            var sev = Enum.TryParse<AlertSeverity>(severity, true, out var s) ? s : AlertSeverity.Info;
+            Alerts.Prepend(new AlertDto(Guid.NewGuid(), message, sev, null, "Order", DateTimeOffset.Now));
         });
 
     /// <summary>Named for the same reason as <see cref="OnKitchenAlert"/> — <see cref="Dispose"/>
@@ -50,7 +50,7 @@ public sealed class AiDashboardViewModel : IDisposable
     private async Task OnMiseEnPlaceAlert(string message) =>
         await Dispatcher.UIThread.InvokeAsync(() =>
         {
-            Alerts.Prepend(new Models.AlertDto(Guid.NewGuid(), message, Models.AlertSeverity.Info, null, "mise_en_place", DateTimeOffset.Now));
+            Alerts.Prepend(new AlertDto(Guid.NewGuid(), message, AlertSeverity.Info, null, "mise_en_place", DateTimeOffset.Now));
         });
 
     public void Dispose()

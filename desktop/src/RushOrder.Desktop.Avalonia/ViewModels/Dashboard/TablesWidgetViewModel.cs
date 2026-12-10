@@ -1,7 +1,7 @@
 using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
 using RushOrder.Desktop.Avalonia.Navigation;
-using RushOrder.Desktop.Avalonia.Services;
+using RushOrder.Desktop.Core.Dashboard;
 
 namespace RushOrder.Desktop.Avalonia.ViewModels.Dashboard;
 
@@ -24,22 +24,26 @@ public sealed partial class TablesWidgetViewModel : WidgetViewModelBase
     {
         BeginLoad();
         var result = await _data.GetKpiAsync();
-        var kpi = result.IsSuccess ? result.Value! : MockDashboardData.Kpi();
+        if (!result.IsSuccess)
+        {
+            ShowFailure(result.Error!);
+            return;
+        }
 
+        var kpi = result.Value!;
         Occupied = kpi.TablesOccupied;
         Total = kpi.TablesTotal;
         AvgOccupancyMinutes = kpi.AvgOccupancyMinutes;
+        if (Total == 0) ShowEmpty(); else ShowReady();
+    }
 
-        if (result.IsSuccess)
-        {
-            State = Total == 0 ? WidgetLoadState.Empty : WidgetLoadState.Loaded;
-            IsShowingSimulatedData = false;
-        }
-        else
-        {
-            State = WidgetLoadState.Error;
-            IsShowingSimulatedData = true;
-        }
+    /// <summary>Real-time entry point for <c>TableStatusChanged</c>. Only patches figures that
+    /// came from the API; while the widget shows an error there is nothing to patch.</summary>
+    public void ApplyTableStatus(string status)
+    {
+        if (State != WidgetLoadState.Ready) return;
+        if (status == "Occupied" && Occupied < Total) Occupied++;
+        else if (status is "Free" or "Cleaning" && Occupied > 0) Occupied--;
     }
 
     [RelayCommand]

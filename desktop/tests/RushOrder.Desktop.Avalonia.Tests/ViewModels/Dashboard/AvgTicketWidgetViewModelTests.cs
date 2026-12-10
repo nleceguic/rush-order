@@ -1,4 +1,4 @@
-using RushOrder.Desktop.Avalonia.Services;
+using RushOrder.Desktop.Avalonia.Tests.Support;
 using RushOrder.Desktop.Avalonia.ViewModels;
 using RushOrder.Desktop.Avalonia.ViewModels.Dashboard;
 using Xunit;
@@ -8,15 +8,25 @@ namespace RushOrder.Desktop.Avalonia.Tests.ViewModels.Dashboard;
 public class AvgTicketWidgetViewModelTests
 {
     [Fact]
-    public async Task LoadAsync_with_unreachable_backend_sets_Error_and_simulated_data()
+    public async Task Offline_API_shows_Offline_and_no_figures()
     {
-        var vm = new AvgTicketWidgetViewModel(
-            new DashboardDataService(new AppState(), Microsoft.Extensions.Logging.Abstractions.NullLogger<DashboardDataService>.Instance));
+        var vm = new AvgTicketWidgetViewModel(TestServices.Offline().Dashboard());
 
         await vm.InitializeAsync();
 
-        Assert.Equal(WidgetLoadState.Error, vm.State);
-        Assert.True(vm.IsShowingSimulatedData);
-        Assert.Equal(MockDashboardData.Kpi().AvgTicketToday, vm.Today);
+        Assert.Equal(WidgetLoadState.Offline, vm.State);
+        Assert.Equal(0m, vm.Today);
+    }
+
+    [Fact]
+    public async Task Shows_the_API_figures()
+    {
+        var vm = new AvgTicketWidgetViewModel(new TestServices().WithDashboard().Dashboard());
+
+        await vm.InitializeAsync();
+
+        Assert.Equal(WidgetLoadState.Ready, vm.State);
+        Assert.Equal(31.25m, vm.Today);
+        Assert.True(vm.DeltaIsUp);
     }
 }

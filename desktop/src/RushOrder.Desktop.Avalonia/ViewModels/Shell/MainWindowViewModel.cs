@@ -27,9 +27,12 @@ public sealed partial class MainWindowViewModel : ObservableObject
 
     public object? CurrentContent => _nav.CurrentViewModel;
 
-    public MainWindowViewModel(INavigationService nav)
+    public ConnectivityStatusViewModel Connectivity { get; }
+
+    public MainWindowViewModel(INavigationService nav, ConnectivityStatusViewModel connectivity)
     {
         _nav = nav;
+        Connectivity = connectivity;
         _nav.Navigated += _ => OnPropertyChanged(nameof(CurrentContent));
         _nav.NavigateTo(ActiveRouteKey);
     }

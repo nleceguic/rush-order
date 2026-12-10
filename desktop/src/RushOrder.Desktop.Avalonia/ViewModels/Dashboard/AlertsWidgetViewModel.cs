@@ -1,8 +1,7 @@
 using System.Collections.ObjectModel;
 using CommunityToolkit.Mvvm.Input;
-using RushOrder.Desktop.Avalonia.Models;
 using RushOrder.Desktop.Avalonia.Navigation;
-using RushOrder.Desktop.Avalonia.Services;
+using RushOrder.Desktop.Core.Dashboard;
 
 namespace RushOrder.Desktop.Avalonia.ViewModels.Dashboard;
 
@@ -23,27 +22,25 @@ public sealed partial class AlertsWidgetViewModel : WidgetViewModelBase
     {
         BeginLoad();
         var result = await _data.GetAlertsAsync();
-        var alerts = result.IsSuccess ? result.Value! : MockDashboardData.Alerts();
+        if (!result.IsSuccess)
+        {
+            Alerts.Clear();
+            ShowFailure(result.Error!);
+            return;
+        }
 
         Alerts.Clear();
-        foreach (var alert in alerts) Alerts.Add(new AlertRowViewModel(alert));
-
-        if (result.IsSuccess)
-        {
-            State = alerts.Count == 0 ? WidgetLoadState.Empty : WidgetLoadState.Loaded;
-            IsShowingSimulatedData = false;
-        }
-        else
-        {
-            State = WidgetLoadState.Error;
-            IsShowingSimulatedData = true;
-        }
+        foreach (var alert in result.Value!) Alerts.Add(new AlertRowViewModel(alert));
+        if (Alerts.Count == 0) ShowEmpty(); else ShowReady();
     }
 
-    /// <summary>Real-time entry point — <c>KitchenAlert</c>/<c>MiseEnPlaceAlert</c> call this
-    /// directly instead of triggering <see cref="WidgetViewModelBase.InitializeAsync"/>, so a
-    /// live alert never re-fetches or touches <see cref="WidgetViewModelBase.State"/>.</summary>
-    public void Prepend(AlertDto alert) => Alerts.Insert(0, new AlertRowViewModel(alert));
+    /// <summary>Real-time entry point: <c>KitchenAlert</c> and <c>MiseEnPlaceAlert</c> add a row
+    /// without re-fetching. A live alert is real data, so an empty list becomes ready.</summary>
+    public void Prepend(AlertDto alert)
+    {
+        Alerts.Insert(0, new AlertRowViewModel(alert));
+        if (State == WidgetLoadState.Empty) ShowReady();
+    }
 
     [RelayCommand]
     private void RowClicked(AlertRowViewModel row)
@@ -52,7 +49,7 @@ public sealed partial class AlertsWidgetViewModel : WidgetViewModelBase
         {
             "Product" => "menu/products",
             "Order" => "orders/kanban",
-            _ => null, // "Reservation"/"mise_en_place" have no target yet — same as WinForms
+            _ => null, // Reservation and mise en place alerts have no screen to open yet.
         };
         if (routeKey is not null) _nav.NavigateTo(routeKey, row.Source.ResourceId);
     }

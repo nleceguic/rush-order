@@ -21,16 +21,26 @@ public sealed class RestaurantHubClient : IAsyncDisposable
     public event Func<string, string, int, Task>? OnLowStockAlert;
     public event Func<string, Task>? OnMiseEnPlaceAlert;
 
+    /// <summary>Raised when automatic reconnection starts, succeeds, or gives up.</summary>
+    public event Action<HubConnectionState>? StateChanged;
+
     public HubConnectionState State => _connection.State;
 
     public RestaurantHubClient(string hubUrl, string accessToken, ILogger<RestaurantHubClient> logger)
+        : this(hubUrl, () => Task.FromResult<string?>(accessToken), logger)
+    {
+    }
+
+    /// <param name="accessTokenProvider">Asked on every (re)connection, so a reconnect after the
+    /// access token was renewed uses the new one.</param>
+    public RestaurantHubClient(string hubUrl, Func<Task<string?>> accessTokenProvider, ILogger<RestaurantHubClient> logger)
     {
         _logger = logger;
 
         _connection = new HubConnectionBuilder()
             .WithUrl(hubUrl, opts =>
             {
-                opts.AccessTokenProvider = () => Task.FromResult<string?>(accessToken);
+                opts.AccessTokenProvider = accessTokenProvider;
             })
             .WithAutomaticReconnect(new ExponentialBackoffRetryPolicy())
             .ConfigureLogging(logging => logging.SetMinimumLevel(LogLevel.Warning))
@@ -98,12 +108,14 @@ public sealed class RestaurantHubClient : IAsyncDisposable
         _connection.Reconnecting += ex =>
         {
             _logger.LogWarning(ex, "RestaurantHub connection lost. Reconnecting…");
+            StateChanged?.Invoke(HubConnectionState.Reconnecting);
             return Task.CompletedTask;
         };
 
         _connection.Reconnected += async connectionId =>
         {
             _logger.LogInformation("RestaurantHub reconnected. ConnectionId={Id}", connectionId);
+            StateChanged?.Invoke(HubConnectionState.Connected);
 
             // Re-join groups after reconnection — SignalR groups are lost on reconnect
             if (_currentRestaurantId is not null)
@@ -119,6 +131,7 @@ public sealed class RestaurantHubClient : IAsyncDisposable
                 _logger.LogError(ex, "RestaurantHub connection closed with error.");
             else
                 _logger.LogInformation("RestaurantHub connection closed.");
+            StateChanged?.Invoke(HubConnectionState.Disconnected);
             return Task.CompletedTask;
         };
     }

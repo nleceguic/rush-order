@@ -1,4 +1,4 @@
-using RushOrder.Desktop.Avalonia.Models;
+using RushOrder.Desktop.Core.Dashboard;
 
 namespace RushOrder.Desktop.Avalonia.ViewModels.Dashboard;
 
