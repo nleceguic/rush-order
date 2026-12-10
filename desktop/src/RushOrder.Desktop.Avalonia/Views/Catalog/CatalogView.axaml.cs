@@ -3,6 +3,7 @@ using Avalonia.Controls;
 using Avalonia.Markup.Xaml;
 using CommunityToolkit.Mvvm.Input;
 using RushOrder.Desktop.Avalonia.Controls;
+using RushOrder.Desktop.Avalonia.ViewModels.Home;
 
 namespace RushOrder.Desktop.Avalonia.Views.Catalog;
 
@@ -41,6 +42,13 @@ public sealed partial class CatalogView : UserControl
 
     /// <summary>The catalog shows the close button; dismissing a toast is the host's job.</summary>
     public ICommand DismissCommand { get; } = new RelayCommand(() => { });
+
+    /// <summary>A day of service for the forecast chart: forecast all day, sales up to 21:00.</summary>
+    public IReadOnlyList<ForecastBar> ForecastBars { get; } =
+    [
+        new(13, 14, 12), new(14, 22, 25), new(15, 12, 10), new(16, 4, 3), new(17, 3, 2),
+        new(18, 6, 5), new(19, 12, 14), new(20, 26, 28), new(21, 38, 9), new(22, 24, 0), new(23, 10, 0),
+    ];
 
     private void InitializeComponent() => AvaloniaXamlLoader.Load(this);
 }

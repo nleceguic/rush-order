@@ -83,7 +83,8 @@ public sealed class RestaurantsController : ApiController
                 req.KitchenDisplayEnabled,
                 req.OrderAlertAfterMinutes,
                 req.KitchenOpeningTime,
-                req.KitchenClosingTime), ct);
+                req.KitchenClosingTime,
+                req.DinnerStartsAt), ct);
             return NoContent();
         });
 
@@ -151,7 +152,8 @@ public sealed class RestaurantsController : ApiController
         bool KitchenDisplayEnabled,
         int OrderAlertAfterMinutes,
         string? KitchenOpeningTime = null,
-        string? KitchenClosingTime = null);
+        string? KitchenClosingTime = null,
+        string? DinnerStartsAt = null);
 
     public sealed record CreatePromotionRequest(
         string Name,

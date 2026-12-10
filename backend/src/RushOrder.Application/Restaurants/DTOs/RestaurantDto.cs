@@ -13,7 +13,8 @@ public record RestaurantSettingsDto(
     bool KitchenDisplayEnabled,
     int OrderAlertAfterMinutes,
     string? KitchenOpeningTime,
-    string? KitchenClosingTime);
+    string? KitchenClosingTime,
+    string? DinnerStartsAt);
 
 public record RestaurantDto(
     Guid Id,

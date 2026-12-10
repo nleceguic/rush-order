@@ -153,6 +153,15 @@ public sealed class MenuController : ApiController
             return OkData(isAvailable);
         });
 
+    // PUT /api/v1/menu/products/{id}/stock
+    [HttpPut("products/{id:guid}/stock")]
+    [Authorize(Roles = "Admin,Owner,Manager")]
+    [ProducesResponseType(typeof(ApiResponse<UpdateStockResult>), StatusCodes.Status200OK)]
+    [ProducesResponseType(typeof(ApiResponse<object>), StatusCodes.Status404NotFound)]
+    [ProducesResponseType(typeof(ApiResponse<object>), StatusCodes.Status422UnprocessableEntity)]
+    public Task<IActionResult> UpdateStock(Guid id, [FromBody] UpdateStockRequest req, CancellationToken ct) =>
+        ExecuteAsync(async () => OkData(await Mediator.Send(new UpdateStockCommand(id, req.Quantity), ct)));
+
     // PUT /api/v1/menu/products/{id}/options
     [HttpPut("products/{id:guid}/options")]
     [Authorize(Roles = "Admin,Owner,Manager")]
@@ -183,6 +192,8 @@ public sealed class MenuController : ApiController
         });
 
     // ── Request DTOs ─────────────────────────────────────────────────────────
+
+    public sealed record UpdateStockRequest(int Quantity);
 
     public sealed record CreateCategoryRequest(
         Guid RestaurantId,

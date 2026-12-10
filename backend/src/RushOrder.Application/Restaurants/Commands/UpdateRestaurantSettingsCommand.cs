@@ -21,7 +21,8 @@ public record UpdateRestaurantSettingsCommand(
     bool KitchenDisplayEnabled,
     int OrderAlertAfterMinutes,
     string? KitchenOpeningTime = null,
-    string? KitchenClosingTime = null) : ICommand<Unit>;
+    string? KitchenClosingTime = null,
+    string? DinnerStartsAt = null) : ICommand<Unit>;
 
 public sealed class UpdateRestaurantSettingsCommandValidator
     : AbstractValidator<UpdateRestaurantSettingsCommand>
@@ -42,6 +43,9 @@ public sealed class UpdateRestaurantSettingsCommandValidator
         RuleFor(x => x.KitchenClosingTime).Matches(@"^([01]\d|2[0-3]):[0-5]\d$")
             .When(x => x.KitchenClosingTime is not null)
             .WithMessage("Kitchen closing time must be in HH:mm format.");
+        RuleFor(x => x.DinnerStartsAt).Matches(@"^([01]\d|2[0-3]):[0-5]\d$")
+            .When(x => x.DinnerStartsAt is not null)
+            .WithMessage("Dinner start time must be in HH:mm format.");
     }
 }
 
@@ -80,7 +84,8 @@ public sealed class UpdateRestaurantSettingsCommandHandler
             KitchenDisplayEnabled   = request.KitchenDisplayEnabled,
             OrderAlertAfterMinutes  = request.OrderAlertAfterMinutes,
             KitchenOpeningTime      = request.KitchenOpeningTime,
-            KitchenClosingTime      = request.KitchenClosingTime
+            KitchenClosingTime      = request.KitchenClosingTime,
+            DinnerStartsAt          = request.DinnerStartsAt
         };
 
         restaurant.UpdateSettings(settings);

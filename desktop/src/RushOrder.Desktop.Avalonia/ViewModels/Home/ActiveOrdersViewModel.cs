@@ -58,7 +58,13 @@ public sealed partial class ActiveOrdersViewModel : WidgetViewModelBase
         CollectionSync.Sync(Rows, board.Orders.Take(VisibleRows).ToList(), o => o.Id, r => r.Id,
             o => new ActiveOrderRowViewModel(o, TargetMinutes, now),
             (row, o) => row.Update(o, TargetMinutes, now));
-        MoreText = board.Orders.Count > VisibleRows ? $"{board.Orders.Count - VisibleRows} pedidos más en el tablero" : "";
+        var hidden = board.Orders.Count - VisibleRows;
+        MoreText = hidden switch
+        {
+            <= 0 => "",
+            1 => "1 pedido más en el tablero",
+            _ => $"{hidden} pedidos más en el tablero",
+        };
 
         if (board.Orders.Count == 0) ShowEmpty(); else ShowReady();
         Changed?.Invoke();
