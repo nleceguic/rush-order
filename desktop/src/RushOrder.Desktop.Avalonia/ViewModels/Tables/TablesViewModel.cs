@@ -167,7 +167,10 @@ public sealed partial class TablesViewModel : WidgetViewModelBase, INavigationTa
         }
         foreach (var gone in byId.Values) gone.PropertyChanged -= OnTablePropertyChanged;
 
-        var zones = _all.Select(ZoneOf).Distinct().ToList();
+        // The main room, the one with most tables, opens first; the bar or terrace follow.
+        var zones = _all.GroupBy(ZoneOf)
+            .OrderByDescending(g => g.Count()).ThenBy(g => g.Key, StringComparer.CurrentCulture)
+            .Select(g => g.Key).ToList();
         CollectionSync.Sync(Zones, zones, z => z, z => z, z => z, (_, _) => { });
         if (SelectedZone is null || !zones.Contains(SelectedZone)) SelectedZone = zones.FirstOrDefault();
         else SyncVisible();

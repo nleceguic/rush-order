@@ -27,15 +27,18 @@ public sealed partial class TableItemViewModel : ObservableObject
 
     [ObservableProperty] private double _x;
     [ObservableProperty] private double _y;
-    [ObservableProperty] private double _width;
+    [ObservableProperty, NotifyPropertyChangedFor(nameof(NumberWidth))] private double _width;
     [ObservableProperty] private double _height;
-    [ObservableProperty] private TableShape _shape;
+    [ObservableProperty, NotifyPropertyChangedFor(nameof(NumberWidth))] private TableShape _shape;
 
     public Guid Id { get; }
 
     public bool IsRound => Shape == TableShape.Round;
     public bool IsSquare => Shape == TableShape.Square;
     public bool IsFree => Status == "Free";
+
+    /// <summary>Room for the name inside the outline; a circle loses its corners.</summary>
+    public double NumberWidth => (IsRound ? Width * 0.7 : Width) - 16;
 
     /// <summary>The saved layout, to tell an edit from what the API holds.</summary>
     private TableLayoutDto _saved = new(Guid.Empty, 0, 0, 0, 0, TableShape.Square);

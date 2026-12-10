@@ -13,9 +13,14 @@
       <Setter Property="BorderThickness" Value="0" />
       <Setter Property="Padding" Value="0" />
       <Setter Property="MinHeight" Value="0" />
+      <Setter Property="ClipToBounds" Value="False" />
       <Setter Property="CornerRadius" Value="{StaticResource RadiusXl}" />
       <Setter Property="HorizontalContentAlignment" Value="Stretch" />
       <Setter Property="VerticalContentAlignment" Value="Stretch" />
+    </Style>
+    <!-- The selection ring is drawn outside the table, past the button's bounds. -->
+    <Style Selector="Button.table /template/ ContentPresenter#PART_ContentPresenter">
+      <Setter Property="ClipToBounds" Value="False" />
     </Style>
     <Style Selector="Button.table:pointerover /template/ ContentPresenter#PART_ContentPresenter">
       <Setter Property="Background" Value="Transparent" />
@@ -105,12 +110,12 @@
         </ItemsControl>
 
         <StackPanel Grid.Column="1" Orientation="Horizontal" Spacing="4" VerticalAlignment="Center">
-          <Button Content="−" Width="44" Height="44" Classes="ghost" Command="{Binding ZoomOutCommand}"
+          <controls:IconButton Icon="{StaticResource IconMinus}" Classes="ghost" Command="{Binding ZoomOutCommand}"
                   AutomationProperties.Name="Alejar" ToolTip.Tip="Alejar (Ctrl + rueda)" />
           <Button x:Name="ZoomReset" Content="{Binding ZoomText}" MinWidth="64" Height="44" Classes="ghost"
                   Command="{Binding ResetZoomCommand}" AutomationProperties.Name="Restablecer zoom"
                   FontFamily="{StaticResource FontMono}" />
-          <Button Content="+" Width="44" Height="44" Classes="ghost" Command="{Binding ZoomInCommand}"
+          <controls:IconButton Icon="{StaticResource IconPlus}" Classes="ghost" Command="{Binding ZoomInCommand}"
                   AutomationProperties.Name="Acercar" ToolTip.Tip="Acercar (Ctrl + rueda)" />
         </StackPanel>
       </Grid>
@@ -148,8 +153,7 @@
                           <Panel x:Name="Body">
                             <!-- Selection ring: a gap of the page colour, then ember -->
                             <Border Margin="-7" CornerRadius="21" BorderThickness="3"
-                                    BorderBrush="{DynamicResource BrandEmberBrush}"
-                                    IsVisible="{Binding IsSelected}">
+                                    BorderBrush="{DynamicResource BrandEmberBrush}">
                               <Border.IsVisible>
                                 <MultiBinding Converter="{x:Static BoolConverters.And}">
                                   <Binding Path="IsSelected" />
@@ -172,9 +176,11 @@
                                      Stroke="{Binding Kind, Converter={x:Static tables:TableConverters.Foreground}}"
                                      Fill="{Binding Kind, Converter={x:Static tables:TableConverters.Background}}" />
                             <StackPanel Spacing="2" HorizontalAlignment="Center" VerticalAlignment="Center">
-                              <TextBlock Text="{Binding Number}" FontSize="{StaticResource FontSize20}" FontWeight="Bold"
-                                         HorizontalAlignment="Center" TextTrimming="CharacterEllipsis"
-                                         Foreground="{Binding Kind, Converter={x:Static tables:TableConverters.Foreground}}" />
+                              <!-- Names such as "Barra 1" shrink to fit a small round table instead of being cut. -->
+                              <Viewbox StretchDirection="DownOnly" MaxWidth="{Binding NumberWidth}">
+                                <TextBlock Text="{Binding Number}" FontSize="{StaticResource FontSize20}" FontWeight="Bold"
+                                           Foreground="{Binding Kind, Converter={x:Static tables:TableConverters.Foreground}}" />
+                              </Viewbox>
                               <TextBlock Text="{Binding Detail}" Classes="mono" FontSize="{StaticResource FontSize12}"
                                          HorizontalAlignment="Center" Opacity="0.85"
                                          IsVisible="{Binding Detail, Converter={x:Static StringConverters.IsNotNullOrEmpty}}"
@@ -356,12 +362,12 @@
       <StackPanel Spacing="12">
         <TextBlock Text="¿Cuántos comensales se sientan?" Classes="secondary" />
         <StackPanel Orientation="Horizontal" Spacing="16" HorizontalAlignment="Center">
-          <Button Content="−" Width="56" Height="56" FontSize="{StaticResource FontSize20}" Command="{Binding LessCommand}"
+          <controls:IconButton Icon="{StaticResource IconMinus}" Width="56" Height="56" Classes="outline" Command="{Binding LessCommand}"
                   AutomationProperties.Name="Un comensal menos" />
           <TextBlock x:Name="GuestCount" Text="{Binding Guests}" Classes="mono" MinWidth="64" TextAlignment="Center"
                      FontSize="{StaticResource FontSize32}" FontWeight="SemiBold" VerticalAlignment="Center"
                      Foreground="{DynamicResource DarkTextBrush}" />
-          <Button Content="+" Width="56" Height="56" FontSize="{StaticResource FontSize20}" Command="{Binding MoreCommand}"
+          <controls:IconButton Icon="{StaticResource IconPlus}" Width="56" Height="56" Classes="outline" Command="{Binding MoreCommand}"
                   AutomationProperties.Name="Un comensal más" />
         </StackPanel>
         <TextBlock Text="{Binding Error}" Foreground="{DynamicResource StateLateFgBrush}" TextWrapping="Wrap"
