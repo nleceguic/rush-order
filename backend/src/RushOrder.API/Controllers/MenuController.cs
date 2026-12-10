@@ -106,6 +106,16 @@ public sealed class MenuController : ApiController
             return OkPaged(result);
         });
 
+    // GET /api/v1/menu/products/{id}
+    [HttpGet("products/{id:guid}")]
+    [EndpointSummary("One product with its options")]
+    [ProducesResponseType(typeof(ApiResponse<ProductDetailDto>), StatusCodes.Status200OK)]
+    [ProducesResponseType(typeof(ApiResponse<object>), StatusCodes.Status404NotFound)]
+    public Task<IActionResult> GetProduct(Guid id, CancellationToken ct) =>
+        ExecuteAsync(async () => await Mediator.Send(new GetProductByIdQuery(id), ct) is { } product
+            ? OkData(product)
+            : NotFoundResponse($"Product {id} not found."));
+
     // POST /api/v1/menu/products
     [HttpPost("products")]
     [Authorize(Roles = "Admin,Owner,Manager")]

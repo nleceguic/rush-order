@@ -140,7 +140,7 @@ public sealed class OrderTests : IntegrationTestBase
     }
 
     [Fact]
-    public async Task UpdateOrderStatus_FullLifecycle_WorksFromPendingToPaid()
+    public async Task UpdateOrderStatus_FullLifecycle_WorksUpToServed_AndOnlyAPaymentPaysIt()
     {
         var ownerClient = await Auth.GetOwnerClientAsync();
         var (restaurantId, tableId, productId) = await GetSeededIdsAsync();
@@ -164,13 +164,15 @@ public sealed class OrderTests : IntegrationTestBase
         await PatchStatusAsync(ownerClient, orderId, OrderStatus.Preparing);
         await PatchStatusAsync(ownerClient, orderId, OrderStatus.Ready);
         await PatchStatusAsync(ownerClient, orderId, OrderStatus.Served);
-        await PatchStatusAsync(ownerClient, orderId, OrderStatus.Paid);
+        var paid = await ownerClient.PatchAsJsonAsync($"/api/v1/orders/{orderId}/status",
+            new { status = "Paid", note = (string?)null });
+        paid.StatusCode.Should().Be(HttpStatusCode.UnprocessableEntity);
 
         // Verify final state
         var getResp = await ownerClient.GetAsync($"/api/v1/orders/{orderId}");
         getResp.StatusCode.Should().Be(HttpStatusCode.OK);
         var getBody = await getResp.Content.ReadFromJsonAsync<JsonElement>();
-        getBody.GetProperty("data").GetProperty("status").GetString().Should().Be("Paid");
+        getBody.GetProperty("data").GetProperty("status").GetString().Should().Be("Served");
     }
 
     // ── Helpers ──────────────────────────────────────────────────────────────────

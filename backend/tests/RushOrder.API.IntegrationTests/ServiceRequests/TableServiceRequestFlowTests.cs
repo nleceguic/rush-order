@@ -36,7 +36,7 @@ public sealed class TableServiceRequestFlowTests : RlsIntegrationTestBase
         var sessionToken = table.GetProperty("sessionToken").GetString()!;
         var guest = ClientWithToken(sessionToken);
 
-        var guestOrderId = await PlaceOrderAsync(guest, tableId);
+        await PlaceOrderAsync(guest, tableId);
 
         // ── Staff and guest listen ────────────────────────────────────────────
         var staffToken = await StaffTokenAsync("waiter@demo.com");
@@ -79,14 +79,14 @@ public sealed class TableServiceRequestFlowTests : RlsIntegrationTestBase
         (await guestEvents.NextAsync("ServiceRequestUpdated", requestId))
             .GetProperty("status").GetString().Should().Be("Acknowledged");
 
-        // ── Paying one order leaves the bill open while the table owes another ─
-        var secondRoundId = await PlaceOrderAsync(guest, tableId);
+        // ── Paying part of the bill leaves it open ────────────────────────────
+        await PlaceOrderAsync(guest, tableId);
 
-        await PayAsync(staff, guestOrderId);
+        await PayHalfAsync(staff, tableId);
         (await OpenRequestStatusAsync(staff, restaurantId, requestId)).Should().Be("Acknowledged");
 
-        // ── Paying the last one resolves it, and everyone hears about it ──────
-        await PayAsync(staff, secondRoundId);
+        // ── Paying the rest resolves it, and everyone hears about it ──────
+        await PayHalfAsync(staff, tableId);
 
         (await guestEvents.NextAsync("ServiceRequestUpdated", requestId))
             .GetProperty("status").GetString().Should().Be("Resolved");
@@ -165,13 +165,21 @@ public sealed class TableServiceRequestFlowTests : RlsIntegrationTestBase
         return (await response.Content.ReadFromJsonAsync<JsonElement>()).GetProperty("data").GetProperty("orderId").GetGuid();
     }
 
-    private static async Task PayAsync(HttpClient staff, Guid orderId)
+    /// <summary>Takes one of two equal shares at the till; the second one settles the bill.</summary>
+    private static async Task PayHalfAsync(HttpClient staff, Guid tableId)
     {
-        foreach (var status in new[] { "Confirmed", "Paid" })
+        var billResponse = await staff.GetAsync($"/api/v1/tables/{tableId}/bill");
+        await ShouldBeAsync(billResponse, HttpStatusCode.OK, "reading the bill");
+        var bill = (await billResponse.Content.ReadFromJsonAsync<JsonElement>()).GetProperty("data");
+        var share = bill.GetProperty("equalSharesTaken").GetInt32() == 0
+            ? Math.Ceiling(bill.GetProperty("total").GetDecimal() * 100 / 2) / 100
+            : bill.GetProperty("remaining").GetDecimal();
+
+        var response = await staff.PostAsJsonAsync($"/api/v1/tables/{tableId}/bill/till-payments", new
         {
-            var response = await staff.PatchAsJsonAsync($"/api/v1/orders/{orderId}/status", new { status, note = (string?)null });
-            await ShouldBeAsync(response, HttpStatusCode.NoContent, $"moving order {orderId} to {status}");
-        }
+            requestId = Guid.NewGuid(), mode = "Equal", splitParts = 2, tipAmount = 0m, expectedAmount = share, method = "Cash",
+        });
+        await ShouldBeAsync(response, HttpStatusCode.OK, "paying half of the bill");
     }
 
     private static async Task<string?> OpenRequestStatusAsync(HttpClient staff, Guid restaurantId, Guid requestId)
