@@ -119,6 +119,15 @@ jobs:
       - name: Test
         run: dotnet test desktop/tests/RushOrder.Desktop.Avalonia.Tests -c Release
 
+      # A failed capture test leaves the rendered image and a diff next to the test binaries.
+      - name: Upload capture differences
+        if: failure()
+        uses: actions/upload-artifact@v7
+        with:
+          name: desktop-capture-diffs
+          path: desktop/tests/RushOrder.Desktop.Avalonia.Tests/bin/Release/net10.0/captures/
+          if-no-files-found: ignore
+
   # ─── JOB 2: PWA (Node) ─────────────────────────────────────────────────────
   pwa-ci:
     name: PWA CI (Node)
