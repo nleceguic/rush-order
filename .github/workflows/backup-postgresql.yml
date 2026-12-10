@@ -25,9 +25,26 @@ jobs:
     environment: ${{ github.event.inputs.environment || 'production' }}
 
     steps:
+      # Nothing is deployed until the Azure and database secrets exist, so the nightly run
+      # reports that and stops instead of failing every night.
+      - name: Check backup secrets
+        id: secrets
+        env:
+          AZURE_CLIENT_ID: ${{ secrets.AZURE_CLIENT_ID }}
+          PGHOST:          ${{ secrets.PGHOST }}
+        run: |
+          if [ -n "$AZURE_CLIENT_ID" ] && [ -n "$PGHOST" ]; then
+            echo "configured=true" >> "$GITHUB_OUTPUT"
+          else
+            echo "::notice::Backup skipped: AZURE_CLIENT_ID or PGHOST is not set for this environment."
+            echo "configured=false" >> "$GITHUB_OUTPUT"
+          fi
+
       - uses: actions/checkout@v7
+        if: steps.secrets.outputs.configured == 'true'
 
       - name: Azure Login (OIDC)
+        if: steps.secrets.outputs.configured == 'true'
         uses: azure/login@v3
         with:
           client-id:       ${{ secrets.AZURE_CLIENT_ID }}
@@ -35,11 +52,13 @@ jobs:
           subscription-id: ${{ secrets.AZURE_SUBSCRIPTION_ID }}
 
       - name: Install PostgreSQL client
+        if: steps.secrets.outputs.configured == 'true'
         run: |
           sudo apt-get update -qq
           sudo apt-get install -y postgresql-client
 
       - name: Run backup script
+        if: steps.secrets.outputs.configured == 'true'
         env:
           ENVIRONMENT:            ${{ github.event.inputs.environment || 'production' }}
           PGHOST:                 ${{ secrets.PGHOST }}
