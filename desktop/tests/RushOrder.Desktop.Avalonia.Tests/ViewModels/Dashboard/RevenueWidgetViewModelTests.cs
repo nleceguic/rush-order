@@ -32,5 +32,17 @@ public class RevenueWidgetViewModelTests
         Assert.Equal(WidgetLoadState.Ready, vm.State);
         Assert.Equal(1250, vm.RevenueToday, precision: 2);
         Assert.Equal("▲ 25.0% vs. ayer", vm.DeltaText.Replace(',', '.'));
+        Assert.True(vm.DeltaIsUp);
+    }
+
+    [AvaloniaFact]
+    public async Task With_no_sales_yesterday_says_so_instead_of_a_percentage()
+    {
+        var vm = new RevenueWidgetViewModel(new TestServices().WithDashboard(revenueYesterday: 0m).Dashboard());
+
+        await vm.InitializeAsync();
+
+        Assert.Equal(WidgetMessages.NoSalesYesterday, vm.DeltaText);
+        Assert.Null(vm.DeltaIsUp);
     }
 }

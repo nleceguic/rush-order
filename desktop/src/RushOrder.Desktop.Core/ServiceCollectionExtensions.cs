@@ -44,6 +44,8 @@ public static class ServiceCollectionExtensions
             () => sp.GetRequiredService<AuthApiClient>(),
             sp.GetRequiredService<ILogger<TokenRefresher>>()));
 
+        services.AddSingleton<InFlightGetRequests>();
+        services.AddTransient<GetRequestCoalescingHandler>();
         services.AddTransient<ConnectivityTrackingHandler>();
         services.AddTransient<AuthorizationHandler>();
 
@@ -76,7 +78,8 @@ public static class ServiceCollectionExtensions
             services.AddSingleton(TimeProvider.System);
     }
 
-    /// <summary>Handlers run outermost first: connectivity tracking sees the outcome after every
+    /// <summary>Handlers run outermost first: identical GETs are merged before anything else, so
+    /// a shared request is retried and tracked once; connectivity tracking sees the outcome after every
     /// retry, and the authorization handler runs inside each attempt so a retry after a token
     /// renewal carries the new token.</summary>
     private static void AddApiClient<TClient>(
@@ -90,6 +93,7 @@ public static class ServiceCollectionExtensions
                 // The resilience pipeline owns the timeouts.
                 http.Timeout = Timeout.InfiniteTimeSpan;
             })
+            .AddHttpMessageHandler<GetRequestCoalescingHandler>()
             .AddHttpMessageHandler<ConnectivityTrackingHandler>();
 
         builder.AddStandardResilienceHandler(resilience)

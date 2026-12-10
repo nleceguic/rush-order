@@ -6,18 +6,22 @@ using RushOrder.Desktop.Core.Tables;
 
 namespace RushOrder.Desktop.Core.Dashboard;
 
+/// <param name="OrdersPending">Orders nobody has accepted yet.</param>
+/// <param name="OrdersInProgress">Confirmed, being prepared or ready to serve: the API counts
+/// them together.</param>
+/// <param name="AvgTicketChangePercent">Null when nothing was sold yesterday: there is nothing
+/// to compare with.</param>
 public sealed record DashboardKpi(
     decimal RevenueToday,
     decimal RevenueYesterday,
     IReadOnlyList<decimal> RevenueByHour,
-    int OrdersWaiting,
-    int OrdersPreparing,
-    int OrdersReady,
+    int OrdersPending,
+    int OrdersInProgress,
     int TablesOccupied,
     int TablesTotal,
     double AvgOccupancyMinutes,
     decimal AvgTicketToday,
-    decimal AvgTicketYesterday);
+    decimal? AvgTicketChangePercent);
 
 public enum AlertSeverity { Info, Warning, Critical }
 
@@ -100,13 +104,13 @@ public sealed class DashboardDataService
     private static DashboardKpi MapKpi(DashboardStatsDto dto, int tablesTotal)
     {
         var occupied = (int)Math.Round(dto.TableOccupancy.Percentage / 100m * tablesTotal);
-        var changeFactor = 1m + dto.AvgTicket.ChangePercent / 100m;
-        var avgTicketYesterday = changeFactor != 0 ? dto.AvgTicket.Value / changeFactor : dto.AvgTicket.Value;
+        // With no sales yesterday the API reports +100 %, a change measured against nothing.
+        var nothingSoldYesterday = dto.Revenue.Yesterday == 0m;
 
         return new DashboardKpi(
             dto.Revenue.Today, dto.Revenue.Yesterday, [],
-            dto.Orders.Pending, dto.Orders.InProgress, dto.Orders.Completed,
+            dto.Orders.Pending, dto.Orders.InProgress,
             occupied, tablesTotal, dto.TableOccupancy.AvgDuration,
-            dto.AvgTicket.Value, avgTicketYesterday);
+            dto.AvgTicket.Value, nothingSoldYesterday ? null : dto.AvgTicket.ChangePercent);
     }
 }

@@ -30,7 +30,7 @@
                 DockPanel.Dock="Bottom"
                 Margin="{StaticResource SpaceThickness3}"
                 Padding="12,10"
-                CornerRadius="{StaticResource RadiusLg}"
+                CornerRadius="{StaticResource RadiusMd}"
                 Background="{DynamicResource DarkSurfaceBrush}"
                 BorderBrush="{DynamicResource DarkBorderSubtleBrush}"
                 BorderThickness="1"

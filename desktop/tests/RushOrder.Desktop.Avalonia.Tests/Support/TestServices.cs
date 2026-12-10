@@ -39,14 +39,21 @@ public sealed class TestServices
     public static TestServices Offline() => new() { Api = { Unreachable = true } };
 
     public TestServices WithDashboard(
-        decimal revenueToday = 1250m, int pending = 3, int inProgress = 2, int completed = 1, int tables = 10)
+        decimal revenueToday = 1250m, decimal revenueYesterday = 1000m,
+        int pending = 3, int inProgress = 2, int completed = 1, int tables = 10)
     {
+        // Like the API: with nothing sold yesterday both changes are reported as +100 %.
+        var nothingYesterday = revenueYesterday == 0m;
         Api.OnData("api/v1/analytics/dashboard", new
         {
-            revenue = new { today = revenueToday, yesterday = 1000m, changePercent = 25m },
+            revenue = new
+            {
+                today = revenueToday, yesterday = revenueYesterday,
+                changePercent = nothingYesterday ? 100m : (revenueToday - revenueYesterday) / revenueYesterday * 100m,
+            },
             orders = new { total = pending + inProgress + completed, pending, inProgress, completed },
             covers = new { total = 40, avgPerTable = 4m },
-            avgTicket = new { value = 31.25m, changePercent = 25m },
+            avgTicket = new { value = 31.25m, changePercent = nothingYesterday ? 100m : 25m },
             topProducts = Array.Empty<object>(),
             tableOccupancy = new { percentage = 50m, avgDuration = 42.5 },
             activeAlerts = new[] { new { type = "Product", message = "Stock bajo: Rioja", severity = "Warning" } },

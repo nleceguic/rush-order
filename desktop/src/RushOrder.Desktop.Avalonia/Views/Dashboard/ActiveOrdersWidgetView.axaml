@@ -16,10 +16,8 @@
                      Foreground="{DynamicResource DarkTextBrush}" />
           <TextBlock Text="{Binding Waiting, StringFormat='{}{0} en espera'}" FontFamily="{StaticResource FontSans}"
                      FontSize="{StaticResource FontSize12}" Foreground="{DynamicResource StateCookingFgBrush}" />
-          <TextBlock Text="{Binding Preparing, StringFormat='{}{0} preparando'}" FontFamily="{StaticResource FontSans}"
+          <TextBlock Text="{Binding InProgress, StringFormat='{}{0} en cocina o listos'}" FontFamily="{StaticResource FontSans}"
                      FontSize="{StaticResource FontSize12}" Foreground="{DynamicResource StateNewFgBrush}" />
-          <TextBlock Text="{Binding Ready, StringFormat='{}{0} listos'}" FontFamily="{StaticResource FontSans}"
-                     FontSize="{StaticResource FontSize12}" Foreground="{DynamicResource StateReadyFgBrush}" />
         </StackPanel>
       </Button>
     </controls:KpiCardBase.Content>

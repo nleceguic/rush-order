@@ -9,7 +9,7 @@ public sealed class StubApi : HttpMessageHandler
 {
     public static readonly Uri BaseAddress = new("http://api.test/");
 
-    private readonly Dictionary<string, Func<HttpRequestMessage, HttpResponseMessage>> _routes = new();
+    private readonly Dictionary<string, Func<HttpRequestMessage, Task<HttpResponseMessage>>> _routes = new();
     private readonly Lock _gate = new();
     private readonly List<RecordedRequest> _requests = [];
 
@@ -21,7 +21,11 @@ public sealed class StubApi : HttpMessageHandler
         get { lock (_gate) return [.. _requests]; }
     }
 
-    public StubApi On(string path, Func<HttpRequestMessage, HttpResponseMessage> respond)
+    public StubApi On(string path, Func<HttpRequestMessage, HttpResponseMessage> respond) =>
+        OnAsync(path, request => Task.FromResult(respond(request)));
+
+    /// <summary>For a route that answers later, to keep a request in flight.</summary>
+    public StubApi OnAsync(string path, Func<HttpRequestMessage, Task<HttpResponseMessage>> respond)
     {
         _routes[path] = respond;
         return this;
@@ -47,9 +51,9 @@ public sealed class StubApi : HttpMessageHandler
             throw new HttpRequestException("No connection could be made because the target machine actively refused it.");
 
         var path = request.RequestUri!.AbsolutePath.TrimStart('/');
-        return Task.FromResult(_routes.TryGetValue(path, out var respond)
+        return _routes.TryGetValue(path, out var respond)
             ? respond(request)
-            : Status(HttpStatusCode.NotFound));
+            : Task.FromResult(Status(HttpStatusCode.NotFound));
     }
 }
 

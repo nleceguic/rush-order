@@ -8,6 +8,10 @@ public static class WidgetMessages
     public const string Empty = "Sin datos";
     public const string OfflineTitle = "Sin conexión";
     public const string ErrorTitle = "No disponible";
+    public const string NoSalesYesterday = "Ayer no hubo ventas para comparar";
+
+    public static string VersusYesterday(decimal changePercent) =>
+        $"{(changePercent >= 0 ? "▲" : "▼")} {Math.Abs(changePercent):F1}% vs. ayer";
 
     public static string For(ApiError error) => error.Kind switch
     {
