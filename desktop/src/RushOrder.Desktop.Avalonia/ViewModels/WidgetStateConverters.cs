@@ -16,6 +16,9 @@ public static class WidgetStateConverters
     public static readonly IValueConverter IsFailure =
         new FuncValueConverter<WidgetLoadState, bool>(s => s is WidgetLoadState.Error or WidgetLoadState.Offline);
 
+    public static readonly IValueConverter IsNotFailure =
+        new FuncValueConverter<WidgetLoadState, bool>(s => s is not (WidgetLoadState.Error or WidgetLoadState.Offline));
+
     public static readonly IValueConverter FailureTitle =
         new FuncValueConverter<WidgetLoadState, string>(s =>
             s == WidgetLoadState.Offline ? WidgetMessages.OfflineTitle : WidgetMessages.ErrorTitle);

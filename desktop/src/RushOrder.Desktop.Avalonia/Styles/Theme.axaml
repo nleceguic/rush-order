@@ -12,6 +12,7 @@
         <ResourceInclude Source="avares://RushOrder.Desktop.Avalonia/Styles/Selection.axaml" />
         <ResourceInclude Source="avares://RushOrder.Desktop.Avalonia/Styles/Data.axaml" />
         <ResourceInclude Source="avares://RushOrder.Desktop.Avalonia/Styles/Surfaces.axaml" />
+        <ResourceInclude Source="avares://RushOrder.Desktop.Avalonia/Styles/Sections.axaml" />
       </ResourceDictionary.MergedDictionaries>
     </ResourceDictionary>
   </Styles.Resources>

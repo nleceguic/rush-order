@@ -5,6 +5,7 @@ using Microsoft.Extensions.Options;
 using RushOrder.Desktop.Core.Configuration;
 using RushOrder.Desktop.Core.Connectivity;
 using RushOrder.Desktop.Core.Hubs;
+using RushOrder.Desktop.Core.ServiceRequests;
 using RushOrder.Desktop.Core.Session;
 
 namespace RushOrder.Desktop.Core.Realtime;
@@ -30,6 +31,9 @@ public sealed class RealtimeService : IHostedService, IObserver<ConnectivitySnap
     public event Func<string, string, Task>? TableStatusChanged;
     public event Func<string, string, Task>? KitchenAlert;
     public event Func<string, Task>? MiseEnPlaceAlert;
+    public event Func<string, bool, Task>? ProductAvailabilityChanged;
+    public event Func<ServiceRequestDto, Task>? ServiceRequestCreated;
+    public event Func<ServiceRequestDto, Task>? ServiceRequestUpdated;
 
     public RealtimeService(
         SessionState session, ConnectivityService connectivity, IOptions<ApiOptions> options, ILoggerFactory loggerFactory)
@@ -135,6 +139,10 @@ public sealed class RealtimeService : IHostedService, IObserver<ConnectivitySnap
         client.OnTableStatusChanged += (id, status) => TableStatusChanged?.Invoke(id, status) ?? Task.CompletedTask;
         client.OnKitchenAlert += (message, severity) => KitchenAlert?.Invoke(message, severity) ?? Task.CompletedTask;
         client.OnMiseEnPlaceAlert += message => MiseEnPlaceAlert?.Invoke(message) ?? Task.CompletedTask;
+        client.OnProductAvailabilityChanged += (id, available) =>
+            ProductAvailabilityChanged?.Invoke(id, available) ?? Task.CompletedTask;
+        client.OnServiceRequestCreated += request => ServiceRequestCreated?.Invoke(request) ?? Task.CompletedTask;
+        client.OnServiceRequestUpdated += request => ServiceRequestUpdated?.Invoke(request) ?? Task.CompletedTask;
         client.StateChanged += state => _connectivity.ReportRealtime(state switch
         {
             HubConnectionState.Connected => RealtimeConnectionStatus.Connected,

@@ -55,9 +55,9 @@ public class ConnectivityTests
     public async Task A_successful_call_marks_the_API_online_and_synced_now()
     {
         var connectivity = new ConnectivityService(_time);
-        _api.OnData("api/v1/analytics/kitchen-eta", new { averageMinutes = 12m, sampleSize = 10 });
+        _api.OnData("api/v1/analytics/home/kitchen-pace", new { averageMinutesToday = 12m, readyToday = 10, targetMinutes = 15, inKitchenNow = 0, overTargetNow = 0 });
 
-        await Client(connectivity).GetKitchenEtaAsync(null, TestContext.Current.CancellationToken);
+        await Client(connectivity).GetKitchenPaceAsync(null, TestContext.Current.CancellationToken);
 
         Assert.Equal(ApiConnectionStatus.Online, connectivity.Current.Api);
         Assert.Equal(TestServices.Now, connectivity.Current.LastSyncedAt);
@@ -67,9 +67,9 @@ public class ConnectivityTests
     public async Task An_error_status_proves_the_API_is_up_but_is_not_a_sync()
     {
         var connectivity = new ConnectivityService(_time);
-        _api.On("api/v1/analytics/kitchen-eta", _ => StubApi.Status(HttpStatusCode.InternalServerError));
+        _api.On("api/v1/analytics/home/kitchen-pace", _ => StubApi.Status(HttpStatusCode.InternalServerError));
 
-        await Client(connectivity).GetKitchenEtaAsync(null, TestContext.Current.CancellationToken);
+        await Client(connectivity).GetKitchenPaceAsync(null, TestContext.Current.CancellationToken);
 
         Assert.Equal(ApiConnectionStatus.Online, connectivity.Current.Api);
         Assert.Null(connectivity.Current.LastSyncedAt);
@@ -83,7 +83,7 @@ public class ConnectivityTests
         _time.Advance(TimeSpan.FromMinutes(1));
         _api.Unreachable = true;
 
-        await Client(connectivity).GetKitchenEtaAsync(null, TestContext.Current.CancellationToken);
+        await Client(connectivity).GetKitchenPaceAsync(null, TestContext.Current.CancellationToken);
 
         Assert.Equal(ApiConnectionStatus.Offline, connectivity.Current.Api);
         Assert.Equal(TestServices.Now, connectivity.Current.LastSyncedAt);
