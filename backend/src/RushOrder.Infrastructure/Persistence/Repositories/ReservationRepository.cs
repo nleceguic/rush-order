@@ -16,11 +16,10 @@ public sealed class ReservationRepository : Repository<Reservation>, IReservatio
 
     public async Task<IReadOnlyList<Reservation>> GetByDateAsync(
         Guid restaurantId,
-        DateTimeOffset date,
+        DateTimeOffset dayStart,
         ReservationStatus? status,
         CancellationToken cancellationToken = default)
     {
-        var dayStart = new DateTimeOffset(date.Date, date.Offset);
         var dayEnd = dayStart.AddDays(1);
         var query = DbSet.AsNoTracking()
             .Where(r => r.RestaurantId == restaurantId

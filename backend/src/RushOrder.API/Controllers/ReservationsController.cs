@@ -21,10 +21,11 @@ public sealed class ReservationsController : ApiController
         CancellationToken ct) =>
         ExecuteAsync(async () =>
         {
-            // Npgsql rejects non-UTC offsets against "timestamp with time zone" columns
-            // ("Cannot write DateTimeOffset with Offset=... only offset 0 is supported").
-            // Clients send their local offset, so normalize before it reaches EF Core.
-            var result = await Mediator.Send(new GetReservationsQuery(restaurantId, date.ToUniversalTime(), status), ct);
+            // The day is the client's calendar day: take its midnight at the client's own offset,
+            // then convert, because Npgsql only writes UTC to "timestamp with time zone".
+            // Converting first and truncating after would ask for the previous day east of UTC.
+            var dayStart = new DateTimeOffset(date.Date, date.Offset).ToUniversalTime();
+            var result = await Mediator.Send(new GetReservationsQuery(restaurantId, dayStart, status), ct);
             return OkData(result);
         });
 
@@ -41,7 +42,8 @@ public sealed class ReservationsController : ApiController
         {
             var result = await Mediator.Send(new CreateReservationCommand(
                 req.RestaurantId, req.GuestName, req.GuestEmail, req.GuestPhone,
-                req.PartySize, req.ReservedAt, req.Notes, req.DurationMinutes), ct);
+                // Npgsql only writes UTC; clients send their local offset.
+                req.PartySize, req.ReservedAt.ToUniversalTime(), req.Notes, req.DurationMinutes), ct);
 
             return CreatedData(result, $"/api/v1/reservations/{result.ReservationId}");
         });

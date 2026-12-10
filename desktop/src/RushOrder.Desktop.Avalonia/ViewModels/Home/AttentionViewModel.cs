@@ -119,7 +119,7 @@ public sealed partial class AttentionViewModel : WidgetViewModelBase
         var elapsed = now - o.PlacedAt;
         item.Update(
             $"Pedido {o.OrderNumber} va con retraso",
-            $"{HomeFormat.Minutes(elapsed)} desde que se pidió · objetivo {target}",
+            $"{HomeFormat.Minutes(elapsed)} en cocina · objetivo {target}",
             HomeFormat.Age(elapsed - TimeSpan.FromMinutes(target)),
             "Ver pedido",
             () => { _nav.NavigateTo(Routes.Orders, o.Id); return Task.FromResult(true); });
@@ -128,7 +128,7 @@ public sealed partial class AttentionViewModel : WidgetViewModelBase
     private void FillStock(AttentionItemViewModel item, LowStockProduct p)
     {
         var (title, detail) = p.Remaining > 0
-            ? ($"{p.Name}: {(p.Remaining == 1 ? "queda 1" : $"quedan {p.Remaining}")}", "Se ocultará de la carta al llegar a 0")
+            ? ($"{p.Name}: {(p.Remaining == 1 ? "queda 1 ración" : $"quedan {p.Remaining} raciones")}", "Se ocultará de la carta al llegar a 0")
             : ($"{p.Name}: agotado", p.IsAvailable ? "Sigue visible en la carta" : "Oculto en la carta");
         item.Update(title, detail, "", "Ver carta",
             () => { _nav.NavigateTo(Routes.Menu, p.ProductId); return Task.FromResult(true); });

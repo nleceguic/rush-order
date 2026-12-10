@@ -118,6 +118,10 @@ public class HomeBlocksTests
         Assert.Equal("2 pedidos más en el tablero", orders.MoreText);
         Assert.DoesNotContain(row, orders.Rows);
 
+        services.WithActiveOrders(15, many.Skip(1).ToArray());
+        await orders.RefreshAsync();
+        Assert.Equal("1 pedido más en el tablero", orders.MoreText);
+
         services.WithActiveOrders(15, TestServices.Order(first, "#0001", "Mesa 1", "Ready", Now, ("Gazpacho", 1)));
         await orders.RefreshAsync();
         var again = orders.Rows.Single();
@@ -126,6 +130,16 @@ public class HomeBlocksTests
 
         Assert.Same(again, orders.Rows.Single());
         Assert.Equal(StatusKind.Served, again.StatusKind);
+    }
+
+    [Theory]
+    [InlineData(0, "0 min")]
+    [InlineData(59, "59 min")]
+    [InlineData(60, "1 h 00 min")]
+    [InlineData(608, "10 h 08 min")]
+    public void Long_waits_read_in_hours_and_minutes(int minutes, string expected)
+    {
+        Assert.Equal(expected, HomeFormat.Minutes(TimeSpan.FromMinutes(minutes)));
     }
 
     [Fact]
@@ -172,9 +186,9 @@ public class HomeBlocksTests
 
         Assert.Equal(3, attention.Count);
         Assert.True(attention.HasUnanswered);
-        Assert.Equal(["Mesa 3 pide la cuenta", "Pedido #0846 va con retraso", "Croquetas: quedan 4"],
+        Assert.Equal(["Mesa 3 pide la cuenta", "Pedido #0846 va con retraso", "Croquetas: quedan 4 raciones"],
             attention.Items.Select(i => i.Title));
-        Assert.Equal("21 min desde que se pidió · objetivo 18", attention.Items[1].Detail);
+        Assert.Equal("21 min en cocina · objetivo 18", attention.Items[1].Detail);
         Assert.Equal(["Atender", "Ver pedido", "Ver carta"], attention.Items.Select(i => i.ActionLabel));
 
         await attention.Items[0].ActionCommand.ExecuteAsync(null);

@@ -34,7 +34,8 @@ public sealed class GetHomeSummaryQueryHandler : IRequestHandler<GetHomeSummaryQ
         var row = await _analytics.GetSummaryAsync(request.RestaurantId, clock.SalesWindows(), cancellationToken);
 
         return new HomeSummaryDto(
-            Service: clock.Service(restaurant.Settings.OpeningTime, restaurant.Settings.ClosingTime).ToString(),
+            Service: clock.Service(restaurant.Settings.OpeningTime, restaurant.Settings.ClosingTime,
+                restaurant.Settings.EffectiveDinnerStartsAt).ToString(),
             Currency: restaurant.Currency,
             SalesToday: row.SalesToday,
             SalesLastWeek: row.SalesLastWeek,

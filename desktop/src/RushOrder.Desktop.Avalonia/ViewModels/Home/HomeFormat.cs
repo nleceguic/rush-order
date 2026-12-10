@@ -35,7 +35,12 @@ public static class HomeFormat
 
     public static string DayName(DayOfWeek day) => Spanish.DateTimeFormat.GetDayName(day);
 
-    public static string Minutes(TimeSpan span) => $"{Math.Max(0, (int)span.TotalMinutes)} min";
+    /// <summary>"21 min"; from an hour on, "1 h 05 min", so a long wait reads at a glance.</summary>
+    public static string Minutes(TimeSpan span)
+    {
+        var minutes = Math.Max(0, (int)span.TotalMinutes);
+        return minutes < 60 ? $"{minutes} min" : $"{minutes / 60} h {minutes % 60:00} min";
+    }
 
     /// <summary>How long ago, as the right-hand column of a list shows it.</summary>
     public static string Age(TimeSpan span) => span.TotalMinutes switch

@@ -60,6 +60,7 @@ public sealed partial class HomeViewModel : ObservableObject, IDisposable
         _realtime.ServiceRequestCreated += OnServiceRequestChanged;
         _realtime.ServiceRequestUpdated += OnServiceRequestChanged;
         _realtime.ProductAvailabilityChanged += OnProductAvailabilityChanged;
+        _realtime.LowStockAlert += OnLowStockAlert;
 
         _clock = _time.CreateTimer(_ => Post(Tick), null, ClockTick, ClockTick);
         _fallback = _time.CreateTimer(_ => Post(() => _ = RefreshAllAsync()), null, FallbackRefresh, FallbackRefresh);
@@ -89,6 +90,8 @@ public sealed partial class HomeViewModel : ObservableObject, IDisposable
     internal Task OnServiceRequestChanged(ServiceRequestDto _) => OnUi(Attention.RefreshAsync);
 
     internal Task OnProductAvailabilityChanged(string _, bool __) => OnUi(Attention.RefreshAsync);
+
+    internal Task OnLowStockAlert(string _, string __, int ___) => OnUi(Attention.RefreshAsync);
 
     private Task OnUi(Func<Task> refresh) =>
         _disposed ? Task.CompletedTask : Dispatcher.UIThread.InvokeAsync(refresh);
@@ -126,6 +129,7 @@ public sealed partial class HomeViewModel : ObservableObject, IDisposable
         _realtime.ServiceRequestCreated -= OnServiceRequestChanged;
         _realtime.ServiceRequestUpdated -= OnServiceRequestChanged;
         _realtime.ProductAvailabilityChanged -= OnProductAvailabilityChanged;
+        _realtime.LowStockAlert -= OnLowStockAlert;
         _clock.Dispose();
         _fallback.Dispose();
         Attention.Detach();

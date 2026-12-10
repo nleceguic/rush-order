@@ -2,6 +2,7 @@ using FluentValidation;
 using MediatR;
 using RushOrder.Application.Analytics.DTOs;
 using RushOrder.Application.Common.Interfaces;
+using RushOrder.Domain.Entities;
 
 namespace RushOrder.Application.Analytics.Queries;
 
@@ -16,16 +17,13 @@ public sealed class GetLowStockProductsQueryValidator : AbstractValidator<GetLow
 public sealed class GetLowStockProductsQueryHandler
     : IRequestHandler<GetLowStockProductsQuery, IReadOnlyList<LowStockProductDto>>
 {
-    // The same line the hourly alert monitor draws for "stock bajo".
-    public const int Threshold = 5;
-
     private readonly IHomeAnalyticsRepository _analytics;
 
     public GetLowStockProductsQueryHandler(IHomeAnalyticsRepository analytics) => _analytics = analytics;
 
     public async Task<IReadOnlyList<LowStockProductDto>> Handle(
         GetLowStockProductsQuery request, CancellationToken cancellationToken) =>
-        (await _analytics.GetLowStockAsync(request.RestaurantId, Threshold, cancellationToken))
+        (await _analytics.GetLowStockAsync(request.RestaurantId, Product.LowStockThreshold, cancellationToken))
             .Select(p => new LowStockProductDto(p.ProductId, p.Name, p.StockQuantity, p.IsAvailable))
             .ToList();
 }

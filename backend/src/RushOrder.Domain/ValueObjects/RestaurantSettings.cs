@@ -18,6 +18,12 @@ public sealed record RestaurantSettings
 
     public string EffectiveKitchenOpeningTime => KitchenOpeningTime ?? OpeningTime;
     public string EffectiveKitchenClosingTime => KitchenClosingTime ?? ClosingTime;
+
+    // Where the day's first service ends and dinner begins, for screens that show which
+    // service is running. Null means 17:00, the usual split for Spanish lunch and dinner.
+    public string? DinnerStartsAt { get; init; }
+
+    public string EffectiveDinnerStartsAt => DinnerStartsAt ?? "17:00";
     public bool AutoConfirmOrders { get; init; } = false;
     public bool PrintReceiptByDefault { get; init; } = true;
     public bool KitchenDisplayEnabled { get; init; } = false;

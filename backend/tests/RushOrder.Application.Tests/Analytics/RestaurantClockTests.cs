@@ -67,6 +67,18 @@ public sealed class RestaurantClockTests
     }
 
     [Theory]
+    [InlineData(16, 30, null, ServicePeriod.Lunch)]
+    [InlineData(16, 30, "16:00", ServicePeriod.Dinner)]
+    [InlineData(18, 30, "19:00", ServicePeriod.Lunch)]
+    [InlineData(18, 30, "not a time", ServicePeriod.Dinner)]
+    public void Service_SplitsAtTheRestaurantsDinnerStart_OrAtFive(int hour, int minute, string? dinnerStartsAt, ServicePeriod expected)
+    {
+        var clock = RestaurantClock.For("UTC", new DateTimeOffset(2026, 12, 10, hour, minute, 0, TimeSpan.Zero));
+
+        clock.Service("12:00", "00:00", dinnerStartsAt).Should().Be(expected);
+    }
+
+    [Theory]
     [InlineData("12:30", "00:00", new[] { 12, 13, 14, 15, 16, 17, 18, 19, 20, 21, 22, 23 })]
     [InlineData("09:00", "16:00", new[] { 9, 10, 11, 12, 13, 14, 15 })]
     [InlineData("20:00", "01:30", new[] { 0, 1, 20, 21, 22, 23 })]

@@ -45,23 +45,21 @@
 
   <UserControl.Resources>
     <DataTemplate x:Key="AttentionItemTemplate" x:DataType="home:AttentionItemViewModel">
-      <Border BorderBrush="{DynamicResource DarkBorderSubtleBrush}" BorderThickness="0,1,0,0" Padding="20,12">
+      <Border BorderBrush="{DynamicResource DarkBorderSubtleBrush}" BorderThickness="0,1,0,0" Padding="20,14,20,4">
         <Grid ColumnDefinitions="Auto,*,Auto" ColumnSpacing="12">
           <Ellipse Width="8" Height="8" VerticalAlignment="Top" Margin="0,6,0,0"
                    Fill="{Binding Kind, Converter={x:Static home:AttentionConverters.DotBrush}}" />
-          <StackPanel Grid.Column="1" Spacing="2" VerticalAlignment="Center">
+          <StackPanel Grid.Column="1" Spacing="2">
             <TextBlock Text="{Binding Title}" FontWeight="SemiBold" TextWrapping="Wrap" />
             <TextBlock Text="{Binding Detail}" Classes="muted" FontSize="{StaticResource FontSize13}" TextWrapping="Wrap" />
             <TextBlock Text="{Binding ActionError}" Foreground="{DynamicResource StateLateFgBrush}"
                        FontSize="{StaticResource FontSize13}" TextWrapping="Wrap"
                        IsVisible="{Binding ActionError, Converter={x:Static ObjectConverters.IsNotNull}}" />
-          </StackPanel>
-          <StackPanel Grid.Column="2" HorizontalAlignment="Right" Spacing="0">
-            <TextBlock Text="{Binding AgeText}" Classes="mono faint" FontSize="{StaticResource FontSize12}"
-                       HorizontalAlignment="Right" Margin="0,2,0,0" />
             <Button Classes="link" Content="{Binding ActionLabel}" Command="{Binding ActionCommand}"
-                    Margin="0,0,-8,-10" HorizontalAlignment="Right" />
+                    HorizontalAlignment="Left" Margin="-8,0,0,0" />
           </StackPanel>
+          <TextBlock Grid.Column="2" Text="{Binding AgeText}" Classes="mono faint" FontSize="{StaticResource FontSize12}"
+                     VerticalAlignment="Top" Margin="0,2,0,0" />
         </Grid>
       </Border>
     </DataTemplate>
@@ -217,7 +215,7 @@
               <Button Classes="link" Content="Abrir tablero" Command="{Binding OpenBoardCommand}" />
             </controls:SectionCard.Action>
             <StackPanel>
-              <Grid ColumnDefinitions="128,100,*,130,90" Margin="20,10">
+              <Grid ColumnDefinitions="128,100,*,130,124" Margin="20,10">
                 <TextBlock Text="PEDIDO" Classes="th" />
                 <TextBlock Grid.Column="1" Text="MESA" Classes="th" />
                 <TextBlock Grid.Column="2" Text="PLATOS" Classes="th" />
@@ -233,7 +231,7 @@
                             FontWeight="Normal"
                             Command="{Binding $parent[ItemsControl].((home:ActiveOrdersViewModel)DataContext).OpenOrderCommand}"
                             CommandParameter="{Binding}">
-                      <Grid ColumnDefinitions="128,100,*,130,90">
+                      <Grid ColumnDefinitions="128,100,*,130,124">
                         <TextBlock Text="{Binding Number}" Classes="mono secondary" VerticalAlignment="Center" />
                         <TextBlock Grid.Column="1" Text="{Binding Table}" FontWeight="SemiBold"
                                    Foreground="{DynamicResource DarkTextBrush}" VerticalAlignment="Center"
@@ -303,7 +301,7 @@
           <controls:SectionCard x:Name="AttentionCard" Title="Requiere atención"
                                 DataContext="{Binding Attention}" x:DataType="home:AttentionViewModel"
                                 State="{Binding State}" ErrorMessage="{Binding ErrorMessage}"
-                                RetryCommand="{Binding RetryCommand}" ShowsDivider="False"
+                                RetryCommand="{Binding RetryCommand}"
                                 EmptyText="Nada pendiente ahora mismo.">
             <controls:SectionCard.Action>
               <Border Background="{DynamicResource StateCookingFgBrush}" CornerRadius="10" Padding="8,2"
@@ -319,7 +317,7 @@
           <controls:SectionCard x:Name="ReservationsCard" Title="Próximas reservas"
                                 DataContext="{Binding Reservations}" x:DataType="home:ReservationsViewModel"
                                 State="{Binding State}" ErrorMessage="{Binding ErrorMessage}"
-                                RetryCommand="{Binding RetryCommand}" ShowsDivider="False"
+                                RetryCommand="{Binding RetryCommand}"
                                 EmptyText="No quedan reservas para hoy.">
             <controls:SectionCard.Action>
               <Button Classes="link" Content="Ver plano" Command="{Binding OpenFloorPlanCommand}" />

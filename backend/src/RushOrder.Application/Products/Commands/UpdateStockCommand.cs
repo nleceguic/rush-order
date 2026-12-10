@@ -21,8 +21,6 @@ public sealed class UpdateStockCommandValidator : AbstractValidator<UpdateStockC
 
 public sealed class UpdateStockCommandHandler : IRequestHandler<UpdateStockCommand, UpdateStockResult>
 {
-    private const int LowStockThreshold = 5;
-
     private readonly IProductRepository _productRepository;
     private readonly IUnitOfWork _unitOfWork;
 
@@ -48,7 +46,7 @@ public sealed class UpdateStockCommandHandler : IRequestHandler<UpdateStockComma
 
         return new UpdateStockResult(
             product.StockQuantity ?? 0,
-            product.StockQuantity <= LowStockThreshold,
-            LowStockThreshold);
+            product.StockQuantity <= Product.LowStockThreshold,
+            Product.LowStockThreshold);
     }
 }

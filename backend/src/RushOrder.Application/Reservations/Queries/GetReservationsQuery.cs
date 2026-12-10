@@ -5,6 +5,7 @@ using RushOrder.Domain.Enums;
 
 namespace RushOrder.Application.Reservations.Queries;
 
+/// <param name="Date">The instant the asked-for day begins.</param>
 public record GetReservationsQuery(
     Guid RestaurantId,
     DateTimeOffset Date,
