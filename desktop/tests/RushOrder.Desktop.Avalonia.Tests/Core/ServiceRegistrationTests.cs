@@ -96,7 +96,7 @@ public sealed class ServiceRegistrationTests : IDisposable
         var provider = Provider();
 
         var result = await provider.GetRequiredService<AnalyticsApiClient>()
-            .GetKitchenEtaAsync(null, TestContext.Current.CancellationToken);
+            .GetKitchenPaceAsync(null, TestContext.Current.CancellationToken);
 
         Assert.Equal(ApiErrorKind.Offline, result.Error!.Kind);
         Assert.Equal(3, _api.Requests.Count); // the first attempt and two retries

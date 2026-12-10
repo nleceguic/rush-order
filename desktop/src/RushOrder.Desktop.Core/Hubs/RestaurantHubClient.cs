@@ -1,5 +1,6 @@
 using Microsoft.AspNetCore.SignalR.Client;
 using Microsoft.Extensions.Logging;
+using RushOrder.Desktop.Core.ServiceRequests;
 
 namespace RushOrder.Desktop.Core.Hubs;
 
@@ -20,6 +21,8 @@ public sealed class RestaurantHubClient : IAsyncDisposable
     public event Func<string, string, Task>? OnKitchenAlert;
     public event Func<string, string, int, Task>? OnLowStockAlert;
     public event Func<string, Task>? OnMiseEnPlaceAlert;
+    public event Func<ServiceRequestDto, Task>? OnServiceRequestCreated;
+    public event Func<ServiceRequestDto, Task>? OnServiceRequestUpdated;
 
     /// <summary>Raised when automatic reconnection starts, succeeds, or gives up.</summary>
     public event Action<HubConnectionState>? StateChanged;
@@ -101,6 +104,13 @@ public sealed class RestaurantHubClient : IAsyncDisposable
         // (see MiseEnPlaceJob on the backend).
         _connection.On<string>("MiseEnPlaceAlert", message =>
             OnMiseEnPlaceAlert?.Invoke(message) ?? Task.CompletedTask);
+
+        // A table calling the waiter or asking for the bill, and staff acknowledging or resolving it.
+        _connection.On<ServiceRequestDto>("ServiceRequestCreated", request =>
+            OnServiceRequestCreated?.Invoke(request) ?? Task.CompletedTask);
+
+        _connection.On<ServiceRequestDto>("ServiceRequestUpdated", request =>
+            OnServiceRequestUpdated?.Invoke(request) ?? Task.CompletedTask);
     }
 
     private void RegisterLifecycleEvents()

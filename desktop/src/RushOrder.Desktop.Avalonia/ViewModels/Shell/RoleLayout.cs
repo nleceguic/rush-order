@@ -22,6 +22,9 @@ public static class Routes
     public const string Menu = "menu";
     public const string Settings = "settings";
 
+    /// <summary>Passed with <see cref="Orders"/> to open it on a new order instead of the board.</summary>
+    public const string NewOrderParameter = "new";
+
     private static readonly Destination HomeScreen = new(Home, "Inicio", "IconLayoutDashboard");
     private static readonly Destination TablesScreen = new(Tables, "Mesas", "IconArmchair");
     private static readonly Destination OrdersScreen = new(Orders, "Pedidos", "IconReceiptText");

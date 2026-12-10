@@ -2,8 +2,8 @@
              xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
              xmlns:vm="using:RushOrder.Desktop.Avalonia.ViewModels.Shell"
              xmlns:nav="using:RushOrder.Desktop.Avalonia.Navigation"
-             xmlns:dashvm="using:RushOrder.Desktop.Avalonia.ViewModels.Dashboard"
-             xmlns:dashview="using:RushOrder.Desktop.Avalonia.Views.Dashboard"
+             xmlns:homevm="using:RushOrder.Desktop.Avalonia.ViewModels.Home"
+             xmlns:homeview="using:RushOrder.Desktop.Avalonia.Views.Home"
              xmlns:controls="using:RushOrder.Desktop.Avalonia.Controls"
              x:Class="RushOrder.Desktop.Avalonia.Views.Shell.WorkspaceView"
              x:DataType="vm:WorkspaceViewModel">
@@ -11,8 +11,8 @@
     <DataTemplate DataType="nav:PlaceholderViewModel">
       <nav:PlaceholderView />
     </DataTemplate>
-    <DataTemplate DataType="dashvm:DashboardViewModel">
-      <dashview:DashboardView />
+    <DataTemplate DataType="homevm:HomeViewModel">
+      <homeview:HomeView />
     </DataTemplate>
   </UserControl.DataTemplates>
 

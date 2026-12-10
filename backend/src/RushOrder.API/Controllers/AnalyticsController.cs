@@ -26,6 +26,39 @@ public sealed class AnalyticsController : ApiController
             return OkData(result);
         });
 
+    // The staff home screen. Nothing here is cached: it is read again on every hub event and
+    // has to include the order that caused it.
+
+    // GET /api/v1/analytics/home/summary?restaurantId=...
+    [HttpGet("home/summary")]
+    [ProducesResponseType(typeof(ApiResponse<HomeSummaryDto>), StatusCodes.Status200OK)]
+    public Task<IActionResult> GetHomeSummary([FromQuery] Guid restaurantId, CancellationToken ct = default) =>
+        ExecuteAsync(async () => OkData(await Mediator.Send(new GetHomeSummaryQuery(restaurantId), ct)));
+
+    // GET /api/v1/analytics/home/active-orders?restaurantId=...
+    [HttpGet("home/active-orders")]
+    [ProducesResponseType(typeof(ApiResponse<ActiveOrdersBoardDto>), StatusCodes.Status200OK)]
+    public Task<IActionResult> GetActiveOrdersBoard([FromQuery] Guid restaurantId, CancellationToken ct = default) =>
+        ExecuteAsync(async () => OkData(await Mediator.Send(new GetActiveOrdersBoardQuery(restaurantId), ct)));
+
+    // GET /api/v1/analytics/home/kitchen-pace?restaurantId=...
+    [HttpGet("home/kitchen-pace")]
+    [ProducesResponseType(typeof(ApiResponse<KitchenPaceDto>), StatusCodes.Status200OK)]
+    public Task<IActionResult> GetKitchenPace([FromQuery] Guid restaurantId, CancellationToken ct = default) =>
+        ExecuteAsync(async () => OkData(await Mediator.Send(new GetKitchenPaceQuery(restaurantId), ct)));
+
+    // GET /api/v1/analytics/home/low-stock?restaurantId=...
+    [HttpGet("home/low-stock")]
+    [ProducesResponseType(typeof(ApiResponse<IReadOnlyList<LowStockProductDto>>), StatusCodes.Status200OK)]
+    public Task<IActionResult> GetLowStock([FromQuery] Guid restaurantId, CancellationToken ct = default) =>
+        ExecuteAsync(async () => OkData(await Mediator.Send(new GetLowStockProductsQuery(restaurantId), ct)));
+
+    // GET /api/v1/analytics/home/forecast?restaurantId=...
+    [HttpGet("home/forecast")]
+    [ProducesResponseType(typeof(ApiResponse<HomeForecastDto>), StatusCodes.Status200OK)]
+    public Task<IActionResult> GetHomeForecast([FromQuery] Guid restaurantId, CancellationToken ct = default) =>
+        ExecuteAsync(async () => OkData(await Mediator.Send(new GetHomeForecastQuery(restaurantId), ct)));
+
     // GET /api/v1/analytics/sales?restaurantId=...&from=...&to=...&groupBy=day
     [HttpGet("sales")]
     [ProducesResponseType(typeof(ApiResponse<SalesDto>), StatusCodes.Status200OK)]

@@ -3,6 +3,7 @@ using FluentValidation;
 using Mapster;
 using MediatR;
 using Microsoft.Extensions.DependencyInjection;
+using Microsoft.Extensions.DependencyInjection.Extensions;
 using RushOrder.Application.Common.Behaviors;
 
 namespace RushOrder.Application;
@@ -16,6 +17,9 @@ public static class DependencyInjection
         services.AddMediatR(cfg => cfg.RegisterServicesFromAssembly(assembly));
 
         services.AddValidatorsFromAssembly(assembly);
+
+        // Handlers that read "now" take it from here, so tests can fix the clock.
+        services.TryAddSingleton(TimeProvider.System);
 
         // Register Mapster type mappings from IRegister implementations in this assembly
         var mapsterConfig = TypeAdapterConfig.GlobalSettings;

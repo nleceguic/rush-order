@@ -7,13 +7,13 @@ using RushOrder.Desktop.Core.Analytics;
 using RushOrder.Desktop.Core.Auth;
 using RushOrder.Desktop.Core.Configuration;
 using RushOrder.Desktop.Core.Connectivity;
-using RushOrder.Desktop.Core.Dashboard;
 using RushOrder.Desktop.Core.Http;
 using RushOrder.Desktop.Core.Kitchen;
 using RushOrder.Desktop.Core.Menu;
 using RushOrder.Desktop.Core.Orders;
 using RushOrder.Desktop.Core.Realtime;
 using RushOrder.Desktop.Core.Reservations;
+using RushOrder.Desktop.Core.ServiceRequests;
 using RushOrder.Desktop.Core.Session;
 using RushOrder.Desktop.Core.Storage;
 using RushOrder.Desktop.Core.Tables;
@@ -60,6 +60,7 @@ public static class ServiceCollectionExtensions
         services.AddApiClient<AnalyticsApiClient>(resilience, authenticated: true);
         services.AddApiClient<KitchenApiClient>(resilience, authenticated: true);
         services.AddApiClient<ReservationsApiClient>(resilience, authenticated: true);
+        services.AddApiClient<ServiceRequestsApiClient>(resilience, authenticated: true);
 
         services.AddHttpClient(ApiHealthMonitor.HttpClientName, (sp, http) =>
         {
@@ -71,7 +72,6 @@ public static class ServiceCollectionExtensions
         services.AddSingleton<RealtimeService>();
         services.AddHostedService(sp => sp.GetRequiredService<RealtimeService>());
 
-        services.AddTransient<DashboardDataService>();
         services.AddTransient<PendingOrdersCounter>();
         return services;
     }
