@@ -18,7 +18,7 @@ public sealed partial class TableItemViewModel : ObservableObject
     [ObservableProperty] private string _stateLabel = "";
     [ObservableProperty] private string _detail = "";
     [ObservableProperty] private string _accessibleName = "";
-    [ObservableProperty] private bool _isSelected;
+    [ObservableProperty, NotifyPropertyChangedFor(nameof(Layer))] private bool _isSelected;
     [ObservableProperty] private int? _guestCount;
     [ObservableProperty] private DateTimeOffset? _occupiedSince;
     [ObservableProperty] private DateTimeOffset? _nextReservationAt;
@@ -36,6 +36,9 @@ public sealed partial class TableItemViewModel : ObservableObject
     public bool IsRound => Shape == TableShape.Round;
     public bool IsSquare => Shape == TableShape.Square;
     public bool IsFree => Status == "Free";
+
+    /// <summary>The selected table is drawn over its neighbours, or they could cover its resize handle.</summary>
+    public int Layer => IsSelected ? 1 : 0;
 
     /// <summary>Room for the name inside the outline; a circle loses its corners.</summary>
     public double NumberWidth => (IsRound ? Width * 0.7 : Width) - 16;

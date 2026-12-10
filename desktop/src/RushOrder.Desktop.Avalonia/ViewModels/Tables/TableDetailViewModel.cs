@@ -25,9 +25,12 @@ public sealed partial class TableDetailViewModel : WidgetViewModelBase
     [ObservableProperty] private bool _hasOrder;
     [ObservableProperty] private string _emptyTitle = "";
     [ObservableProperty] private string _emptyText = "";
-    [ObservableProperty] private TablePrimaryAction _primaryAction;
+    [ObservableProperty, NotifyPropertyChangedFor(nameof(ShowsAddDishes))] private TablePrimaryAction _primaryAction;
     [ObservableProperty] private string _primaryLabel = "";
     [ObservableProperty] private bool _showsTableActions;
+
+    /// <summary>Not when the main button already adds dishes.</summary>
+    public bool ShowsAddDishes => PrimaryAction != TablePrimaryAction.AddDishes;
 
     public ObservableCollection<TableLine> Lines { get; } = [];
 
@@ -132,7 +135,7 @@ public sealed partial class TableDetailViewModel : WidgetViewModelBase
                 var parts = new List<string>();
                 if (summary.GuestCount is { } guests) parts.Add(TableFormat.Guests(guests));
                 if (summary.OccupiedSince is { } since)
-                    parts.Add($"sentados a las {TableFormat.Clock(since.ToOffset(now.Offset))}");
+                    parts.Add($"{(parts.Count == 0 ? "Sentados" : "sentados")} a las {TableFormat.Clock(since.ToOffset(now.Offset))}");
                 if (summary.WaiterName is { Length: > 0 } waiter) parts.Add(TableFormat.ShortName(waiter));
                 return parts.Count > 0 ? string.Join(" · ", parts) : $"Capacidad {summary.Capacity}{zone}";
             case "Reserved" when table.NextReservationAt is { } at:

@@ -245,6 +245,27 @@ public class TablesViewModelTests
     }
 
     [AvaloniaFact]
+    public async Task Moving_to_another_zone_shows_that_zone()
+    {
+        var services = Room().WithFloorPlan(
+            FloorTable(Mesa2, "Mesa 2", "Occupied", guests: 2), FloorTable(Terraza, "Mesa 13", zone: "Terraza"));
+        services.Api.OnData($"api/v1/tables/{Mesa2}/summary", Summary(Mesa2, "Mesa 2", "Occupied", guests: 2));
+        services.Api.On($"api/v1/tables/{Mesa2}/move", _ => new HttpResponseMessage(HttpStatusCode.NoContent));
+        using var tables = await LoadedAsync(services);
+        tables.SelectCommand.Execute(Table(tables, Mesa2));
+        await Eventually.UntilAsync(() => tables.Detail.State == WidgetLoadState.Ready);
+        Assert.Equal(TablePrimaryAction.AddDishes, tables.Detail.PrimaryAction);
+        Assert.False(tables.Detail.ShowsAddDishes);
+
+        tables.MoveCommand.Execute(null);
+        tables.MoveDialog.Target = tables.MoveDialog.Options.Single();
+        await tables.MoveDialog.ConfirmCommand.ExecuteAsync(null);
+
+        Assert.Equal("Terraza", tables.SelectedZone);
+        Assert.Equal(Terraza, tables.Selected?.Id);
+    }
+
+    [AvaloniaFact]
     public async Task Add_dishes_opens_the_orders_screen_for_the_table()
     {
         var services = Room();

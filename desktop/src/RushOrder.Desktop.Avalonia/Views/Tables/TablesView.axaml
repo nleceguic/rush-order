@@ -36,28 +36,35 @@
       <Setter Property="Foreground" Value="{DynamicResource DarkTextFaintBrush}" />
     </Style>
     <Style Selector="Button.secondary">
-      <Setter Property="Background" Value="Transparent" />
-      <Setter Property="BorderBrush" Value="{DynamicResource DarkBorderStrongBrush}" />
-      <Setter Property="BorderThickness" Value="1" />
-      <Setter Property="Foreground" Value="{DynamicResource DarkTextBrush}" />
       <Setter Property="FontWeight" Value="SemiBold" />
       <Setter Property="HorizontalAlignment" Value="Stretch" />
       <Setter Property="HorizontalContentAlignment" Value="Center" />
     </Style>
+    <!-- Enabled only, so the theme still draws a disabled one as disabled. -->
+    <Style Selector="Button.secondary:not(:disabled)">
+      <Setter Property="Background" Value="Transparent" />
+      <Setter Property="BorderBrush" Value="{DynamicResource DarkBorderStrongBrush}" />
+      <Setter Property="BorderThickness" Value="1" />
+      <Setter Property="Foreground" Value="{DynamicResource DarkTextBrush}" />
+    </Style>
     <Style Selector="ItemsControl#PlanItems > ContentPresenter" x:DataType="tables:TableItemViewModel">
       <Setter Property="Canvas.Left" Value="{Binding X}" />
       <Setter Property="Canvas.Top" Value="{Binding Y}" />
+      <Setter Property="ZIndex" Value="{Binding Layer}" />
+    </Style>
+    <Style Selector="ListBox#MoveOptions > ListBoxItem" x:DataType="tables:MoveOption">
+      <Setter Property="AutomationProperties.Name" Value="{Binding Name}" />
     </Style>
   </UserControl.Styles>
 
   <Panel>
     <Grid RowDefinitions="Auto,Auto,*" Margin="16,8,16,16" RowSpacing="20">
 
-      <!-- Header: title, occupancy and bookings, edit tools and the zones -->
+      <!-- Header: title, occupancy and bookings, editing and the zones -->
       <Grid ColumnDefinitions="*,Auto,Auto" ColumnSpacing="16">
         <StackPanel Spacing="4" VerticalAlignment="Center">
           <TextBlock Text="Mesas" FontSize="{StaticResource FontSize24}" FontWeight="Bold" LetterSpacing="-0.48" />
-          <TextBlock x:Name="SummaryText" Text="{Binding Summary}" Classes="muted" />
+          <TextBlock x:Name="SummaryText" Text="{Binding Summary}" Classes="muted" TextWrapping="Wrap" />
         </StackPanel>
 
         <StackPanel Grid.Column="1" Orientation="Horizontal" Spacing="8" VerticalAlignment="Center">
@@ -70,15 +77,6 @@
               </MultiBinding>
             </Button.IsVisible>
           </Button>
-          <StackPanel Orientation="Horizontal" Spacing="8" IsVisible="{Binding IsEditing}">
-            <Button x:Name="ShapeButton" Content="Cambiar forma" Classes="secondary" Height="44"
-                    Command="{Binding ToggleShapeCommand}"
-                    IsEnabled="{Binding Selected, Converter={x:Static ObjectConverters.IsNotNull}}"
-                    ToolTip.Tip="Redonda o cuadrada, para la mesa seleccionada" />
-            <Button Content="Cancelar" Classes="ghost" Height="44" Command="{Binding CancelEditCommand}" />
-            <Button x:Name="SaveLayoutButton" Content="Guardar plano" Classes="primary" Height="44"
-                    Command="{Binding SaveLayoutCommand}" IsEnabled="{Binding !IsSavingLayout}" />
-          </StackPanel>
         </StackPanel>
 
         <ListBox x:Name="ZoneTabs" Grid.Column="2" Theme="{StaticResource SegmentedControl}"
@@ -88,7 +86,8 @@
 
       <!-- Legend: the five states with how many tables of the zone are in each -->
       <Grid Grid.Row="1" ColumnDefinitions="*,Auto" ColumnSpacing="16">
-        <ItemsControl x:Name="LegendItems" ItemsSource="{Binding Legend}" VerticalAlignment="Center">
+        <ItemsControl x:Name="LegendItems" ItemsSource="{Binding Legend}" VerticalAlignment="Center"
+                      IsVisible="{Binding !IsEditing}">
           <ItemsControl.ItemsPanel>
             <ItemsPanelTemplate>
               <WrapPanel ItemSpacing="16" LineSpacing="8" />
@@ -108,6 +107,17 @@
             </DataTemplate>
           </ItemsControl.ItemTemplate>
         </ItemsControl>
+
+        <!-- The edit tools take the legend's place: next to the zones they would squeeze the header. -->
+        <StackPanel x:Name="EditTools" Orientation="Horizontal" Spacing="8" IsVisible="{Binding IsEditing}">
+          <Button x:Name="ShapeButton" Content="Cambiar forma" Classes="secondary" Height="44"
+                  Command="{Binding ToggleShapeCommand}"
+                  IsEnabled="{Binding Selected, Converter={x:Static ObjectConverters.IsNotNull}}"
+                  ToolTip.Tip="Redonda o cuadrada, para la mesa seleccionada" />
+          <Button Content="Cancelar" Classes="ghost" Height="44" Command="{Binding CancelEditCommand}" />
+          <Button x:Name="SaveLayoutButton" Content="Guardar plano" Classes="primary" Height="44"
+                  Command="{Binding SaveLayoutCommand}" IsEnabled="{Binding !IsSavingLayout}" />
+        </StackPanel>
 
         <StackPanel Grid.Column="1" Orientation="Horizontal" Spacing="4" VerticalAlignment="Center">
           <controls:IconButton Icon="{StaticResource IconMinus}" Classes="ghost" Command="{Binding ZoomOutCommand}"
@@ -208,7 +218,7 @@
             </ScrollViewer>
 
             <!-- Editing hint -->
-            <Border IsVisible="{Binding IsEditing}" HorizontalAlignment="Left" VerticalAlignment="Bottom" Margin="16"
+            <Border IsVisible="{Binding IsEditing}" IsHitTestVisible="False" HorizontalAlignment="Left" VerticalAlignment="Bottom" Margin="16"
                     Padding="12,8" CornerRadius="{StaticResource RadiusMd}"
                     Background="{DynamicResource DarkSurfaceRaisedBrush}">
               <StackPanel Spacing="4">
@@ -332,19 +342,21 @@
               <Border Grid.Row="2" BorderBrush="{DynamicResource DarkBorderSubtleBrush}" BorderThickness="0,1,0,0"
                       Padding="20,16,20,20"
                       IsVisible="{Binding State, Converter={x:Static vm:WidgetStateConverters.IsReady}}">
-                <Grid ColumnDefinitions="*,10,*" RowDefinitions="Auto,Auto,Auto" RowSpacing="10">
-                  <Button x:Name="PrimaryAction" Grid.ColumnSpan="3" Classes="primary large"
+                <Grid RowDefinitions="Auto,Auto,Auto" RowSpacing="10">
+                  <Button x:Name="PrimaryAction" Classes="primary large"
                           HorizontalAlignment="Stretch" HorizontalContentAlignment="Center"
                           Content="{Binding PrimaryLabel}"
                           Command="{Binding $parent[UserControl].((tables:TablesViewModel)DataContext).PrimaryCommand}"
                           IsVisible="{Binding PrimaryLabel, Converter={x:Static StringConverters.IsNotNullOrEmpty}}" />
-                  <Button x:Name="AddDishesAction" Grid.Row="1" Classes="secondary" Height="44" Content="Añadir platos"
-                          Command="{Binding $parent[UserControl].((tables:TablesViewModel)DataContext).AddDishesCommand}"
-                          IsVisible="{Binding ShowsTableActions}" />
-                  <Button x:Name="MoveAction" Grid.Row="1" Grid.Column="2" Classes="secondary" Height="44" Content="Mover mesa"
-                          Command="{Binding $parent[UserControl].((tables:TablesViewModel)DataContext).MoveCommand}"
-                          IsVisible="{Binding ShowsTableActions}" />
-                  <TextBlock x:Name="ActionErrorText" Grid.Row="2" Grid.ColumnSpan="3" TextWrapping="Wrap"
+                  <UniformGrid Grid.Row="1" Rows="1" ColumnSpacing="10"
+                               IsVisible="{Binding ShowsTableActions}">
+                    <Button x:Name="AddDishesAction" Classes="secondary" Height="44" Content="Añadir platos"
+                            Command="{Binding $parent[UserControl].((tables:TablesViewModel)DataContext).AddDishesCommand}"
+                            IsVisible="{Binding ShowsAddDishes}" />
+                    <Button x:Name="MoveAction" Classes="secondary" Height="44" Content="Mover mesa"
+                            Command="{Binding $parent[UserControl].((tables:TablesViewModel)DataContext).MoveCommand}" />
+                  </UniformGrid>
+                  <TextBlock x:Name="ActionErrorText" Grid.Row="2" TextWrapping="Wrap"
                              FontSize="{StaticResource FontSize13}" Foreground="{DynamicResource StateLateFgBrush}"
                              Text="{Binding $parent[UserControl].((tables:TablesViewModel)DataContext).ActionError}"
                              IsVisible="{Binding $parent[UserControl].((tables:TablesViewModel)DataContext).ActionError, Converter={x:Static ObjectConverters.IsNotNull}}" />
@@ -388,6 +400,7 @@
         <TextBlock Text="El pedido y los avisos pasan a la mesa que elijas; esta queda por limpiar."
                    Classes="secondary" TextWrapping="Wrap" />
         <ListBox x:Name="MoveOptions" ItemsSource="{Binding Options}" SelectedItem="{Binding Target}" MaxHeight="320"
+                 Background="Transparent" ItemContainerTheme="{StaticResource DataTableRow}"
                  IsVisible="{Binding HasOptions}" AutomationProperties.Name="Mesas libres">
           <ListBox.ItemTemplate>
             <DataTemplate x:DataType="tables:MoveOption">

@@ -346,7 +346,11 @@ public sealed partial class TablesViewModel : WidgetViewModelBase, INavigationTa
         }
 
         await RefreshAsync();
-        Select(_all.FirstOrDefault(t => t.Id == targetId));
+        if (_all.FirstOrDefault(t => t.Id == targetId) is { } target)
+        {
+            SelectedZone = ZoneOf(target);
+            Select(target);
+        }
         return null;
     }
 
