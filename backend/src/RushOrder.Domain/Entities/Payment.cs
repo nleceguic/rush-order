@@ -6,6 +6,9 @@ namespace RushOrder.Domain.Entities;
 
 public sealed class Payment : TenantEntity
 {
+    /// <summary>Provider of money taken by staff, which no payment gateway knows about.</summary>
+    public const string TillProvider = "Till";
+
     // Only on payments recorded before bills spanned several orders; see OrderIds.
     public Guid? OrderId { get; private set; }
     public Guid? TableId { get; private set; }

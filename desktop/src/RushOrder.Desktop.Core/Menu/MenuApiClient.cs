@@ -18,6 +18,15 @@ public sealed record ProductSummaryDto(
     int SortOrder,
     int PreparationMinutes);
 
+public sealed record ProductOptionDto(Guid Id, string Name, decimal Supplement, bool IsAvailable);
+
+/// <param name="Selection">"single" or "multiple".</param>
+public sealed record ProductOptionGroupDto(
+    Guid Id, string Name, string Selection, bool Required, int? MaxSelections, IReadOnlyList<ProductOptionDto> Options);
+
+public sealed record ProductDetailDto(
+    Guid Id, string Name, decimal Price, bool IsAvailable, IReadOnlyList<ProductOptionGroupDto> OptionGroups);
+
 public sealed class MenuApiClient : ApiClientBase
 {
     public MenuApiClient(HttpClient http, ILogger<MenuApiClient> logger) : base(http, logger) { }
@@ -31,6 +40,10 @@ public sealed class MenuApiClient : ApiClientBase
             Uri("api/v1/menu/products",
                 ("restaurantId", restaurantId), ("categoryId", categoryId), ("page", page), ("pageSize", pageSize)),
             ct);
+
+    /// <summary>One product with the options a guest can pick.</summary>
+    public Task<Result<ProductDetailDto>> GetProductAsync(Guid productId, CancellationToken ct = default) =>
+        GetAsync<ProductDetailDto>($"api/v1/menu/products/{productId}", ct);
 
     /// <summary>Flips the product's availability and returns the new value.</summary>
     public Task<Result<bool>> ToggleAvailabilityAsync(Guid productId, CancellationToken ct = default) =>

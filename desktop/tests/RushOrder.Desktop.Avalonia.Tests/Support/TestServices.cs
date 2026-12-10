@@ -2,11 +2,13 @@ using Microsoft.Extensions.Logging.Abstractions;
 using Microsoft.Extensions.Options;
 using RushOrder.Desktop.Avalonia.Navigation;
 using RushOrder.Desktop.Avalonia.ViewModels.Home;
+using RushOrder.Desktop.Avalonia.ViewModels.Orders;
 using RushOrder.Desktop.Avalonia.ViewModels.Tables;
 using RushOrder.Desktop.Core.Analytics;
 using RushOrder.Desktop.Core.Configuration;
 using RushOrder.Desktop.Core.Connectivity;
 using RushOrder.Desktop.Core.Menu;
+using RushOrder.Desktop.Core.Orders;
 using RushOrder.Desktop.Core.Realtime;
 using RushOrder.Desktop.Core.Reservations;
 using RushOrder.Desktop.Core.ServiceRequests;
@@ -71,6 +73,12 @@ public sealed class TestServices
         new TablesApiClient(Api.CreateClient(), NullLogger<TablesApiClient>.Instance),
         new ReservationsApiClient(Api.CreateClient(), NullLogger<ReservationsApiClient>.Instance),
         Session, realtime, Time, Navigation);
+
+    public OrdersViewModel Orders() => new(
+        new OrdersApiClient(Api.CreateClient(), NullLogger<OrdersApiClient>.Instance),
+        new TablesApiClient(Api.CreateClient(), NullLogger<TablesApiClient>.Instance),
+        new MenuApiClient(Api.CreateClient(), NullLogger<MenuApiClient>.Instance),
+        Session, Realtime(), Time);
 
     /// <summary>A staff member of the given role, on the test restaurant.</summary>
     public TestServices SignedInAs(string role)

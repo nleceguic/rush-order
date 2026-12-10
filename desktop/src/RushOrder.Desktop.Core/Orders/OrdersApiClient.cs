@@ -53,6 +53,36 @@ public sealed record OrderDetailDto(
     DateTimeOffset UpdatedAt,
     IReadOnlyList<OrderItemDto> Items);
 
+/// <summary>An open order as the board shows it.</summary>
+/// <param name="GuestCount">Who sits at the table now; null when nobody counted them.</param>
+/// <param name="StatusChangedAt">When the order reached its current status.</param>
+/// <param name="IsPaid">Paid for while the kitchen still had it.</param>
+public sealed record BoardOrderDto(
+    Guid Id,
+    string OrderNumber,
+    Guid TableId,
+    string TableName,
+    int? GuestCount,
+    OrderStatus Status,
+    string Source,
+    string? Notes,
+    decimal Total,
+    string Currency,
+    bool IsPaid,
+    DateTimeOffset PlacedAt,
+    DateTimeOffset StatusChangedAt,
+    IReadOnlyList<OrderItemDto> Items);
+
+public sealed record OrderBoardDto(int KitchenTargetMinutes, IReadOnlyList<BoardOrderDto> Orders);
+
+public sealed record OrderStatusStepDto(OrderStatus Status, DateTimeOffset ChangedAt);
+
+public sealed record OrderTrackingDto(Guid Id, IReadOnlyList<OrderStatusStepDto> History);
+
+public sealed record NewOrderItem(Guid ProductId, int Quantity, string? Notes, IReadOnlyList<Guid> OptionIds);
+
+public sealed record CreatedOrderDto(Guid OrderId, string OrderNumber);
+
 public sealed class OrdersApiClient : ApiClientBase
 {
     public OrdersApiClient(HttpClient http, ILogger<OrdersApiClient> logger) : base(http, logger) { }
@@ -65,6 +95,24 @@ public sealed class OrdersApiClient : ApiClientBase
 
     public Task<Result<OrderDetailDto>> GetOrderAsync(Guid orderId, CancellationToken ct = default) =>
         GetAsync<OrderDetailDto>($"api/v1/orders/{orderId}", ct);
+
+    public Task<Result<OrderBoardDto>> GetBoardAsync(Guid? restaurantId, CancellationToken ct = default) =>
+        GetAsync<OrderBoardDto>(Uri("api/v1/orders/board", ("restaurantId", restaurantId)), ct);
+
+    /// <summary>When the order reached each of its statuses.</summary>
+    public Task<Result<OrderTrackingDto>> GetTrackingAsync(Guid orderId, CancellationToken ct = default) =>
+        GetAsync<OrderTrackingDto>($"api/v1/orders/{orderId}/tracking", ct);
+
+    /// <summary>Places an order taken by staff at a table.</summary>
+    public Task<Result<CreatedOrderDto>> CreateAsync(
+        Guid tableId, IReadOnlyList<NewOrderItem> items, string? notes, CancellationToken ct = default) =>
+        SendAsync<CreatedOrderDto>(HttpMethod.Post, "api/v1/orders", new { tableId, items, notes, source = "Manual" }, ct);
+
+    public Task<Result<Unit>> AddItemAsync(Guid orderId, NewOrderItem item, CancellationToken ct = default) =>
+        SendWithoutResultAsync(HttpMethod.Post, $"api/v1/orders/{orderId}/items", item, ct);
+
+    public Task<Result<Unit>> RemoveItemAsync(Guid orderId, Guid itemId, CancellationToken ct = default) =>
+        SendWithoutResultAsync(HttpMethod.Delete, $"api/v1/orders/{orderId}/items/{itemId}", null, ct);
 
     public Task<Result<Unit>> UpdateStatusAsync(Guid orderId, OrderStatus status, string? note = null, CancellationToken ct = default) =>
         SendWithoutResultAsync(HttpMethod.Patch, $"api/v1/orders/{orderId}/status", new { status, note }, ct);

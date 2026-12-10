@@ -45,6 +45,16 @@ public sealed class RefundPaymentCommandHandler
         var payment = await _paymentRepository.GetByIdAsync(request.PaymentId, cancellationToken)
             ?? throw new NotFoundException(nameof(Payment), request.PaymentId);
 
+        // Money taken at the till is handed back at the till; there is no gateway to ask.
+        if (payment.Provider == Payment.TillProvider)
+        {
+            if (request.Amount is { } partial && partial != payment.ChargedAmount.Amount)
+                throw new BusinessRuleException("A till payment is refunded in full.");
+            payment.Refund();
+            await _unitOfWork.SaveChangesAsync(cancellationToken);
+            return PaymentDto.From(payment);
+        }
+
         if (payment.ProviderPaymentId is null)
             throw new BusinessRuleException("Payment has no associated provider payment ID.");
 

@@ -146,7 +146,7 @@ public class TablesViewModelTests
         await tables.PrimaryCommand.ExecuteAsync(null);
 
         Assert.Equal(Routes.Orders, services.Navigation.CurrentRoute);
-        Assert.Equal(orderId, Assert.IsType<PlaceholderViewModel>(services.Navigation.CurrentViewModel).Parameter);
+        Assert.Equal(new ChargeTable(Mesa7), Assert.IsType<PlaceholderViewModel>(services.Navigation.CurrentViewModel).Parameter);
     }
 
     [AvaloniaFact]

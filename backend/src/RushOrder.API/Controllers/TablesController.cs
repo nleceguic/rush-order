@@ -154,6 +154,21 @@ public sealed class TablesController : ApiController
         ExecuteAsync(async () => OkData(await Mediator.Send(new StartBillPaymentCommand(
             id, req.Mode, req.SplitParts, req.OrderItemIds, req.TipAmount, req.ExpectedAmount, req.Method), ct)));
 
+    // POST /api/v1/tables/{id}/bill/till-payments
+    [HttpPost("{id:guid}/bill/till-payments")]
+    [Authorize(Roles = "Admin,Owner,Manager,Waiter")]
+    [EndpointSummary("Take a payment at the till")]
+    [EndpointDescription(
+        "Cash, or a card charged on the restaurant's own terminal: the whole bill, an equal share or " +
+        "some dishes, plus the tip. Paying the last part pays every order, closes the bill request and " +
+        "leaves the table for cleaning. The same requestId never charges twice.")]
+    [ProducesResponseType(typeof(ApiResponse<TillPaymentDto>), StatusCodes.Status200OK)]
+    [ProducesResponseType(typeof(ApiResponse<object>), StatusCodes.Status404NotFound)]
+    [ProducesResponseType(typeof(ApiResponse<object>), StatusCodes.Status422UnprocessableEntity)]
+    public Task<IActionResult> TakeTillPayment(Guid id, [FromBody] TillPaymentRequest req, CancellationToken ct) =>
+        ExecuteAsync(async () => OkData(await Mediator.Send(new TakeTillPaymentCommand(
+            id, req.RequestId, req.Mode, req.SplitParts, req.OrderItemIds, req.TipAmount, req.ExpectedAmount, req.Method), ct)));
+
     // GET /api/v1/tables/{id}/service-requests
     [HttpGet("{id:guid}/service-requests")]
     [Authorize(Policy = AuthPolicies.TableSessionOrStaff)]
@@ -260,6 +275,15 @@ public sealed class TablesController : ApiController
         double? PositionX,
         double? PositionY);
 }
+
+public record TillPaymentRequest(
+    Guid RequestId,
+    BillSplitMode Mode,
+    int? SplitParts,
+    IReadOnlyList<Guid>? OrderItemIds,
+    decimal TipAmount,
+    decimal ExpectedAmount,
+    PaymentMethod Method);
 
 public record StartBillPaymentRequest(
     BillSplitMode Mode,
