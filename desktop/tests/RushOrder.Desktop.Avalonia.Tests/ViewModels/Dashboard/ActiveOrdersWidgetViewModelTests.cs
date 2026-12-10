@@ -32,10 +32,23 @@ public class ActiveOrdersWidgetViewModelTests
     }
 
     [Fact]
+    public async Task Served_and_paid_orders_are_not_active()
+    {
+        var vm = new ActiveOrdersWidgetViewModel(
+            new TestServices().WithDashboard(pending: 1, inProgress: 3, completed: 4).Dashboard(), new NavigationService());
+
+        await vm.InitializeAsync();
+
+        Assert.Equal(1, vm.Waiting);
+        Assert.Equal(3, vm.InProgress);
+        Assert.Equal(4, vm.Total);
+    }
+
+    [Fact]
     public async Task No_active_orders_shows_Empty()
     {
         var vm = new ActiveOrdersWidgetViewModel(
-            new TestServices().WithDashboard(pending: 0, inProgress: 0, completed: 0).Dashboard(), new NavigationService());
+            new TestServices().WithDashboard(pending: 0, inProgress: 0, completed: 5).Dashboard(), new NavigationService());
 
         await vm.InitializeAsync();
 

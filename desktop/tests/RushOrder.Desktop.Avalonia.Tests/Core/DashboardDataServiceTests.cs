@@ -39,12 +39,21 @@ public class DashboardDataServiceTests
         var kpi = (await services.Dashboard().GetKpiAsync(TestContext.Current.CancellationToken)).Value!;
 
         Assert.Equal(1250m, kpi.RevenueToday);
-        Assert.Equal(3, kpi.OrdersWaiting);
-        Assert.Equal(2, kpi.OrdersPreparing);
-        Assert.Equal(1, kpi.OrdersReady);
+        Assert.Equal(3, kpi.OrdersPending);
+        Assert.Equal(2, kpi.OrdersInProgress);
         Assert.Equal(10, kpi.TablesTotal);
         Assert.Equal(5, kpi.TablesOccupied); // 50 % of 10
-        Assert.Equal(25m, kpi.AvgTicketYesterday); // 31.25 is +25 % on yesterday
+        Assert.Equal(25m, kpi.AvgTicketChangePercent);
+    }
+
+    [Fact]
+    public async Task With_no_sales_yesterday_the_ticket_has_no_comparison()
+    {
+        var services = new TestServices().WithDashboard(revenueYesterday: 0m);
+
+        var kpi = (await services.Dashboard().GetKpiAsync(TestContext.Current.CancellationToken)).Value!;
+
+        Assert.Null(kpi.AvgTicketChangePercent);
     }
 
     [Fact]

@@ -14,14 +14,6 @@
         <TextBlock Text="{Binding DeltaText}" FontFamily="{StaticResource FontSans}"
                    FontSize="{StaticResource FontSize12}"
                    Foreground="{Binding DeltaIsUp, Converter={x:Static local:DeltaColorConverter.Instance}}" />
-        <Grid ColumnDefinitions="*,*" Height="60" Margin="0,8,0,0">
-          <Border Grid.Column="0" VerticalAlignment="Bottom" Background="{DynamicResource DarkSurfaceHoverBrush}" Width="40"
-                  Height="{Binding Yesterday, Converter={x:Static local:BarHeightConverter.Instance}}"
-                  CornerRadius="{StaticResource RadiusSm}" HorizontalAlignment="Center" />
-          <Border Grid.Column="1" VerticalAlignment="Bottom" Background="{DynamicResource StateReadyFgBrush}" Width="40"
-                  Height="{Binding Today, Converter={x:Static local:BarHeightConverter.Instance}}"
-                  CornerRadius="{StaticResource RadiusSm}" HorizontalAlignment="Center" />
-        </Grid>
       </StackPanel>
     </controls:KpiCardBase.Content>
   </controls:KpiCardBase>
