@@ -1,4 +1,4 @@
-using RushOrder.Desktop.Avalonia.Services;
+using RushOrder.Desktop.Avalonia.Tests.Support;
 using RushOrder.Desktop.Avalonia.ViewModels;
 using RushOrder.Desktop.Avalonia.ViewModels.Dashboard.AiDashboard;
 using Xunit;
@@ -8,15 +8,36 @@ namespace RushOrder.Desktop.Avalonia.Tests.ViewModels.Dashboard.AiDashboard;
 public class TodayForecastWidgetViewModelTests
 {
     [Fact]
-    public async Task LoadAsync_with_unreachable_backend_sets_Error_and_simulated_series()
+    public async Task Offline_API_shows_Offline_and_no_series()
     {
-        var vm = new TodayForecastWidgetViewModel(
-            new ForecastDataService(new AppState(), Microsoft.Extensions.Logging.Abstractions.NullLogger<ForecastDataService>.Instance));
+        var services = TestServices.Offline();
+        var vm = new TodayForecastWidgetViewModel(services.Analytics(), services.Session, services.Time);
 
         await vm.InitializeAsync();
 
-        Assert.Equal(WidgetLoadState.Error, vm.State);
-        Assert.True(vm.IsShowingSimulatedData);
-        Assert.Equal(MockForecastData.DemandForecast().Hourly.Count, vm.XLabels.Length);
+        Assert.Equal(WidgetLoadState.Offline, vm.State);
+        Assert.Empty(vm.XLabels);
+    }
+
+    [Fact]
+    public async Task Orders_the_hours_of_the_forecast()
+    {
+        var services = new TestServices();
+        services.Api.OnData("api/v1/analytics/demand-forecast", new
+        {
+            summary = new
+            {
+                totalCovers = 86m, peakHour = 21,
+                topProducts = new[] { new { productId = Guid.NewGuid(), name = "Paella valenciana", predictedQuantity = 24m } },
+            },
+            hourly = new[] { new { hour = 21, predictedOrders = 14m, predictedRevenue = 224m }, new { hour = 13, predictedOrders = 9m, predictedRevenue = 148m } },
+            products = Array.Empty<object>(),
+        });
+        var vm = new TodayForecastWidgetViewModel(services.Analytics(), services.Session, services.Time);
+
+        await vm.InitializeAsync();
+
+        Assert.Equal(WidgetLoadState.Ready, vm.State);
+        Assert.Equal(["13h", "21h"], vm.XLabels);
     }
 }

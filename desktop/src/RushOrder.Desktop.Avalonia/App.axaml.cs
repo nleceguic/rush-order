@@ -1,13 +1,10 @@
 using Avalonia;
 using Avalonia.Controls.ApplicationLifetimes;
-#if DEBUG
-using Avalonia.Diagnostics;
-#endif
 using Avalonia.Markup.Xaml;
+using Avalonia.Threading;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Hosting;
 using RushOrder.Desktop.Avalonia.Navigation;
-using RushOrder.Desktop.Avalonia.Services;
 using RushOrder.Desktop.Avalonia.ViewModels.Dashboard;
 using RushOrder.Desktop.Avalonia.ViewModels.Dashboard.AiDashboard;
 using RushOrder.Desktop.Avalonia.ViewModels.Shell;
@@ -17,55 +14,35 @@ namespace RushOrder.Desktop.Avalonia;
 
 public sealed partial class App : Application
 {
-    private IHost? _host;
+    private readonly IServiceProvider? _services;
+
+    /// <summary>For the XAML previewer and the headless tests, which load the styles and
+    /// resources but never open the main window.</summary>
+    public App() { }
+
+    public App(IServiceProvider services) => _services = services;
 
     public override void Initialize() => AvaloniaXamlLoader.Load(this);
 
     public override void OnFrameworkInitializationCompleted()
     {
-        if (ApplicationLifetime is IClassicDesktopStyleApplicationLifetime desktop)
+        if (_services is not null && ApplicationLifetime is IClassicDesktopStyleApplicationLifetime desktop)
         {
-            _host = Host.CreateDefaultBuilder()
-                .ConfigureServices((_, services) =>
-                {
-                    services.AddSingleton<AppState>();
-                    services.AddSingleton<INavigationService, NavigationService>();
-                    services.AddSingleton<DashboardDataService>();
-                    services.AddSingleton<ForecastDataService>();
-                    services.AddSingleton<RealTimeService>();
+            var nav = _services.GetRequiredService<INavigationService>();
+            // AlertsWidgetViewModel is transient, so the Dashboard and the Panel IA each own an
+            // instance with its own load state.
+            nav.Register("dashboard", _ => _services.GetRequiredService<DashboardViewModel>());
+            nav.Register("panel-ia", _ => _services.GetRequiredService<AiDashboardViewModel>());
 
-                    services.AddTransient<RevenueWidgetViewModel>();
-                    services.AddTransient<ActiveOrdersWidgetViewModel>();
-                    services.AddTransient<TablesWidgetViewModel>();
-                    services.AddTransient<AvgTicketWidgetViewModel>();
-                    services.AddTransient<AlertsWidgetViewModel>();
-                    services.AddTransient<ReservationsWidgetViewModel>();
-                    services.AddTransient<DashboardViewModel>();
+            desktop.MainWindow = new MainWindow { DataContext = _services.GetRequiredService<MainWindowViewModel>() };
 
-                    services.AddTransient<TodayForecastWidgetViewModel>();
-                    services.AddTransient<SuggestionOfTheDayWidgetViewModel>();
-                    services.AddTransient<KitchenEtaWidgetViewModel>();
-                    services.AddTransient<AiDashboardViewModel>();
-
-                    services.AddSingleton<MainWindowViewModel>();
-                })
-                .Build();
-
-            var sp = _host.Services;
-            var nav = sp.GetRequiredService<INavigationService>();
-
-            // Points the shell's "dashboard"/"panel-ia" routes at the real modules instead of
-            // the PlaceholderView fallback. AlertsWidgetViewModel is transient and resolved
-            // twice — once per Dashboard, once per Panel IA — so each screen owns an independent
-            // instance with its own LoadAsync/state.
-            nav.Register("dashboard", _ => sp.GetRequiredService<DashboardViewModel>());
-            nav.Register("panel-ia", _ => sp.GetRequiredService<AiDashboardViewModel>());
-
-            desktop.MainWindow = new MainWindow { DataContext = sp.GetRequiredService<MainWindowViewModel>() };
+            // SIGTERM (logout, kill, a service manager) stops the host but not the UI loop, and
+            // the process would never exit; close the UI when the host is asked to stop.
+            _services.GetRequiredService<IHostApplicationLifetime>().ApplicationStopping
+                .Register(() => Dispatcher.UIThread.Post(() => desktop.TryShutdown()));
 #if DEBUG
-            this.AttachDevTools();
+            this.AttachDeveloperTools();
 #endif
-            desktop.Exit += (_, _) => _host.Dispose();
         }
         base.OnFrameworkInitializationCompleted();
     }

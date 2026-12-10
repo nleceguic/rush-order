@@ -1,11 +1,13 @@
 using Avalonia.Threading;
-using RushOrder.Desktop.Avalonia.Services;
+using RushOrder.Desktop.Core.Dashboard;
+using RushOrder.Desktop.Core.Hubs;
+using RushOrder.Desktop.Core.Realtime;
 
 namespace RushOrder.Desktop.Avalonia.ViewModels.Dashboard;
 
 public sealed class DashboardViewModel : IDisposable
 {
-    private readonly RealTimeService _realTime;
+    private readonly RealtimeService _realTime;
     private readonly System.Timers.Timer _refreshTimer;
 
     public RevenueWidgetViewModel Revenue { get; }
@@ -18,7 +20,7 @@ public sealed class DashboardViewModel : IDisposable
     public DashboardViewModel(
         RevenueWidgetViewModel revenue, ActiveOrdersWidgetViewModel orders, TablesWidgetViewModel tables,
         AvgTicketWidgetViewModel ticket, AlertsWidgetViewModel alerts, ReservationsWidgetViewModel reservations,
-        RealTimeService realTime)
+        RealtimeService realTime)
     {
         Revenue = revenue; Orders = orders; Tables = tables;
         Ticket = ticket; Alerts = alerts; Reservations = reservations;
@@ -52,31 +54,19 @@ public sealed class DashboardViewModel : IDisposable
         _realTime.MiseEnPlaceAlert += OnMiseEnPlaceAlert;
     }
 
-    private async Task OnOrderReceived(RushOrder.Desktop.Core.Hubs.OrderReceivedPayload payload) =>
-        await Dispatcher.UIThread.InvokeAsync(() =>
-        {
-            Orders.Waiting++;
-            Orders.Total++;
-        });
+    private async Task OnOrderReceived(OrderReceivedPayload payload) =>
+        await Dispatcher.UIThread.InvokeAsync(Orders.RegisterNewOrder);
 
-    /// <summary>Shared <c>TableStatusChanged</c> guard logic — wired directly as the real
-    /// <see cref="RealTimeService.TableStatusChanged"/> handler above (its delegate shape,
-    /// <c>Func&lt;string, string, Task&gt;</c>, matches this method's signature exactly), and
-    /// called directly by the unit test, since the real event is wired through
-    /// <see cref="RealTimeService"/>'s SignalR connection, which isn't started in unit tests.
-    /// Kept as a single method so production behavior and the test can never drift apart.</summary>
+    /// <summary>The <see cref="RealtimeService.TableStatusChanged"/> handler. Internal so the unit
+    /// test can call it directly: the hub connection is not started in tests.</summary>
     internal async Task OnTableStatusChanged(string tableId, string status) =>
-        await Dispatcher.UIThread.InvokeAsync(() =>
-        {
-            if (status == "Occupied" && Tables.Occupied < Tables.Total) Tables.Occupied++;
-            else if (status is "Free" or "Cleaning" && Tables.Occupied > 0) Tables.Occupied--;
-        });
+        await Dispatcher.UIThread.InvokeAsync(() => Tables.ApplyTableStatus(status));
 
     private async Task OnKitchenAlert(string message, string severity) =>
         await Dispatcher.UIThread.InvokeAsync(() =>
         {
-            var alert = new Models.AlertDto(Guid.NewGuid(), message,
-                Enum.TryParse<Models.AlertSeverity>(severity, true, out var sev) ? sev : Models.AlertSeverity.Info,
+            var alert = new AlertDto(Guid.NewGuid(), message,
+                Enum.TryParse<AlertSeverity>(severity, true, out var sev) ? sev : AlertSeverity.Info,
                 null, "Order", DateTimeOffset.Now);
             Alerts.Prepend(alert);
         });
@@ -84,7 +74,7 @@ public sealed class DashboardViewModel : IDisposable
     private async Task OnMiseEnPlaceAlert(string message) =>
         await Dispatcher.UIThread.InvokeAsync(() =>
         {
-            var alert = new Models.AlertDto(Guid.NewGuid(), message, Models.AlertSeverity.Info, null, "mise_en_place", DateTimeOffset.Now);
+            var alert = new AlertDto(Guid.NewGuid(), message, AlertSeverity.Info, null, "mise_en_place", DateTimeOffset.Now);
             Alerts.Prepend(alert);
         });
 

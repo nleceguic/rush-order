@@ -1,0 +1,76 @@
+using Microsoft.Extensions.Configuration;
+using Microsoft.Extensions.DependencyInjection;
+using Microsoft.Extensions.Hosting;
+using Microsoft.Extensions.Logging;
+using RushOrder.Desktop.Avalonia.Navigation;
+using RushOrder.Desktop.Avalonia.ViewModels.Dashboard;
+using RushOrder.Desktop.Avalonia.ViewModels.Dashboard.AiDashboard;
+using RushOrder.Desktop.Avalonia.ViewModels.Shell;
+using RushOrder.Desktop.Core;
+using RushOrder.Desktop.Core.Storage;
+using Serilog;
+
+namespace RushOrder.Desktop.Avalonia;
+
+internal static class AppHost
+{
+    public const string EnvironmentVariablePrefix = "RUSHORDER_";
+    private const long LogFileSizeLimitBytes = 10 * 1024 * 1024;
+    private const int RetainedLogFiles = 14;
+
+    /// <summary>Configuration comes from appsettings.json, appsettings.{Environment}.json, then
+    /// environment variables (plain or with the <c>RUSHORDER_</c> prefix), then the command line;
+    /// later sources win. The environment is read from <c>DOTNET_ENVIRONMENT</c>.</summary>
+    public static IHost Build(string[] args)
+    {
+        var builder = Host.CreateApplicationBuilder(new HostApplicationBuilderSettings
+        {
+            Args = args,
+            // The app can be started from any folder; its settings ship next to the executable.
+            ContentRootPath = AppContext.BaseDirectory,
+        });
+        builder.Configuration.AddEnvironmentVariables(EnvironmentVariablePrefix);
+        builder.Configuration.AddCommandLine(args);
+
+        var paths = AppDataPaths.Create(builder.Configuration[AppDataPaths.DataDirectoryKey]);
+        Log.Logger = new LoggerConfiguration()
+            .ReadFrom.Configuration(builder.Configuration)
+            .Enrich.FromLogContext()
+            .WriteTo.File(
+                Path.Combine(paths.Logs, "rushorder-.log"),
+                rollingInterval: RollingInterval.Day,
+                fileSizeLimitBytes: LogFileSizeLimitBytes,
+                rollOnFileSizeLimit: true,
+                retainedFileCountLimit: RetainedLogFiles,
+                outputTemplate: "{Timestamp:yyyy-MM-dd HH:mm:ss.fff zzz} [{Level:u3}] {SourceContext}: {Message:lj}{NewLine}{Exception}")
+            .CreateLogger();
+
+        builder.Logging.ClearProviders();
+        builder.Services.AddSerilog(dispose: true);
+
+        builder.Services.AddRushOrderCore(builder.Configuration, paths);
+        builder.Services.AddDesktopUi();
+        return builder.Build();
+    }
+
+    private static void AddDesktopUi(this IServiceCollection services)
+    {
+        services.AddSingleton<INavigationService, NavigationService>();
+
+        services.AddTransient<RevenueWidgetViewModel>();
+        services.AddTransient<ActiveOrdersWidgetViewModel>();
+        services.AddTransient<TablesWidgetViewModel>();
+        services.AddTransient<AvgTicketWidgetViewModel>();
+        services.AddTransient<AlertsWidgetViewModel>();
+        services.AddTransient<ReservationsWidgetViewModel>();
+        services.AddTransient<DashboardViewModel>();
+
+        services.AddTransient<TodayForecastWidgetViewModel>();
+        services.AddTransient<SuggestionOfTheDayWidgetViewModel>();
+        services.AddTransient<KitchenEtaWidgetViewModel>();
+        services.AddTransient<AiDashboardViewModel>();
+
+        services.AddSingleton<ConnectivityStatusViewModel>();
+        services.AddSingleton<MainWindowViewModel>();
+    }
+}
