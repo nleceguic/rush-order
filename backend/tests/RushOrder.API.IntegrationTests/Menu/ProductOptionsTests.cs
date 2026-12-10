@@ -5,6 +5,7 @@ using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.DependencyInjection;
 using RushOrder.API.IntegrationTests.Infrastructure;
 using RushOrder.Domain.Entities;
+using RushOrder.Domain.Enums;
 using RushOrder.Infrastructure.Persistence;
 using RushOrder.Infrastructure.Persistence.Migrations;
 
@@ -234,7 +235,8 @@ public sealed class ProductOptionsTests : IntegrationTestBase
         using var scope = Factory.Services.CreateScope();
         var db = scope.ServiceProvider.GetRequiredService<AppDbContext>();
         var croquetas = await db.Products.IgnoreQueryFilters().SingleAsync(p => p.Name == Croquetas);
-        var table = await db.Tables.IgnoreQueryFilters().FirstAsync(t => t.RestaurantId == croquetas.RestaurantId);
+        var table = await db.Tables.IgnoreQueryFilters()
+            .FirstAsync(t => t.RestaurantId == croquetas.RestaurantId && t.Status == TableStatus.Free);
         return (table, croquetas);
     }
 

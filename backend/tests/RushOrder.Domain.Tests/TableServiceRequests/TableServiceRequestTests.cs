@@ -164,4 +164,28 @@ public sealed class TableServiceRequestTests
 
         act.Should().Throw<InvalidOperationException>();
     }
+
+    // ── MoveToTable ────────────────────────────────────────────────────────────
+
+    [Fact]
+    public void MoveToTable_OpenRequest_FollowsTheGuests()
+    {
+        var request = NewRequest(TableServiceRequestType.RequestBill);
+        var newTable = Guid.NewGuid();
+
+        request.MoveToTable(newTable);
+
+        request.TableId.Should().Be(newTable);
+    }
+
+    [Fact]
+    public void MoveToTable_ResolvedRequest_Throws()
+    {
+        var request = NewRequest();
+        request.Resolve(StaffUserId);
+
+        var act = () => request.MoveToTable(Guid.NewGuid());
+
+        act.Should().Throw<InvalidOperationException>();
+    }
 }

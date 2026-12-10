@@ -49,6 +49,7 @@ public sealed class StatusBadge : TemplatedControl
         StatusKind.Served => "Servido",
         StatusKind.Late => "Retraso",
         StatusKind.Free => "Libre",
+        StatusKind.Occupied => "Ocupada",
         StatusKind.BillRequested => "Pide la cuenta",
         StatusKind.Booked => "Reservada",
         StatusKind.Cleaning => "Limpieza",

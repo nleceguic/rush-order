@@ -80,19 +80,13 @@ public sealed class TableServiceRequestFlowTests : RlsIntegrationTestBase
             .GetProperty("status").GetString().Should().Be("Acknowledged");
 
         // ── Paying one order leaves the bill open while the table owes another ─
-        var seededOrderIds = await AsOwnerAsync(db => db.Orders.IgnoreQueryFilters()
-            .Where(o => o.TableId == tableId && o.Id != guestOrderId
-                && o.Status != OrderStatus.Paid && o.Status != OrderStatus.Cancelled)
-            .Select(o => o.Id)
-            .ToListAsync());
-        seededOrderIds.Should().NotBeEmpty("the demo seed leaves a pending order on Mesa 1");
+        var secondRoundId = await PlaceOrderAsync(guest, tableId);
 
         await PayAsync(staff, guestOrderId);
         (await OpenRequestStatusAsync(staff, restaurantId, requestId)).Should().Be("Acknowledged");
 
         // ── Paying the last one resolves it, and everyone hears about it ──────
-        foreach (var orderId in seededOrderIds)
-            await PayAsync(staff, orderId);
+        await PayAsync(staff, secondRoundId);
 
         (await guestEvents.NextAsync("ServiceRequestUpdated", requestId))
             .GetProperty("status").GetString().Should().Be("Resolved");

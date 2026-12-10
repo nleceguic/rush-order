@@ -133,6 +133,16 @@ public sealed class Order : TenantEntity
         if (Status == OrderStatus.Served) SetStatus(OrderStatus.Paid);
     }
 
+    /// <summary>Moves an open order to another table when its guests change tables.</summary>
+    public void MoveToTable(Guid tableId)
+    {
+        if (tableId == Guid.Empty) throw new ArgumentException("TableId cannot be empty.", nameof(tableId));
+        if (IsPaid || Status is OrderStatus.Paid or OrderStatus.Cancelled)
+            throw new InvalidOperationException($"Cannot move an order in status {Status}.");
+        TableId = tableId;
+        UpdatedAt = DateTimeOffset.UtcNow;
+    }
+
     public void Cancel(string reason)
     {
         if (IsPaid || Status is OrderStatus.Paid or OrderStatus.Cancelled)

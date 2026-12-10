@@ -18,6 +18,7 @@ public sealed class TableConfiguration : IEntityTypeConfiguration<Table>
         builder.Property(t => t.QrCode).HasMaxLength(20).IsRequired();
         builder.Property(t => t.QrUrl).HasMaxLength(500).IsRequired();
         builder.Property(t => t.Status).HasConversion<string>().HasMaxLength(20);
+        builder.Property(t => t.Shape).HasConversion<string>().HasMaxLength(10);
 
         builder.HasIndex(t => t.QrCode).IsUnique();
         builder.HasIndex(t => new { t.RestaurantId, t.Status });

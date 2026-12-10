@@ -59,6 +59,8 @@ export const colorValues = {
   "state-free-bg": "#123326",
   "state-bill-requested-fg": "#F2C94C",
   "state-bill-requested-bg": "#352B10",
+  "state-occupied-fg": "#8CC4FF",
+  "state-occupied-bg": "#16283D",
   "state-ok-dot": "#4CC38A",
   "state-danger-dot": "#FF6B70",
   "state-danger-border": "#7A2E31",

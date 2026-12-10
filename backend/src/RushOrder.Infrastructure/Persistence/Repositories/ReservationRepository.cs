@@ -30,6 +30,29 @@ public sealed class ReservationRepository : Repository<Reservation>, IReservatio
         return await query.OrderBy(r => r.ReservedAt).ToListAsync(cancellationToken);
     }
 
+    public async Task<IReadOnlyList<Reservation>> GetAwaitingWithTableAsync(
+        Guid restaurantId,
+        DateTimeOffset from,
+        DateTimeOffset to,
+        CancellationToken cancellationToken = default)
+        => await DbSet.AsNoTracking()
+            .Where(r => r.RestaurantId == restaurantId
+                && r.TableId != null
+                && r.ReservedAt >= from
+                && r.ReservedAt <= to
+                && (r.Status == ReservationStatus.Pending || r.Status == ReservationStatus.Confirmed))
+            .OrderBy(r => r.ReservedAt)
+            .ToListAsync(cancellationToken);
+
+    public async Task<Reservation?> GetNextAssignedToTableAsync(
+        Guid tableId,
+        CancellationToken cancellationToken = default)
+        => await DbSet
+            .Where(r => r.TableId == tableId
+                && (r.Status == ReservationStatus.Pending || r.Status == ReservationStatus.Confirmed))
+            .OrderBy(r => r.ReservedAt)
+            .FirstOrDefaultAsync(cancellationToken);
+
     public async Task<IReadOnlyList<Reservation>> GetUpcomingAsync(
         Guid restaurantId,
         DateTimeOffset from,

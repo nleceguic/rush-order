@@ -4,6 +4,8 @@
              xmlns:nav="using:RushOrder.Desktop.Avalonia.Navigation"
              xmlns:homevm="using:RushOrder.Desktop.Avalonia.ViewModels.Home"
              xmlns:homeview="using:RushOrder.Desktop.Avalonia.Views.Home"
+             xmlns:tablesvm="using:RushOrder.Desktop.Avalonia.ViewModels.Tables"
+             xmlns:tablesview="using:RushOrder.Desktop.Avalonia.Views.Tables"
              xmlns:controls="using:RushOrder.Desktop.Avalonia.Controls"
              x:Class="RushOrder.Desktop.Avalonia.Views.Shell.WorkspaceView"
              x:DataType="vm:WorkspaceViewModel">
@@ -13,6 +15,9 @@
     </DataTemplate>
     <DataTemplate DataType="homevm:HomeViewModel">
       <homeview:HomeView />
+    </DataTemplate>
+    <DataTemplate DataType="tablesvm:TablesViewModel">
+      <tablesview:TablesView />
     </DataTemplate>
   </UserControl.DataTemplates>
 

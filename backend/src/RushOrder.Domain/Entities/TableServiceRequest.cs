@@ -67,6 +67,15 @@ public sealed class TableServiceRequest : TenantEntity
         SetStatus(TableServiceRequestStatus.Acknowledged);
     }
 
+    /// <summary>Follows the guests when they change tables, so the request still points at them.</summary>
+    public void MoveToTable(Guid tableId)
+    {
+        if (tableId == Guid.Empty) throw new ArgumentException("TableId cannot be empty.", nameof(tableId));
+        if (!IsOpen) throw new InvalidOperationException("A resolved request cannot move.");
+        TableId = tableId;
+        UpdatedAt = DateTimeOffset.UtcNow;
+    }
+
     /// <summary>
     /// Closes the request. Staff may resolve it without acknowledging it first, for instance
     /// when they walk straight to the table.

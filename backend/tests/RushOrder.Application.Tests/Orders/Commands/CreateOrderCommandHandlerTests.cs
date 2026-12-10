@@ -125,6 +125,34 @@ public sealed class CreateOrderCommandHandlerTests
     }
 
     [Fact]
+    public async Task Handle_FreeTable_BecomesOccupied()
+    {
+        var table = BuildTable();
+        SetupHappyPath(table);
+
+        await _handler.Handle(BuildCommand(), CancellationToken.None);
+
+        table.Status.Should().Be(TableStatus.Occupied);
+        table.OccupiedSince.Should().NotBeNull();
+        _tableRepo.Verify(r => r.UpdateAsync(table, It.IsAny<CancellationToken>()), Times.Once);
+    }
+
+    [Fact]
+    public async Task Handle_OccupiedTable_KeepsItsSeatingTime()
+    {
+        var table = BuildTable();
+        table.Open(3, null);
+        var since = table.OccupiedSince;
+        SetupHappyPath(table);
+
+        await _handler.Handle(BuildCommand(), CancellationToken.None);
+
+        table.OccupiedSince.Should().Be(since);
+        table.GuestCount.Should().Be(3);
+        _tableRepo.Verify(r => r.UpdateAsync(It.IsAny<Table>(), It.IsAny<CancellationToken>()), Times.Never);
+    }
+
+    [Fact]
     public async Task Handle_ValidCommand_OrderHasCorrectItemsAndTotals()
     {
         SetupHappyPath();

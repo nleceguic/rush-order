@@ -57,6 +57,8 @@
   --color-state-free-bg: var(--state-free-bg);
   --color-state-bill-requested-fg: var(--state-bill-requested-fg);
   --color-state-bill-requested-bg: var(--state-bill-requested-bg);
+  --color-state-occupied-fg: var(--state-occupied-fg);
+  --color-state-occupied-bg: var(--state-occupied-bg);
   --color-state-ok-dot: var(--state-ok-dot);
   --color-state-danger-dot: var(--state-danger-dot);
   --color-state-danger-border: var(--state-danger-border);

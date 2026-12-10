@@ -115,6 +115,10 @@
   <SolidColorBrush x:Key="StateBillRequestedFgBrush" Color="#F2C94C" />
   <Color x:Key="StateBillRequestedBgColor">#352B10</Color>
   <SolidColorBrush x:Key="StateBillRequestedBgBrush" Color="#352B10" />
+  <Color x:Key="StateOccupiedFgColor">#8CC4FF</Color>
+  <SolidColorBrush x:Key="StateOccupiedFgBrush" Color="#8CC4FF" />
+  <Color x:Key="StateOccupiedBgColor">#16283D</Color>
+  <SolidColorBrush x:Key="StateOccupiedBgBrush" Color="#16283D" />
   <Color x:Key="StateOkDotColor">#4CC38A</Color>
   <SolidColorBrush x:Key="StateOkDotBrush" Color="#4CC38A" />
   <Color x:Key="StateDangerDotColor">#FF6B70</Color>

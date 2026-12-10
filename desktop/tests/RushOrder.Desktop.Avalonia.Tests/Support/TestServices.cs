@@ -2,6 +2,7 @@ using Microsoft.Extensions.Logging.Abstractions;
 using Microsoft.Extensions.Options;
 using RushOrder.Desktop.Avalonia.Navigation;
 using RushOrder.Desktop.Avalonia.ViewModels.Home;
+using RushOrder.Desktop.Avalonia.ViewModels.Tables;
 using RushOrder.Desktop.Core.Analytics;
 using RushOrder.Desktop.Core.Configuration;
 using RushOrder.Desktop.Core.Connectivity;
@@ -62,6 +63,44 @@ public sealed class TestServices
             new MenuApiClient(Api.CreateClient(), NullLogger<MenuApiClient>.Instance), Session, Navigation);
         return new HomeViewModel(Kpis(), orders, Forecast(), Attention(orders), reservations, Pace(), search,
             realtime, Time, Navigation);
+    }
+
+    public static readonly Guid RestaurantId = Guid.Parse("7e57a000-0000-0000-0000-000000000001");
+
+    public TablesViewModel Tables(RealtimeService realtime) => new(
+        new TablesApiClient(Api.CreateClient(), NullLogger<TablesApiClient>.Instance),
+        new ReservationsApiClient(Api.CreateClient(), NullLogger<ReservationsApiClient>.Instance),
+        Session, realtime, Time, Navigation);
+
+    /// <summary>A staff member of the given role, on the test restaurant.</summary>
+    public TestServices SignedInAs(string role)
+    {
+        Session.SignIn(new UserInfo(Guid.NewGuid(), "staff@demo.com", "Staff", "ST", role),
+            new AuthTokens("access", "refresh", Now.AddHours(1)));
+        Session.SetRestaurant(new RestaurantInfo(RestaurantId, "El Rincón del Chef", null));
+        return this;
+    }
+
+    public static object FloorTable(
+        Guid id, string name, string status = "Free", string zone = "Salón", double x = 0, double y = 0,
+        int capacity = 4, bool billRequested = false, int? guests = null, DateTimeOffset? occupiedSince = null,
+        DateTimeOffset? nextReservationAt = null, string shape = "Square", double width = 96, double height = 96) => new
+    {
+        id, name, capacity, zone, status, positionX = x, positionY = y,
+        activeOrderCount = 0, currentOrderNumber = (string?)null,
+        shape, width, height, guestCount = guests, occupiedSince, billRequested, nextReservationAt,
+    };
+
+    public TestServices WithReservations(params object[] reservations)
+    {
+        Api.OnData("api/v1/reservations", reservations);
+        return this;
+    }
+
+    public TestServices WithFloorPlan(params object[] tables)
+    {
+        Api.OnData("api/v1/tables/floorplan", tables);
+        return this;
     }
 
     public TestServices WithSummary(

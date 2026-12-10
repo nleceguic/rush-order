@@ -13,6 +13,10 @@ public sealed record RoleLayout(StaffRole Role, string SectionLabel, IReadOnlyLi
     public bool ShowsSidebar => !IsKitchenMode;
 }
 
+/// <summary>Passed with <see cref="Routes.Orders"/> to start a new order at a table, or add
+/// dishes to the one it already has.</summary>
+public sealed record NewOrderForTable(Guid TableId);
+
 public static class Routes
 {
     public const string Home = "home";

@@ -87,6 +87,17 @@ public sealed class Reservation : TenantEntity
         UpdatedAt = DateTimeOffset.UtcNow;
     }
 
+    /// <summary>Holds a table for the reservation before the guests arrive.</summary>
+    public void AssignTable(Guid tableId)
+    {
+        if (Status is not (ReservationStatus.Pending or ReservationStatus.Confirmed))
+            throw new InvalidOperationException($"Cannot assign a table to a reservation with status {Status}.");
+        if (tableId == Guid.Empty)
+            throw new ArgumentException("TableId cannot be empty.", nameof(tableId));
+        TableId = tableId;
+        UpdatedAt = DateTimeOffset.UtcNow;
+    }
+
     public void Cancel(string? reason = null)
     {
         if (Status is ReservationStatus.Seated or ReservationStatus.NoShow or ReservationStatus.Cancelled)

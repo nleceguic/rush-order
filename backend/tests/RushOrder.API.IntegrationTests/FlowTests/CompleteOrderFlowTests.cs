@@ -115,7 +115,7 @@ public sealed class CompleteOrderFlowTests : IntegrationTestBase
 
         var restaurant = await db.Restaurants.IgnoreQueryFilters().FirstAsync();
         var table = await db.Tables.IgnoreQueryFilters()
-            .FirstAsync(t => t.RestaurantId == restaurant.Id);
+            .FirstAsync(t => t.RestaurantId == restaurant.Id && t.Status == TableStatus.Free);
         var productIds = await db.Products.IgnoreQueryFilters()
             .Where(p => p.RestaurantId == restaurant.Id && p.IsAvailable && p.OptionGroups.Count == 0)
             .Select(p => p.Id)

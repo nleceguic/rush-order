@@ -301,7 +301,8 @@ public sealed class CustomerAccountTests : IntegrationTestBase
         var db = scope.ServiceProvider.GetRequiredService<AppDbContext>();
 
         var restaurant = await db.Restaurants.IgnoreQueryFilters().FirstAsync();
-        var table = await db.Tables.IgnoreQueryFilters().FirstAsync(t => t.RestaurantId == restaurant.Id);
+        var table = await db.Tables.IgnoreQueryFilters()
+            .FirstAsync(t => t.RestaurantId == restaurant.Id && t.Status == TableStatus.Free);
         var product = await db.Products.IgnoreQueryFilters()
             .FirstAsync(p => p.RestaurantId == restaurant.Id && p.IsAvailable && p.OptionGroups.Count == 0);
 

@@ -45,6 +45,74 @@ public sealed class TablesController : ApiController
             return OkData(result);
         });
 
+    // GET /api/v1/tables/{id}/summary
+    [HttpGet("{id:guid}/summary")]
+    [EndpointSummary("What staff see about one table")]
+    [EndpointDescription("Guests, since when they sit, their waiter, whether they asked for the bill and the unpaid rounds with every dish.")]
+    [ProducesResponseType(typeof(ApiResponse<TableSummaryDto>), StatusCodes.Status200OK)]
+    [ProducesResponseType(typeof(ApiResponse<object>), StatusCodes.Status404NotFound)]
+    public Task<IActionResult> GetSummary(Guid id, CancellationToken ct) =>
+        ExecuteAsync(async () => OkData(await Mediator.Send(new GetTableSummaryQuery(id), ct)));
+
+    // POST /api/v1/tables/{id}/open
+    [HttpPost("{id:guid}/open")]
+    [EndpointSummary("Seat guests at a free or reserved table")]
+    [EndpointDescription("The signed-in staff member becomes the table's waiter. A booking holding the table is marked seated. Refused with table_not_free otherwise.")]
+    [ProducesResponseType(StatusCodes.Status204NoContent)]
+    [ProducesResponseType(typeof(ApiResponse<object>), StatusCodes.Status404NotFound)]
+    [ProducesResponseType(typeof(ApiResponse<object>), StatusCodes.Status422UnprocessableEntity)]
+    public Task<IActionResult> Open(Guid id, [FromBody] OpenTableRequest req, CancellationToken ct) =>
+        ExecuteAsync(async () =>
+        {
+            await Mediator.Send(new OpenTableCommand(id, req.GuestCount), ct);
+            return NoContent();
+        });
+
+    // POST /api/v1/tables/{id}/clean
+    [HttpPost("{id:guid}/clean")]
+    [EndpointSummary("Mark a table clean")]
+    [EndpointDescription("A table waiting to be cleaned becomes free. Refused with table_not_cleaning otherwise.")]
+    [ProducesResponseType(StatusCodes.Status204NoContent)]
+    [ProducesResponseType(typeof(ApiResponse<object>), StatusCodes.Status404NotFound)]
+    [ProducesResponseType(typeof(ApiResponse<object>), StatusCodes.Status422UnprocessableEntity)]
+    public Task<IActionResult> MarkClean(Guid id, CancellationToken ct) =>
+        ExecuteAsync(async () =>
+        {
+            await Mediator.Send(new MarkTableCleanCommand(id), ct);
+            return NoContent();
+        });
+
+    // POST /api/v1/tables/{id}/move
+    [HttpPost("{id:guid}/move")]
+    [EndpointSummary("Move the guests of a table to a free one")]
+    [EndpointDescription("Unpaid orders and open service requests follow the guests; the table they leave is marked for cleaning.")]
+    [ProducesResponseType(StatusCodes.Status204NoContent)]
+    [ProducesResponseType(typeof(ApiResponse<object>), StatusCodes.Status404NotFound)]
+    [ProducesResponseType(typeof(ApiResponse<object>), StatusCodes.Status422UnprocessableEntity)]
+    public Task<IActionResult> Move(Guid id, [FromBody] MoveTableRequest req, CancellationToken ct) =>
+        ExecuteAsync(async () =>
+        {
+            await Mediator.Send(new MoveTableCommand(id, req.TargetTableId), ct);
+            return NoContent();
+        });
+
+    // PUT /api/v1/tables/layout
+    [HttpPut("layout")]
+    [Authorize(Roles = "Admin,Owner,Manager")]
+    [EndpointSummary("Save the floor plan")]
+    [EndpointDescription("Position, size and shape of several tables, saved together or not at all.")]
+    [ProducesResponseType(StatusCodes.Status204NoContent)]
+    [ProducesResponseType(typeof(ApiResponse<object>), StatusCodes.Status404NotFound)]
+    [ProducesResponseType(typeof(ApiResponse<object>), StatusCodes.Status422UnprocessableEntity)]
+    public Task<IActionResult> SaveLayout([FromBody] SaveLayoutRequest req, CancellationToken ct) =>
+        ExecuteAsync(async () =>
+        {
+            await Mediator.Send(new SaveFloorPlanLayoutCommand(
+                req.RestaurantId,
+                req.Tables.Select(t => new TableLayoutInput(t.Id, t.X, t.Y, t.Width, t.Height, t.Shape)).ToList()), ct);
+            return NoContent();
+        });
+
     // GET /api/v1/tables/{id}/orders/active
     // The table's open bill, one order per round. Guests read it with their table session to
     // tell a first order from another round.
@@ -176,6 +244,14 @@ public sealed class TablesController : ApiController
         string? Zone = null,
         double? PositionX = null,
         double? PositionY = null);
+
+    public sealed record OpenTableRequest(int GuestCount);
+
+    public sealed record MoveTableRequest(Guid TargetTableId);
+
+    public sealed record TableLayoutRequest(Guid Id, double X, double Y, double Width, double Height, TableShape Shape);
+
+    public sealed record SaveLayoutRequest(Guid RestaurantId, IReadOnlyList<TableLayoutRequest> Tables);
 
     public sealed record UpdateTableRequest(
         string? Name,

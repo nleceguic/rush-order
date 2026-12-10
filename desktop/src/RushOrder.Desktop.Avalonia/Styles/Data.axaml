@@ -48,6 +48,10 @@
       <Setter Property="Foreground" Value="{DynamicResource StateFreeFgBrush}" />
       <Setter Property="Background" Value="{DynamicResource StateFreeBgBrush}" />
     </Style>
+    <Style Selector="^:occupied">
+      <Setter Property="Foreground" Value="{DynamicResource StateOccupiedFgBrush}" />
+      <Setter Property="Background" Value="{DynamicResource StateOccupiedBgBrush}" />
+    </Style>
     <Style Selector="^:bill-requested">
       <Setter Property="Foreground" Value="{DynamicResource StateBillRequestedFgBrush}" />
       <Setter Property="Background" Value="{DynamicResource StateBillRequestedBgBrush}" />
