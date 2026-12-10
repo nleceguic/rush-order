@@ -30,9 +30,11 @@ public abstract class ApiClientBase
     protected Task<Result<T>> GetAsync<T>(string uri, CancellationToken ct, string? bearerToken = null) =>
         SendAsync<T>(CreateRequest(HttpMethod.Get, uri, null, bearerToken), ct);
 
+    /// <param name="headers">Extra request headers, such as a terminal token.</param>
     protected Task<Result<T>> SendAsync<T>(
-        HttpMethod method, string uri, object? body, CancellationToken ct, string? bearerToken = null) =>
-        SendAsync<T>(CreateRequest(method, uri, body, bearerToken), ct);
+        HttpMethod method, string uri, object? body, CancellationToken ct, string? bearerToken = null,
+        IReadOnlyList<(string Name, string Value)>? headers = null) =>
+        SendAsync<T>(CreateRequest(method, uri, body, bearerToken, headers), ct);
 
     protected async Task<Result<Unit>> SendWithoutResultAsync(
         HttpMethod method, string uri, object? body, CancellationToken ct, string? bearerToken = null)
@@ -100,9 +102,12 @@ public abstract class ApiClientBase
         }
     }
 
-    private static HttpRequestMessage CreateRequest(HttpMethod method, string uri, object? body, string? bearerToken)
+    private static HttpRequestMessage CreateRequest(
+        HttpMethod method, string uri, object? body, string? bearerToken,
+        IReadOnlyList<(string Name, string Value)>? headers = null)
     {
         var request = new HttpRequestMessage(method, uri);
+        foreach (var (name, value) in headers ?? []) request.Headers.TryAddWithoutValidation(name, value);
         if (bearerToken is not null)
             request.Headers.Authorization = new System.Net.Http.Headers.AuthenticationHeaderValue("Bearer", bearerToken);
         if (body is not null) request.Content = JsonContent.Create(body, body.GetType(), options: JsonOptions);
@@ -113,8 +118,14 @@ public abstract class ApiClientBase
     {
         try
         {
-            var envelope = await response.Content.ReadFromJsonAsync<ApiEnvelope<JsonElement>>(JsonOptions, ct);
-            return envelope?.Message;
+            // Controllers answer with the envelope's message; exceptions that reach the global
+            // handler answer with a ProblemDetails, whose detail carries the same text.
+            var body = await response.Content.ReadFromJsonAsync<JsonElement>(JsonOptions, ct);
+            if (body.ValueKind != JsonValueKind.Object) return null;
+            foreach (var name in (string[])["message", "detail"])
+                if (body.TryGetProperty(name, out var value) && value.ValueKind == JsonValueKind.String)
+                    return value.GetString();
+            return null;
         }
         catch (Exception ex) when (ex is JsonException or NotSupportedException)
         {

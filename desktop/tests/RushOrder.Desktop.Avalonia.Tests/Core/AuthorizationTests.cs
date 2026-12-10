@@ -21,7 +21,7 @@ public class AuthorizationTests
 
     public AuthorizationTests()
     {
-        _session.SignIn(new UserInfo(Guid.NewGuid(), "ana@rincon.es", "ana", "Manager"),
+        _session.SignIn(new UserInfo(Guid.NewGuid(), "ana@rincon.es", "Ana", "AR", "Manager"),
             new AuthTokens("old-access", "old-refresh", TestServices.Now));
 
         // Only the renewed token is accepted.

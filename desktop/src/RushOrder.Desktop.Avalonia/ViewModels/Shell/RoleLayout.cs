@@ -1,0 +1,39 @@
+using RushOrder.Desktop.Core.Session;
+
+namespace RushOrder.Desktop.Avalonia.ViewModels.Shell;
+
+/// <summary>A screen reachable from the sidebar. <see cref="IconKey"/> names a geometry in Styles/Icons.axaml.</summary>
+public sealed record Destination(string RouteKey, string Label, string IconKey);
+
+/// <summary>What a role sees once signed in: the screens in its sidebar, the one it lands on,
+/// and whether it works in kitchen mode (full screen, no sidebar, never closed for inactivity).</summary>
+public sealed record RoleLayout(StaffRole Role, string SectionLabel, IReadOnlyList<Destination> Destinations, string HomeRoute)
+{
+    public bool IsKitchenMode => Role == StaffRole.Kitchen;
+    public bool ShowsSidebar => !IsKitchenMode;
+}
+
+public static class Routes
+{
+    public const string Home = "home";
+    public const string Tables = "tables";
+    public const string Orders = "orders";
+    public const string Kitchen = "kitchen";
+    public const string Menu = "menu";
+    public const string Settings = "settings";
+
+    private static readonly Destination HomeScreen = new(Home, "Inicio", "IconLayoutDashboard");
+    private static readonly Destination TablesScreen = new(Tables, "Mesas", "IconArmchair");
+    private static readonly Destination OrdersScreen = new(Orders, "Pedidos", "IconReceiptText");
+    private static readonly Destination KitchenScreen = new(Kitchen, "Cocina", "IconChefHat");
+    private static readonly Destination MenuScreen = new(Menu, "Carta", "IconBookOpen");
+    private static readonly Destination SettingsScreen = new(Settings, "Ajustes", "IconSlidersHorizontal");
+
+    public static RoleLayout For(StaffRole role) => role switch
+    {
+        StaffRole.Owner or StaffRole.Manager => new(role, "Gestión",
+            [HomeScreen, TablesScreen, OrdersScreen, KitchenScreen, MenuScreen, SettingsScreen], Home),
+        StaffRole.Waiter => new(role, "Sala", [TablesScreen, OrdersScreen], Tables),
+        _ => new(role, "Cocina", [KitchenScreen], Kitchen),
+    };
+}

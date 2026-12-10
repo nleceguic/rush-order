@@ -1,0 +1,29 @@
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:vm="using:RushOrder.Desktop.Avalonia.ViewModels.Access"
+             xmlns:views="using:RushOrder.Desktop.Avalonia.Views.Access"
+             x:Class="RushOrder.Desktop.Avalonia.Views.Access.EmailLoginView"
+             x:DataType="vm:EmailLoginViewModel">
+  <ScrollViewer>
+    <Border Classes="card" Width="440" Padding="40" Margin="48"
+            HorizontalAlignment="Center" VerticalAlignment="Center">
+      <StackPanel Spacing="28">
+        <StackPanel Spacing="12">
+          <StackPanel Orientation="Horizontal" Spacing="12">
+            <Image Source="/Assets/logo-256.png" Width="40" Height="40" />
+            <TextBlock Text="Rush Order" FontSize="20" FontWeight="Bold" VerticalAlignment="Center" />
+          </StackPanel>
+          <TextBlock Text="Entrar con email y contraseña" Classes="display" TextWrapping="Wrap" />
+          <TextBlock Classes="muted" TextWrapping="Wrap">
+            <Run Text="{Binding RestaurantName}" />
+            <Run Text=" · " />
+            <Run Text="{Binding TerminalName}" />
+          </TextBlock>
+        </StackPanel>
+        <views:CredentialsFormView DataContext="{Binding Credentials}" />
+        <Button x:Name="BackToPinButton" Classes="ghost" HorizontalAlignment="Center"
+                Content="Volver al acceso con PIN" Command="{Binding BackCommand}" />
+      </StackPanel>
+    </Border>
+  </ScrollViewer>
+</UserControl>

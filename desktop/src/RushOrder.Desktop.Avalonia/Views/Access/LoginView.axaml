@@ -1,0 +1,206 @@
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:vm="using:RushOrder.Desktop.Avalonia.ViewModels.Access"
+             xmlns:shell="using:RushOrder.Desktop.Avalonia.ViewModels.Shell"
+             xmlns:controls="using:RushOrder.Desktop.Avalonia.Controls"
+             x:Class="RushOrder.Desktop.Avalonia.Views.Access.LoginView"
+             x:DataType="vm:LoginViewModel">
+  <UserControl.Resources>
+    <!-- A staff profile: avatar, name and role in a 112 px card; the chosen one is outlined in ember. -->
+    <ControlTheme x:Key="StaffCard" TargetType="ListBoxItem">
+      <Setter Property="Width" Value="112" />
+      <Setter Property="Padding" Value="8,14" />
+      <Setter Property="Background" Value="{DynamicResource DarkSurfaceBrush}" />
+      <Setter Property="BorderBrush" Value="{DynamicResource DarkBorderSubtleBrush}" />
+      <Setter Property="BorderThickness" Value="2" />
+      <Setter Property="CornerRadius" Value="14" />
+      <Setter Property="Cursor" Value="Hand" />
+      <Setter Property="FocusAdorner" Value="{StaticResource FocusRing}" />
+      <Setter Property="Template">
+        <ControlTemplate>
+          <ContentPresenter Name="PART_ContentPresenter"
+                            Background="{TemplateBinding Background}"
+                            BorderBrush="{TemplateBinding BorderBrush}"
+                            BorderThickness="{TemplateBinding BorderThickness}"
+                            CornerRadius="{TemplateBinding CornerRadius}"
+                            Padding="{TemplateBinding Padding}"
+                            Content="{TemplateBinding Content}"
+                            ContentTemplate="{TemplateBinding ContentTemplate}" />
+        </ControlTemplate>
+      </Setter>
+      <Style Selector="^:pointerover">
+        <Setter Property="Background" Value="{DynamicResource DarkSurfaceRaisedBrush}" />
+      </Style>
+      <Style Selector="^:selected">
+        <Setter Property="Background" Value="{DynamicResource BrandEmberActiveDarkBrush}" />
+        <Setter Property="BorderBrush" Value="{DynamicResource BrandEmberBrush}" />
+      </Style>
+    </ControlTheme>
+  </UserControl.Resources>
+
+  <UserControl.Styles>
+    <Style Selector="Button.key">
+      <Setter Property="Height" Value="64" />
+      <Setter Property="Padding" Value="0" />
+      <Setter Property="CornerRadius" Value="14" />
+      <Setter Property="Background" Value="{DynamicResource DarkSurfaceBrush}" />
+      <Setter Property="BorderBrush" Value="{DynamicResource DarkBorderSubtleBrush}" />
+      <Setter Property="BorderThickness" Value="1" />
+      <Setter Property="HorizontalAlignment" Value="Stretch" />
+      <Setter Property="FontFamily" Value="{StaticResource FontMono}" />
+      <Setter Property="FontSize" Value="{StaticResource FontSize24}" />
+      <Setter Property="FontWeight" Value="SemiBold" />
+    </Style>
+    <Style Selector="Button.key:pointerover">
+      <Setter Property="Background" Value="{DynamicResource DarkSurfaceHoverBrush}" />
+    </Style>
+    <Style Selector="Button.key:disabled">
+      <Setter Property="Opacity" Value="0.45" />
+    </Style>
+    <Style Selector="Ellipse.dot">
+      <Setter Property="Width" Value="16" />
+      <Setter Property="Height" Value="16" />
+      <Setter Property="StrokeThickness" Value="2" />
+      <Setter Property="Stroke" Value="{DynamicResource DarkBorderStrongBrush}" />
+      <Setter Property="Fill" Value="Transparent" />
+    </Style>
+    <Style Selector="Ellipse.dot.filled">
+      <Setter Property="Stroke" Value="{DynamicResource BrandEmberBrush}" />
+      <Setter Property="Fill" Value="{DynamicResource BrandEmberBrush}" />
+    </Style>
+    <Style Selector="Button.link">
+      <Setter Property="Foreground" Value="{DynamicResource BrandEmberLinkBrush}" />
+      <Setter Property="FontWeight" Value="Medium" />
+    </Style>
+  </UserControl.Styles>
+
+  <Grid ColumnDefinitions="420,*">
+    <!-- Left: brand, clock, restaurant and the terminal's connection. -->
+    <Border Background="{DynamicResource DarkSidebarBrush}"
+            BorderBrush="{DynamicResource DarkBorderSubtleBrush}" BorderThickness="0,0,1,0"
+            Padding="48">
+      <DockPanel>
+        <StackPanel DockPanel.Dock="Top" Orientation="Horizontal" Spacing="14">
+          <Image Source="/Assets/logo-256.png" Width="48" Height="48" />
+          <TextBlock Text="Rush Order" FontSize="22" FontWeight="Bold" VerticalAlignment="Center" />
+        </StackPanel>
+        <StackPanel DockPanel.Dock="Bottom" Orientation="Horizontal" Spacing="10" Margin="0,32,0,0">
+          <Ellipse Width="8" Height="8" VerticalAlignment="Center"
+                   Fill="{Binding Connection, Converter={x:Static shell:ConnectivityIndicatorConverters.DotBrush}}" />
+          <TextBlock x:Name="ConnectionLabel" Text="{Binding ConnectionLabel}" Classes="muted"
+                     TextWrapping="Wrap" />
+        </StackPanel>
+        <StackPanel VerticalAlignment="Bottom" Spacing="12">
+          <TextBlock x:Name="ClockTime" Text="{Binding ClockTime}" Classes="mono"
+                     FontSize="{StaticResource FontSize72}" FontWeight="Bold" LetterSpacing="-2" />
+          <TextBlock x:Name="ClockDate" Text="{Binding ClockDate}" Classes="secondary" FontSize="18" />
+          <TextBlock x:Name="RestaurantName" Text="{Binding RestaurantName}" FontSize="18" FontWeight="SemiBold" />
+        </StackPanel>
+      </DockPanel>
+    </Border>
+
+    <!-- Right: who, PIN and start. -->
+    <ScrollViewer Grid.Column="1">
+      <!-- Tighter than the mockup's 36 px rhythm so the screen fits a 1280 × 800 terminal unscrolled. -->
+      <StackPanel HorizontalAlignment="Center" VerticalAlignment="Center" Spacing="28" Margin="48,16">
+        <StackPanel Spacing="8" HorizontalAlignment="Center">
+          <TextBlock Text="¿Quién empieza turno?" Classes="display" HorizontalAlignment="Center" />
+          <TextBlock Text="Elige tu perfil e introduce tu PIN de 4 cifras" Classes="muted"
+                     FontSize="{StaticResource FontSize15}" HorizontalAlignment="Center" />
+          <TextBlock x:Name="Notice" Text="{Binding Notice}" IsVisible="{Binding Notice, Converter={x:Static ObjectConverters.IsNotNull}}"
+                     Foreground="{DynamicResource BrandEmberLinkBrush}" HorizontalAlignment="Center" Margin="0,8,0,0" />
+        </StackPanel>
+
+        <Panel MaxWidth="640" MinHeight="120">
+          <ListBox x:Name="StaffList" ItemsSource="{Binding Staff}" SelectedItem="{Binding SelectedStaff}"
+                   IsVisible="{Binding StaffState, Converter={x:Static vm:StaffListStateConverters.IsReady}}"
+                   ItemContainerTheme="{StaticResource StaffCard}"
+                   Background="Transparent" BorderThickness="0"
+                   AutomationProperties.Name="Personal">
+            <ListBox.ItemsPanel>
+              <ItemsPanelTemplate>
+                <WrapPanel HorizontalAlignment="Center" ItemSpacing="12" LineSpacing="12" />
+              </ItemsPanelTemplate>
+            </ListBox.ItemsPanel>
+            <ListBox.ItemTemplate>
+              <DataTemplate x:DataType="vm:StaffMemberViewModel">
+                <StackPanel Spacing="6" HorizontalAlignment="Center">
+                  <Border Width="52" Height="52" CornerRadius="26" HorizontalAlignment="Center"
+                          Background="{DynamicResource DarkSurfaceHoverBrush}">
+                    <TextBlock Text="{Binding Initials}" FontSize="17" FontWeight="Bold"
+                               HorizontalAlignment="Center" VerticalAlignment="Center" />
+                  </Border>
+                  <TextBlock Text="{Binding DisplayName}" FontWeight="SemiBold" HorizontalAlignment="Center"
+                             TextTrimming="CharacterEllipsis" />
+                  <TextBlock Text="{Binding RoleLabel}" Classes="helper" HorizontalAlignment="Center" />
+                </StackPanel>
+              </DataTemplate>
+            </ListBox.ItemTemplate>
+          </ListBox>
+
+          <StackPanel x:Name="StaffStatus" Spacing="12" HorizontalAlignment="Center" VerticalAlignment="Center"
+                      IsVisible="{Binding StaffState, Converter={x:Static vm:StaffListStateConverters.IsNotReady}}">
+            <TextBlock x:Name="StaffStatusText" Text="{Binding StaffState, Converter={x:Static vm:StaffListStateConverters.Message}}"
+                       Classes="secondary" TextWrapping="Wrap" TextAlignment="Center" MaxWidth="480"
+                       AutomationProperties.LiveSetting="Polite" />
+            <Button x:Name="RetryButton" Content="Reintentar" HorizontalAlignment="Center"
+                    Command="{Binding LoadStaffCommand}"
+                    IsVisible="{Binding StaffState, Converter={x:Static vm:StaffListStateConverters.CanRetry}}" />
+            <Button x:Name="PairAgainButton" Content="Emparejar de nuevo" Classes="primary" HorizontalAlignment="Center"
+                    Command="{Binding PairAgainCommand}"
+                    IsVisible="{Binding StaffState, Converter={x:Static vm:StaffListStateConverters.IsRevoked}}" />
+          </StackPanel>
+        </Panel>
+
+        <StackPanel HorizontalAlignment="Center">
+          <ItemsControl x:Name="PinDots" ItemsSource="{Binding Dots}" HorizontalAlignment="Center"
+                        AutomationProperties.Name="PIN introducido">
+            <ItemsControl.ItemsPanel>
+              <ItemsPanelTemplate>
+                <StackPanel Orientation="Horizontal" Spacing="16" />
+              </ItemsPanelTemplate>
+            </ItemsControl.ItemsPanel>
+            <ItemsControl.ItemTemplate>
+              <DataTemplate x:DataType="vm:PinDot">
+                <Ellipse Classes="dot" Classes.filled="{Binding IsFilled}" />
+              </DataTemplate>
+            </ItemsControl.ItemTemplate>
+          </ItemsControl>
+
+          <!-- A fixed two-line slot, so a message never moves the keypad under a finger. -->
+          <TextBlock x:Name="ErrorText" Text="{Binding Error}" Height="40" Margin="0,8"
+                     Foreground="{DynamicResource StateLateFgBrush}" FontWeight="Medium"
+                     TextWrapping="Wrap" TextAlignment="Center" VerticalAlignment="Center"
+                     Width="360" HorizontalAlignment="Center"
+                     AutomationProperties.LiveSetting="Assertive" />
+
+          <UniformGrid x:Name="Keypad" Columns="3" Width="288" ColumnSpacing="12" RowSpacing="12">
+            <Button Classes="key" Content="1" Command="{Binding PressDigitCommand}" CommandParameter="1" />
+            <Button Classes="key" Content="2" Command="{Binding PressDigitCommand}" CommandParameter="2" />
+            <Button Classes="key" Content="3" Command="{Binding PressDigitCommand}" CommandParameter="3" />
+            <Button Classes="key" Content="4" Command="{Binding PressDigitCommand}" CommandParameter="4" />
+            <Button Classes="key" Content="5" Command="{Binding PressDigitCommand}" CommandParameter="5" />
+            <Button Classes="key" Content="6" Command="{Binding PressDigitCommand}" CommandParameter="6" />
+            <Button Classes="key" Content="7" Command="{Binding PressDigitCommand}" CommandParameter="7" />
+            <Button Classes="key" Content="8" Command="{Binding PressDigitCommand}" CommandParameter="8" />
+            <Button Classes="key" Content="9" Command="{Binding PressDigitCommand}" CommandParameter="9" />
+            <Panel />
+            <Button Classes="key" Content="0" Command="{Binding PressDigitCommand}" CommandParameter="0" />
+            <Button Classes="key" Command="{Binding BackspaceCommand}" AutomationProperties.Name="Borrar"
+                    ToolTip.Tip="Borrar">
+              <controls:Icon Data="{StaticResource IconDelete}" />
+            </Button>
+          </UniformGrid>
+
+          <Button x:Name="StartShiftButton" Classes="primary" Width="288" Height="52" Margin="0,16,0,8"
+                  CornerRadius="12" FontSize="{StaticResource FontSize16}"
+                  HorizontalContentAlignment="Center"
+                  Content="{Binding StartLabel}" Command="{Binding StartShiftCommand}" />
+
+          <Button x:Name="EmailLoginButton" Classes="ghost link" HorizontalAlignment="Center"
+                  Content="Entrar con email y contraseña" Command="{Binding SignInWithEmailCommand}" />
+        </StackPanel>
+      </StackPanel>
+    </ScrollViewer>
+  </Grid>
+</UserControl>
