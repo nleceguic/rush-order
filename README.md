@@ -274,6 +274,8 @@ APPINSIGHTS_CONNECTION_STRING=   # optional
 
 The three Stripe variables are enforced by startup validation — the API refuses to start in a non-Development environment without them (if you start the backend with `ASPNETCORE_ENVIRONMENT` unset, it throws an `OptionsValidationException` for the missing connection string and Stripe key on boot). Web push, SMTP and Application Insights degrade gracefully — if unset, the relevant service logs a warning and no-ops instead of failing startup.
 
+`STRIPE_WEBHOOK_SECRET` comes from the webhook endpoint created in the Stripe Dashboard, pointing at `https://<api-host>/api/v1/payments/webhook`. Create that endpoint with API version `2024-09-30.acacia`, the version Stripe.net is pinned to. The API accepts `payment_intent.*` events of any version, but it refuses invoice and subscription events of another version with a 400 so that Stripe retries them, because newer versions moved fields those handlers read.
+
 ## Running the tests
 
 ```bash
