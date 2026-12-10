@@ -12,7 +12,7 @@ public sealed class RestaurantClock
     // The restaurant only records when it opens and closes, not when lunch ends, so the split
     // between the two services is the usual Spanish one.
     private static readonly TimeOnly LunchStartsAt = new(5, 0);
-    private static readonly TimeOnly DinnerStartsAt = new(17, 0);
+    private static readonly TimeOnly DefaultDinnerStartsAt = new(17, 0);
 
     private const int BaselineDays = 28;
 
@@ -51,17 +51,19 @@ public sealed class RestaurantClock
             StartOf(Today.AddDays(-BaselineDays)), todayStart);
     }
 
-    /// <summary>Closed outside the opening hours; otherwise lunch until 17:00 and dinner after.
-    /// A closing time at or before the opening time means the restaurant closes after midnight.
-    /// Hours that cannot be read leave the restaurant open, rather than hiding the service.</summary>
-    public ServicePeriod Service(string openingTime, string closingTime)
+    /// <summary>Closed outside the opening hours; otherwise lunch until dinner starts (17:00 when
+    /// the restaurant has not said) and dinner after. A closing time at or before the opening time
+    /// means the restaurant closes after midnight. Hours that cannot be read leave the restaurant
+    /// open, rather than hiding the service.</summary>
+    public ServicePeriod Service(string openingTime, string closingTime, string? dinnerStartsAt = null)
     {
+        var dinner = TimeOnly.TryParse(dinnerStartsAt, out var starts) ? starts : DefaultDinnerStartsAt;
         var now = TimeOnly.FromDateTime(LocalNow.DateTime);
         if (TimeOnly.TryParse(openingTime, out var opens) && TimeOnly.TryParse(closingTime, out var closes)
             && !IsOpen(now, opens, closes))
             return ServicePeriod.Closed;
 
-        return now >= LunchStartsAt && now < DinnerStartsAt ? ServicePeriod.Lunch : ServicePeriod.Dinner;
+        return now >= LunchStartsAt && now < dinner ? ServicePeriod.Lunch : ServicePeriod.Dinner;
     }
 
     /// <summary>The hours of the day the restaurant is open for at least part of, in order; none
