@@ -8,8 +8,8 @@ namespace RushOrder.Desktop.Avalonia.Animations;
 /// compositor/render thread via Avalonia's Composition API — the only animation in this
 /// module that legitimately claims that guarantee. Triggered by <c>KpiCardBase</c> whenever
 /// a widget's <see cref="RushOrder.Desktop.Avalonia.ViewModels.WidgetLoadState"/> transitions
-/// to <see cref="RushOrder.Desktop.Avalonia.ViewModels.WidgetLoadState.Loaded"/> — covering
-/// the initial load and any full refresh that ends up <c>Loaded</c>. A targeted real-time
+/// to <see cref="RushOrder.Desktop.Avalonia.ViewModels.WidgetLoadState.Ready"/> — covering
+/// the initial load and any full refresh that ends up <c>Ready</c>. A targeted real-time
 /// patch (e.g. <c>Orders.Waiting++</c>) never changes <c>State</c>, so it does not trigger
 /// this pulse today — that's a known gap, not yet implemented.</summary>
 public static class RefreshPulse

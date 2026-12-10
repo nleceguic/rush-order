@@ -1,7 +1,6 @@
 using CommunityToolkit.Mvvm.ComponentModel;
 using RushOrder.Desktop.Avalonia.Animations;
-using RushOrder.Desktop.Avalonia.Models;
-using RushOrder.Desktop.Avalonia.Services;
+using RushOrder.Desktop.Core.Dashboard;
 
 namespace RushOrder.Desktop.Avalonia.ViewModels.Dashboard;
 
@@ -21,19 +20,14 @@ public sealed partial class RevenueWidgetViewModel : WidgetViewModelBase
     {
         BeginLoad();
         var result = await _data.GetKpiAsync();
+        if (!result.IsSuccess)
+        {
+            ShowFailure(result.Error!);
+            return;
+        }
 
-        if (result.IsSuccess)
-        {
-            ApplyKpi(result.Value!);
-            State = WidgetLoadState.Loaded;
-            IsShowingSimulatedData = false;
-        }
-        else
-        {
-            ApplyKpi(MockDashboardData.Kpi());
-            State = WidgetLoadState.Error;
-            IsShowingSimulatedData = true;
-        }
+        ApplyKpi(result.Value!);
+        ShowReady();
     }
 
     private void ApplyKpi(DashboardKpi kpi)

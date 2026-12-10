@@ -17,33 +17,52 @@
                  Foreground="{DynamicResource DarkTextMutedBrush}"
                  Margin="{StaticResource SpaceThickness4}" />
 
-      <Border DockPanel.Dock="Top"
-              Background="{DynamicResource StateLateBgBrush}"
-              Padding="{StaticResource SpaceThickness2}"
-              IsVisible="{Binding #Root.IsShowingSimulatedData}">
-        <Grid ColumnDefinitions="*,Auto">
-          <TextBlock Grid.Column="0" Text="Sin conexión — datos de ejemplo"
-                     FontFamily="{StaticResource FontSans}"
-                     FontSize="{StaticResource FontSize12}"
-                     Foreground="{DynamicResource StateLateFgBrush}"
-                     VerticalAlignment="Center" />
-          <Button Grid.Column="1" Content="Reintentar" Command="{Binding #Root.RetryCommand}" />
-        </Grid>
-      </Border>
-
       <Panel>
-        <TextBlock Text="Cargando…" HorizontalAlignment="Center" VerticalAlignment="Center"
+        <TextBlock x:Name="LoadingText"
+                   Text="{x:Static vm:WidgetMessages.Loading}"
+                   HorizontalAlignment="Center" VerticalAlignment="Center"
                    FontFamily="{StaticResource FontSans}"
                    Foreground="{DynamicResource DarkTextMutedBrush}"
                    IsVisible="{Binding #Root.State, Converter={x:Static vm:WidgetStateConverters.IsLoading}}" />
 
-        <TextBlock Text="Sin datos" HorizontalAlignment="Center" VerticalAlignment="Center"
+        <TextBlock x:Name="EmptyText"
+                   Text="{x:Static vm:WidgetMessages.Empty}"
+                   HorizontalAlignment="Center" VerticalAlignment="Center"
                    FontFamily="{StaticResource FontSans}"
                    Foreground="{DynamicResource DarkTextMutedBrush}"
                    IsVisible="{Binding #Root.State, Converter={x:Static vm:WidgetStateConverters.IsEmpty}}" />
 
+        <StackPanel x:Name="FailurePanel"
+                    HorizontalAlignment="Center" VerticalAlignment="Center"
+                    Margin="{StaticResource SpaceThickness4}"
+                    Spacing="{StaticResource Space2}"
+                    IsVisible="{Binding #Root.State, Converter={x:Static vm:WidgetStateConverters.IsFailure}}">
+          <StackPanel Orientation="Horizontal" HorizontalAlignment="Center" Spacing="{StaticResource Space2}">
+            <Ellipse Width="8" Height="8" VerticalAlignment="Center"
+                     Fill="{Binding #Root.State, Converter={x:Static vm:WidgetStateConverters.FailureDotBrush}}" />
+            <TextBlock x:Name="FailureTitle"
+                       Text="{Binding #Root.State, Converter={x:Static vm:WidgetStateConverters.FailureTitle}}"
+                       FontFamily="{StaticResource FontSans}"
+                       FontSize="{StaticResource FontSize13}"
+                       FontWeight="SemiBold"
+                       Foreground="{DynamicResource DarkTextBrush}" />
+          </StackPanel>
+          <TextBlock x:Name="FailureMessage"
+                     Text="{Binding #Root.ErrorMessage}"
+                     FontFamily="{StaticResource FontSans}"
+                     FontSize="{StaticResource FontSize12}"
+                     Foreground="{DynamicResource DarkTextMutedBrush}"
+                     TextWrapping="Wrap" TextAlignment="Center" MaxWidth="260" />
+          <Button x:Name="RetryButton"
+                  Content="Reintentar"
+                  Command="{Binding #Root.RetryCommand}"
+                  HorizontalAlignment="Center"
+                  MinHeight="44" MinWidth="120"
+                  HorizontalContentAlignment="Center" VerticalContentAlignment="Center" />
+        </StackPanel>
+
         <ContentPresenter Classes="card-state" Content="{Binding #Root.Content}"
-                           IsVisible="{Binding #Root.State, Converter={x:Static vm:WidgetStateConverters.HasContent}}" />
+                          IsVisible="{Binding #Root.State, Converter={x:Static vm:WidgetStateConverters.IsReady}}" />
       </Panel>
     </DockPanel>
   </Border>

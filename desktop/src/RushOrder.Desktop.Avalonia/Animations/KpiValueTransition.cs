@@ -12,18 +12,18 @@ public static class KpiValueTransition
     public static IDisposable Animate(double from, double to, TimeSpan duration, Action<double> onTick)
     {
         var start = DateTime.UtcNow;
-        var timer = new DispatcherTimer(DispatcherPriority.Render) { Interval = TimeSpan.FromMilliseconds(16) };
-
-        timer.Tick += (_, _) =>
+        // Avalonia 12 binds a timer to the dispatcher of the thread that creates it; the values
+        // drive bound properties, so the timer must tick on the UI thread whoever calls this.
+        DispatcherTimer? timer = null;
+        timer = new DispatcherTimer(TimeSpan.FromMilliseconds(16), DispatcherPriority.Render, Dispatcher.UIThread, (_, _) =>
         {
             var elapsed = DateTime.UtcNow - start;
             var t = Math.Clamp(elapsed.TotalMilliseconds / duration.TotalMilliseconds, 0, 1);
             var eased = 1 - Math.Pow(1 - t, 3);
             onTick(from + (to - from) * eased);
-            if (t >= 1) timer.Stop();
-        };
+            if (t >= 1) timer!.Stop();
+        });
 
-        timer.Start();
         return new StopOnDispose(timer);
     }
 
