@@ -177,6 +177,13 @@ public sealed class CreateOrderCommandHandler : IRequestHandler<CreateOrderComma
         var etaMinutes = await _prepTimeService.GetEtaMinutesAsync(restaurant.Id, prepTimeItems, cancellationToken);
         order.SetEstimatedReadyAt(DateTimeOffset.UtcNow.AddMinutes(etaMinutes));
 
+        // Guests ordering from the QR at a free table have sat down without anyone opening it.
+        if (table.Status == TableStatus.Free)
+        {
+            table.MarkOccupied();
+            await _tableRepository.UpdateAsync(table, cancellationToken);
+        }
+
         await _orderRepository.AddAsync(order, cancellationToken);
         await _unitOfWork.SaveChangesAsync(cancellationToken);
 
