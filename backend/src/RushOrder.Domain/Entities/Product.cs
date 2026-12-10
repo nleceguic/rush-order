@@ -22,6 +22,9 @@ public sealed class Product : TenantEntity
     public bool IsAvailable { get; private set; } = true;
     public bool StockTracking { get; private set; }
     public int? StockQuantity { get; private set; }
+
+    /// <summary>At or below this many units left, staff are told the product is running out.</summary>
+    public const int LowStockThreshold = 5;
     public int SortOrder { get; private set; }
     public int PreparationMinutes { get; private set; }
     public IReadOnlyList<ProductOptionGroup> OptionGroups => _optionGroups.AsReadOnly();
@@ -93,6 +96,7 @@ public sealed class Product : TenantEntity
         if (newQty < 0) throw new InvalidOperationException("Stock quantity cannot go below zero.");
         StockQuantity = newQty;
         if (StockQuantity == 0) SetAvailability(false);
+        if (newQty <= LowStockThreshold) RaiseDomainEvent(new ProductStockLowEvent(Id, RestaurantId, Name, newQty));
         UpdatedAt = DateTimeOffset.UtcNow;
     }
 
