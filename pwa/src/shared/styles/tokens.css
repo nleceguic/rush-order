@@ -110,4 +110,6 @@
   --state-free-bg: var(--state-ready-bg);
   --state-bill-requested-fg: var(--state-cooking-fg);
   --state-bill-requested-bg: var(--state-cooking-bg);
+  --state-occupied-fg: var(--state-new-fg);
+  --state-occupied-bg: var(--state-new-bg);
 }
