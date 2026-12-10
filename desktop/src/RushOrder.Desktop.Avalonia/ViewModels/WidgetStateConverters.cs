@@ -13,6 +13,8 @@ public static class WidgetStateConverters
         new FuncValueConverter<WidgetLoadState, bool>(s => s == WidgetLoadState.Empty);
     public static readonly IValueConverter IsReady =
         new FuncValueConverter<WidgetLoadState, bool>(s => s == WidgetLoadState.Ready);
+    public static readonly IValueConverter IsNotReady =
+        new FuncValueConverter<WidgetLoadState, bool>(s => s != WidgetLoadState.Ready);
     public static readonly IValueConverter IsFailure =
         new FuncValueConverter<WidgetLoadState, bool>(s => s is WidgetLoadState.Error or WidgetLoadState.Offline);
 

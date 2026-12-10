@@ -43,7 +43,7 @@ public sealed class GetActiveOrdersByTableQueryHandler
             .AsReadOnly();
     }
 
-    private static TableOrderDto ToDto(Order order) => new(
+    internal static TableOrderDto ToDto(Order order) => new(
         order.Id,
         order.OrderNumber,
         order.Status.ToString(),

@@ -16,6 +16,20 @@ public sealed class Table : TenantEntity
     public double? PositionX { get; private set; }
     public double? PositionY { get; private set; }
 
+    // Size on the floor plan, in the same units as the position: pixels at 100 % zoom.
+    public TableShape Shape { get; private set; } = TableShape.Square;
+    public double Width { get; private set; } = DefaultSize;
+    public double Height { get; private set; } = DefaultSize;
+
+    // Who is sitting at an occupied table. Cleared when the table stops being occupied.
+    public int? GuestCount { get; private set; }
+    public DateTimeOffset? OccupiedSince { get; private set; }
+    public Guid? WaiterId { get; private set; }
+
+    public const double DefaultSize = 96;
+    public const double MinSize = 48;
+    public const double MaxSize = 480;
+
     private Table() { } // EF Core
 
     private Table(
@@ -56,13 +70,84 @@ public sealed class Table : TenantEntity
         UpdatedAt = DateTimeOffset.UtcNow;
     }
 
+    public void SetLayout(double x, double y, double width, double height, TableShape shape)
+    {
+        if (x < 0 || y < 0)
+            throw new ArgumentException("The position cannot be negative.");
+        if (width is < MinSize or > MaxSize || height is < MinSize or > MaxSize)
+            throw new ArgumentException($"Width and height must be between {MinSize} and {MaxSize}.");
+        if (!Enum.IsDefined(shape))
+            throw new ArgumentOutOfRangeException(nameof(shape), shape, "Unknown table shape.");
+
+        PositionX = x;
+        PositionY = y;
+        Width = width;
+        Height = height;
+        Shape = shape;
+        UpdatedAt = DateTimeOffset.UtcNow;
+    }
+
     public void SetStatus(TableStatus newStatus)
     {
         if (Status == newStatus) return;
-        var previous = Status;
         Status = newStatus;
+        if (newStatus == TableStatus.Occupied)
+        {
+            OccupiedSince = DateTimeOffset.UtcNow;
+        }
+        else
+        {
+            GuestCount = null;
+            OccupiedSince = null;
+            WaiterId = null;
+        }
         UpdatedAt = DateTimeOffset.UtcNow;
         RaiseDomainEvent(new TableStatusChangedEvent(Id, RestaurantId, newStatus));
+    }
+
+    public bool CanBeOpened => Status is TableStatus.Free or TableStatus.Reserved;
+
+    /// <summary>Seats guests at a free or reserved table.</summary>
+    public void Open(int guestCount, Guid? waiterId)
+    {
+        if (!CanBeOpened)
+            throw new InvalidOperationException($"Cannot open a table in status {Status}.");
+        if (guestCount <= 0)
+            throw new ArgumentException("Guest count must be greater than zero.", nameof(guestCount));
+
+        SetStatus(TableStatus.Occupied);
+        GuestCount = guestCount;
+        WaiterId = waiterId;
+    }
+
+    /// <summary>The guests of <paramref name="source"/> move here with their seating time and waiter;
+    /// the table they leave needs cleaning.</summary>
+    public void TakeOverFrom(Table source)
+    {
+        ArgumentNullException.ThrowIfNull(source);
+        if (source.Id == Id)
+            throw new InvalidOperationException("A table cannot take over its own guests.");
+        if (Status != TableStatus.Free)
+            throw new InvalidOperationException($"Guests can only move to a free table, not one in status {Status}.");
+        if (source.Status != TableStatus.Occupied)
+            throw new InvalidOperationException($"Only an occupied table can move, not one in status {source.Status}.");
+
+        var guests = source.GuestCount;
+        var since = source.OccupiedSince;
+        var waiter = source.WaiterId;
+
+        SetStatus(TableStatus.Occupied);
+        GuestCount = guests;
+        OccupiedSince = since ?? OccupiedSince;
+        WaiterId = waiter;
+        source.MarkCleaning();
+    }
+
+    public void MarkClean()
+    {
+        if (Status != TableStatus.Cleaning)
+            throw new InvalidOperationException($"Only a table waiting to be cleaned can be marked clean, not one in status {Status}.");
+        SetStatus(TableStatus.Free);
     }
 
     public void MarkOccupied() => SetStatus(TableStatus.Occupied);

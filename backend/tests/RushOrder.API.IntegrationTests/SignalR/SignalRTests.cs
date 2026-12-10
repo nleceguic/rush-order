@@ -4,6 +4,7 @@ using Microsoft.AspNetCore.SignalR.Client;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.DependencyInjection;
 using RushOrder.API.IntegrationTests.Infrastructure;
+using RushOrder.Domain.Enums;
 using RushOrder.Infrastructure.Persistence;
 
 namespace RushOrder.API.IntegrationTests.SignalR;
@@ -28,7 +29,7 @@ public sealed class SignalRTests : IntegrationTestBase
             restaurantId = restaurant.Id;
 
             var table = await db.Tables.IgnoreQueryFilters()
-                .Where(t => t.RestaurantId == restaurant.Id)
+                .Where(t => t.RestaurantId == restaurant.Id && t.Status == TableStatus.Free)
                 .FirstAsync();
             tableId = table.Id;
 

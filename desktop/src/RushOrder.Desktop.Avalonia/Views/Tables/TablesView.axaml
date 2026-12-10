@@ -1,0 +1,426 @@
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:controls="using:RushOrder.Desktop.Avalonia.Controls"
+             xmlns:vm="using:RushOrder.Desktop.Avalonia.ViewModels"
+             xmlns:tables="using:RushOrder.Desktop.Avalonia.ViewModels.Tables"
+             x:Class="RushOrder.Desktop.Avalonia.Views.Tables.TablesView"
+             x:DataType="tables:TablesViewModel">
+
+  <UserControl.Styles>
+    <!-- A table on the plan: the state's outline and fill, the number and one line below. -->
+    <Style Selector="Button.table">
+      <Setter Property="Background" Value="Transparent" />
+      <Setter Property="BorderThickness" Value="0" />
+      <Setter Property="Padding" Value="0" />
+      <Setter Property="MinHeight" Value="0" />
+      <Setter Property="ClipToBounds" Value="False" />
+      <Setter Property="CornerRadius" Value="{StaticResource RadiusXl}" />
+      <Setter Property="HorizontalContentAlignment" Value="Stretch" />
+      <Setter Property="VerticalContentAlignment" Value="Stretch" />
+    </Style>
+    <!-- The selection ring is drawn outside the table, past the button's bounds. -->
+    <Style Selector="Button.table /template/ ContentPresenter#PART_ContentPresenter">
+      <Setter Property="ClipToBounds" Value="False" />
+    </Style>
+    <Style Selector="Button.table:pointerover /template/ ContentPresenter#PART_ContentPresenter">
+      <Setter Property="Background" Value="Transparent" />
+    </Style>
+    <Style Selector="Button.table:pointerover Panel#Body">
+      <Setter Property="Opacity" Value="0.88" />
+    </Style>
+    <Style Selector="Button.table:pressed">
+      <Setter Property="RenderTransform" Value="none" />
+    </Style>
+    <Style Selector="TextBlock.legend-count">
+      <Setter Property="FontFamily" Value="{StaticResource FontMono}" />
+      <Setter Property="Foreground" Value="{DynamicResource DarkTextFaintBrush}" />
+    </Style>
+    <Style Selector="Button.secondary">
+      <Setter Property="FontWeight" Value="SemiBold" />
+      <Setter Property="HorizontalAlignment" Value="Stretch" />
+      <Setter Property="HorizontalContentAlignment" Value="Center" />
+    </Style>
+    <!-- Enabled only, so the theme still draws a disabled one as disabled. -->
+    <Style Selector="Button.secondary:not(:disabled)">
+      <Setter Property="Background" Value="Transparent" />
+      <Setter Property="BorderBrush" Value="{DynamicResource DarkBorderStrongBrush}" />
+      <Setter Property="BorderThickness" Value="1" />
+      <Setter Property="Foreground" Value="{DynamicResource DarkTextBrush}" />
+    </Style>
+    <Style Selector="ItemsControl#PlanItems > ContentPresenter" x:DataType="tables:TableItemViewModel">
+      <Setter Property="Canvas.Left" Value="{Binding X}" />
+      <Setter Property="Canvas.Top" Value="{Binding Y}" />
+      <Setter Property="ZIndex" Value="{Binding Layer}" />
+    </Style>
+    <Style Selector="ListBox#MoveOptions > ListBoxItem" x:DataType="tables:MoveOption">
+      <Setter Property="AutomationProperties.Name" Value="{Binding Name}" />
+    </Style>
+  </UserControl.Styles>
+
+  <Panel>
+    <Grid RowDefinitions="Auto,Auto,*" Margin="16,8,16,16" RowSpacing="20">
+
+      <!-- Header: title, occupancy and bookings, editing and the zones -->
+      <Grid ColumnDefinitions="*,Auto,Auto" ColumnSpacing="16">
+        <StackPanel Spacing="4" VerticalAlignment="Center">
+          <TextBlock Text="Mesas" FontSize="{StaticResource FontSize24}" FontWeight="Bold" LetterSpacing="-0.48" />
+          <TextBlock x:Name="SummaryText" Text="{Binding Summary}" Classes="muted" TextWrapping="Wrap" />
+        </StackPanel>
+
+        <StackPanel Grid.Column="1" Orientation="Horizontal" Spacing="8" VerticalAlignment="Center">
+          <Button x:Name="EditButton" Content="Editar plano" Classes="secondary" Height="44"
+                  Command="{Binding StartEditCommand}">
+            <Button.IsVisible>
+              <MultiBinding Converter="{x:Static BoolConverters.And}">
+                <Binding Path="CanEdit" />
+                <Binding Path="!IsEditing" />
+              </MultiBinding>
+            </Button.IsVisible>
+          </Button>
+        </StackPanel>
+
+        <ListBox x:Name="ZoneTabs" Grid.Column="2" Theme="{StaticResource SegmentedControl}"
+                 ItemsSource="{Binding Zones}" SelectedItem="{Binding SelectedZone}"
+                 AutomationProperties.Name="Zona" VerticalAlignment="Center" />
+      </Grid>
+
+      <!-- Legend: the five states with how many tables of the zone are in each -->
+      <Grid Grid.Row="1" ColumnDefinitions="*,Auto" ColumnSpacing="16">
+        <ItemsControl x:Name="LegendItems" ItemsSource="{Binding Legend}" VerticalAlignment="Center"
+                      IsVisible="{Binding !IsEditing}">
+          <ItemsControl.ItemsPanel>
+            <ItemsPanelTemplate>
+              <WrapPanel ItemSpacing="16" LineSpacing="8" />
+            </ItemsPanelTemplate>
+          </ItemsControl.ItemsPanel>
+          <ItemsControl.ItemTemplate>
+            <DataTemplate x:DataType="tables:LegendItem">
+              <StackPanel Orientation="Horizontal" Spacing="8">
+                <Border Width="12" Height="12" CornerRadius="4" BorderThickness="2" VerticalAlignment="Center"
+                        BorderBrush="{Binding Kind, Converter={x:Static tables:TableConverters.Foreground}}"
+                        Background="{Binding Kind, Converter={x:Static tables:TableConverters.Background}}" />
+                <TextBlock Text="{Binding Label}" FontSize="{StaticResource FontSize13}"
+                           Foreground="{DynamicResource DarkTextSecondaryBrush}" VerticalAlignment="Center" />
+                <TextBlock Text="{Binding Count}" Classes="legend-count" FontSize="{StaticResource FontSize13}"
+                           VerticalAlignment="Center" />
+              </StackPanel>
+            </DataTemplate>
+          </ItemsControl.ItemTemplate>
+        </ItemsControl>
+
+        <!-- The edit tools take the legend's place: next to the zones they would squeeze the header. -->
+        <StackPanel x:Name="EditTools" Orientation="Horizontal" Spacing="8" IsVisible="{Binding IsEditing}">
+          <Button x:Name="ShapeButton" Content="Cambiar forma" Classes="secondary" Height="44"
+                  Command="{Binding ToggleShapeCommand}"
+                  IsEnabled="{Binding Selected, Converter={x:Static ObjectConverters.IsNotNull}}"
+                  ToolTip.Tip="Redonda o cuadrada, para la mesa seleccionada" />
+          <Button Content="Cancelar" Classes="ghost" Height="44" Command="{Binding CancelEditCommand}" />
+          <Button x:Name="SaveLayoutButton" Content="Guardar plano" Classes="primary" Height="44"
+                  Command="{Binding SaveLayoutCommand}" IsEnabled="{Binding !IsSavingLayout}" />
+        </StackPanel>
+
+        <StackPanel Grid.Column="1" Orientation="Horizontal" Spacing="4" VerticalAlignment="Center">
+          <controls:IconButton Icon="{StaticResource IconMinus}" Classes="ghost" Command="{Binding ZoomOutCommand}"
+                  AutomationProperties.Name="Alejar" ToolTip.Tip="Alejar (Ctrl + rueda)" />
+          <Button x:Name="ZoomReset" Content="{Binding ZoomText}" MinWidth="64" Height="44" Classes="ghost"
+                  Command="{Binding ResetZoomCommand}" AutomationProperties.Name="Restablecer zoom"
+                  FontFamily="{StaticResource FontMono}" />
+          <controls:IconButton Icon="{StaticResource IconPlus}" Classes="ghost" Command="{Binding ZoomInCommand}"
+                  AutomationProperties.Name="Acercar" ToolTip.Tip="Acercar (Ctrl + rueda)" />
+        </StackPanel>
+      </Grid>
+
+      <Grid Grid.Row="2" ColumnDefinitions="*,24,340">
+
+        <!-- Floor plan -->
+        <Border x:Name="PlanFrame" CornerRadius="{StaticResource Radius2xl}" ClipToBounds="True"
+                Background="{DynamicResource DarkSurfaceBrush}" BorderBrush="{DynamicResource DarkBorderSubtleBrush}"
+                BorderThickness="1" MinHeight="480">
+          <Panel>
+            <ScrollViewer x:Name="PlanScroll" HorizontalScrollBarVisibility="Auto" VerticalScrollBarVisibility="Auto"
+                          IsVisible="{Binding State, Converter={x:Static vm:WidgetStateConverters.IsReady}}">
+              <LayoutTransformControl>
+                <LayoutTransformControl.LayoutTransform>
+                  <ScaleTransform ScaleX="{Binding Zoom}" ScaleY="{Binding Zoom}" />
+                </LayoutTransformControl.LayoutTransform>
+                <Panel x:Name="PlanSurface" Width="{Binding PlanWidth}" Height="{Binding PlanHeight}"
+                       Background="Transparent" Focusable="False"
+                       AutomationProperties.Name="Plano del salón">
+                  <controls:DotGrid DotBrush="{DynamicResource DarkBorderSubtleBrush}" Spacing="24" />
+                  <ItemsControl x:Name="PlanItems" ItemsSource="{Binding VisibleTables}">
+                    <ItemsControl.ItemsPanel>
+                      <ItemsPanelTemplate>
+                        <Canvas />
+                      </ItemsPanelTemplate>
+                    </ItemsControl.ItemsPanel>
+                    <ItemsControl.ItemTemplate>
+                      <DataTemplate x:DataType="tables:TableItemViewModel">
+                        <Button Classes="table" Width="{Binding Width}" Height="{Binding Height}"
+                                Command="{Binding $parent[UserControl].((tables:TablesViewModel)DataContext).SelectCommand}"
+                                CommandParameter="{Binding}"
+                                AutomationProperties.Name="{Binding AccessibleName}"
+                                ToolTip.Tip="{Binding AccessibleName}">
+                          <Panel x:Name="Body">
+                            <!-- Selection ring: a gap of the page colour, then ember -->
+                            <Border Margin="-7" CornerRadius="21" BorderThickness="3"
+                                    BorderBrush="{DynamicResource BrandEmberBrush}">
+                              <Border.IsVisible>
+                                <MultiBinding Converter="{x:Static BoolConverters.And}">
+                                  <Binding Path="IsSelected" />
+                                  <Binding Path="IsSquare" />
+                                </MultiBinding>
+                              </Border.IsVisible>
+                            </Border>
+                            <Ellipse Margin="-7" StrokeThickness="3" Stroke="{DynamicResource BrandEmberBrush}">
+                              <Ellipse.IsVisible>
+                                <MultiBinding Converter="{x:Static BoolConverters.And}">
+                                  <Binding Path="IsSelected" />
+                                  <Binding Path="IsRound" />
+                                </MultiBinding>
+                              </Ellipse.IsVisible>
+                            </Ellipse>
+                            <Border CornerRadius="{StaticResource RadiusXl}" BorderThickness="2" IsVisible="{Binding IsSquare}"
+                                    BorderBrush="{Binding Kind, Converter={x:Static tables:TableConverters.Foreground}}"
+                                    Background="{Binding Kind, Converter={x:Static tables:TableConverters.Background}}" />
+                            <Ellipse StrokeThickness="2" IsVisible="{Binding IsRound}"
+                                     Stroke="{Binding Kind, Converter={x:Static tables:TableConverters.Foreground}}"
+                                     Fill="{Binding Kind, Converter={x:Static tables:TableConverters.Background}}" />
+                            <StackPanel Spacing="2" HorizontalAlignment="Center" VerticalAlignment="Center">
+                              <!-- Names such as "Barra 1" shrink to fit a small round table instead of being cut. -->
+                              <Viewbox StretchDirection="DownOnly" MaxWidth="{Binding NumberWidth}">
+                                <TextBlock Text="{Binding Number}" FontSize="{StaticResource FontSize20}" FontWeight="Bold"
+                                           Foreground="{Binding Kind, Converter={x:Static tables:TableConverters.Foreground}}" />
+                              </Viewbox>
+                              <TextBlock Text="{Binding Detail}" Classes="mono" FontSize="{StaticResource FontSize12}"
+                                         HorizontalAlignment="Center" Opacity="0.85"
+                                         IsVisible="{Binding Detail, Converter={x:Static StringConverters.IsNotNullOrEmpty}}"
+                                         Foreground="{Binding Kind, Converter={x:Static tables:TableConverters.Foreground}}" />
+                            </StackPanel>
+                            <!-- Resize handle, on the selected table while editing -->
+                            <Border x:Name="ResizeHandle" Width="16" Height="16" Margin="0,0,-6,-6"
+                                    HorizontalAlignment="Right" VerticalAlignment="Bottom" CornerRadius="4"
+                                    Background="{DynamicResource BrandEmberBrush}" Cursor="BottomRightCorner"
+                                    ToolTip.Tip="Arrastra para cambiar el tamaño">
+                              <Border.IsVisible>
+                                <MultiBinding Converter="{x:Static BoolConverters.And}">
+                                  <Binding Path="IsSelected" />
+                                  <Binding Path="$parent[UserControl].((tables:TablesViewModel)DataContext).IsEditing" />
+                                </MultiBinding>
+                              </Border.IsVisible>
+                            </Border>
+                          </Panel>
+                        </Button>
+                      </DataTemplate>
+                    </ItemsControl.ItemTemplate>
+                  </ItemsControl>
+                </Panel>
+              </LayoutTransformControl>
+            </ScrollViewer>
+
+            <!-- Editing hint -->
+            <Border IsVisible="{Binding IsEditing}" IsHitTestVisible="False" HorizontalAlignment="Left" VerticalAlignment="Bottom" Margin="16"
+                    Padding="12,8" CornerRadius="{StaticResource RadiusMd}"
+                    Background="{DynamicResource DarkSurfaceRaisedBrush}">
+              <StackPanel Spacing="4">
+                <TextBlock Text="Arrastra las mesas para moverlas y la esquina para cambiar su tamaño."
+                           FontSize="{StaticResource FontSize13}" Foreground="{DynamicResource DarkTextSecondaryBrush}" />
+                <TextBlock x:Name="EditErrorText" Text="{Binding EditError}" FontSize="{StaticResource FontSize13}"
+                           Foreground="{DynamicResource StateLateFgBrush}" TextWrapping="Wrap"
+                           IsVisible="{Binding EditError, Converter={x:Static ObjectConverters.IsNotNull}}" />
+              </StackPanel>
+            </Border>
+
+            <!-- Loading, empty, error and offline -->
+            <StackPanel x:Name="PlanStatus" HorizontalAlignment="Center" VerticalAlignment="Center" Spacing="8"
+                        MaxWidth="320" IsVisible="{Binding State, Converter={x:Static vm:WidgetStateConverters.IsNotReady}}">
+              <TextBlock Text="{x:Static vm:WidgetMessages.Loading}" Classes="muted" HorizontalAlignment="Center"
+                         IsVisible="{Binding State, Converter={x:Static vm:WidgetStateConverters.IsLoading}}" />
+              <StackPanel Spacing="8" IsVisible="{Binding State, Converter={x:Static vm:WidgetStateConverters.IsEmpty}}">
+                <TextBlock Text="Todavía no hay mesas" FontWeight="SemiBold" HorizontalAlignment="Center" />
+                <TextBlock Text="Las mesas que des de alta en el restaurante aparecerán aquí." Classes="muted"
+                           TextAlignment="Center" TextWrapping="Wrap" />
+              </StackPanel>
+              <StackPanel Spacing="8" IsVisible="{Binding State, Converter={x:Static vm:WidgetStateConverters.IsFailure}}">
+                <TextBlock Text="{Binding State, Converter={x:Static vm:WidgetStateConverters.FailureTitle}}"
+                           FontWeight="SemiBold" HorizontalAlignment="Center" />
+                <TextBlock Text="{Binding ErrorMessage}" Classes="muted" TextAlignment="Center" TextWrapping="Wrap" />
+                <Button x:Name="PlanRetry" Content="Reintentar" HorizontalAlignment="Center"
+                        Command="{Binding RetryCommand}" />
+              </StackPanel>
+            </StackPanel>
+          </Panel>
+        </Border>
+
+        <!-- Detail of the selected table -->
+        <Border x:Name="DetailPanel" Grid.Column="2" DataContext="{Binding Detail}" x:DataType="tables:TableDetailViewModel"
+                Background="{DynamicResource DarkSurfaceBrush}" BorderBrush="{DynamicResource DarkBorderSubtleBrush}"
+                BorderThickness="1" CornerRadius="{StaticResource Radius2xl}" ClipToBounds="True">
+          <Panel>
+            <StackPanel IsVisible="{Binding !HasTable}" VerticalAlignment="Center" Margin="20,32" Spacing="8">
+              <TextBlock Text="Elige una mesa" FontSize="{StaticResource FontSize15}" FontWeight="SemiBold"
+                         HorizontalAlignment="Center" />
+              <TextBlock Text="Pulsa una mesa del plano, o recorre el plano con las flechas y pulsa Intro."
+                         Classes="muted" TextAlignment="Center" TextWrapping="Wrap" MaxWidth="240" />
+            </StackPanel>
+
+            <Grid RowDefinitions="Auto,*,Auto" IsVisible="{Binding HasTable}">
+              <Border BorderBrush="{DynamicResource DarkBorderSubtleBrush}" BorderThickness="0,0,0,1" Padding="20">
+                <StackPanel Spacing="10">
+                  <Grid ColumnDefinitions="*,Auto" ColumnSpacing="12">
+                    <TextBlock x:Name="DetailTitle" Text="{Binding Title}" FontSize="{StaticResource FontSize20}"
+                               FontWeight="Bold" TextTrimming="CharacterEllipsis" VerticalAlignment="Center" />
+                    <controls:StatusBadge x:Name="DetailBadge" Grid.Column="1" Kind="{Binding Kind}" Text="{Binding StateLabel}"
+                                          FontSize="{StaticResource FontSize12}" Padding="10,4"
+                                          IsVisible="{Binding State, Converter={x:Static vm:WidgetStateConverters.IsReady}}" />
+                  </Grid>
+                  <TextBlock x:Name="DetailMeta" Text="{Binding Meta}" Classes="muted" TextWrapping="Wrap" />
+                </StackPanel>
+              </Border>
+
+              <Panel Grid.Row="1">
+                <!-- Dishes of the open bill -->
+                <Grid RowDefinitions="*,Auto" Margin="20,8,20,0">
+                  <Grid.IsVisible>
+                    <MultiBinding Converter="{x:Static BoolConverters.And}">
+                      <Binding Path="HasOrder" />
+                      <Binding Path="State" Converter="{x:Static vm:WidgetStateConverters.IsReady}" />
+                    </MultiBinding>
+                  </Grid.IsVisible>
+                  <ScrollViewer HorizontalScrollBarVisibility="Disabled">
+                    <ItemsControl x:Name="DetailLines" ItemsSource="{Binding Lines}">
+                      <ItemsControl.ItemTemplate>
+                        <DataTemplate x:DataType="tables:TableLine">
+                          <Border BorderBrush="{DynamicResource DarkBorderSubtleBrush}" BorderThickness="0,0,0,1" Padding="0,10">
+                            <Grid ColumnDefinitions="32,*,Auto" ColumnSpacing="8">
+                              <TextBlock Text="{Binding Quantity}" Classes="mono faint" />
+                              <TextBlock Grid.Column="1" Text="{Binding Name}" TextWrapping="Wrap" />
+                              <TextBlock Grid.Column="2" Text="{Binding Price}" Classes="mono"
+                                         Foreground="{DynamicResource DarkTextSecondaryBrush}" />
+                            </Grid>
+                          </Border>
+                        </DataTemplate>
+                      </ItemsControl.ItemTemplate>
+                    </ItemsControl>
+                  </ScrollViewer>
+                  <Grid Grid.Row="1" ColumnDefinitions="*,Auto" Margin="0,16,0,8">
+                    <TextBlock Text="Total (IVA incl.)" Classes="muted" VerticalAlignment="Bottom" />
+                    <TextBlock x:Name="DetailTotal" Grid.Column="1" Text="{Binding TotalText}" Classes="mono"
+                               FontSize="{StaticResource FontSize24}" FontWeight="SemiBold" />
+                  </Grid>
+                </Grid>
+
+                <!-- No open bill -->
+                <StackPanel x:Name="DetailEmpty" VerticalAlignment="Center" Margin="20,32" Spacing="8">
+                  <StackPanel.IsVisible>
+                    <MultiBinding Converter="{x:Static BoolConverters.And}">
+                      <Binding Path="!HasOrder" />
+                      <Binding Path="State" Converter="{x:Static vm:WidgetStateConverters.IsReady}" />
+                    </MultiBinding>
+                  </StackPanel.IsVisible>
+                  <TextBlock Text="{Binding EmptyTitle}" FontSize="{StaticResource FontSize15}" FontWeight="SemiBold"
+                             HorizontalAlignment="Center" />
+                  <TextBlock Text="{Binding EmptyText}" Classes="muted" TextAlignment="Center" TextWrapping="Wrap"
+                             MaxWidth="240" />
+                </StackPanel>
+
+                <!-- Loading and failure -->
+                <StackPanel VerticalAlignment="Center" Margin="20,32" Spacing="8"
+                            IsVisible="{Binding State, Converter={x:Static vm:WidgetStateConverters.IsNotReady}}">
+                  <TextBlock Text="{x:Static vm:WidgetMessages.Loading}" Classes="muted" HorizontalAlignment="Center"
+                             IsVisible="{Binding State, Converter={x:Static vm:WidgetStateConverters.IsLoading}}" />
+                  <StackPanel Spacing="8" IsVisible="{Binding State, Converter={x:Static vm:WidgetStateConverters.IsFailure}}">
+                    <TextBlock Text="{Binding State, Converter={x:Static vm:WidgetStateConverters.FailureTitle}}"
+                               FontWeight="SemiBold" HorizontalAlignment="Center" />
+                    <TextBlock Text="{Binding ErrorMessage}" Classes="muted" TextAlignment="Center" TextWrapping="Wrap" />
+                    <Button x:Name="DetailRetry" Content="Reintentar" HorizontalAlignment="Center"
+                            Command="{Binding RetryCommand}" />
+                  </StackPanel>
+                </StackPanel>
+              </Panel>
+
+              <!-- Actions -->
+              <Border Grid.Row="2" BorderBrush="{DynamicResource DarkBorderSubtleBrush}" BorderThickness="0,1,0,0"
+                      Padding="20,16,20,20"
+                      IsVisible="{Binding State, Converter={x:Static vm:WidgetStateConverters.IsReady}}">
+                <Grid RowDefinitions="Auto,Auto,Auto" RowSpacing="10">
+                  <Button x:Name="PrimaryAction" Classes="primary large"
+                          HorizontalAlignment="Stretch" HorizontalContentAlignment="Center"
+                          Content="{Binding PrimaryLabel}"
+                          Command="{Binding $parent[UserControl].((tables:TablesViewModel)DataContext).PrimaryCommand}"
+                          IsVisible="{Binding PrimaryLabel, Converter={x:Static StringConverters.IsNotNullOrEmpty}}" />
+                  <UniformGrid Grid.Row="1" Rows="1" ColumnSpacing="10"
+                               IsVisible="{Binding ShowsTableActions}">
+                    <Button x:Name="AddDishesAction" Classes="secondary" Height="44" Content="Añadir platos"
+                            Command="{Binding $parent[UserControl].((tables:TablesViewModel)DataContext).AddDishesCommand}"
+                            IsVisible="{Binding ShowsAddDishes}" />
+                    <Button x:Name="MoveAction" Classes="secondary" Height="44" Content="Mover mesa"
+                            Command="{Binding $parent[UserControl].((tables:TablesViewModel)DataContext).MoveCommand}" />
+                  </UniformGrid>
+                  <TextBlock x:Name="ActionErrorText" Grid.Row="2" TextWrapping="Wrap"
+                             FontSize="{StaticResource FontSize13}" Foreground="{DynamicResource StateLateFgBrush}"
+                             Text="{Binding $parent[UserControl].((tables:TablesViewModel)DataContext).ActionError}"
+                             IsVisible="{Binding $parent[UserControl].((tables:TablesViewModel)DataContext).ActionError, Converter={x:Static ObjectConverters.IsNotNull}}" />
+                </Grid>
+              </Border>
+            </Grid>
+          </Panel>
+        </Border>
+      </Grid>
+    </Grid>
+
+    <!-- Abrir mesa -->
+    <controls:ModalDialog x:Name="OpenTableDialog" DataContext="{Binding OpenDialog}" x:DataType="tables:OpenTableDialogViewModel"
+                          Title="{Binding Title}" IsVisible="{Binding IsOpen}">
+      <StackPanel Spacing="12">
+        <TextBlock Text="¿Cuántos comensales se sientan?" Classes="secondary" />
+        <StackPanel Orientation="Horizontal" Spacing="16" HorizontalAlignment="Center">
+          <controls:IconButton Icon="{StaticResource IconMinus}" Width="56" Height="56" Classes="outline" Command="{Binding LessCommand}"
+                  AutomationProperties.Name="Un comensal menos" />
+          <TextBlock x:Name="GuestCount" Text="{Binding Guests}" Classes="mono" MinWidth="64" TextAlignment="Center"
+                     FontSize="{StaticResource FontSize32}" FontWeight="SemiBold" VerticalAlignment="Center"
+                     Foreground="{DynamicResource DarkTextBrush}" />
+          <controls:IconButton Icon="{StaticResource IconPlus}" Width="56" Height="56" Classes="outline" Command="{Binding MoreCommand}"
+                  AutomationProperties.Name="Un comensal más" />
+        </StackPanel>
+        <TextBlock Text="{Binding Error}" Foreground="{DynamicResource StateLateFgBrush}" TextWrapping="Wrap"
+                   IsVisible="{Binding Error, Converter={x:Static ObjectConverters.IsNotNull}}" />
+      </StackPanel>
+      <controls:ModalDialog.Actions>
+        <StackPanel Orientation="Horizontal" Spacing="12">
+          <Button Classes="ghost" Content="Cancelar" Command="{Binding CancelCommand}" />
+          <Button x:Name="ConfirmOpen" Classes="primary" Content="Abrir mesa" Command="{Binding ConfirmCommand}" />
+        </StackPanel>
+      </controls:ModalDialog.Actions>
+    </controls:ModalDialog>
+
+    <!-- Mover mesa -->
+    <controls:ModalDialog x:Name="MoveTableDialog" DataContext="{Binding MoveDialog}" x:DataType="tables:MoveTableDialogViewModel"
+                          Title="{Binding Title}" IsVisible="{Binding IsOpen}">
+      <StackPanel Spacing="12">
+        <TextBlock Text="El pedido y los avisos pasan a la mesa que elijas; esta queda por limpiar."
+                   Classes="secondary" TextWrapping="Wrap" />
+        <ListBox x:Name="MoveOptions" ItemsSource="{Binding Options}" SelectedItem="{Binding Target}" MaxHeight="320"
+                 Background="Transparent" ItemContainerTheme="{StaticResource DataTableRow}"
+                 IsVisible="{Binding HasOptions}" AutomationProperties.Name="Mesas libres">
+          <ListBox.ItemTemplate>
+            <DataTemplate x:DataType="tables:MoveOption">
+              <StackPanel Spacing="2" Margin="0,4">
+                <TextBlock Text="{Binding Name}" FontWeight="SemiBold" Foreground="{DynamicResource DarkTextBrush}" />
+                <TextBlock Text="{Binding Detail}" Classes="muted" FontSize="{StaticResource FontSize13}" />
+              </StackPanel>
+            </DataTemplate>
+          </ListBox.ItemTemplate>
+        </ListBox>
+        <TextBlock Text="No hay ninguna mesa libre ahora mismo." Classes="muted" IsVisible="{Binding !HasOptions}" />
+        <TextBlock Text="{Binding Error}" Foreground="{DynamicResource StateLateFgBrush}" TextWrapping="Wrap"
+                   IsVisible="{Binding Error, Converter={x:Static ObjectConverters.IsNotNull}}" />
+      </StackPanel>
+      <controls:ModalDialog.Actions>
+        <StackPanel Orientation="Horizontal" Spacing="12">
+          <Button Classes="ghost" Content="Cancelar" Command="{Binding CancelCommand}" />
+          <Button x:Name="ConfirmMove" Classes="primary" Content="Mover" Command="{Binding ConfirmCommand}" />
+        </StackPanel>
+      </controls:ModalDialog.Actions>
+    </controls:ModalDialog>
+  </Panel>
+</UserControl>

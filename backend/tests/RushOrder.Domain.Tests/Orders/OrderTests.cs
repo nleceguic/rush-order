@@ -368,5 +368,30 @@ public sealed class OrderTests
         order.Total.Amount.Should().Be(13m);
     }
 
+    // ── MoveToTable ────────────────────────────────────────────────────────────
+
+    [Fact]
+    public void MoveToTable_OpenOrder_ChangesTable()
+    {
+        var order = new OrderBuilder().Build();
+        var newTable = Guid.NewGuid();
+
+        order.MoveToTable(newTable);
+
+        order.TableId.Should().Be(newTable);
+    }
+
+    [Fact]
+    public void MoveToTable_PaidOrder_Throws()
+    {
+        var order = new OrderBuilder().Build();
+        order.AddItem(Guid.NewGuid(), "A", new Money(5m, "EUR"), 1);
+        order.Pay();
+
+        var act = () => order.MoveToTable(Guid.NewGuid());
+
+        act.Should().Throw<InvalidOperationException>();
+    }
+
     private static decimal Dec(string value) => decimal.Parse(value, CultureInfo.InvariantCulture);
 }

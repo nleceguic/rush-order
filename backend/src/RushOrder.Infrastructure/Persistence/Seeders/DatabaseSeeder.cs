@@ -99,29 +99,46 @@ public sealed class DatabaseSeeder
         await ctx.SaveChangesAsync(ct);
         var restaurantId = restaurant.Id;
 
-        // ── 3. Tables — 3 zones × 5 tables ──────────────────────────────────
-        string[] zones    = ["Terraza", "Interior", "Privado"];
-        int[]    capacities = [2, 2, 4, 4, 6];
+        // ── 3. Tables — Salón as drawn in the floor plan design, Terraza, Barra ──
+        // Positions and sizes are floor plan units: pixels at 100 % zoom.
+        (string Name, int Capacity, string Zone, double X, double Y, double W, double H, TableShape Shape)[] layout =
+        [
+            ("Mesa 1",  2, "Salón",    60,  80, 100,  96, TableShape.Square),
+            ("Mesa 2",  2, "Salón",   200,  80, 100,  96, TableShape.Square),
+            ("Mesa 3",  4, "Salón",   340,  80, 100,  96, TableShape.Square),
+            ("Mesa 4",  2, "Salón",   480,  80, 100,  96, TableShape.Square),
+            ("Mesa 5",  6, "Salón",    60, 272, 140, 108, TableShape.Square),
+            ("Mesa 6",  6, "Salón",   260, 272, 140, 108, TableShape.Square),
+            ("Mesa 7",  4, "Salón",   460, 272, 140, 108, TableShape.Square),
+            ("Mesa 8",  4, "Salón",   660, 272, 120, 108, TableShape.Round),
+            ("Mesa 9",  8, "Salón",    60, 476, 180, 122, TableShape.Square),
+            ("Mesa 10", 4, "Salón",   300, 476, 110, 108, TableShape.Round),
+            ("Mesa 11", 4, "Salón",   470, 476, 110, 108, TableShape.Round),
+            ("Mesa 12", 6, "Salón",   640, 476, 140, 122, TableShape.Square),
+            ("Mesa 13", 2, "Terraza",  60,  80, 100, 100, TableShape.Round),
+            ("Mesa 14", 2, "Terraza", 220,  80, 100, 100, TableShape.Round),
+            ("Mesa 15", 4, "Terraza", 380,  80, 140,  96, TableShape.Square),
+            ("Mesa 16", 4, "Terraza",  60, 272, 140,  96, TableShape.Square),
+            ("Mesa 17", 4, "Terraza", 260, 272, 140,  96, TableShape.Square),
+            ("Mesa 18", 6, "Terraza", 460, 272, 180, 108, TableShape.Square),
+            ("Barra 1", 2, "Barra",    60,  80,  80,  80, TableShape.Round),
+            ("Barra 2", 2, "Barra",   180,  80,  80,  80, TableShape.Round),
+            ("Barra 3", 2, "Barra",   300,  80,  80,  80, TableShape.Round),
+            ("Barra 4", 2, "Barra",   420,  80,  80,  80, TableShape.Round),
+        ];
         var tables = new List<Table>();
 
-        for (var z = 0; z < 3; z++)
+        foreach (var t in layout)
         {
-            for (var t = 0; t < 5; t++)
-            {
-                var table = Table.Create(
-                    tenantId, restaurantId,
-                    name:     $"Mesa {z * 5 + t + 1}",
-                    capacity: capacities[t],
-                    zone:     zones[z]);
-                table.SetPosition(t * 150d, z * 200d);
+            var table = Table.Create(tenantId, restaurantId, t.Name, t.Capacity, t.Zone);
+            table.SetLayout(t.X, t.Y, t.W, t.H, t.Shape);
 
-                // Mesa 1 keeps a stable QR code so the PWA's demo/no-scan fallback
-                // route (VITE_RESTAURANT_ID) doesn't go stale across reseeds.
-                if (z == 0 && t == 0)
-                    table.SetQrCode("DEMOTABLE001", "https://menu.rushorder.app/t/DEMOTABLE001");
+            // Mesa 1 keeps a stable QR code so the PWA's demo/no-scan fallback
+            // route (VITE_RESTAURANT_ID) doesn't go stale across reseeds.
+            if (t.Name == "Mesa 1")
+                table.SetQrCode("DEMOTABLE001", "https://menu.rushorder.app/t/DEMOTABLE001");
 
-                tables.Add(table);
-            }
+            tables.Add(table);
         }
 
         await ctx.Tables.AddRangeAsync(tables, ct);
@@ -191,8 +208,43 @@ public sealed class DatabaseSeeder
         await ctx.SaveChangesAsync(ct);
 
         // ── 7. Sample orders in 5 different states ───────────────────────────
-        var sampleOrders = CreateSampleOrders(tenantId, restaurantId, tables, products, users[2].Id);
+        Table Named(string name) => tables.Single(t => t.Name == name);
+        var waiterId = users[2].Id;
+
+        // Seat the guests of the open orders before the orders exist, as it happens in the room.
+        Named("Mesa 2").Open(2, waiterId);
+        Named("Mesa 4").Open(2, waiterId);
+        Named("Mesa 5").Open(5, waiterId);
+        Named("Mesa 7").Open(4, waiterId);
+        Named("Mesa 8").Open(3, waiterId);
+        Named("Mesa 11").Open(4, waiterId);
+        Named("Mesa 6").MarkCleaning();
+
+        var sampleOrders = CreateSampleOrders(tenantId, restaurantId, Named, products, waiterId);
         await ctx.Orders.AddRangeAsync(sampleOrders, ct);
+
+        // ── 8. Floor activity: a bill request and tonight's bookings ─────────
+        await ctx.TableServiceRequests.AddAsync(TableServiceRequest.Create(
+            tenantId, restaurantId, Named("Mesa 7").Id, TableServiceRequestType.RequestBill), ct);
+
+        var now = DateTimeOffset.UtcNow;
+        (string Table, string Guest, int Party, int InMinutes)[] bookings =
+        [
+            ("Mesa 12", "Elena Ruiz",   6, 30),
+            ("Mesa 3",  "Jordi Vidal",  4, 45),
+            ("Mesa 9",  "Marta Gómez",  8, 60),
+        ];
+        foreach (var b in bookings)
+        {
+            var reservation = Reservation.Create(
+                tenantId, restaurantId, b.Guest, null, "+34600000000", b.Party,
+                now.AddMinutes(b.InMinutes), $"DEMO{b.InMinutes:D2}");
+            reservation.Confirm();
+            reservation.AssignTable(Named(b.Table).Id);
+            Named(b.Table).MarkReserved();
+            await ctx.Reservations.AddAsync(reservation, ct);
+        }
+
         await ctx.SaveChangesAsync(ct);
 
         await EnsureDemoTerminalAsync(ctx, ct);
@@ -328,21 +380,21 @@ public sealed class DatabaseSeeder
 
     private static List<Order> CreateSampleOrders(
         Guid tenantId, Guid restaurantId,
-        List<Table> tables, List<Product> products,
+        Func<string, Table> table, List<Product> products,
         Guid waiterId)
     {
         var orders = new List<Order>();
 
-        // 1. PENDING — Mesa 1, 2 items
-        var o1 = Order.Create(tenantId, restaurantId, tables[0].Id, 1,
+        // 1. PENDING — Mesa 2, 2 items
+        var o1 = Order.Create(tenantId, restaurantId, table("Mesa 2").Id, 1,
             OrderSource.QR, 0.10m, "EUR", waiterId: waiterId,
             notes: "Sin gluten en todo");
         o1.AddItem(products[2].Id, products[2].Name, products[2].Price, 1);  // Gazpacho
         o1.AddItem(products[3].Id, products[3].Name, products[3].Price, 2);  // Tabla ibéricos x2
         orders.Add(o1);
 
-        // 2. CONFIRMED — Mesa 2, 3 items
-        var o2 = Order.Create(tenantId, restaurantId, tables[1].Id, 2, OrderSource.Manual, 0.10m, "EUR");
+        // 2. CONFIRMED — Mesa 4, 3 items
+        var o2 = Order.Create(tenantId, restaurantId, table("Mesa 4").Id, 2, OrderSource.Manual, 0.10m, "EUR");
         var croquetas = products[1].PriceSelection([products[1].OptionGroups[0].Options[0].Id]);
         o2.AddItem(products[1].Id, products[1].Name, croquetas.UnitPrice, 1, modifiers: croquetas.Modifiers, optionIds: croquetas.OptionIds);
         o2.AddItem(products[4].Id, products[4].Name, products[4].Price, 2);  // Paella x2 pers
@@ -350,8 +402,8 @@ public sealed class DatabaseSeeder
         o2.Confirm();
         orders.Add(o2);
 
-        // 3. PREPARING — Mesa 3, 2 items
-        var o3 = Order.Create(tenantId, restaurantId, tables[2].Id, 3, OrderSource.QR, 0.10m, "EUR");
+        // 3. PREPARING — Mesa 5, 2 items
+        var o3 = Order.Create(tenantId, restaurantId, table("Mesa 5").Id, 3, OrderSource.QR, 0.10m, "EUR");
         o3.AddItem(products[6].Id, products[6].Name, products[6].Price, 1);  // Pulpo
         var entrecot = products[9].PriceSelection(products[9].OptionGroups.Take(2).Select(g => g.Options[1].Id).ToList());
         o3.AddItem(products[9].Id, products[9].Name, entrecot.UnitPrice, 1, modifiers: entrecot.Modifiers, optionIds: entrecot.OptionIds);
@@ -359,8 +411,8 @@ public sealed class DatabaseSeeder
         o3.StartPreparation();
         orders.Add(o3);
 
-        // 4. READY — Mesa 4, 2 items
-        var o4 = Order.Create(tenantId, restaurantId, tables[3].Id, 4, OrderSource.QR, 0.10m, "EUR");
+        // 4. READY — Mesa 7, 2 items
+        var o4 = Order.Create(tenantId, restaurantId, table("Mesa 7").Id, 4, OrderSource.QR, 0.10m, "EUR");
         o4.AddItem(products[12].Id, products[12].Name, products[12].Price, 2);  // Crema catalana x2
         o4.AddItem(products[19].Id, products[19].Name, products[19].Price, 2);  // Zumo x2
         o4.Confirm();
@@ -368,8 +420,8 @@ public sealed class DatabaseSeeder
         o4.MarkReady();
         orders.Add(o4);
 
-        // 5. PAID — Mesa 5, 3 items (full lifecycle)
-        var o5 = Order.Create(tenantId, restaurantId, tables[4].Id, 5, OrderSource.QR, 0.10m, "EUR");
+        // 5. PAID — Mesa 6, 3 items (full lifecycle)
+        var o5 = Order.Create(tenantId, restaurantId, table("Mesa 6").Id, 5, OrderSource.QR, 0.10m, "EUR");
         o5.AddItem(products[0].Id,  products[0].Name,  products[0].Price,  2);  // Pan con tomate x2
         o5.AddItem(products[7].Id,  products[7].Name,  products[7].Price,  1);  // Cordero
         o5.AddItem(products[13].Id, products[13].Name, products[13].Price, 1);  // Tarta de queso
