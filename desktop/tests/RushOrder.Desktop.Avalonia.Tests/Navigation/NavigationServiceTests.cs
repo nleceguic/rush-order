@@ -8,18 +8,19 @@ public class NavigationServiceTests
     [Fact]
     public void NavigateTo_unknown_route_resolves_to_PlaceholderViewModel_with_the_route_key()
     {
-        var nav = new NavigationService();
+        using var nav = new NavigationService();
 
         nav.NavigateTo("orders/kanban");
 
         var placeholder = Assert.IsType<PlaceholderViewModel>(nav.CurrentViewModel);
         Assert.Equal("orders/kanban", placeholder.RouteKey);
+        Assert.Equal("orders/kanban", nav.CurrentRoute);
     }
 
     [Fact]
     public void NavigateTo_raises_Navigated_with_the_new_view_model()
     {
-        var nav = new NavigationService();
+        using var nav = new NavigationService();
         object? raised = null;
         nav.Navigated += vm => raised = vm;
 
@@ -29,19 +30,42 @@ public class NavigationServiceTests
     }
 
     [Fact]
-    public void NavigateTo_disposes_the_outgoing_view_model_when_it_implements_IDisposable()
+    public void A_screen_is_built_once_and_kept_when_navigating_away()
     {
-        var nav = new NavigationService();
-        var disposableVm = new DisposableFakeViewModel();
-        nav.Register("current", _ => disposableVm);
+        using var nav = new NavigationService();
+        var built = 0;
+        var screen = new DisposableScreen();
+        nav.Register("tables", _ => { built++; return screen; });
 
-        nav.NavigateTo("current");
-        nav.NavigateTo("elsewhere");
+        nav.NavigateTo("tables");
+        nav.NavigateTo("orders");
+        nav.NavigateTo("tables");
 
-        Assert.True(disposableVm.WasDisposed);
+        Assert.Equal(1, built);
+        Assert.Same(screen, nav.CurrentViewModel);
+        Assert.False(screen.WasDisposed);
     }
 
-    private sealed class DisposableFakeViewModel : IDisposable
+    [Fact]
+    public void Disposing_the_navigation_disposes_every_screen_it_built()
+    {
+        var nav = new NavigationService();
+        var tables = new DisposableScreen();
+        var orders = new DisposableScreen();
+        nav.Register("tables", _ => tables);
+        nav.Register("orders", _ => orders);
+        nav.NavigateTo("tables");
+        nav.NavigateTo("orders");
+
+        nav.Dispose();
+
+        Assert.True(tables.WasDisposed);
+        Assert.True(orders.WasDisposed);
+        Assert.Null(nav.CurrentViewModel);
+        Assert.Throws<ObjectDisposedException>(() => nav.NavigateTo("tables"));
+    }
+
+    private sealed class DisposableScreen : IDisposable
     {
         public bool WasDisposed { get; private set; }
         public void Dispose() => WasDisposed = true;

@@ -17,6 +17,7 @@ using RushOrder.Desktop.Core.Reservations;
 using RushOrder.Desktop.Core.Session;
 using RushOrder.Desktop.Core.Storage;
 using RushOrder.Desktop.Core.Tables;
+using RushOrder.Desktop.Core.Terminals;
 
 namespace RushOrder.Desktop.Core;
 
@@ -38,6 +39,7 @@ public static class ServiceCollectionExtensions
             .Bind(configuration.GetSection(ConnectivityOptions.SectionName));
 
         services.AddSingleton<SessionState>();
+        services.AddSingleton<ITerminalCredentialStore, TerminalCredentialStore>();
         services.AddSingleton<ConnectivityService>();
         services.AddSingleton<ITokenRefresher>(sp => new TokenRefresher(
             sp.GetRequiredService<SessionState>(),
@@ -51,6 +53,7 @@ public static class ServiceCollectionExtensions
 
         var resilience = configuration.GetSection(ResilienceSection);
         services.AddApiClient<AuthApiClient>(resilience, authenticated: false);
+        services.AddApiClient<TerminalApiClient>(resilience, authenticated: false);
         services.AddApiClient<OrdersApiClient>(resilience, authenticated: true);
         services.AddApiClient<TablesApiClient>(resilience, authenticated: true);
         services.AddApiClient<MenuApiClient>(resilience, authenticated: true);
@@ -69,6 +72,7 @@ public static class ServiceCollectionExtensions
         services.AddHostedService(sp => sp.GetRequiredService<RealtimeService>());
 
         services.AddTransient<DashboardDataService>();
+        services.AddTransient<PendingOrdersCounter>();
         return services;
     }
 

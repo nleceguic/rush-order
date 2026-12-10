@@ -1,6 +1,6 @@
 namespace RushOrder.Desktop.Core.Session;
 
-public sealed record UserInfo(Guid Id, string Email, string DisplayName, string Role);
+public sealed record UserInfo(Guid Id, string Email, string DisplayName, string Initials, string Role);
 
 public sealed record RestaurantInfo(Guid Id, string Name, string? LogoUrl);
 

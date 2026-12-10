@@ -1,77 +1,28 @@
 <Window xmlns="https://github.com/avaloniaui"
         xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
         xmlns:vm="using:RushOrder.Desktop.Avalonia.ViewModels.Shell"
-        xmlns:nav="using:RushOrder.Desktop.Avalonia.Navigation"
-        xmlns:dashvm="using:RushOrder.Desktop.Avalonia.ViewModels.Dashboard"
-        xmlns:dashview="using:RushOrder.Desktop.Avalonia.Views.Dashboard"
-        xmlns:aivm="using:RushOrder.Desktop.Avalonia.ViewModels.Dashboard.AiDashboard"
-        xmlns:aiview="using:RushOrder.Desktop.Avalonia.Views.Dashboard.AiDashboard"
+        xmlns:access="using:RushOrder.Desktop.Avalonia.ViewModels.Access"
+        xmlns:accessview="using:RushOrder.Desktop.Avalonia.Views.Access"
+        xmlns:shellview="using:RushOrder.Desktop.Avalonia.Views.Shell"
         x:Class="RushOrder.Desktop.Avalonia.Views.Shell.MainWindow"
-        x:DataType="vm:MainWindowViewModel"
-        Title="Rush Order" Width="1280" Height="800"
+        x:DataType="vm:ShellViewModel"
+        Title="Rush Order" Width="1280" Height="800" MinWidth="1024" MinHeight="700"
         Icon="/Assets/logo-256.png"
         FontFamily="{StaticResource FontSans}"
         Background="{DynamicResource DarkBgBrush}">
   <Window.DataTemplates>
-    <DataTemplate DataType="nav:PlaceholderViewModel">
-      <nav:PlaceholderView />
+    <DataTemplate DataType="access:PairingViewModel">
+      <accessview:PairingView />
     </DataTemplate>
-    <DataTemplate DataType="dashvm:DashboardViewModel">
-      <dashview:DashboardView />
+    <DataTemplate DataType="access:LoginViewModel">
+      <accessview:LoginView />
     </DataTemplate>
-    <DataTemplate DataType="aivm:AiDashboardViewModel">
-      <aiview:AiDashboardView />
+    <DataTemplate DataType="access:EmailLoginViewModel">
+      <accessview:EmailLoginView />
+    </DataTemplate>
+    <DataTemplate DataType="vm:WorkspaceViewModel">
+      <shellview:WorkspaceView />
     </DataTemplate>
   </Window.DataTemplates>
-  <Grid ColumnDefinitions="220,*">
-    <Border Grid.Column="0" Background="{DynamicResource DarkSidebarBrush}">
-      <DockPanel>
-        <Border x:Name="ConnectivityCard"
-                DockPanel.Dock="Bottom"
-                Margin="{StaticResource SpaceThickness3}"
-                Padding="12,10"
-                CornerRadius="{StaticResource RadiusMd}"
-                Background="{DynamicResource DarkSurfaceBrush}"
-                BorderBrush="{DynamicResource DarkBorderSubtleBrush}"
-                BorderThickness="1"
-                DataContext="{Binding Connectivity}"
-                x:DataType="vm:ConnectivityStatusViewModel">
-          <StackPanel Orientation="Horizontal" Spacing="10">
-            <Ellipse Width="8" Height="8" VerticalAlignment="Center"
-                     Fill="{Binding Indicator, Converter={x:Static vm:ConnectivityIndicatorConverters.DotBrush}}" />
-            <StackPanel Spacing="1">
-              <TextBlock x:Name="ConnectivityLabel" Text="{Binding Label}"
-                         FontFamily="{StaticResource FontSans}" FontSize="{StaticResource FontSize13}"
-                         FontWeight="SemiBold" Foreground="{DynamicResource DarkTextBrush}" />
-              <TextBlock x:Name="ConnectivityDetail" Text="{Binding Detail}"
-                         FontFamily="{StaticResource FontSans}" FontSize="{StaticResource FontSize12}"
-                         Foreground="{DynamicResource DarkTextMutedBrush}" />
-            </StackPanel>
-          </StackPanel>
-        </Border>
-        <ItemsControl ItemsSource="{Binding NavItems}">
-          <ItemsControl.ItemTemplate>
-            <DataTemplate x:DataType="vm:NavItem">
-              <Button Command="{Binding $parent[ItemsControl].((vm:MainWindowViewModel)DataContext).SelectNavCommand}"
-                      CommandParameter="{Binding}"
-                      HorizontalContentAlignment="Left"
-                      HorizontalAlignment="Stretch"
-                      Padding="16"
-                      Background="Transparent"
-                      BorderThickness="0">
-                <StackPanel Orientation="Horizontal" Spacing="{StaticResource Space2}">
-                  <TextBlock Text="{Binding Icon}" Foreground="{DynamicResource DarkTextBrush}" />
-                  <TextBlock Text="{Binding Label}"
-                             FontFamily="{StaticResource FontSans}"
-                             FontSize="{StaticResource FontSize12}"
-                             Foreground="{DynamicResource DarkTextBrush}" />
-                </StackPanel>
-              </Button>
-            </DataTemplate>
-          </ItemsControl.ItemTemplate>
-        </ItemsControl>
-      </DockPanel>
-    </Border>
-    <ContentControl Grid.Column="1" Content="{Binding CurrentContent}" Margin="16" />
-  </Grid>
+  <ContentControl Content="{Binding Current}" />
 </Window>

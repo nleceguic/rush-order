@@ -1,0 +1,58 @@
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:vm="using:RushOrder.Desktop.Avalonia.ViewModels.Access"
+             xmlns:core="using:RushOrder.Desktop.Core.Auth"
+             xmlns:views="using:RushOrder.Desktop.Avalonia.Views.Access"
+             x:Class="RushOrder.Desktop.Avalonia.Views.Access.PairingView"
+             x:DataType="vm:PairingViewModel">
+  <ScrollViewer>
+    <Border Classes="card" Width="440" Padding="40" Margin="48"
+            HorizontalAlignment="Center" VerticalAlignment="Center">
+      <StackPanel Spacing="28">
+        <StackPanel Spacing="12">
+          <StackPanel Orientation="Horizontal" Spacing="12">
+            <Image Source="/Assets/logo-256.png" Width="40" Height="40" />
+            <TextBlock Text="Rush Order" FontSize="20" FontWeight="Bold" VerticalAlignment="Center" />
+          </StackPanel>
+          <TextBlock Text="Emparejar este terminal" Classes="display" />
+          <TextBlock Classes="muted" TextWrapping="Wrap"
+                     Text="Un propietario o un encargado entra una vez para dar de alta el terminal. Después, el personal empieza su turno con su PIN." />
+        </StackPanel>
+
+        <!-- Step 1: who pairs it. -->
+        <views:CredentialsFormView DataContext="{Binding Credentials}"
+                                   IsVisible="{Binding $parent[UserControl].((vm:PairingViewModel)DataContext).Step, Converter={x:Static vm:PairingStepConverters.IsCredentials}}" />
+
+        <!-- Step 2: its name and restaurant. -->
+        <StackPanel x:Name="TerminalStep" Spacing="16"
+                    IsVisible="{Binding Step, Converter={x:Static vm:PairingStepConverters.IsTerminal}}">
+          <StackPanel Spacing="6">
+            <TextBlock Text="Nombre del terminal" Classes="field-label" />
+            <TextBox x:Name="TerminalNameBox" Text="{Binding TerminalName}" PlaceholderText="Sala 1"
+                     MaxLength="{x:Static vm:PairingViewModel.MaxNameLength}"
+                     AutomationProperties.Name="Nombre del terminal" />
+            <TextBlock Text="Aparece en la pantalla de acceso, para saber qué terminal es." Classes="helper" TextWrapping="Wrap" />
+          </StackPanel>
+          <StackPanel Spacing="6" IsVisible="{Binding ChoosesRestaurant}">
+            <TextBlock Text="Restaurante" Classes="field-label" />
+            <ComboBox x:Name="RestaurantBox" ItemsSource="{Binding Restaurants}" SelectedItem="{Binding SelectedRestaurant}"
+                      HorizontalAlignment="Stretch" AutomationProperties.Name="Restaurante">
+              <ComboBox.ItemTemplate>
+                <DataTemplate x:DataType="core:RestaurantDto">
+                  <TextBlock Text="{Binding Name}" />
+                </DataTemplate>
+              </ComboBox.ItemTemplate>
+            </ComboBox>
+          </StackPanel>
+          <TextBlock x:Name="PairingError" Text="{Binding Error}"
+                     IsVisible="{Binding Error, Converter={x:Static ObjectConverters.IsNotNull}}"
+                     Foreground="{DynamicResource StateLateFgBrush}" FontWeight="Medium" TextWrapping="Wrap"
+                     AutomationProperties.LiveSetting="Assertive" />
+          <Button x:Name="PairButton" Classes="primary large" HorizontalAlignment="Stretch" IsDefault="True"
+                  Content="{Binding PairLabel}" Command="{Binding PairCommand}" />
+          <Button Classes="ghost" HorizontalAlignment="Center" Content="Volver" Command="{Binding BackCommand}" />
+        </StackPanel>
+      </StackPanel>
+    </Border>
+  </ScrollViewer>
+</UserControl>

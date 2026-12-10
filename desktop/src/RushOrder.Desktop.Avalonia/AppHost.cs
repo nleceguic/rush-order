@@ -49,7 +49,7 @@ internal static class AppHost
         builder.Services.AddSerilog(dispose: true);
 
         builder.Services.AddRushOrderCore(builder.Configuration, paths);
-        builder.Services.AddDesktopUi();
+        builder.Services.AddDesktopUi(builder.Configuration);
         return builder.Build();
     }
 
@@ -65,9 +65,21 @@ internal static class AppHost
             else host.Dispose();
         }).GetAwaiter().GetResult();
 
-    private static void AddDesktopUi(this IServiceCollection services)
+    internal static void AddDesktopUi(this IServiceCollection services, IConfiguration configuration)
     {
-        services.AddSingleton<INavigationService, NavigationService>();
+        services.AddOptions<ShiftOptions>()
+            .Bind(configuration.GetSection(ShiftOptions.SectionName))
+            .Validate(o => o.IdleTimeout > TimeSpan.Zero, $"{ShiftOptions.SectionName}:IdleTimeout must be positive.")
+            .ValidateOnStart();
+
+        // One navigation, and so one set of screens, per shift: the shell disposes the scope when
+        // the shift ends, and every screen with it.
+        services.AddScoped<INavigationService>(sp =>
+        {
+            var nav = new NavigationService();
+            nav.Register(Routes.Home, _ => sp.GetRequiredService<DashboardViewModel>());
+            return nav;
+        });
 
         services.AddTransient<RevenueWidgetViewModel>();
         services.AddTransient<ActiveOrdersWidgetViewModel>();
@@ -83,6 +95,7 @@ internal static class AppHost
         services.AddTransient<AiDashboardViewModel>();
 
         services.AddSingleton<ConnectivityStatusViewModel>();
-        services.AddSingleton<MainWindowViewModel>();
+        services.AddTransient<WorkspaceViewModel>();
+        services.AddSingleton<ShellViewModel>();
     }
 }

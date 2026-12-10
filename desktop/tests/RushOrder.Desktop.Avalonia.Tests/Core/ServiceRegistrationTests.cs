@@ -108,7 +108,7 @@ public sealed class ServiceRegistrationTests : IDisposable
     {
         var provider = Provider();
         provider.GetRequiredService<SessionState>().SignIn(
-            new UserInfo(Guid.NewGuid(), "ana@rincon.es", "ana", "Manager"),
+            new UserInfo(Guid.NewGuid(), "ana@rincon.es", "Ana", "AR", "Manager"),
             new AuthTokens("access", "refresh", TestServices.Now));
         _api.OnData("api/v1/tables", Array.Empty<object>());
 
