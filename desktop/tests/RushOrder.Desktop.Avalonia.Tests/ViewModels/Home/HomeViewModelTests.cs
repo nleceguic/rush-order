@@ -62,6 +62,21 @@ public class HomeViewModelTests
     }
 
     [AvaloniaFact]
+    public async Task A_low_stock_alert_refreshes_only_needs_attention()
+    {
+        var services = new TestServices().WithEverythingEmpty();
+        using var home = services.Home(services.Realtime());
+        await Eventually.UntilAsync(() => home.Attention.State != WidgetLoadState.Loading);
+        var summary = Calls(services, "api/v1/analytics/home/summary");
+        var lowStock = Calls(services, "api/v1/analytics/home/low-stock");
+
+        await home.OnLowStockAlert(Guid.NewGuid().ToString(), "Croquetas", 4);
+
+        Assert.Equal(lowStock + 1, Calls(services, "api/v1/analytics/home/low-stock"));
+        Assert.Equal(summary, Calls(services, "api/v1/analytics/home/summary"));
+    }
+
+    [AvaloniaFact]
     public async Task New_order_opens_the_orders_screen_on_a_new_order()
     {
         var services = new TestServices().WithEverythingEmpty();
