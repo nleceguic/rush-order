@@ -12,7 +12,7 @@ namespace RushOrder.Desktop.Avalonia.Tests.Core;
 
 public class AuthorizationTests
 {
-    private const string KitchenEtaPath = "api/v1/analytics/kitchen-eta";
+    private const string KitchenPacePath = "api/v1/analytics/home/kitchen-pace";
     private const string RefreshPath = "api/v1/auth/refresh";
 
     private readonly StubApi _api = new();
@@ -25,8 +25,8 @@ public class AuthorizationTests
             new AuthTokens("old-access", "old-refresh", TestServices.Now));
 
         // Only the renewed token is accepted.
-        _api.On(KitchenEtaPath, r => r.Headers.Authorization?.Parameter == "new-access"
-            ? StubApi.Data(new { averageMinutes = 12m, sampleSize = 10 })
+        _api.On(KitchenPacePath, r => r.Headers.Authorization?.Parameter == "new-access"
+            ? StubApi.Data(new { averageMinutesToday = 12m, readyToday = 10, targetMinutes = 15, inKitchenNow = 0, overTargetNow = 0 })
             : StubApi.Status(HttpStatusCode.Unauthorized));
     }
 
@@ -35,7 +35,7 @@ public class AuthorizationTests
     {
         _session.UpdateTokens(new AuthTokens("new-access", "new-refresh", TestServices.Now));
 
-        var result = await Client().GetKitchenEtaAsync(null, TestContext.Current.CancellationToken);
+        var result = await Client().GetKitchenPaceAsync(null, TestContext.Current.CancellationToken);
 
         Assert.True(result.IsSuccess);
         Assert.Equal("new-access", _api.Requests.Single().BearerToken);
@@ -46,13 +46,13 @@ public class AuthorizationTests
     {
         AcceptRefresh();
 
-        var result = await Client().GetKitchenEtaAsync(null, TestContext.Current.CancellationToken);
+        var result = await Client().GetKitchenPaceAsync(null, TestContext.Current.CancellationToken);
 
         Assert.True(result.IsSuccess);
         Assert.Equal(1, _refreshCalls);
         Assert.Equal(new AuthTokens("new-access", "new-refresh", TestServices.Now), _session.Tokens);
         Assert.Equal(["old-access", "new-access"],
-            _api.Requests.Where(r => r.Path == KitchenEtaPath).Select(r => r.BearerToken));
+            _api.Requests.Where(r => r.Path == KitchenPacePath).Select(r => r.BearerToken));
     }
 
     [Fact]
@@ -63,10 +63,10 @@ public class AuthorizationTests
         var client = Client();
 
         var calls = Enumerable.Range(0, 5)
-            .Select(_ => client.GetKitchenEtaAsync(null, TestContext.Current.CancellationToken))
+            .Select(_ => client.GetKitchenPaceAsync(null, TestContext.Current.CancellationToken))
             .ToList();
         // Let every call hit its 401 and queue on the refresh before it completes.
-        await WaitUntil(() => _api.Requests.Count(r => r.Path == KitchenEtaPath) == 5);
+        await WaitUntil(() => _api.Requests.Count(r => r.Path == KitchenPacePath) == 5);
         release.SetResult();
         var results = await Task.WhenAll(calls);
 
@@ -83,7 +83,7 @@ public class AuthorizationTests
             return StubApi.Status(HttpStatusCode.Unauthorized, "Refresh token revoked.");
         });
 
-        var result = await Client().GetKitchenEtaAsync(null, TestContext.Current.CancellationToken);
+        var result = await Client().GetKitchenPaceAsync(null, TestContext.Current.CancellationToken);
 
         Assert.Equal(ApiErrorKind.Unauthorized, result.Error!.Kind);
         Assert.False(_session.IsAuthenticated);
@@ -95,7 +95,7 @@ public class AuthorizationTests
     {
         _session.SignOut();
 
-        var result = await Client().GetKitchenEtaAsync(null, TestContext.Current.CancellationToken);
+        var result = await Client().GetKitchenPaceAsync(null, TestContext.Current.CancellationToken);
 
         Assert.Equal(ApiErrorKind.Unauthorized, result.Error!.Kind);
         Assert.Null(_api.Requests.Single().BearerToken);

@@ -1,0 +1,371 @@
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:controls="using:RushOrder.Desktop.Avalonia.Controls"
+             xmlns:vm="using:RushOrder.Desktop.Avalonia.ViewModels"
+             xmlns:home="using:RushOrder.Desktop.Avalonia.ViewModels.Home"
+             x:Class="RushOrder.Desktop.Avalonia.Views.Home.HomeView"
+             x:DataType="home:HomeViewModel">
+
+  <UserControl.Styles>
+    <!-- Text links in card headers and rows: ember text, no outline, still 44 px tall to hit. -->
+    <Style Selector="Button.link">
+      <Setter Property="Foreground" Value="{DynamicResource BrandEmberLinkBrush}" />
+      <Setter Property="BorderThickness" Value="0" />
+      <Setter Property="Padding" Value="8,0" />
+      <Setter Property="FontWeight" Value="Medium" />
+      <Setter Property="Margin" Value="0,-8,-8,-8" />
+    </Style>
+    <Style Selector="Button.link:pointerover">
+      <Setter Property="Background" Value="Transparent" />
+      <Setter Property="Foreground" Value="{DynamicResource BrandEmberRingBrush}" />
+    </Style>
+    <Style Selector="Border.kpi">
+      <Setter Property="Background" Value="{DynamicResource DarkSurfaceBrush}" />
+      <Setter Property="BorderBrush" Value="{DynamicResource DarkBorderSubtleBrush}" />
+      <Setter Property="BorderThickness" Value="1" />
+      <Setter Property="CornerRadius" Value="{StaticResource RadiusLg}" />
+      <Setter Property="Padding" Value="20,18" />
+    </Style>
+    <Style Selector="TextBlock.kpi-label">
+      <Setter Property="FontSize" Value="{StaticResource FontSize13}" />
+      <Setter Property="FontWeight" Value="Medium" />
+      <Setter Property="Foreground" Value="{DynamicResource DarkTextMutedBrush}" />
+    </Style>
+    <Style Selector="TextBlock.kpi-detail">
+      <Setter Property="FontSize" Value="{StaticResource FontSize13}" />
+      <Setter Property="TextTrimming" Value="CharacterEllipsis" />
+    </Style>
+    <Style Selector="TextBlock.th">
+      <Setter Property="FontSize" Value="{StaticResource FontSize12}" />
+      <Setter Property="FontWeight" Value="SemiBold" />
+      <Setter Property="LetterSpacing" Value="0.72" />
+      <Setter Property="Foreground" Value="{DynamicResource DarkTextFaintBrush}" />
+    </Style>
+  </UserControl.Styles>
+
+  <UserControl.Resources>
+    <DataTemplate x:Key="AttentionItemTemplate" x:DataType="home:AttentionItemViewModel">
+      <Border BorderBrush="{DynamicResource DarkBorderSubtleBrush}" BorderThickness="0,1,0,0" Padding="20,12">
+        <Grid ColumnDefinitions="Auto,*,Auto" ColumnSpacing="12">
+          <Ellipse Width="8" Height="8" VerticalAlignment="Top" Margin="0,6,0,0"
+                   Fill="{Binding Kind, Converter={x:Static home:AttentionConverters.DotBrush}}" />
+          <StackPanel Grid.Column="1" Spacing="2" VerticalAlignment="Center">
+            <TextBlock Text="{Binding Title}" FontWeight="SemiBold" TextWrapping="Wrap" />
+            <TextBlock Text="{Binding Detail}" Classes="muted" FontSize="{StaticResource FontSize13}" TextWrapping="Wrap" />
+            <TextBlock Text="{Binding ActionError}" Foreground="{DynamicResource StateLateFgBrush}"
+                       FontSize="{StaticResource FontSize13}" TextWrapping="Wrap"
+                       IsVisible="{Binding ActionError, Converter={x:Static ObjectConverters.IsNotNull}}" />
+          </StackPanel>
+          <StackPanel Grid.Column="2" HorizontalAlignment="Right" Spacing="0">
+            <TextBlock Text="{Binding AgeText}" Classes="mono faint" FontSize="{StaticResource FontSize12}"
+                       HorizontalAlignment="Right" Margin="0,2,0,0" />
+            <Button Classes="link" Content="{Binding ActionLabel}" Command="{Binding ActionCommand}"
+                    Margin="0,0,-8,-10" HorizontalAlignment="Right" />
+          </StackPanel>
+        </Grid>
+      </Border>
+    </DataTemplate>
+  </UserControl.Resources>
+
+  <ScrollViewer HorizontalScrollBarVisibility="Disabled">
+    <StackPanel Margin="16,8,16,16" Spacing="24">
+
+      <!-- Header -->
+      <Grid ColumnDefinitions="*,Auto,Auto,Auto" ColumnSpacing="16">
+        <StackPanel Spacing="4" VerticalAlignment="Center">
+          <TextBlock Text="Inicio" FontSize="{StaticResource FontSize24}" FontWeight="Bold" LetterSpacing="-0.48" />
+          <TextBlock x:Name="Subtitle" Text="{Binding Subtitle}" Classes="muted" />
+        </StackPanel>
+
+        <Panel Grid.Column="1" Width="320" VerticalAlignment="Center">
+          <TextBox x:Name="SearchBox" Height="44" Text="{Binding Search.Query}"
+                   PlaceholderText="Buscar pedido, mesa o plato"
+                   AutomationProperties.Name="Buscar pedido, mesa o plato">
+            <TextBox.InnerLeftContent>
+              <controls:Icon Data="{StaticResource IconSearch}" Width="18" Height="18" Margin="12,0,0,0"
+                             Foreground="{DynamicResource DarkTextFaintBrush}" />
+            </TextBox.InnerLeftContent>
+            <TextBox.InnerRightContent>
+              <Border BorderBrush="{DynamicResource DarkBorderBrush}" BorderThickness="1" CornerRadius="6"
+                      Padding="6,2" Margin="0,0,10,0" VerticalAlignment="Center">
+                <TextBlock Text="Ctrl K" Classes="mono faint" FontSize="{StaticResource FontSize12}" />
+              </Border>
+            </TextBox.InnerRightContent>
+          </TextBox>
+          <Popup x:Name="SearchPopup" PlacementTarget="{Binding #SearchBox}" Placement="BottomEdgeAlignedLeft"
+                 VerticalOffset="6" IsOpen="{Binding Search.IsOpen, Mode=OneWay}" IsLightDismissEnabled="False">
+            <Border Width="360" Background="{DynamicResource DarkSurfaceRaisedBrush}"
+                    BorderBrush="{DynamicResource DarkBorderBrush}" BorderThickness="1"
+                    CornerRadius="{StaticResource RadiusMd}" Padding="6">
+              <StackPanel>
+                <TextBlock Text="{Binding Search.Status}" Classes="muted" Margin="10,12"
+                           IsVisible="{Binding Search.Status, Converter={x:Static StringConverters.IsNotNullOrEmpty}}" />
+                <ItemsControl x:Name="SearchResults" ItemsSource="{Binding Search.Results}">
+                  <ItemsControl.ItemTemplate>
+                    <DataTemplate x:DataType="home:SearchResult">
+                      <Button Classes="ghost" HorizontalAlignment="Stretch" HorizontalContentAlignment="Stretch"
+                              Padding="10,6" CornerRadius="{StaticResource RadiusSm}"
+                              Command="{Binding $parent[UserControl].((home:HomeViewModel)DataContext).Search.OpenCommand}"
+                              CommandParameter="{Binding}">
+                        <Grid ColumnDefinitions="56,*" ColumnSpacing="10">
+                          <TextBlock Text="{Binding Kind}" Classes="faint" FontSize="{StaticResource FontSize12}"
+                                     VerticalAlignment="Center" />
+                          <StackPanel Grid.Column="1" Spacing="1">
+                            <TextBlock Text="{Binding Title}" Foreground="{DynamicResource DarkTextBrush}" />
+                            <TextBlock Text="{Binding Detail}" Classes="muted" FontWeight="Normal"
+                                       FontSize="{StaticResource FontSize13}" TextTrimming="CharacterEllipsis" />
+                          </StackPanel>
+                        </Grid>
+                      </Button>
+                    </DataTemplate>
+                  </ItemsControl.ItemTemplate>
+                </ItemsControl>
+              </StackPanel>
+            </Border>
+          </Popup>
+        </Panel>
+
+        <Button x:Name="BellButton" Grid.Column="2" Width="44" Height="44" Padding="0"
+                Background="{DynamicResource DarkSurfaceBrush}" BorderBrush="{DynamicResource DarkBorderBrush}"
+                AutomationProperties.Name="{Binding Attention.Count, StringFormat='Avisos, {0} pendientes'}"
+                ToolTip.Tip="Avisos">
+          <Panel>
+            <controls:Icon Data="{StaticResource IconBell}" Width="20" Height="20"
+                           Foreground="{DynamicResource DarkTextSecondaryBrush}" />
+            <Ellipse x:Name="BellDot" Width="8" Height="8" HorizontalAlignment="Right" VerticalAlignment="Top"
+                     Margin="0,-2,-2,0" Fill="{DynamicResource BrandEmberBrush}"
+                     IsVisible="{Binding Attention.HasUnanswered}" />
+          </Panel>
+          <Button.Flyout>
+            <Flyout Placement="BottomEdgeAlignedRight">
+              <StackPanel Width="340">
+                <TextBlock Text="Requiere atención" Classes="title" Margin="20,12,20,12" />
+                <TextBlock Text="Nada pendiente ahora mismo." Classes="muted" Margin="20,0,20,16"
+                           IsVisible="{Binding !Attention.HasItems}" />
+                <ItemsControl ItemsSource="{Binding Attention.Items}"
+                              ItemTemplate="{StaticResource AttentionItemTemplate}" />
+              </StackPanel>
+            </Flyout>
+          </Button.Flyout>
+        </Button>
+
+        <Button x:Name="NewOrderButton" Grid.Column="3" Classes="primary" Padding="18,0"
+                Command="{Binding NewOrderCommand}">
+          <StackPanel Orientation="Horizontal" Spacing="8">
+            <controls:Icon Data="{StaticResource IconPlus}" Width="18" Height="18" StrokeThickness="2.25"
+                           Foreground="{DynamicResource BrandOnEmberBrush}" />
+            <TextBlock Text="Nuevo pedido" VerticalAlignment="Center" />
+          </StackPanel>
+        </Button>
+      </Grid>
+
+      <!-- Indicators: one call feeds all four, so they fail together under one message. -->
+      <Panel DataContext="{Binding Kpis}" x:DataType="home:HomeKpisViewModel">
+        <Grid x:Name="Kpis" ColumnDefinitions="*,*,*,*" ColumnSpacing="16"
+              IsVisible="{Binding State, Converter={x:Static vm:WidgetStateConverters.IsNotFailure}}">
+          <Grid.Styles>
+            <Style Selector="TextBlock.figure">
+              <Setter Property="LetterSpacing" Value="-0.64" />
+              <Setter Property="LineHeight" Value="32" />
+            </Style>
+          </Grid.Styles>
+          <Border Classes="kpi">
+            <StackPanel Spacing="10">
+              <TextBlock Text="Ventas de hoy" Classes="kpi-label" />
+              <TextBlock x:Name="SalesFigure" Text="{Binding SalesText}" Classes="figure" />
+              <TextBlock Text="{Binding SalesDetail}" Classes="kpi-detail"
+                         Foreground="{Binding SalesTrend, Converter={x:Static home:TrendConverters.Brush}}" />
+            </StackPanel>
+          </Border>
+          <Border Grid.Column="1" Classes="kpi">
+            <StackPanel Spacing="10">
+              <TextBlock Text="Pedidos activos" Classes="kpi-label" />
+              <TextBlock x:Name="ActiveFigure" Text="{Binding ActiveText}" Classes="figure" />
+              <TextBlock Text="{Binding ActiveDetail}" Classes="kpi-detail muted" />
+            </StackPanel>
+          </Border>
+          <Border Grid.Column="2" Classes="kpi">
+            <StackPanel Spacing="10">
+              <TextBlock Text="Ocupación" Classes="kpi-label" />
+              <TextBlock x:Name="OccupancyFigure" Text="{Binding OccupancyText}" Classes="figure" />
+              <TextBlock Text="{Binding OccupancyDetail}" Classes="kpi-detail muted" />
+            </StackPanel>
+          </Border>
+          <Border Grid.Column="3" Classes="kpi">
+            <StackPanel Spacing="10">
+              <TextBlock Text="Ticket medio" Classes="kpi-label" />
+              <TextBlock x:Name="TicketFigure" Text="{Binding TicketText}" Classes="figure" />
+              <TextBlock Text="{Binding TicketDetail}" Classes="kpi-detail"
+                         Foreground="{Binding TicketTrend, Converter={x:Static home:TrendConverters.Brush}}" />
+            </StackPanel>
+          </Border>
+        </Grid>
+        <controls:SectionCard x:Name="KpisFailure" State="{Binding State}" ErrorMessage="{Binding ErrorMessage}"
+                              RetryCommand="{Binding RetryCommand}"
+                              IsVisible="{Binding State, Converter={x:Static vm:WidgetStateConverters.IsFailure}}" />
+      </Panel>
+
+      <Grid ColumnDefinitions="*,340" ColumnSpacing="24">
+        <StackPanel Spacing="24">
+
+          <controls:SectionCard x:Name="OrdersCard" Title="Pedidos en curso"
+                                DataContext="{Binding Orders}" x:DataType="home:ActiveOrdersViewModel"
+                                State="{Binding State}" ErrorMessage="{Binding ErrorMessage}"
+                                RetryCommand="{Binding RetryCommand}"
+                                EmptyText="No hay pedidos abiertos ahora mismo.">
+            <controls:SectionCard.Action>
+              <Button Classes="link" Content="Abrir tablero" Command="{Binding OpenBoardCommand}" />
+            </controls:SectionCard.Action>
+            <StackPanel>
+              <Grid ColumnDefinitions="128,100,*,130,90" Margin="20,10">
+                <TextBlock Text="PEDIDO" Classes="th" />
+                <TextBlock Grid.Column="1" Text="MESA" Classes="th" />
+                <TextBlock Grid.Column="2" Text="PLATOS" Classes="th" />
+                <TextBlock Grid.Column="3" Text="ESTADO" Classes="th" />
+                <TextBlock Grid.Column="4" Text="TIEMPO" Classes="th" HorizontalAlignment="Right" />
+              </Grid>
+              <ItemsControl x:Name="OrderRows" ItemsSource="{Binding Rows}">
+                <ItemsControl.ItemTemplate>
+                  <DataTemplate x:DataType="home:ActiveOrderRowViewModel">
+                    <Button Classes="ghost" CornerRadius="0" Padding="20,0" MinHeight="50"
+                            HorizontalAlignment="Stretch" HorizontalContentAlignment="Stretch"
+                            BorderBrush="{DynamicResource DarkBorderSubtleBrush}" BorderThickness="0,1,0,0"
+                            FontWeight="Normal"
+                            Command="{Binding $parent[ItemsControl].((home:ActiveOrdersViewModel)DataContext).OpenOrderCommand}"
+                            CommandParameter="{Binding}">
+                      <Grid ColumnDefinitions="128,100,*,130,90">
+                        <TextBlock Text="{Binding Number}" Classes="mono secondary" VerticalAlignment="Center" />
+                        <TextBlock Grid.Column="1" Text="{Binding Table}" FontWeight="SemiBold"
+                                   Foreground="{DynamicResource DarkTextBrush}" VerticalAlignment="Center"
+                                   TextTrimming="CharacterEllipsis" Margin="0,0,8,0" />
+                        <TextBlock Grid.Column="2" Text="{Binding Dishes}" Classes="secondary"
+                                   VerticalAlignment="Center" TextTrimming="CharacterEllipsis" Margin="0,0,8,0" />
+                        <controls:StatusBadge Grid.Column="3" Kind="{Binding StatusKind}"
+                                              FontSize="{StaticResource FontSize12}" Padding="10,4" />
+                        <StackPanel Grid.Column="4" Orientation="Horizontal" Spacing="4"
+                                    HorizontalAlignment="Right" VerticalAlignment="Center">
+                          <controls:Icon Data="{StaticResource IconCircleAlert}" Width="14" Height="14"
+                                         Foreground="{DynamicResource StateLateFgBrush}" IsVisible="{Binding IsLate}"
+                                         ToolTip.Tip="Supera el objetivo de cocina" />
+                          <TextBlock Text="{Binding ElapsedText}" Classes="mono" FontWeight="SemiBold"
+                                     Foreground="{Binding IsLate, Converter={x:Static home:TrendConverters.LateBrush}}" />
+                        </StackPanel>
+                      </Grid>
+                    </Button>
+                  </DataTemplate>
+                </ItemsControl.ItemTemplate>
+              </ItemsControl>
+              <Border BorderBrush="{DynamicResource DarkBorderSubtleBrush}" BorderThickness="0,1,0,0" Padding="20,12"
+                      IsVisible="{Binding MoreText, Converter={x:Static StringConverters.IsNotNullOrEmpty}}">
+                <TextBlock Text="{Binding MoreText}" Classes="muted" FontSize="{StaticResource FontSize13}" />
+              </Border>
+            </StackPanel>
+          </controls:SectionCard>
+
+          <controls:SectionCard x:Name="ForecastCard" Title="Previsión de hoy" ShowsDivider="False" Padding="20,0,20,20"
+                                DataContext="{Binding Forecast}" x:DataType="home:ForecastViewModel"
+                                State="{Binding State}" ErrorMessage="{Binding ErrorMessage}"
+                                RetryCommand="{Binding RetryCommand}"
+                                EmptyText="Ni previsión ni ventas todavía hoy.">
+            <controls:SectionCard.Action>
+              <StackPanel Orientation="Horizontal" Spacing="16">
+                <StackPanel Orientation="Horizontal" Spacing="6">
+                  <Border Width="10" Height="10" CornerRadius="3" Background="{DynamicResource BrandEmberBrush}" />
+                  <TextBlock Text="Real" Classes="secondary" FontSize="{StaticResource FontSize13}" VerticalAlignment="Center" />
+                </StackPanel>
+                <StackPanel Orientation="Horizontal" Spacing="6">
+                  <Border Width="10" Height="10" CornerRadius="3" Background="{DynamicResource DarkBorderStrongBrush}" />
+                  <TextBlock Text="Previsto" Classes="secondary" FontSize="{StaticResource FontSize13}" VerticalAlignment="Center" />
+                </StackPanel>
+              </StackPanel>
+            </controls:SectionCard.Action>
+            <StackPanel Spacing="18">
+              <TextBlock Text="Platos por hora · previsto frente a real" Classes="muted"
+                         FontSize="{StaticResource FontSize13}" Margin="0,-14,0,0" />
+              <controls:ForecastChart x:Name="Chart" Bars="{Binding Bars}" Height="172"
+                                      AutomationProperties.Name="Platos por hora, previsto frente a real" />
+              <Border Background="{DynamicResource DarkSurfaceRaisedBrush}" CornerRadius="{StaticResource RadiusMd}"
+                      Padding="16,14">
+                <Grid ColumnDefinitions="Auto,*" ColumnSpacing="14">
+                  <controls:Icon Data="{StaticResource IconLightbulb}" Width="20" Height="20" VerticalAlignment="Top"
+                                 Foreground="{DynamicResource BrandEmberBrush}" />
+                  <TextBlock Grid.Column="1" TextWrapping="Wrap" LineHeight="21" Classes="secondary">
+                    <!-- One line: whitespace between the runs would print as a space. -->
+                    <Run Text="{Binding AdviceTitle}" FontWeight="SemiBold" Foreground="{DynamicResource DarkTextBrush}" /><Run Text="{Binding AdviceText}" />
+                  </TextBlock>
+                </Grid>
+              </Border>
+            </StackPanel>
+          </controls:SectionCard>
+        </StackPanel>
+
+        <StackPanel Grid.Column="1" Spacing="24">
+          <controls:SectionCard x:Name="AttentionCard" Title="Requiere atención"
+                                DataContext="{Binding Attention}" x:DataType="home:AttentionViewModel"
+                                State="{Binding State}" ErrorMessage="{Binding ErrorMessage}"
+                                RetryCommand="{Binding RetryCommand}" ShowsDivider="False"
+                                EmptyText="Nada pendiente ahora mismo.">
+            <controls:SectionCard.Action>
+              <Border Background="{DynamicResource StateCookingFgBrush}" CornerRadius="10" Padding="8,2"
+                      IsVisible="{Binding HasItems}">
+                <TextBlock Text="{Binding Count}" FontSize="{StaticResource FontSize13}" FontWeight="Bold"
+                           FontFeatures="+tnum" Foreground="{DynamicResource BrandOnEmberBrush}" />
+              </Border>
+            </controls:SectionCard.Action>
+            <ItemsControl x:Name="AttentionItems" ItemsSource="{Binding Items}"
+                          ItemTemplate="{StaticResource AttentionItemTemplate}" />
+          </controls:SectionCard>
+
+          <controls:SectionCard x:Name="ReservationsCard" Title="Próximas reservas"
+                                DataContext="{Binding Reservations}" x:DataType="home:ReservationsViewModel"
+                                State="{Binding State}" ErrorMessage="{Binding ErrorMessage}"
+                                RetryCommand="{Binding RetryCommand}" ShowsDivider="False"
+                                EmptyText="No quedan reservas para hoy.">
+            <controls:SectionCard.Action>
+              <Button Classes="link" Content="Ver plano" Command="{Binding OpenFloorPlanCommand}" />
+            </controls:SectionCard.Action>
+            <ItemsControl ItemsSource="{Binding Rows}">
+              <ItemsControl.ItemTemplate>
+                <DataTemplate x:DataType="home:ReservationRow">
+                  <Border BorderBrush="{DynamicResource DarkBorderSubtleBrush}" BorderThickness="0,1,0,0" Padding="20,12">
+                    <Grid ColumnDefinitions="46,*,Auto" ColumnSpacing="14">
+                      <TextBlock Text="{Binding Time}" Classes="mono" FontWeight="SemiBold" VerticalAlignment="Center" />
+                      <StackPanel Grid.Column="1" Spacing="2">
+                        <TextBlock Text="{Binding Name}" FontWeight="Medium" TextTrimming="CharacterEllipsis" />
+                        <TextBlock Text="{Binding Detail}" Classes="muted" FontSize="{StaticResource FontSize13}"
+                                   TextTrimming="CharacterEllipsis" />
+                      </StackPanel>
+                      <Border Grid.Column="2" Background="{DynamicResource StateBookedBgBrush}"
+                              CornerRadius="{StaticResource RadiusPill}" Padding="10,4" VerticalAlignment="Center">
+                        <TextBlock Text="{Binding Table}" FontSize="{StaticResource FontSize12}" FontWeight="SemiBold"
+                                   Foreground="{DynamicResource StateBookedFgBrush}" />
+                      </Border>
+                    </Grid>
+                  </Border>
+                </DataTemplate>
+              </ItemsControl.ItemTemplate>
+            </ItemsControl>
+          </controls:SectionCard>
+
+          <controls:SectionCard x:Name="PaceCard" Title="Ritmo de cocina" ShowsDivider="False" Padding="20,0,20,18"
+                                DataContext="{Binding Pace}" x:DataType="home:KitchenPaceViewModel"
+                                State="{Binding State}" ErrorMessage="{Binding ErrorMessage}"
+                                RetryCommand="{Binding RetryCommand}"
+                                EmptyText="Aún no hay pedidos listos hoy.">
+            <controls:SectionCard.Action>
+              <Button Classes="link" Content="Ver cocina" Command="{Binding OpenKitchenCommand}" />
+            </controls:SectionCard.Action>
+            <StackPanel Spacing="12">
+              <StackPanel Orientation="Horizontal" Spacing="8">
+                <TextBlock x:Name="PaceFigure" Text="{Binding AverageText}" Classes="figure" VerticalAlignment="Bottom" />
+                <TextBlock Text="min de media por pedido" Classes="muted" VerticalAlignment="Bottom" Margin="0,0,0,3" />
+              </StackPanel>
+              <controls:PaceBar Value="{Binding AverageMinutes}" Target="{Binding TargetMinutes}" />
+              <TextBlock Text="{Binding Detail}" Classes="muted" FontSize="{StaticResource FontSize13}" TextWrapping="Wrap" />
+            </StackPanel>
+          </controls:SectionCard>
+        </StackPanel>
+      </Grid>
+    </StackPanel>
+  </ScrollViewer>
+</UserControl>

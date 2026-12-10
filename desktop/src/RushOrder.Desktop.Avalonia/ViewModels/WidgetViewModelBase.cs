@@ -14,10 +14,43 @@ public abstract partial class WidgetViewModelBase : ObservableObject
     [ObservableProperty]
     private string? _errorMessage;
 
-    [RelayCommand]
-    private Task Retry() => LoadAsync();
+    private Task? _cycle;
+    private bool _again;
 
-    public Task InitializeAsync() => LoadAsync();
+    [RelayCommand]
+    private Task Retry() => RefreshAsync();
+
+    public Task InitializeAsync() => RefreshAsync();
+
+    /// <summary>Loads again. A call that arrives while a load runs is folded into one more load
+    /// after it, so a burst of hub events costs two requests and the last answer always wins.
+    /// Called on the UI thread only.</summary>
+    public Task RefreshAsync()
+    {
+        _again = true;
+        if (_cycle is not null) return _cycle;
+
+        var cycle = RunAsync();
+        // A load that finished synchronously has already cleared the cycle; keep it cleared.
+        if (!cycle.IsCompleted) _cycle = cycle;
+        return cycle;
+    }
+
+    private async Task RunAsync()
+    {
+        try
+        {
+            while (_again)
+            {
+                _again = false;
+                await LoadAsync();
+            }
+        }
+        finally
+        {
+            _cycle = null;
+        }
+    }
 
     /// <summary>Fetches from the API and settles <see cref="State"/> with <see cref="ShowReady"/>,
     /// <see cref="ShowEmpty"/> or <see cref="ShowFailure"/>.</summary>

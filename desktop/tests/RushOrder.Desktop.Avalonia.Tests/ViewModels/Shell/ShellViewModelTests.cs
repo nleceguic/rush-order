@@ -3,7 +3,7 @@ using Avalonia.Headless.XUnit;
 using RushOrder.Desktop.Avalonia.Navigation;
 using RushOrder.Desktop.Avalonia.Tests.Support;
 using RushOrder.Desktop.Avalonia.ViewModels.Access;
-using RushOrder.Desktop.Avalonia.ViewModels.Dashboard;
+using RushOrder.Desktop.Avalonia.ViewModels.Home;
 using RushOrder.Desktop.Avalonia.ViewModels.Shell;
 using RushOrder.Desktop.Core.Realtime;
 using Xunit;
@@ -39,7 +39,7 @@ public class ShellViewModelTests
 
         var workspace = app.Workspace;
         Assert.Equal(Routes.Home, workspace.ActiveRoute);
-        Assert.IsType<DashboardViewModel>(workspace.CurrentContent);
+        Assert.IsType<HomeViewModel>(workspace.CurrentContent);
         Assert.True(workspace.Layout.ShowsSidebar);
         Assert.Equal("GESTIÓN", workspace.SectionHeading);
         Assert.Equal(["Inicio", "Mesas", "Pedidos", "Cocina", "Carta", "Ajustes"], workspace.NavEntries.Select(e => e.Label));
@@ -121,7 +121,7 @@ public class ShellViewModelTests
     {
         using var app = new ShellHarness();
         await app.SignInAsync(DemoTerminal.Manager);
-        var dashboard = Assert.IsType<DashboardViewModel>(app.Workspace.CurrentContent);
+        var home = Assert.IsType<HomeViewModel>(app.Workspace.CurrentContent);
         Assert.NotEmpty(HubHandlers(app.Realtime));
 
         app.Workspace.EndShiftCommand.Execute(null);
@@ -130,7 +130,7 @@ public class ShellViewModelTests
 
         // The next shift builds its screens afresh.
         await app.SignInAsync(DemoTerminal.Manager);
-        Assert.NotSame(dashboard, app.Workspace.CurrentContent);
+        Assert.NotSame(home, app.Workspace.CurrentContent);
     }
 
     [AvaloniaFact]

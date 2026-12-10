@@ -14,7 +14,7 @@ namespace RushOrder.Desktop.Avalonia.Tests.Core;
 /// <summary>Identical GETs in flight at the same time share one request to the API.</summary>
 public sealed class RequestCoalescingTests : IDisposable
 {
-    private const string Eta = "api/v1/analytics/kitchen-eta";
+    private const string Eta = "api/v1/analytics/home/kitchen-pace";
 
     private readonly StubApi _api = new();
     private readonly TaskCompletionSource _release = new(TaskCreationOptions.RunContinuationsAsynchronously);
@@ -26,7 +26,7 @@ public sealed class RequestCoalescingTests : IDisposable
         _api.OnAsync(Eta, async _ =>
         {
             await _release.Task;
-            return StubApi.Data(new { averageMinutes = 17.5, sampleSize = 10 });
+            return StubApi.Data(new { averageMinutesToday = 17.5m, readyToday = 10, targetMinutes = 15, inKitchenNow = 0, overTargetNow = 0 });
         });
         _api.OnData("api/v1/tables", Array.Empty<object>());
 
@@ -48,14 +48,14 @@ public sealed class RequestCoalescingTests : IDisposable
     [Fact]
     public async Task Concurrent_identical_GETs_share_one_request_and_each_gets_the_data()
     {
-        var first = Analytics().GetKitchenEtaAsync(null, Ct);
+        var first = Analytics().GetKitchenPaceAsync(null, Ct);
         await RequestsReach(Eta, 1);
-        var second = Analytics().GetKitchenEtaAsync(null, Ct);
+        var second = Analytics().GetKitchenPaceAsync(null, Ct);
 
         _release.SetResult();
         var results = await Task.WhenAll(first, second);
 
-        Assert.All(results, r => Assert.Equal(17.5m, r.Value!.AverageMinutes));
+        Assert.All(results, r => Assert.Equal(17.5m, r.Value!.AverageMinutesToday));
         Assert.Single(_api.Requests, r => r.Path == Eta);
     }
 
@@ -63,9 +63,9 @@ public sealed class RequestCoalescingTests : IDisposable
     public async Task A_caller_that_gives_up_does_not_cancel_the_shared_request()
     {
         using var leaving = CancellationTokenSource.CreateLinkedTokenSource(Ct);
-        var gaveUp = Analytics().GetKitchenEtaAsync(null, leaving.Token);
+        var gaveUp = Analytics().GetKitchenPaceAsync(null, leaving.Token);
         await RequestsReach(Eta, 1);
-        var staying = Analytics().GetKitchenEtaAsync(null, Ct);
+        var staying = Analytics().GetKitchenPaceAsync(null, Ct);
 
         await leaving.CancelAsync();
         await Assert.ThrowsAnyAsync<OperationCanceledException>(() => gaveUp);

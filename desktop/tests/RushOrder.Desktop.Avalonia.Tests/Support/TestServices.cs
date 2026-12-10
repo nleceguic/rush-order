@@ -1,11 +1,14 @@
 using Microsoft.Extensions.Logging.Abstractions;
 using Microsoft.Extensions.Options;
+using RushOrder.Desktop.Avalonia.Navigation;
+using RushOrder.Desktop.Avalonia.ViewModels.Home;
 using RushOrder.Desktop.Core.Analytics;
 using RushOrder.Desktop.Core.Configuration;
 using RushOrder.Desktop.Core.Connectivity;
-using RushOrder.Desktop.Core.Dashboard;
+using RushOrder.Desktop.Core.Menu;
 using RushOrder.Desktop.Core.Realtime;
 using RushOrder.Desktop.Core.Reservations;
+using RushOrder.Desktop.Core.ServiceRequests;
 using RushOrder.Desktop.Core.Session;
 using RushOrder.Desktop.Core.Tables;
 
@@ -15,19 +18,15 @@ namespace RushOrder.Desktop.Avalonia.Tests.Support;
 /// failure reaches the caller on the first attempt.</summary>
 public sealed class TestServices
 {
+    /// <summary>A Thursday, at noon UTC.</summary>
     public static readonly DateTimeOffset Now = new(2026, 12, 10, 12, 0, 0, TimeSpan.Zero);
 
     public StubApi Api { get; } = new();
     public SessionState Session { get; } = new();
     public ManualTimeProvider Time { get; } = new(Now);
+    public NavigationService Navigation { get; } = new();
 
     public AnalyticsApiClient Analytics() => new(Api.CreateClient(), NullLogger<AnalyticsApiClient>.Instance);
-
-    public DashboardDataService Dashboard() => new(
-        Analytics(),
-        new TablesApiClient(Api.CreateClient(), NullLogger<TablesApiClient>.Instance),
-        new ReservationsApiClient(Api.CreateClient(), NullLogger<ReservationsApiClient>.Instance),
-        Session, Time);
 
     public RealtimeService Realtime()
     {
@@ -38,32 +37,78 @@ public sealed class TestServices
     /// <summary>A unreachable API: every call fails as if the connection were refused.</summary>
     public static TestServices Offline() => new() { Api = { Unreachable = true } };
 
-    public TestServices WithDashboard(
-        decimal revenueToday = 1250m, decimal revenueYesterday = 1000m,
-        int pending = 3, int inProgress = 2, int completed = 1, int tables = 10)
+    public HomeKpisViewModel Kpis() => new(Analytics(), Session, Time);
+
+    public ActiveOrdersViewModel ActiveOrders() => new(Analytics(), Session, Time, Navigation);
+
+    public ForecastViewModel Forecast() => new(Analytics(), Session);
+
+    public KitchenPaceViewModel Pace() => new(Analytics(), Session, Navigation);
+
+    public ReservationsViewModel Reservations() => new(
+        new ReservationsApiClient(Api.CreateClient(), NullLogger<ReservationsApiClient>.Instance),
+        new TablesApiClient(Api.CreateClient(), NullLogger<TablesApiClient>.Instance),
+        Session, Time, Navigation);
+
+    public AttentionViewModel Attention(ActiveOrdersViewModel orders) => new(
+        new ServiceRequestsApiClient(Api.CreateClient(), NullLogger<ServiceRequestsApiClient>.Instance),
+        Analytics(), orders, Session, Time, Navigation);
+
+    public HomeViewModel Home(RealtimeService realtime)
     {
-        // Like the API: with nothing sold yesterday both changes are reported as +100 %.
-        var nothingYesterday = revenueYesterday == 0m;
-        Api.OnData("api/v1/analytics/dashboard", new
+        var orders = ActiveOrders();
+        var reservations = Reservations();
+        var search = new HomeSearchViewModel(orders, reservations,
+            new MenuApiClient(Api.CreateClient(), NullLogger<MenuApiClient>.Instance), Session, Navigation);
+        return new HomeViewModel(Kpis(), orders, Forecast(), Attention(orders), reservations, Pace(), search,
+            realtime, Time, Navigation);
+    }
+
+    public TestServices WithSummary(
+        decimal salesToday = 1250m, decimal salesLastWeek = 1000m, decimal avgTicket = 31.25m,
+        decimal? avgTicketBaseline = 30m, int inKitchen = 2, int ready = 1, int occupied = 5, int tables = 10,
+        string service = "Lunch")
+    {
+        Api.OnData("api/v1/analytics/home/summary", new
         {
-            revenue = new
-            {
-                today = revenueToday, yesterday = revenueYesterday,
-                changePercent = nothingYesterday ? 100m : (revenueToday - revenueYesterday) / revenueYesterday * 100m,
-            },
-            orders = new { total = pending + inProgress + completed, pending, inProgress, completed },
-            covers = new { total = 40, avgPerTable = 4m },
-            avgTicket = new { value = 31.25m, changePercent = nothingYesterday ? 100m : 25m },
-            topProducts = Array.Empty<object>(),
-            tableOccupancy = new { percentage = 50m, avgDuration = 42.5 },
-            activeAlerts = new[] { new { type = "Product", message = "Stock bajo: Rioja", severity = "Warning" } },
+            service, currency = "EUR", salesToday, salesLastWeek, avgTicketToday = avgTicket, avgTicketBaseline,
+            activeOrders = inKitchen + ready + 1, newOrders = 1, inKitchenOrders = inKitchen, readyOrders = ready,
+            servedOrders = 0, tablesOccupied = occupied, tablesTotal = tables,
         });
-        Api.OnData("api/v1/tables", Enumerable.Range(1, tables).Select(i => new
+        return this;
+    }
+
+    public static object Order(Guid id, string number, string table, string status, DateTimeOffset placedAt,
+        params (string Name, int Quantity)[] items) => new
+    {
+        id, orderNumber = number, tableName = table, status,
+        items = items.Select(i => new { name = i.Name, quantity = i.Quantity }).ToArray(),
+        placedAt, isLate = false,
+    };
+
+    public TestServices WithActiveOrders(int targetMinutes = 15, params object[] orders)
+    {
+        Api.OnData("api/v1/analytics/home/active-orders", new { kitchenTargetMinutes = targetMinutes, orders });
+        return this;
+    }
+
+    public TestServices WithEverythingEmpty()
+    {
+        WithSummary();
+        WithActiveOrders();
+        Api.OnData("api/v1/analytics/home/kitchen-pace", new
         {
-            id = Guid.NewGuid(), restaurantId = Guid.Empty, name = $"Mesa {i}", capacity = 4, zone = (string?)null,
-            qrCode = "", qrUrl = "", status = "Free", positionX = (double?)null, positionY = (double?)null,
-            createdAt = Now,
-        }).ToArray());
+            averageMinutesToday = (decimal?)null, readyToday = 0, targetMinutes = 15, inKitchenNow = 0, overTargetNow = 0,
+        });
+        Api.OnData("api/v1/analytics/home/low-stock", Array.Empty<object>());
+        Api.OnData("api/v1/analytics/home/forecast", new
+        {
+            hours = Array.Empty<object>(), hasForecast = false, peakHour = (int?)null, peakPredicted = (decimal?)null,
+            topProduct = (object?)null,
+        });
+        Api.OnData("api/v1/service-requests", Array.Empty<object>());
+        Api.OnData("api/v1/reservations", Array.Empty<object>());
+        Api.OnData("api/v1/tables", Array.Empty<object>());
         return this;
     }
 }

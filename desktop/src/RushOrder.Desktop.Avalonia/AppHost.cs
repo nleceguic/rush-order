@@ -3,8 +3,7 @@ using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Hosting;
 using Microsoft.Extensions.Logging;
 using RushOrder.Desktop.Avalonia.Navigation;
-using RushOrder.Desktop.Avalonia.ViewModels.Dashboard;
-using RushOrder.Desktop.Avalonia.ViewModels.Dashboard.AiDashboard;
+using RushOrder.Desktop.Avalonia.ViewModels.Home;
 using RushOrder.Desktop.Avalonia.ViewModels.Shell;
 using RushOrder.Desktop.Core;
 using RushOrder.Desktop.Core.Storage;
@@ -77,22 +76,20 @@ internal static class AppHost
         services.AddScoped<INavigationService>(sp =>
         {
             var nav = new NavigationService();
-            nav.Register(Routes.Home, _ => sp.GetRequiredService<DashboardViewModel>());
+            nav.Register(Routes.Home, _ => sp.GetRequiredService<HomeViewModel>());
             return nav;
         });
 
-        services.AddTransient<RevenueWidgetViewModel>();
-        services.AddTransient<ActiveOrdersWidgetViewModel>();
-        services.AddTransient<TablesWidgetViewModel>();
-        services.AddTransient<AvgTicketWidgetViewModel>();
-        services.AddTransient<AlertsWidgetViewModel>();
-        services.AddTransient<ReservationsWidgetViewModel>();
-        services.AddTransient<DashboardViewModel>();
-
-        services.AddTransient<TodayForecastWidgetViewModel>();
-        services.AddTransient<SuggestionOfTheDayWidgetViewModel>();
-        services.AddTransient<KitchenEtaWidgetViewModel>();
-        services.AddTransient<AiDashboardViewModel>();
+        // Blocks of the home screen. Scoped, so the screen and the blocks it shares (the late
+        // orders in "Requiere atención" come from "Pedidos en curso") are one set per shift.
+        services.AddScoped<HomeKpisViewModel>();
+        services.AddScoped<ActiveOrdersViewModel>();
+        services.AddScoped<ForecastViewModel>();
+        services.AddScoped<AttentionViewModel>();
+        services.AddScoped<ReservationsViewModel>();
+        services.AddScoped<KitchenPaceViewModel>();
+        services.AddScoped<HomeSearchViewModel>();
+        services.AddScoped<HomeViewModel>();
 
         services.AddSingleton<ConnectivityStatusViewModel>();
         services.AddTransient<WorkspaceViewModel>();
