@@ -26,6 +26,7 @@ public sealed class NavigationService : INavigationService
 
         CurrentRoute = routeKey;
         CurrentViewModel = screen;
+        (screen as INavigationTarget)?.OnNavigatedTo(parameter);
         Navigated?.Invoke(screen);
     }
 

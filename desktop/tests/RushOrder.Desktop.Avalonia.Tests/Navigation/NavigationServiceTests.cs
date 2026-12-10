@@ -65,6 +65,28 @@ public class NavigationServiceTests
         Assert.Throws<ObjectDisposedException>(() => nav.NavigateTo("tables"));
     }
 
+    [Fact]
+    public void A_cached_screen_hears_the_parameter_of_every_visit()
+    {
+        using var nav = new NavigationService();
+        var screen = new TargetScreen();
+        nav.Register("tables", _ => screen);
+        var first = Guid.NewGuid();
+        var second = Guid.NewGuid();
+
+        nav.NavigateTo("tables", first);
+        nav.NavigateTo("home");
+        nav.NavigateTo("tables", second);
+
+        Assert.Equal([first, second], screen.Parameters);
+    }
+
+    private sealed class TargetScreen : INavigationTarget
+    {
+        public List<object?> Parameters { get; } = [];
+        public void OnNavigatedTo(object? parameter) => Parameters.Add(parameter);
+    }
+
     private sealed class DisposableScreen : IDisposable
     {
         public bool WasDisposed { get; private set; }
