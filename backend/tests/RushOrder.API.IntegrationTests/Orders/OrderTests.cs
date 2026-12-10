@@ -183,7 +183,7 @@ public sealed class OrderTests : IntegrationTestBase
         var restaurant = await db.Restaurants.IgnoreQueryFilters().FirstAsync();
 
         var table = await db.Tables.IgnoreQueryFilters()
-            .Where(t => t.RestaurantId == restaurant.Id)
+            .Where(t => t.RestaurantId == restaurant.Id && t.Status == TableStatus.Free)
             .FirstAsync();
 
         var product = await db.Products.IgnoreQueryFilters()

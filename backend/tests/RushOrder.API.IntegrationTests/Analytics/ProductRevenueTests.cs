@@ -77,7 +77,7 @@ public sealed class ProductRevenueTests : IntegrationTestBase
             var restaurant = await db.Restaurants.IgnoreQueryFilters().FirstAsync();
             restaurantId = restaurant.Id;
             tableId = (await db.Tables.IgnoreQueryFilters()
-                .FirstAsync(t => t.RestaurantId == restaurantId)).Id;
+                .FirstAsync(t => t.RestaurantId == restaurantId && t.Status == TableStatus.Free)).Id;
             productIds = await db.Products.IgnoreQueryFilters()
                 .Where(p => p.RestaurantId == restaurantId && p.IsAvailable && p.OptionGroups.Count == 0)
                 .Select(p => p.Id)
