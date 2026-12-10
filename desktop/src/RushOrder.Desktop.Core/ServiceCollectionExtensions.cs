@@ -1,0 +1,101 @@
+using Microsoft.Extensions.Configuration;
+using Microsoft.Extensions.DependencyInjection;
+using Microsoft.Extensions.Http.Resilience;
+using Microsoft.Extensions.Logging;
+using Microsoft.Extensions.Options;
+using RushOrder.Desktop.Core.Analytics;
+using RushOrder.Desktop.Core.Auth;
+using RushOrder.Desktop.Core.Configuration;
+using RushOrder.Desktop.Core.Connectivity;
+using RushOrder.Desktop.Core.Dashboard;
+using RushOrder.Desktop.Core.Http;
+using RushOrder.Desktop.Core.Kitchen;
+using RushOrder.Desktop.Core.Menu;
+using RushOrder.Desktop.Core.Orders;
+using RushOrder.Desktop.Core.Realtime;
+using RushOrder.Desktop.Core.Reservations;
+using RushOrder.Desktop.Core.Session;
+using RushOrder.Desktop.Core.Storage;
+using RushOrder.Desktop.Core.Tables;
+
+namespace RushOrder.Desktop.Core;
+
+public static class ServiceCollectionExtensions
+{
+    public const string ResilienceSection = "Http:Resilience";
+
+    public static IServiceCollection AddRushOrderCore(
+        this IServiceCollection services, IConfiguration configuration, AppDataPaths paths)
+    {
+        services.AddSingleton(paths);
+        services.TryAddTimeProvider();
+
+        services.AddOptions<ApiOptions>()
+            .Bind(configuration)
+            .Validate(o => o.IsValid(), $"{ApiOptions.ApiBaseUrlKey} must be an absolute http or https URL.")
+            .ValidateOnStart();
+        services.AddOptions<ConnectivityOptions>()
+            .Bind(configuration.GetSection(ConnectivityOptions.SectionName));
+
+        services.AddSingleton<SessionState>();
+        services.AddSingleton<ConnectivityService>();
+        services.AddSingleton<ITokenRefresher>(sp => new TokenRefresher(
+            sp.GetRequiredService<SessionState>(),
+            () => sp.GetRequiredService<AuthApiClient>(),
+            sp.GetRequiredService<ILogger<TokenRefresher>>()));
+
+        services.AddTransient<ConnectivityTrackingHandler>();
+        services.AddTransient<AuthorizationHandler>();
+
+        var resilience = configuration.GetSection(ResilienceSection);
+        services.AddApiClient<AuthApiClient>(resilience, authenticated: false);
+        services.AddApiClient<OrdersApiClient>(resilience, authenticated: true);
+        services.AddApiClient<TablesApiClient>(resilience, authenticated: true);
+        services.AddApiClient<MenuApiClient>(resilience, authenticated: true);
+        services.AddApiClient<AnalyticsApiClient>(resilience, authenticated: true);
+        services.AddApiClient<KitchenApiClient>(resilience, authenticated: true);
+        services.AddApiClient<ReservationsApiClient>(resilience, authenticated: true);
+
+        services.AddHttpClient(ApiHealthMonitor.HttpClientName, (sp, http) =>
+        {
+            http.BaseAddress = sp.GetRequiredService<IOptions<ApiOptions>>().Value.BaseAddress;
+            http.Timeout = sp.GetRequiredService<IOptions<ConnectivityOptions>>().Value.HealthCheckTimeout;
+        });
+        services.AddHostedService<ApiHealthMonitor>();
+
+        services.AddSingleton<RealtimeService>();
+        services.AddHostedService(sp => sp.GetRequiredService<RealtimeService>());
+
+        services.AddTransient<DashboardDataService>();
+        return services;
+    }
+
+    private static void TryAddTimeProvider(this IServiceCollection services)
+    {
+        if (services.All(d => d.ServiceType != typeof(TimeProvider)))
+            services.AddSingleton(TimeProvider.System);
+    }
+
+    /// <summary>Handlers run outermost first: connectivity tracking sees the outcome after every
+    /// retry, and the authorization handler runs inside each attempt so a retry after a token
+    /// renewal carries the new token.</summary>
+    private static void AddApiClient<TClient>(
+        this IServiceCollection services, IConfigurationSection resilience, bool authenticated)
+        where TClient : class
+    {
+        var builder = services
+            .AddHttpClient<TClient>((sp, http) =>
+            {
+                http.BaseAddress = sp.GetRequiredService<IOptions<ApiOptions>>().Value.BaseAddress;
+                // The resilience pipeline owns the timeouts.
+                http.Timeout = Timeout.InfiniteTimeSpan;
+            })
+            .AddHttpMessageHandler<ConnectivityTrackingHandler>();
+
+        builder.AddStandardResilienceHandler(resilience)
+            // Retrying a POST could place an order or take a payment twice.
+            .Configure(o => o.Retry.DisableForUnsafeHttpMethods());
+
+        if (authenticated) builder.AddHttpMessageHandler<AuthorizationHandler>();
+    }
+}
