@@ -26,6 +26,7 @@ internal static class CatalogHost
         "SectionSelection",
         "SectionSurfaces",
         "SectionTable",
+        "SectionBlocks",
         "SectionDialog",
     ];
 }

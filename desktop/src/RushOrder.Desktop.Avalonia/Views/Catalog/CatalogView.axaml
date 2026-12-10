@@ -6,6 +6,7 @@
              xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
              xmlns:controls="using:RushOrder.Desktop.Avalonia.Controls"
              xmlns:catalog="using:RushOrder.Desktop.Avalonia.Views.Catalog"
+             xmlns:vm="using:RushOrder.Desktop.Avalonia.ViewModels"
              x:Class="RushOrder.Desktop.Avalonia.Views.Catalog.CatalogView"
              x:DataType="catalog:CatalogView"
              Background="{DynamicResource DarkBgBrush}">
@@ -437,6 +438,36 @@
           </DataTemplate>
         </controls:DataTable.ItemTemplate>
       </controls:DataTable>
+    </StackPanel>
+
+    <!-- Screen blocks: a section card in each of its states, and the home screen's two charts -->
+    <StackPanel x:Name="SectionBlocks" Spacing="16">
+      <TextBlock Classes="section" Text="BLOQUES DE PANTALLA · CADA UNO CON SU CARGA, VACÍO Y ERROR" />
+      <Grid ColumnDefinitions="*,*,*,*" ColumnSpacing="16">
+        <controls:SectionCard Title="Con datos" State="{x:Static vm:WidgetLoadState.Ready}" Padding="20,16">
+          <controls:SectionCard.Action>
+            <TextBlock Text="Ver todo" Foreground="{DynamicResource BrandEmberLinkBrush}" FontWeight="Medium" />
+          </controls:SectionCard.Action>
+          <TextBlock Classes="secondary" Text="El contenido del bloque." />
+        </controls:SectionCard>
+        <controls:SectionCard Grid.Column="1" Title="Cargando" State="{x:Static vm:WidgetLoadState.Loading}" />
+        <controls:SectionCard Grid.Column="2" Title="Vacío" State="{x:Static vm:WidgetLoadState.Empty}"
+                              EmptyText="No hay pedidos abiertos ahora mismo." />
+        <controls:SectionCard Grid.Column="3" Title="Sin conexión" State="{x:Static vm:WidgetLoadState.Offline}"
+                              ErrorMessage="No se puede conectar con el servidor." RetryCommand="{Binding DismissCommand}" />
+      </Grid>
+      <Grid ColumnDefinitions="2*,*" ColumnSpacing="16">
+        <StackPanel Spacing="8">
+          <TextBlock Classes="state-caption" Text="Previsión por hora · previsto en gris, real en ámbar" />
+          <controls:ForecastChart Bars="{Binding ForecastBars}" Height="172" />
+        </StackPanel>
+        <StackPanel Grid.Column="1" Spacing="12">
+          <TextBlock Classes="state-caption" Text="Ritmo de cocina · 9, 15 y 21 min con objetivo 18" />
+          <controls:PaceBar Value="9" Target="18" />
+          <controls:PaceBar Value="15" Target="18" />
+          <controls:PaceBar Value="21" Target="18" />
+        </StackPanel>
+      </Grid>
     </StackPanel>
 
     <!-- Modal dialog over a stand-in screen -->
