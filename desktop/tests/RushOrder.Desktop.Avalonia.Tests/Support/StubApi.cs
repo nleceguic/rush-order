@@ -41,11 +41,16 @@ public sealed class StubApi : HttpMessageHandler
     public static HttpResponseMessage Status(HttpStatusCode status, string? message = null) =>
         new(status) { Content = JsonContent.Create(new { status = "error", message }) };
 
+    /// <summary>The shape the API's global exception handler answers with.</summary>
+    public static HttpResponseMessage Problem(HttpStatusCode status, string detail) =>
+        new(status) { Content = JsonContent.Create(new { title = "Business rule violation", status = (int)status, detail }) };
+
     protected override Task<HttpResponseMessage> SendAsync(HttpRequestMessage request, CancellationToken ct)
     {
         lock (_gate)
             _requests.Add(new RecordedRequest(request.Method, request.RequestUri!.AbsolutePath.TrimStart('/'),
-                request.RequestUri.Query, request.Headers.Authorization?.Parameter));
+                request.RequestUri.Query, request.Headers.Authorization?.Parameter,
+                request.Headers.ToDictionary(h => h.Key, h => string.Join(",", h.Value), StringComparer.OrdinalIgnoreCase)));
 
         if (Unreachable)
             throw new HttpRequestException("No connection could be made because the target machine actively refused it.");
@@ -57,4 +62,8 @@ public sealed class StubApi : HttpMessageHandler
     }
 }
 
-public sealed record RecordedRequest(HttpMethod Method, string Path, string Query, string? BearerToken);
+public sealed record RecordedRequest(
+    HttpMethod Method, string Path, string Query, string? BearerToken, IReadOnlyDictionary<string, string> Headers)
+{
+    public string? Header(string name) => Headers.TryGetValue(name, out var value) ? value : null;
+}

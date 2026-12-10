@@ -1,0 +1,173 @@
+using Avalonia.Threading;
+using CommunityToolkit.Mvvm.ComponentModel;
+using Microsoft.Extensions.DependencyInjection;
+using Microsoft.Extensions.Logging;
+using RushOrder.Desktop.Avalonia.ViewModels.Access;
+using RushOrder.Desktop.Core.Auth;
+using RushOrder.Desktop.Core.Connectivity;
+using RushOrder.Desktop.Core.Session;
+using RushOrder.Desktop.Core.Terminals;
+
+namespace RushOrder.Desktop.Avalonia.ViewModels.Shell;
+
+/// <summary>What the main window shows: pairing on a terminal that has no credential, then the
+/// PIN sign-in, and a <see cref="WorkspaceViewModel"/> for each shift. A shift lives in its own
+/// service scope; ending it disposes the scope (screens, badge counter, their hub handlers) and
+/// signs the session out, which closes the hub connection.</summary>
+public sealed partial class ShellViewModel : ObservableObject, IAccessFlow, IDisposable
+{
+    private readonly ITerminalCredentialStore _store;
+    private readonly SessionState _session;
+    private readonly IServiceScopeFactory _scopes;
+    private readonly AuthApiClient _auth;
+    private readonly TerminalApiClient _terminals;
+    private readonly ConnectivityService _connectivity;
+    private readonly TimeProvider _time;
+    private readonly ILoggerFactory _loggerFactory;
+    private readonly ILogger<ShellViewModel> _logger;
+    private TerminalCredential? _terminal;
+    private IServiceScope? _shiftScope;
+
+    /// <summary>A <see cref="PairingViewModel"/>, <see cref="LoginViewModel"/>,
+    /// <see cref="EmailLoginViewModel"/> or <see cref="WorkspaceViewModel"/>.</summary>
+    [ObservableProperty] private object? _current;
+
+    /// <summary>Kitchen shifts take the whole screen.</summary>
+    [ObservableProperty] private bool _isFullScreen;
+
+    public ShellViewModel(
+        ITerminalCredentialStore store,
+        SessionState session,
+        IServiceScopeFactory scopes,
+        AuthApiClient auth,
+        TerminalApiClient terminals,
+        ConnectivityService connectivity,
+        TimeProvider time,
+        ILoggerFactory loggerFactory)
+    {
+        _store = store;
+        _session = session;
+        _scopes = scopes;
+        _auth = auth;
+        _terminals = terminals;
+        _connectivity = connectivity;
+        _time = time;
+        _loggerFactory = loggerFactory;
+        _logger = loggerFactory.CreateLogger<ShellViewModel>();
+        _session.Changed += OnSessionChanged;
+    }
+
+    public void Start()
+    {
+        _terminal = _store.Load();
+        if (_terminal is null) ShowPairingScreen();
+        else ShowPinLogin();
+    }
+
+    /// <summary>Any touch, click or key press on the window.</summary>
+    public void RegisterActivity() => (Current as WorkspaceViewModel)?.RegisterActivity();
+
+    public string? StartShift(LoginResponse signIn, string displayName, string initials)
+    {
+        if (_terminal is null) throw new InvalidOperationException("A shift needs a paired terminal.");
+        if (signIn is not { AccessToken: { } access, RefreshToken: { } refresh, ExpiresAt: { } expires, User: { } user })
+            return AccessMessages.Unexpected;
+        if (StaffRoles.Parse(user.Role) is null)
+            return "Tu cuenta no tiene acceso a los terminales del restaurante.";
+
+        _session.SetRestaurant(new RestaurantInfo(_terminal.RestaurantId, _terminal.RestaurantName, null));
+        _session.SignIn(new UserInfo(user.Id, user.Email, displayName, initials, user.Role), new AuthTokens(access, refresh, expires));
+
+        _shiftScope = _scopes.CreateScope();
+        var workspace = _shiftScope.ServiceProvider.GetRequiredService<WorkspaceViewModel>();
+        workspace.EndRequested += EndShift;
+        workspace.Start();
+
+        _logger.LogInformation("Shift started for {Role} {UserId} on {Terminal}", user.Role, user.Id, _terminal.TerminalId);
+        IsFullScreen = workspace.Layout.IsKitchenMode;
+        Show(workspace);
+        return null;
+    }
+
+    public void ShowPinLogin(string? notice = null)
+    {
+        var login = new LoginViewModel(_terminal!, _terminals, _connectivity, _time, this, notice);
+        Show(login);
+        _ = login.StartAsync();
+    }
+
+    public void ShowEmailLogin(IReadOnlyList<TerminalStaffMemberDto> staff) =>
+        Show(new EmailLoginViewModel(_auth, _terminal!, staff, this));
+
+    public void ShowPairing()
+    {
+        _logger.LogInformation("Forgetting terminal {Terminal} to pair it again", _terminal?.TerminalId);
+        _store.Clear();
+        _terminal = null;
+        ShowPairingScreen();
+    }
+
+    public void CompletePairing(TerminalCredential credential)
+    {
+        _logger.LogInformation("Paired as terminal {Terminal} for restaurant {Restaurant}", credential.TerminalId, credential.RestaurantId);
+        _terminal = credential;
+        ShowPinLogin();
+    }
+
+    private void ShowPairingScreen() =>
+        Show(new PairingViewModel(_auth, _terminals, _store, this, _loggerFactory.CreateLogger<PairingViewModel>()));
+
+    internal void EndShift(ShiftEndReason reason)
+    {
+        if (Current is not WorkspaceViewModel) return;
+        _logger.LogInformation("Shift ended: {Reason}", reason);
+
+        var tokens = _session.Tokens;
+        _shiftScope?.Dispose();
+        _shiftScope = null;
+        _session.SignOut();
+        IsFullScreen = false;
+
+        ShowPinLogin(reason switch
+        {
+            ShiftEndReason.Idle => "Turno cerrado por inactividad.",
+            ShiftEndReason.SessionExpired => "La sesión ha caducado. Vuelve a entrar.",
+            _ => null,
+        });
+
+        if (tokens is not null) _ = RevokeAsync(tokens);
+    }
+
+    /// <summary>Revokes the shift's refresh token so it cannot be replayed from this machine. Off
+    /// the screen change: the next person should not wait on the network to see the sign-in.</summary>
+    private async Task RevokeAsync(AuthTokens tokens)
+    {
+        var result = await _auth.LogoutAsync(tokens.AccessToken, tokens.RefreshToken);
+        if (!result.IsSuccess) _logger.LogInformation("Could not revoke the shift's session: {Kind}", result.Error!.Kind);
+    }
+
+    /// <summary>The session can also end without the workspace asking, when a token refresh is
+    /// refused; the shift is closed the same way.</summary>
+    private void OnSessionChanged()
+    {
+        if (_session.IsAuthenticated) return;
+        Dispatcher.UIThread.Post(() =>
+        {
+            if (!_session.IsAuthenticated) EndShift(ShiftEndReason.SessionExpired);
+        });
+    }
+
+    private void Show(object screen)
+    {
+        var previous = Current;
+        Current = screen;
+        if (previous is not WorkspaceViewModel && previous is IDisposable disposable) disposable.Dispose();
+    }
+
+    public void Dispose()
+    {
+        _session.Changed -= OnSessionChanged;
+        (Current as IDisposable)?.Dispose();
+        _shiftScope?.Dispose();
+    }
+}

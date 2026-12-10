@@ -1,0 +1,129 @@
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:vm="using:RushOrder.Desktop.Avalonia.ViewModels.Shell"
+             xmlns:nav="using:RushOrder.Desktop.Avalonia.Navigation"
+             xmlns:dashvm="using:RushOrder.Desktop.Avalonia.ViewModels.Dashboard"
+             xmlns:dashview="using:RushOrder.Desktop.Avalonia.Views.Dashboard"
+             xmlns:controls="using:RushOrder.Desktop.Avalonia.Controls"
+             x:Class="RushOrder.Desktop.Avalonia.Views.Shell.WorkspaceView"
+             x:DataType="vm:WorkspaceViewModel">
+  <UserControl.DataTemplates>
+    <DataTemplate DataType="nav:PlaceholderViewModel">
+      <nav:PlaceholderView />
+    </DataTemplate>
+    <DataTemplate DataType="dashvm:DashboardViewModel">
+      <dashview:DashboardView />
+    </DataTemplate>
+  </UserControl.DataTemplates>
+
+  <DockPanel>
+    <!-- Sidebar: every role but kitchen. -->
+    <Border x:Name="Sidebar" DockPanel.Dock="Left" Width="232"
+            IsVisible="{Binding Layout.ShowsSidebar}"
+            Background="{DynamicResource DarkSidebarBrush}"
+            BorderBrush="{DynamicResource DarkBorderSubtleBrush}" BorderThickness="0,0,1,0"
+            Padding="14,20">
+      <DockPanel>
+        <StackPanel DockPanel.Dock="Top" Orientation="Horizontal" Spacing="12" Margin="6,0,6,24">
+          <Image Source="/Assets/logo-256.png" Width="36" Height="36" />
+          <StackPanel Spacing="2" VerticalAlignment="Center">
+            <TextBlock Text="Rush Order" FontSize="{StaticResource FontSize15}" FontWeight="Bold" />
+            <TextBlock x:Name="RestaurantName" Text="{Binding RestaurantName}" Classes="helper"
+                       TextTrimming="CharacterEllipsis" MaxWidth="160" />
+          </StackPanel>
+        </StackPanel>
+
+        <StackPanel DockPanel.Dock="Bottom" Spacing="12">
+          <Border Padding="12,10" CornerRadius="{StaticResource RadiusMd}"
+                  Background="{DynamicResource DarkSurfaceBrush}"
+                  BorderBrush="{DynamicResource DarkBorderSubtleBrush}" BorderThickness="1"
+                  DataContext="{Binding Connectivity}" x:DataType="vm:ConnectivityStatusViewModel">
+            <StackPanel Orientation="Horizontal" Spacing="10">
+              <Ellipse Width="8" Height="8" VerticalAlignment="Center"
+                       Fill="{Binding Indicator, Converter={x:Static vm:ConnectivityIndicatorConverters.DotBrush}}" />
+              <StackPanel Spacing="1">
+                <TextBlock x:Name="ConnectivityLabel" Text="{Binding Label}"
+                           FontSize="{StaticResource FontSize13}" FontWeight="SemiBold" />
+                <TextBlock x:Name="ConnectivityDetail" Text="{Binding Detail}" Classes="helper" />
+              </StackPanel>
+            </StackPanel>
+          </Border>
+
+          <Grid ColumnDefinitions="Auto,*,Auto" Margin="6,4">
+            <Border Width="36" Height="36" CornerRadius="18" Background="{DynamicResource DarkSurfaceHoverBrush}">
+              <TextBlock x:Name="UserInitials" Text="{Binding UserInitials}" FontSize="{StaticResource FontSize13}"
+                         FontWeight="SemiBold" HorizontalAlignment="Center" VerticalAlignment="Center" />
+            </Border>
+            <StackPanel Grid.Column="1" Spacing="1" Margin="10,0" VerticalAlignment="Center">
+              <TextBlock x:Name="UserName" Text="{Binding UserName}" FontSize="{StaticResource FontSize13}"
+                         FontWeight="SemiBold" TextTrimming="CharacterEllipsis" />
+              <TextBlock x:Name="UserRole" Text="{Binding UserRoleLabel}" Classes="helper" />
+            </StackPanel>
+            <controls:IconButton Grid.Column="2" x:Name="EndShiftButton" Classes="ghost"
+                                 Icon="{StaticResource IconLogOut}"
+                                 Command="{Binding EndShiftCommand}"
+                                 ToolTip.Tip="Cerrar turno"
+                                 AutomationProperties.Name="Cerrar turno" />
+          </Grid>
+        </StackPanel>
+
+        <StackPanel Spacing="4">
+          <TextBlock x:Name="SectionHeading" Text="{Binding SectionHeading}" Classes="faint"
+                     FontSize="11" FontWeight="SemiBold" LetterSpacing="0.88"
+                     Margin="10,0,10,6" />
+          <ItemsControl x:Name="NavItems" ItemsSource="{Binding NavEntries}"
+                        AutomationProperties.Name="Navegación principal">
+            <ItemsControl.ItemsPanel>
+              <ItemsPanelTemplate>
+                <StackPanel Spacing="4" />
+              </ItemsPanelTemplate>
+            </ItemsControl.ItemsPanel>
+            <ItemsControl.ItemTemplate>
+              <DataTemplate x:DataType="vm:NavEntryViewModel">
+                <controls:SidebarItem GroupName="WorkspaceNavigation"
+                                      Content="{Binding Label}"
+                                      Icon="{Binding IconKey, Converter={x:Static vm:IconConverters.ByKey}}"
+                                      BadgeCount="{Binding BadgeCount}"
+                                      IsChecked="{Binding IsActive, Mode=OneWay}"
+                                      Command="{Binding $parent[ItemsControl].((vm:WorkspaceViewModel)DataContext).NavigateCommand}"
+                                      CommandParameter="{Binding}" />
+              </DataTemplate>
+            </ItemsControl.ItemTemplate>
+          </ItemsControl>
+        </StackPanel>
+      </DockPanel>
+    </Border>
+
+    <!-- Kitchen mode: no sidebar, only who is on and the way out. -->
+    <Border x:Name="KitchenBar" DockPanel.Dock="Top" IsVisible="{Binding Layout.IsKitchenMode}"
+            Background="{DynamicResource DarkKitchenBrush}"
+            BorderBrush="{DynamicResource DarkBorderSubtleBrush}" BorderThickness="0,0,0,1"
+            Padding="20,8">
+      <Grid ColumnDefinitions="*,Auto,Auto">
+        <StackPanel Orientation="Horizontal" Spacing="12" VerticalAlignment="Center">
+          <Image Source="/Assets/logo-256.png" Width="28" Height="28" />
+          <TextBlock Text="{Binding RestaurantName}" FontWeight="SemiBold" VerticalAlignment="Center" />
+        </StackPanel>
+        <StackPanel Grid.Column="1" Orientation="Horizontal" Spacing="16" Margin="0,0,16,0"
+                    VerticalAlignment="Center">
+          <StackPanel Orientation="Horizontal" Spacing="8" DataContext="{Binding Connectivity}"
+                      x:DataType="vm:ConnectivityStatusViewModel">
+            <Ellipse Width="8" Height="8" VerticalAlignment="Center"
+                     Fill="{Binding Indicator, Converter={x:Static vm:ConnectivityIndicatorConverters.DotBrush}}" />
+            <TextBlock Text="{Binding Label}" Classes="muted" VerticalAlignment="Center" />
+          </StackPanel>
+          <TextBlock Text="{Binding UserName}" FontWeight="SemiBold" VerticalAlignment="Center" />
+        </StackPanel>
+        <Button Grid.Column="2" x:Name="KitchenEndShiftButton" Command="{Binding EndShiftCommand}"
+                AutomationProperties.Name="Cerrar turno">
+          <StackPanel Orientation="Horizontal" Spacing="8">
+            <controls:Icon Data="{StaticResource IconLogOut}" />
+            <TextBlock Text="Salir" VerticalAlignment="Center" />
+          </StackPanel>
+        </Button>
+      </Grid>
+    </Border>
+
+    <ContentControl x:Name="Screen" Content="{Binding CurrentContent}" Margin="16" />
+  </DockPanel>
+</UserControl>
