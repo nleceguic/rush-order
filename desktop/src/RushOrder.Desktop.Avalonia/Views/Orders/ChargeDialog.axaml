@@ -23,7 +23,7 @@
 
         <ScrollViewer MaxHeight="440" HorizontalScrollBarVisibility="Disabled"
                       IsVisible="{Binding State, Converter={x:Static vm:WidgetStateConverters.IsReady}}">
-          <Grid ColumnDefinitions="*,*" ColumnSpacing="28" Margin="0,0,4,0">
+          <Grid ColumnDefinitions="*,*" ColumnSpacing="28" Margin="0,0,12,0">
             <!-- What is owed and which part of it -->
             <StackPanel Spacing="14">
               <Grid ColumnDefinitions="*,Auto" RowDefinitions="Auto,Auto,Auto,Auto" RowSpacing="4">

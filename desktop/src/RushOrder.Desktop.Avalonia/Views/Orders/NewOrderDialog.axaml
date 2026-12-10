@@ -86,7 +86,7 @@
                 <TextBlock Text="Pulsa un plato para añadirlo." Classes="muted" HorizontalAlignment="Center" VerticalAlignment="Center"
                            IsVisible="{Binding !HasLines}" />
                 <ScrollViewer HorizontalScrollBarVisibility="Disabled">
-                  <ItemsControl x:Name="OrderLines" ItemsSource="{Binding Lines}">
+                  <ItemsControl x:Name="OrderLines" ItemsSource="{Binding Lines}" Margin="0,0,10,0">
                     <ItemsControl.ItemTemplate>
                       <DataTemplate x:DataType="orders:NewOrderLineViewModel">
                         <Border BorderBrush="{DynamicResource DarkBorderSubtleBrush}" BorderThickness="0,0,0,1" Padding="0,8">

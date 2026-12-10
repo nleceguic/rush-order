@@ -85,7 +85,7 @@
         <!-- The board -->
         <ScrollViewer x:Name="Board" HorizontalScrollBarVisibility="Auto" VerticalScrollBarVisibility="Disabled"
                       IsVisible="{Binding State, Converter={x:Static vm:WidgetStateConverters.IsReady}}">
-          <ItemsControl x:Name="BoardColumns" ItemsSource="{Binding Columns}" MinWidth="960">
+          <ItemsControl x:Name="BoardColumns" ItemsSource="{Binding Columns}">
             <ItemsControl.ItemsPanel>
               <ItemsPanelTemplate>
                 <UniformGrid Rows="1" ColumnSpacing="16" />
@@ -115,8 +115,9 @@
                       </Panel>
                     </Border>
 
-                    <ScrollViewer Grid.Row="1" HorizontalScrollBarVisibility="Disabled">
-                      <ItemsControl ItemsSource="{Binding Cards}">
+                    <!-- The scroll bar runs beside the cards, not over them. -->
+                    <ScrollViewer Grid.Row="1" HorizontalScrollBarVisibility="Disabled" Margin="0,0,-10,0">
+                      <ItemsControl ItemsSource="{Binding Cards}" Margin="0,0,10,0">
                         <ItemsControl.ItemsPanel>
                           <ItemsPanelTemplate>
                             <StackPanel Spacing="12" />
@@ -170,9 +171,13 @@
                                     </Border>
                                     <Border BorderBrush="{DynamicResource DarkBorderStrongBrush}" BorderThickness="0,1,0,0" Padding="0,10,0,0">
                                       <Grid ColumnDefinitions="*,Auto" ColumnSpacing="8">
-                                        <TextBlock Text="{Binding TimeText}" Classes="mono time" Classes.late="{Binding IsLate}"
-                                                   FontSize="{StaticResource FontSize13}" FontWeight="SemiBold"
-                                                   TextWrapping="Wrap" VerticalAlignment="Center" />
+                                        <StackPanel VerticalAlignment="Center">
+                                          <TextBlock Text="{Binding TimeText}" Classes="mono time" Classes.late="{Binding IsLate}"
+                                                     FontSize="{StaticResource FontSize13}" FontWeight="SemiBold" TextWrapping="Wrap" />
+                                          <!-- The red border is not enough on its own. -->
+                                          <TextBlock Text="Con retraso" Classes="time late" FontSize="{StaticResource FontSize12}"
+                                                     IsVisible="{Binding IsLate}" />
+                                        </StackPanel>
                                         <TextBlock Grid.Column="1" Text="{Binding TotalText}" Classes="mono" FontWeight="SemiBold"
                                                    VerticalAlignment="Center" />
                                       </Grid>

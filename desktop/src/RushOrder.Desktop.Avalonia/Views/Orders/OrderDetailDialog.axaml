@@ -29,7 +29,7 @@
         <Grid ColumnDefinitions="*,200" ColumnSpacing="24">
           <StackPanel Spacing="12">
             <ScrollViewer MaxHeight="260" HorizontalScrollBarVisibility="Disabled">
-              <ItemsControl x:Name="DetailLines" ItemsSource="{Binding Lines}">
+              <ItemsControl x:Name="DetailLines" ItemsSource="{Binding Lines}" Margin="0,0,10,0">
                 <ItemsControl.ItemTemplate>
                   <DataTemplate x:DataType="orders:DetailLine">
                     <Border BorderBrush="{DynamicResource DarkBorderSubtleBrush}" BorderThickness="0,0,0,1" Padding="0,4">

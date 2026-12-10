@@ -80,7 +80,7 @@ public class OrdersViewModelTests
     [AvaloniaTheory]
     [InlineData("Pending", 3, "hace 3 min", false)]
     [InlineData("Preparing", 9, "9 min", false)]
-    [InlineData("Preparing", 21, "21 min · retraso", true)]
+    [InlineData("Preparing", 21, "21 min", true)]
     [InlineData("Ready", 21, "listo hace 21 min", false)]
     [InlineData("Served", 30, "servido 11:30", false)]
     public async Task A_card_says_how_long_its_stage_has_taken(string status, int minutes, string text, bool late)

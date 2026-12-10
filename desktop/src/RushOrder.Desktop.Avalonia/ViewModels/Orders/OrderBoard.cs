@@ -45,7 +45,7 @@ public sealed partial class OrderCardViewModel : ObservableObject
     public bool IsPaid => _order.IsPaid;
 
     public string ActionLabel => OrderColumnViewModel.ActionFor(_order.Status);
-    public string AccessibleName => $"{TableName}, pedido {_order.OrderNumber}, {TimeText}, {TotalText}";
+    public string AccessibleName => $"{TableName}, pedido {_order.OrderNumber}, {TimeText}{(IsLate ? ", con retraso" : "")}, {TotalText}";
 
     public void Update(BoardOrderDto order, DateTimeOffset now, int targetMinutes)
     {
@@ -60,15 +60,13 @@ public sealed partial class OrderCardViewModel : ObservableObject
         var waited = now - _order.PlacedAt;
         IsLate = _order.Status is OrderStatus.Pending or OrderStatus.Confirmed or OrderStatus.Preparing
                  && waited > TimeSpan.FromMinutes(targetMinutes);
-        var text = _order.Status switch
+        TimeText = _order.Status switch
         {
             OrderStatus.Pending or OrderStatus.Confirmed => OrderFormat.Ago(waited),
             OrderStatus.Preparing => HomeFormat.Minutes(waited),
             OrderStatus.Ready => $"listo {OrderFormat.Ago(now - _order.StatusChangedAt)}",
             _ => $"servido {HomeFormat.Clock(_order.StatusChangedAt.ToOffset(now.Offset))}",
         };
-        // The red border is not enough on its own.
-        TimeText = IsLate ? $"{text} · retraso" : text;
         OnPropertyChanged(nameof(AccessibleName));
     }
 }
