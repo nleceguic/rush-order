@@ -1,0 +1,469 @@
+<!-- Internal catalog of the visual system. The first two rows follow the Tokens mockup; the rest
+     show every control in each of its states. Hover and pressed are pinned with ForcedState so
+     they can be compared side by side and captured by the tests. Each named section is one
+     capture. -->
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:controls="using:RushOrder.Desktop.Avalonia.Controls"
+             xmlns:catalog="using:RushOrder.Desktop.Avalonia.Views.Catalog"
+             x:Class="RushOrder.Desktop.Avalonia.Views.Catalog.CatalogView"
+             x:DataType="catalog:CatalogView"
+             Background="{DynamicResource DarkBgBrush}">
+  <UserControl.Styles>
+    <Style Selector="Border.specimen">
+      <Setter Property="BorderBrush" Value="{DynamicResource DarkBorderSubtleBrush}" />
+      <Setter Property="BorderThickness" Value="0,0,0,1" />
+      <Setter Property="Padding" Value="0,0,0,12" />
+    </Style>
+    <Style Selector="Border.specimen TextBlock">
+      <Setter Property="VerticalAlignment" Value="Bottom" />
+    </Style>
+    <Style Selector="TextBlock.spec">
+      <Setter Property="FontSize" Value="{StaticResource FontSize12}" />
+      <Setter Property="Margin" Value="0,0,0,4" />
+    </Style>
+    <Style Selector="TextBlock.state-caption">
+      <Setter Property="FontSize" Value="{StaticResource FontSize12}" />
+      <Setter Property="Foreground" Value="{DynamicResource DarkTextMutedBrush}" />
+      <Setter Property="VerticalAlignment" Value="Center" />
+    </Style>
+  </UserControl.Styles>
+
+  <StackPanel Margin="48" Spacing="40">
+
+    <!-- Header -->
+    <StackPanel x:Name="SectionHeader" Orientation="Horizontal" Spacing="16">
+      <Image Source="/Assets/logo-256.png" Width="56" Height="56" />
+      <StackPanel Spacing="4" VerticalAlignment="Center">
+        <TextBlock Classes="display" Text="Grafito y brasa" />
+        <TextBlock Classes="muted" FontSize="{StaticResource FontSize15}"
+                   Text="Sistema visual de Rush Order para escritorio · el naranja sale del logo y se reserva para acción" />
+      </StackPanel>
+    </StackPanel>
+
+    <!-- Colours and type -->
+    <Grid x:Name="SectionTokens" ColumnDefinitions="56*,40,42*">
+      <StackPanel Spacing="16">
+        <TextBlock Classes="section" Text="SUPERFICIES Y TEXTO" />
+        <UniformGrid Columns="4" ColumnSpacing="12" RowSpacing="12">
+          <catalog:ColorSwatch Label="Cocina" ColorKey="DarkKitchenColor" />
+          <catalog:ColorSwatch Label="Barra lateral" ColorKey="DarkSidebarColor" />
+          <catalog:ColorSwatch Label="Fondo" ColorKey="DarkBgColor" />
+          <catalog:ColorSwatch Label="Superficie" ColorKey="DarkSurfaceColor" />
+          <catalog:ColorSwatch Label="Superficie alta" ColorKey="DarkSurfaceRaisedColor" />
+          <catalog:ColorSwatch Label="Borde" ColorKey="DarkBorderColor" />
+          <catalog:ColorSwatch Label="Texto secundario" ColorKey="DarkTextMutedColor" />
+          <catalog:ColorSwatch Label="Texto" ColorKey="DarkTextColor" />
+        </UniformGrid>
+        <TextBlock Classes="section" Text="MARCA" Margin="0,16,0,0" />
+        <UniformGrid Columns="4" ColumnSpacing="12" RowSpacing="12">
+          <catalog:ColorSwatch Label="Brasa (logo)" ColorKey="BrandEmberColor" />
+          <catalog:ColorSwatch Label="Brasa clara · enlaces" ColorKey="BrandEmberLinkColor" />
+          <catalog:ColorSwatch Label="Brasa · fondo activo" ColorKey="BrandEmberActiveDarkColor" />
+          <catalog:ColorSwatch Label="Texto sobre brasa" ColorKey="BrandOnEmberColor" />
+        </UniformGrid>
+      </StackPanel>
+
+      <StackPanel Grid.Column="2" Spacing="12">
+        <TextBlock Classes="section" Text="TIPOGRAFÍA · INTER + JETBRAINS MONO" />
+        <Border Classes="specimen">
+          <Grid ColumnDefinitions="120,16,*">
+            <TextBlock Classes="mono faint spec" Text="72 / 700 mono" />
+            <TextBlock Grid.Column="2" Classes="mono" FontSize="{StaticResource FontSize72}" FontWeight="Bold" Text="19:42" />
+          </Grid>
+        </Border>
+        <Border Classes="specimen">
+          <Grid ColumnDefinitions="120,16,*">
+            <TextBlock Classes="mono faint spec" Text="28 / 700" />
+            <TextBlock Grid.Column="2" Classes="display" Text="¿Quién empieza turno?" />
+          </Grid>
+        </Border>
+        <Border Classes="specimen">
+          <Grid ColumnDefinitions="120,16,*">
+            <TextBlock Classes="mono faint spec" Text="32 / 700 cifra" />
+            <TextBlock Grid.Column="2" Classes="figure" Text="1.284,50 €" />
+          </Grid>
+        </Border>
+        <Border Classes="specimen">
+          <Grid ColumnDefinitions="120,16,*">
+            <TextBlock Classes="mono faint spec" Text="16 / 600" />
+            <TextBlock Grid.Column="2" Classes="title" Text="Pedidos en curso" />
+          </Grid>
+        </Border>
+        <Border Classes="specimen">
+          <Grid ColumnDefinitions="120,16,*">
+            <TextBlock Classes="mono faint spec" Text="14 / 400" />
+            <TextBlock Grid.Column="2" Text="Croquetas de jamón ibérico ×2" />
+          </Grid>
+        </Border>
+        <Border Classes="specimen">
+          <Grid ColumnDefinitions="120,16,*">
+            <TextBlock Classes="mono faint spec" Text="13 / 500 mono" />
+            <TextBlock Grid.Column="2" Classes="mono" FontSize="{StaticResource FontSize13}" Text="#0851 · 21 min" />
+          </Grid>
+        </Border>
+      </StackPanel>
+    </Grid>
+
+    <!-- States, buttons, field and rules -->
+    <Grid x:Name="SectionStates" ColumnDefinitions="56*,40,42*">
+      <StackPanel Spacing="16">
+        <TextBlock Classes="section" Text="ESTADOS DE PEDIDO Y DE MESA · SIEMPRE PUNTO + TEXTO" />
+        <WrapPanel ItemSpacing="10" LineSpacing="10">
+          <controls:StatusBadge Kind="New" />
+          <controls:StatusBadge Kind="Cooking" />
+          <controls:StatusBadge Kind="Ready" />
+          <controls:StatusBadge Kind="Served" />
+          <controls:StatusBadge Kind="Late" />
+          <controls:StatusBadge Kind="Free" />
+          <controls:StatusBadge Kind="BillRequested" />
+          <controls:StatusBadge Kind="Booked" />
+          <controls:StatusBadge Kind="Cleaning" />
+        </WrapPanel>
+        <TextBlock Classes="section" Text="BOTONES · 44 PX MÍNIMO, 56 PX EN COCINA" Margin="0,16,0,0" />
+        <WrapPanel ItemSpacing="12" LineSpacing="12">
+          <Button Classes="primary" Content="Cobrar 52,50 €" />
+          <Button Content="Añadir platos" />
+          <Button Classes="danger" Content="Anular pedido" />
+          <Button Classes="primary" Content="Desactivado" IsEnabled="False" />
+        </WrapPanel>
+        <StackPanel Spacing="6" MaxWidth="360" HorizontalAlignment="Left" Margin="0,8,0,0">
+          <TextBlock Classes="field-label" Text="Nota para cocina" />
+          <TextBox Text="Sin cebolla" Width="360" catalog:ForcedState.PseudoClasses="focus" />
+          <TextBlock Classes="helper" Text="El foco siempre es naranja, también en la PWA" />
+        </StackPanel>
+      </StackPanel>
+
+      <StackPanel Grid.Column="2" Spacing="14">
+        <TextBlock Classes="section" Text="REGLAS" />
+        <ItemsControl ItemsSource="{Binding Rules}">
+          <ItemsControl.ItemsPanel>
+            <ItemsPanelTemplate>
+              <StackPanel Spacing="14" />
+            </ItemsPanelTemplate>
+          </ItemsControl.ItemsPanel>
+          <ItemsControl.ItemTemplate>
+            <DataTemplate x:DataType="catalog:Rule">
+              <Grid ColumnDefinitions="Auto,12,*">
+                <TextBlock Classes="mono" FontWeight="Bold" Text="{Binding Number}"
+                           Foreground="{DynamicResource BrandEmberBrush}" LineHeight="21" />
+                <TextBlock Grid.Column="2" Classes="secondary" Text="{Binding Text}"
+                           TextWrapping="Wrap" LineHeight="21" />
+              </Grid>
+            </DataTemplate>
+          </ItemsControl.ItemTemplate>
+        </ItemsControl>
+      </StackPanel>
+    </Grid>
+
+    <!-- Every button in every state -->
+    <StackPanel x:Name="SectionButtons" Spacing="16">
+      <TextBlock Classes="section" Text="BOTONES · TODOS LOS ESTADOS" />
+      <Grid ColumnDefinitions="120,Auto,Auto,Auto,Auto" RowDefinitions="Auto,Auto,Auto,Auto,Auto,Auto"
+            ColumnSpacing="12" RowSpacing="12">
+        <TextBlock Grid.Column="1" Classes="state-caption" Text="Normal" />
+        <TextBlock Grid.Column="2" Classes="state-caption" Text="Cursor encima" />
+        <TextBlock Grid.Column="3" Classes="state-caption" Text="Pulsado" />
+        <TextBlock Grid.Column="4" Classes="state-caption" Text="Desactivado" />
+
+        <TextBlock Grid.Row="1" Classes="state-caption" Text="Principal" />
+        <Button Grid.Row="1" Grid.Column="1" Classes="primary" Content="Cobrar 52,50 €" />
+        <Button Grid.Row="1" Grid.Column="2" Classes="primary" Content="Cobrar 52,50 €" catalog:ForcedState.PseudoClasses="pointerover" />
+        <Button Grid.Row="1" Grid.Column="3" Classes="primary" Content="Cobrar 52,50 €" catalog:ForcedState.PseudoClasses="pointerover,pressed" />
+        <Button Grid.Row="1" Grid.Column="4" Classes="primary" Content="Cobrar 52,50 €" IsEnabled="False" />
+
+        <TextBlock Grid.Row="2" Classes="state-caption" Text="Secundario" />
+        <Button Grid.Row="2" Grid.Column="1" Content="Añadir platos" />
+        <Button Grid.Row="2" Grid.Column="2" Content="Añadir platos" catalog:ForcedState.PseudoClasses="pointerover" />
+        <Button Grid.Row="2" Grid.Column="3" Content="Añadir platos" catalog:ForcedState.PseudoClasses="pointerover,pressed" />
+        <Button Grid.Row="2" Grid.Column="4" Content="Añadir platos" IsEnabled="False" />
+
+        <TextBlock Grid.Row="3" Classes="state-caption" Text="Fantasma" />
+        <Button Grid.Row="3" Grid.Column="1" Classes="ghost" Content="Ver detalle" />
+        <Button Grid.Row="3" Grid.Column="2" Classes="ghost" Content="Ver detalle" catalog:ForcedState.PseudoClasses="pointerover" />
+        <Button Grid.Row="3" Grid.Column="3" Classes="ghost" Content="Ver detalle" catalog:ForcedState.PseudoClasses="pointerover,pressed" />
+        <Button Grid.Row="3" Grid.Column="4" Classes="ghost" Content="Ver detalle" IsEnabled="False" />
+
+        <TextBlock Grid.Row="4" Classes="state-caption" Text="Peligro" />
+        <Button Grid.Row="4" Grid.Column="1" Classes="danger" Content="Anular pedido" />
+        <Button Grid.Row="4" Grid.Column="2" Classes="danger" Content="Anular pedido" catalog:ForcedState.PseudoClasses="pointerover" />
+        <Button Grid.Row="4" Grid.Column="3" Classes="danger" Content="Anular pedido" catalog:ForcedState.PseudoClasses="pointerover,pressed" />
+        <Button Grid.Row="4" Grid.Column="4" Classes="danger" Content="Anular pedido" IsEnabled="False" />
+
+        <TextBlock Grid.Row="5" Classes="state-caption" Text="Cocina · 56 px" />
+        <Button Grid.Row="5" Grid.Column="1" Classes="primary large" Content="Marcar listo" />
+        <Button Grid.Row="5" Grid.Column="2" Classes="primary large" Content="Marcar listo" catalog:ForcedState.PseudoClasses="pointerover" />
+        <Button Grid.Row="5" Grid.Column="3" Classes="large" Content="Deshacer" />
+        <Button Grid.Row="5" Grid.Column="4" Classes="primary large" Content="Marcar listo" IsEnabled="False" />
+      </Grid>
+
+      <TextBlock Classes="section" Text="BOTONES DE ICONO · 44 × 44, SIEMPRE CON NOMBRE ACCESIBLE" Margin="0,16,0,0" />
+      <WrapPanel ItemSpacing="12" LineSpacing="12">
+        <controls:IconButton Icon="{StaticResource IconSearch}" AutomationProperties.Name="Buscar" />
+        <controls:IconButton Icon="{StaticResource IconSearch}" AutomationProperties.Name="Buscar" catalog:ForcedState.PseudoClasses="pointerover" />
+        <controls:IconButton Classes="outline" Icon="{StaticResource IconRotateCw}" AutomationProperties.Name="Reintentar" />
+        <controls:IconButton Classes="primary" Icon="{StaticResource IconPlus}" AutomationProperties.Name="Nuevo pedido" />
+        <controls:IconButton Classes="danger" Icon="{StaticResource IconX}" AutomationProperties.Name="Quitar plato" />
+        <controls:IconButton Icon="{StaticResource IconLogOut}" AutomationProperties.Name="Cerrar turno" IsEnabled="False" />
+        <controls:IconButton Classes="primary large" Icon="{StaticResource IconCheck}" AutomationProperties.Name="Marcar listo" />
+      </WrapPanel>
+    </StackPanel>
+
+    <!-- Fields -->
+    <StackPanel x:Name="SectionFields" Spacing="16">
+      <TextBlock Classes="section" Text="CAMPOS" />
+      <WrapPanel ItemSpacing="24" LineSpacing="24">
+        <StackPanel Spacing="6" Width="280">
+          <TextBlock Classes="field-label" Text="Vacío" />
+          <TextBox PlaceholderText="Buscar plato o mesa" />
+          <TextBlock Classes="helper" Text="El texto de ayuda va debajo" />
+        </StackPanel>
+        <StackPanel Spacing="6" Width="280">
+          <TextBlock Classes="field-label" Text="Con texto" />
+          <TextBox Text="Croquetas de jamón" />
+        </StackPanel>
+        <StackPanel Spacing="6" Width="280">
+          <TextBlock Classes="field-label" Text="Cursor encima" />
+          <TextBox Text="Croquetas de jamón" catalog:ForcedState.PseudoClasses="pointerover" />
+        </StackPanel>
+        <StackPanel Spacing="6" Width="280">
+          <TextBlock Classes="field-label" Text="Con foco" />
+          <TextBox Text="Sin cebolla" catalog:ForcedState.PseudoClasses="focus" />
+        </StackPanel>
+        <StackPanel Spacing="6" Width="280">
+          <TextBlock Classes="field-label" Text="Desactivado" />
+          <TextBox Text="Mesa 12" IsEnabled="False" />
+        </StackPanel>
+      </WrapPanel>
+      <WrapPanel ItemSpacing="24" LineSpacing="24">
+        <StackPanel Spacing="6" Width="280">
+          <TextBlock Classes="field-label" Text="Lista · sin elegir" />
+          <ComboBox PlaceholderText="Elige una sala" HorizontalAlignment="Stretch">
+            <ComboBoxItem Content="Comedor" />
+            <ComboBoxItem Content="Terraza" />
+          </ComboBox>
+        </StackPanel>
+        <StackPanel Spacing="6" Width="280">
+          <TextBlock Classes="field-label" Text="Lista · elegida" />
+          <ComboBox SelectedIndex="1" HorizontalAlignment="Stretch">
+            <ComboBoxItem Content="Comedor" />
+            <ComboBoxItem Content="Terraza" />
+          </ComboBox>
+        </StackPanel>
+        <StackPanel Spacing="6" Width="280">
+          <TextBlock Classes="field-label" Text="Lista · cursor encima" />
+          <ComboBox SelectedIndex="0" HorizontalAlignment="Stretch" catalog:ForcedState.PseudoClasses="pointerover">
+            <ComboBoxItem Content="Comedor" />
+            <ComboBoxItem Content="Terraza" />
+          </ComboBox>
+        </StackPanel>
+        <StackPanel Spacing="6" Width="280">
+          <TextBlock Classes="field-label" Text="Lista · desactivada" />
+          <ComboBox SelectedIndex="0" HorizontalAlignment="Stretch" IsEnabled="False">
+            <ComboBoxItem Content="Comedor" />
+            <ComboBoxItem Content="Terraza" />
+          </ComboBox>
+        </StackPanel>
+      </WrapPanel>
+    </StackPanel>
+
+    <!-- Selection -->
+    <Grid x:Name="SectionSelection" ColumnDefinitions="*,40,*">
+      <StackPanel Spacing="16">
+        <TextBlock Classes="section" Text="CASILLAS E INTERRUPTORES" />
+        <WrapPanel ItemSpacing="24">
+          <CheckBox Content="Sin gluten" />
+          <CheckBox Content="Sin gluten" catalog:ForcedState.PseudoClasses="pointerover" />
+          <CheckBox Content="Para llevar" IsChecked="True" />
+          <CheckBox Content="Algunas" IsThreeState="True" IsChecked="{x:Null}" />
+          <CheckBox Content="Desactivada" IsEnabled="False" />
+          <CheckBox Content="Desactivada" IsChecked="True" IsEnabled="False" />
+        </WrapPanel>
+        <WrapPanel ItemSpacing="24">
+          <ToggleSwitch Content="Avisos de cocina" />
+          <ToggleSwitch Content="Avisos de cocina" IsChecked="True" />
+          <ToggleSwitch Content="Impresora" IsEnabled="False" />
+          <ToggleSwitch Content="Impresora" IsChecked="True" IsEnabled="False" />
+        </WrapPanel>
+        <TextBlock Classes="section" Text="CONTROL SEGMENTADO" Margin="0,16,0,0" />
+        <ListBox Theme="{StaticResource SegmentedControl}" SelectedIndex="0">
+          <ListBoxItem Content="Todos" />
+          <ListBoxItem Content="Sala" />
+          <ListBoxItem Content="Terraza" catalog:ForcedState.PseudoClasses="pointerover" />
+          <ListBoxItem Content="Para llevar" />
+        </ListBox>
+      </StackPanel>
+
+      <StackPanel Grid.Column="2" Spacing="16">
+        <TextBlock Classes="section" Text="OPCIONES TIPO TARJETA" />
+        <UniformGrid Columns="2" ColumnSpacing="12" RowSpacing="12">
+          <RadioButton Theme="{StaticResource RadioCard}" GroupName="catalog-card">
+            <StackPanel Spacing="2">
+              <TextBlock Classes="title" Text="Comedor" />
+              <TextBlock Classes="muted" FontSize="{StaticResource FontSize13}" Text="14 mesas" />
+            </StackPanel>
+          </RadioButton>
+          <RadioButton Theme="{StaticResource RadioCard}" GroupName="catalog-card" IsChecked="True">
+            <StackPanel Spacing="2">
+              <TextBlock Classes="title" Text="Terraza" />
+              <TextBlock Classes="muted" FontSize="{StaticResource FontSize13}" Text="8 mesas" />
+            </StackPanel>
+          </RadioButton>
+          <RadioButton Theme="{StaticResource RadioCard}" GroupName="catalog-card-hover"
+                       catalog:ForcedState.PseudoClasses="pointerover">
+            <StackPanel Spacing="2">
+              <TextBlock Classes="title" Text="Barra" />
+              <TextBlock Classes="muted" FontSize="{StaticResource FontSize13}" Text="6 taburetes" />
+            </StackPanel>
+          </RadioButton>
+          <RadioButton Theme="{StaticResource RadioCard}" GroupName="catalog-card-disabled" IsEnabled="False">
+            <StackPanel Spacing="2">
+              <TextBlock Classes="title" Text="Reservado" />
+              <TextBlock FontSize="{StaticResource FontSize13}" Text="Cerrado hoy" />
+            </StackPanel>
+          </RadioButton>
+        </UniformGrid>
+      </StackPanel>
+    </Grid>
+
+    <!-- Sidebar, cards and toasts -->
+    <Grid x:Name="SectionSurfaces" ColumnDefinitions="232,40,*">
+      <Border Background="{DynamicResource DarkSidebarBrush}" BorderBrush="{DynamicResource DarkBorderSubtleBrush}"
+              BorderThickness="0,0,1,0" Padding="14,20">
+        <StackPanel Spacing="4">
+          <TextBlock Classes="faint" FontSize="{StaticResource FontSize12}" FontWeight="SemiBold" LetterSpacing="0.88"
+                     Text="GESTIÓN" Margin="10,0,10,6" />
+          <controls:SidebarItem GroupName="catalog-nav" Icon="{StaticResource IconLayoutDashboard}" Content="Inicio" IsChecked="True" />
+          <controls:SidebarItem GroupName="catalog-nav" Icon="{StaticResource IconArmchair}" Content="Mesas"
+                                catalog:ForcedState.PseudoClasses="pointerover" />
+          <controls:SidebarItem GroupName="catalog-nav" Icon="{StaticResource IconReceiptText}" Content="Pedidos" BadgeCount="7" />
+          <controls:SidebarItem GroupName="catalog-nav" Icon="{StaticResource IconChefHat}" Content="Cocina" />
+          <controls:SidebarItem GroupName="catalog-nav" Icon="{StaticResource IconBookOpen}" Content="Carta" />
+          <controls:SidebarItem GroupName="catalog-nav" Icon="{StaticResource IconCalendarDays}" Content="Reservas" />
+          <controls:SidebarItem GroupName="catalog-nav" Icon="{StaticResource IconChartColumn}" Content="Informes" />
+          <controls:SidebarItem GroupName="catalog-nav" Icon="{StaticResource IconSlidersHorizontal}" Content="Ajustes" />
+          <Grid ColumnDefinitions="*,Auto" Margin="6,24,0,0">
+            <StackPanel Spacing="1" VerticalAlignment="Center">
+              <TextBlock FontSize="{StaticResource FontSize13}" FontWeight="SemiBold" Text="Marta Ruiz" />
+              <TextBlock Classes="muted" FontSize="{StaticResource FontSize12}" Text="Encargada" />
+            </StackPanel>
+            <controls:IconButton Grid.Column="1" Icon="{StaticResource IconLogOut}" AutomationProperties.Name="Cerrar turno" />
+          </Grid>
+        </StackPanel>
+      </Border>
+
+      <StackPanel Grid.Column="2" Spacing="16">
+        <TextBlock Classes="section" Text="TARJETAS" />
+        <WrapPanel ItemSpacing="16" LineSpacing="16">
+          <Border Classes="card" Width="280">
+            <StackPanel Spacing="8">
+              <TextBlock Classes="section" FontSize="{StaticResource FontSize12}" Text="VENTAS DE HOY" />
+              <TextBlock Classes="figure" Text="1.284,50 €" />
+              <TextBlock Classes="muted" FontSize="{StaticResource FontSize13}" Text="42 tickets · media 30,58 €" />
+            </StackPanel>
+          </Border>
+          <Border Classes="card" Width="280">
+            <StackPanel Spacing="12">
+              <Grid ColumnDefinitions="*,Auto">
+                <TextBlock Classes="title" Text="Mesa 12" VerticalAlignment="Center" />
+                <controls:StatusBadge Grid.Column="1" Kind="Late" Text="Retraso · 21 min" />
+              </Grid>
+              <TextBlock Classes="mono muted" FontSize="{StaticResource FontSize13}" Text="#0851 · 4 comensales" />
+              <Button Classes="ghost" Content="Ver pedido" HorizontalAlignment="Left" Padding="0" />
+            </StackPanel>
+          </Border>
+          <Border Classes="card" Width="280">
+            <StackPanel Spacing="8" HorizontalAlignment="Center">
+              <StackPanel Orientation="Horizontal" Spacing="8" HorizontalAlignment="Center">
+                <Ellipse Width="8" Height="8" VerticalAlignment="Center" Fill="{DynamicResource StateDangerDotBrush}" />
+                <TextBlock FontSize="{StaticResource FontSize13}" FontWeight="SemiBold" Text="No se pudo cargar" />
+              </StackPanel>
+              <TextBlock Classes="muted" FontSize="{StaticResource FontSize12}" TextAlignment="Center"
+                         Text="El servidor no respondió a tiempo." />
+              <Button Content="Reintentar" HorizontalAlignment="Center" />
+            </StackPanel>
+          </Border>
+        </WrapPanel>
+
+        <TextBlock Classes="section" Text="AVISOS" Margin="0,16,0,0" />
+        <StackPanel Spacing="12">
+          <controls:Toast Kind="Info" Title="Pedido #0852 recibido" Message="Mesa 4 · 3 platos" CloseCommand="{Binding DismissCommand}" />
+          <controls:Toast Kind="Success" Title="Cobro registrado" Message="Mesa 12 · 52,50 € con tarjeta" CloseCommand="{Binding DismissCommand}" />
+          <controls:Toast Kind="Error" Title="Sin conexión con el servidor" Message="Los pedidos se guardan y se enviarán al volver la conexión." />
+        </StackPanel>
+      </StackPanel>
+    </Grid>
+
+    <!-- Data table -->
+    <StackPanel x:Name="SectionTable" Spacing="16">
+      <TextBlock Classes="section" Text="TABLA DE DATOS" />
+      <controls:DataTable ItemsSource="{Binding Orders}" SelectedIndex="1">
+        <controls:DataTable.Header>
+          <Grid>
+            <Grid.ColumnDefinitions>
+              <ColumnDefinition SharedSizeGroup="Number" Width="120" />
+              <ColumnDefinition SharedSizeGroup="Table" Width="160" />
+              <ColumnDefinition SharedSizeGroup="State" Width="200" />
+              <ColumnDefinition Width="*" />
+              <ColumnDefinition SharedSizeGroup="Elapsed" Width="120" />
+              <ColumnDefinition SharedSizeGroup="Total" Width="120" />
+            </Grid.ColumnDefinitions>
+            <TextBlock Text="PEDIDO" />
+            <TextBlock Grid.Column="1" Text="MESA" />
+            <TextBlock Grid.Column="2" Text="ESTADO" />
+            <TextBlock Grid.Column="3" Text="CAMARERO" />
+            <TextBlock Grid.Column="4" Text="TIEMPO" TextAlignment="Right" />
+            <TextBlock Grid.Column="5" Text="IMPORTE" TextAlignment="Right" />
+          </Grid>
+        </controls:DataTable.Header>
+        <controls:DataTable.ItemTemplate>
+          <DataTemplate x:DataType="catalog:OrderRow">
+            <Grid>
+              <Grid.ColumnDefinitions>
+                <ColumnDefinition SharedSizeGroup="Number" Width="120" />
+                <ColumnDefinition SharedSizeGroup="Table" Width="160" />
+                <ColumnDefinition SharedSizeGroup="State" Width="200" />
+                <ColumnDefinition Width="*" />
+                <ColumnDefinition SharedSizeGroup="Elapsed" Width="120" />
+                <ColumnDefinition SharedSizeGroup="Total" Width="120" />
+              </Grid.ColumnDefinitions>
+              <TextBlock Classes="mono" Text="{Binding Number}" VerticalAlignment="Center" />
+              <TextBlock Grid.Column="1" Text="{Binding Table}" VerticalAlignment="Center" />
+              <controls:StatusBadge Grid.Column="2" Kind="{Binding State}" />
+              <TextBlock Grid.Column="3" Classes="secondary" Text="{Binding Waiter}" VerticalAlignment="Center" />
+              <TextBlock Grid.Column="4" Classes="mono" Text="{Binding Elapsed}" TextAlignment="Right" VerticalAlignment="Center" />
+              <TextBlock Grid.Column="5" Classes="mono" Text="{Binding Total}" TextAlignment="Right" VerticalAlignment="Center" />
+            </Grid>
+          </DataTemplate>
+        </controls:DataTable.ItemTemplate>
+      </controls:DataTable>
+    </StackPanel>
+
+    <!-- Modal dialog over a stand-in screen -->
+    <StackPanel x:Name="SectionDialog" Spacing="16">
+      <TextBlock Classes="section" Text="DIÁLOGO MODAL" />
+      <Panel Height="360" ClipToBounds="True">
+        <Border Background="{DynamicResource DarkBgBrush}" BorderBrush="{DynamicResource DarkBorderSubtleBrush}"
+                BorderThickness="1" CornerRadius="{StaticResource RadiusLg}" Padding="24">
+          <WrapPanel ItemSpacing="16" LineSpacing="16">
+            <Border Classes="card" Width="240" Height="120" />
+            <Border Classes="card" Width="240" Height="120" />
+            <Border Classes="card" Width="240" Height="120" />
+            <Border Classes="card" Width="240" Height="120" />
+          </WrapPanel>
+        </Border>
+        <controls:ModalDialog Title="¿Anular el pedido #0851?">
+          <TextBlock TextWrapping="Wrap" Classes="secondary"
+                     Text="La cocina dejará de prepararlo y la mesa 12 quedará sin pedido abierto. No se puede deshacer." />
+          <controls:ModalDialog.Actions>
+            <StackPanel Orientation="Horizontal" Spacing="12">
+              <Button Classes="ghost" Content="Volver" />
+              <Button Classes="danger" Content="Anular pedido" />
+            </StackPanel>
+          </controls:ModalDialog.Actions>
+        </controls:ModalDialog>
+      </Panel>
+    </StackPanel>
+
+  </StackPanel>
+</UserControl>

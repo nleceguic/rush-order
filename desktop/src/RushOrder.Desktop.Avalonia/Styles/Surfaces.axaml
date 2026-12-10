@@ -1,0 +1,153 @@
+<!-- Surfaces that frame content: sidebar entries, toasts and the modal dialog. Cards are a
+     Border class in Typography.axaml. -->
+<ResourceDictionary xmlns="https://github.com/avaloniaui"
+                    xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+                    xmlns:controls="using:RushOrder.Desktop.Avalonia.Controls">
+
+  <!-- Normal: secondary text and a muted icon. Hover: raised fill. Active: ember-active-dark
+       fill, full-strength semibold text and an ember icon. -->
+  <ControlTheme x:Key="{x:Type controls:SidebarItem}" TargetType="controls:SidebarItem">
+    <Setter Property="Background" Value="Transparent" />
+    <Setter Property="Foreground" Value="{DynamicResource DarkTextSecondaryBrush}" />
+    <Setter Property="FontSize" Value="{StaticResource FontSize14}" />
+    <Setter Property="FontWeight" Value="Medium" />
+    <Setter Property="MinHeight" Value="{StaticResource TouchMin}" />
+    <Setter Property="Padding" Value="12,0" />
+    <Setter Property="CornerRadius" Value="{StaticResource RadiusMd}" />
+    <Setter Property="HorizontalAlignment" Value="Stretch" />
+    <Setter Property="Cursor" Value="Hand" />
+    <Setter Property="FocusAdorner" Value="{StaticResource FocusRing}" />
+    <Setter Property="Template">
+      <ControlTemplate>
+        <Border Background="{TemplateBinding Background}"
+                CornerRadius="{TemplateBinding CornerRadius}"
+                Padding="{TemplateBinding Padding}">
+          <Grid ColumnDefinitions="Auto,*,Auto">
+            <controls:Icon x:Name="PART_Icon" Data="{TemplateBinding Icon}"
+                           Foreground="{DynamicResource DarkTextMutedBrush}"
+                           Margin="0,0,12,0" VerticalAlignment="Center" />
+            <ContentPresenter Grid.Column="1" Content="{TemplateBinding Content}"
+                              ContentTemplate="{TemplateBinding ContentTemplate}"
+                              VerticalAlignment="Center" RecognizesAccessKey="True" />
+            <Border x:Name="PART_Badge" Grid.Column="2" IsVisible="False"
+                    MinWidth="22" Height="22" Padding="6,0" Margin="8,0,0,0"
+                    CornerRadius="11" VerticalAlignment="Center"
+                    Background="{DynamicResource BrandEmberBrush}">
+              <TextBlock Text="{Binding BadgeCount, RelativeSource={RelativeSource TemplatedParent}}"
+                         HorizontalAlignment="Center" VerticalAlignment="Center"
+                         FontSize="{StaticResource FontSize12}" FontWeight="Bold"
+                         Foreground="{DynamicResource BrandOnEmberBrush}" />
+            </Border>
+          </Grid>
+        </Border>
+      </ControlTemplate>
+    </Setter>
+    <Style Selector="^:has-badge /template/ Border#PART_Badge">
+      <Setter Property="IsVisible" Value="True" />
+    </Style>
+    <Style Selector="^:pointerover">
+      <Setter Property="Background" Value="{DynamicResource DarkSurfaceRaisedBrush}" />
+    </Style>
+    <Style Selector="^:checked">
+      <Setter Property="Background" Value="{DynamicResource BrandEmberActiveDarkBrush}" />
+      <Setter Property="Foreground" Value="{DynamicResource DarkTextBrush}" />
+      <Setter Property="FontWeight" Value="SemiBold" />
+      <Style Selector="^ /template/ controls|Icon#PART_Icon">
+        <Setter Property="Foreground" Value="{DynamicResource BrandEmberBrush}" />
+      </Style>
+    </Style>
+  </ControlTheme>
+
+  <!-- The icon and its colour mark the kind; the title says it in words. -->
+  <ControlTheme x:Key="{x:Type controls:Toast}" TargetType="controls:Toast">
+    <Setter Property="Background" Value="{DynamicResource DarkSurfaceRaisedBrush}" />
+    <Setter Property="Foreground" Value="{DynamicResource DarkTextBrush}" />
+    <Setter Property="BorderBrush" Value="{DynamicResource DarkBorderBrush}" />
+    <Setter Property="BorderThickness" Value="1" />
+    <Setter Property="CornerRadius" Value="{StaticResource RadiusLg}" />
+    <Setter Property="Padding" Value="16,12,8,12" />
+    <Setter Property="MinWidth" Value="320" />
+    <Setter Property="MaxWidth" Value="440" />
+    <Setter Property="HorizontalAlignment" Value="Left" />
+    <Setter Property="Template">
+      <ControlTemplate>
+        <Border Background="{TemplateBinding Background}"
+                BorderBrush="{TemplateBinding BorderBrush}"
+                BorderThickness="{TemplateBinding BorderThickness}"
+                CornerRadius="{TemplateBinding CornerRadius}"
+                Padding="{TemplateBinding Padding}">
+          <Grid ColumnDefinitions="Auto,*,Auto" MinHeight="{StaticResource TouchMin}">
+            <controls:Icon x:Name="PART_Icon" Margin="0,0,12,0" VerticalAlignment="Center" />
+            <StackPanel Grid.Column="1" Spacing="2" VerticalAlignment="Center">
+              <TextBlock x:Name="PART_Title" Text="{TemplateBinding Title}" TextWrapping="Wrap"
+                         FontSize="{StaticResource FontSize14}" FontWeight="SemiBold" />
+              <TextBlock x:Name="PART_Message" Text="{TemplateBinding Message}" TextWrapping="Wrap"
+                         FontSize="{StaticResource FontSize13}"
+                         Foreground="{DynamicResource DarkTextMutedBrush}"
+                         IsVisible="{TemplateBinding Message, Converter={x:Static StringConverters.IsNotNullOrEmpty}}" />
+            </StackPanel>
+            <controls:IconButton x:Name="PART_Close" Grid.Column="2" Margin="8,0,0,0" VerticalAlignment="Center"
+                                 Icon="{StaticResource IconX}"
+                                 AutomationProperties.Name="Cerrar aviso"
+                                 Command="{TemplateBinding CloseCommand}"
+                                 IsVisible="{TemplateBinding CloseCommand, Converter={x:Static ObjectConverters.IsNotNull}}" />
+          </Grid>
+        </Border>
+      </ControlTemplate>
+    </Setter>
+    <Style Selector="^:info /template/ controls|Icon#PART_Icon">
+      <Setter Property="Data" Value="{StaticResource IconInfo}" />
+      <Setter Property="Foreground" Value="{DynamicResource StateNewFgBrush}" />
+    </Style>
+    <Style Selector="^:success /template/ controls|Icon#PART_Icon">
+      <Setter Property="Data" Value="{StaticResource IconCircleCheck}" />
+      <Setter Property="Foreground" Value="{DynamicResource StateOkDotBrush}" />
+    </Style>
+    <Style Selector="^:error">
+      <Setter Property="BorderBrush" Value="{DynamicResource StateDangerBorderBrush}" />
+      <Style Selector="^ /template/ controls|Icon#PART_Icon">
+        <Setter Property="Data" Value="{StaticResource IconCircleAlert}" />
+        <Setter Property="Foreground" Value="{DynamicResource StateDangerDotBrush}" />
+      </Style>
+    </Style>
+  </ControlTheme>
+
+  <!-- The scrim is the kitchen black at 72 %: dark enough to push the screen back without
+       hiding it. -->
+  <ControlTheme x:Key="{x:Type controls:ModalDialog}" TargetType="controls:ModalDialog">
+    <Setter Property="Background" Value="{DynamicResource DarkSurfaceBrush}" />
+    <Setter Property="Foreground" Value="{DynamicResource DarkTextSecondaryBrush}" />
+    <Setter Property="BorderBrush" Value="{DynamicResource DarkBorderBrush}" />
+    <Setter Property="BorderThickness" Value="1" />
+    <Setter Property="CornerRadius" Value="{StaticResource RadiusXl}" />
+    <Setter Property="Padding" Value="24" />
+    <Setter Property="FontSize" Value="{StaticResource FontSize14}" />
+    <Setter Property="AutomationProperties.Name" Value="{Binding Title, RelativeSource={RelativeSource Self}}" />
+    <Setter Property="Template">
+      <ControlTemplate>
+        <Panel>
+          <Border x:Name="PART_Scrim" Background="{DynamicResource DarkKitchenBrush}" Opacity="0.72" />
+          <Border x:Name="PART_Card"
+                  MaxWidth="480" Margin="24"
+                  HorizontalAlignment="Stretch" VerticalAlignment="Center"
+                  Background="{TemplateBinding Background}"
+                  BorderBrush="{TemplateBinding BorderBrush}"
+                  BorderThickness="{TemplateBinding BorderThickness}"
+                  CornerRadius="{TemplateBinding CornerRadius}"
+                  Padding="{TemplateBinding Padding}">
+            <StackPanel Spacing="16">
+              <TextBlock x:Name="PART_Title" Text="{TemplateBinding Title}" TextWrapping="Wrap"
+                         FontSize="{StaticResource FontSize20}" FontWeight="Bold"
+                         Foreground="{DynamicResource DarkTextBrush}" />
+              <ContentPresenter Content="{TemplateBinding Content}"
+                                ContentTemplate="{TemplateBinding ContentTemplate}" />
+              <ContentPresenter Content="{TemplateBinding Actions}" HorizontalAlignment="Right"
+                                Margin="0,8,0,0" />
+            </StackPanel>
+          </Border>
+        </Panel>
+      </ControlTemplate>
+    </Setter>
+  </ControlTheme>
+
+</ResourceDictionary>
