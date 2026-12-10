@@ -1,0 +1,136 @@
+<!-- Data display: the state badge and the data table. -->
+<ResourceDictionary xmlns="https://github.com/avaloniaui"
+                    xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+                    xmlns:controls="using:RushOrder.Desktop.Avalonia.Controls">
+
+  <!-- Dot and label in the state's colour on its tinted fill. The dot takes the foreground, so
+       each state sets one pair of brushes. -->
+  <ControlTheme x:Key="{x:Type controls:StatusBadge}" TargetType="controls:StatusBadge">
+    <Setter Property="FontSize" Value="{StaticResource FontSize13}" />
+    <Setter Property="FontWeight" Value="SemiBold" />
+    <Setter Property="Padding" Value="12,6" />
+    <Setter Property="CornerRadius" Value="{StaticResource RadiusPill}" />
+    <Setter Property="HorizontalAlignment" Value="Left" />
+    <Setter Property="VerticalAlignment" Value="Center" />
+    <Setter Property="Template">
+      <ControlTemplate>
+        <Border Background="{TemplateBinding Background}"
+                CornerRadius="{TemplateBinding CornerRadius}"
+                Padding="{TemplateBinding Padding}">
+          <StackPanel Orientation="Horizontal" Spacing="6">
+            <Ellipse Width="6" Height="6" VerticalAlignment="Center" Fill="{TemplateBinding Foreground}" />
+            <TextBlock x:Name="PART_Label" Text="{TemplateBinding Label}" VerticalAlignment="Center" />
+          </StackPanel>
+        </Border>
+      </ControlTemplate>
+    </Setter>
+    <Style Selector="^:new">
+      <Setter Property="Foreground" Value="{DynamicResource StateNewFgBrush}" />
+      <Setter Property="Background" Value="{DynamicResource StateNewBgBrush}" />
+    </Style>
+    <Style Selector="^:cooking">
+      <Setter Property="Foreground" Value="{DynamicResource StateCookingFgBrush}" />
+      <Setter Property="Background" Value="{DynamicResource StateCookingBgBrush}" />
+    </Style>
+    <Style Selector="^:ready">
+      <Setter Property="Foreground" Value="{DynamicResource StateReadyFgBrush}" />
+      <Setter Property="Background" Value="{DynamicResource StateReadyBgBrush}" />
+    </Style>
+    <Style Selector="^:served">
+      <Setter Property="Foreground" Value="{DynamicResource StateServedFgBrush}" />
+      <Setter Property="Background" Value="{DynamicResource StateServedBgBrush}" />
+    </Style>
+    <Style Selector="^:late">
+      <Setter Property="Foreground" Value="{DynamicResource StateLateFgBrush}" />
+      <Setter Property="Background" Value="{DynamicResource StateLateBgBrush}" />
+    </Style>
+    <Style Selector="^:free">
+      <Setter Property="Foreground" Value="{DynamicResource StateFreeFgBrush}" />
+      <Setter Property="Background" Value="{DynamicResource StateFreeBgBrush}" />
+    </Style>
+    <Style Selector="^:bill-requested">
+      <Setter Property="Foreground" Value="{DynamicResource StateBillRequestedFgBrush}" />
+      <Setter Property="Background" Value="{DynamicResource StateBillRequestedBgBrush}" />
+    </Style>
+    <Style Selector="^:booked">
+      <Setter Property="Foreground" Value="{DynamicResource StateBookedFgBrush}" />
+      <Setter Property="Background" Value="{DynamicResource StateBookedBgBrush}" />
+    </Style>
+    <Style Selector="^:cleaning">
+      <Setter Property="Foreground" Value="{DynamicResource StateCleaningFgBrush}" />
+      <Setter Property="Background" Value="{DynamicResource StateCleaningBgBrush}" />
+    </Style>
+  </ControlTheme>
+
+  <ControlTheme x:Key="DataTableRow" TargetType="ListBoxItem">
+    <Setter Property="Background" Value="Transparent" />
+    <Setter Property="Foreground" Value="{DynamicResource DarkTextBrush}" />
+    <Setter Property="BorderBrush" Value="{DynamicResource DarkBorderSubtleBrush}" />
+    <Setter Property="BorderThickness" Value="0,0,0,1" />
+    <Setter Property="Padding" Value="16,0" />
+    <Setter Property="MinHeight" Value="{StaticResource TouchMin}" />
+    <Setter Property="FontSize" Value="{StaticResource FontSize14}" />
+    <Setter Property="HorizontalContentAlignment" Value="Stretch" />
+    <Setter Property="VerticalContentAlignment" Value="Center" />
+    <Setter Property="Template">
+      <ControlTemplate>
+        <ContentPresenter x:Name="PART_ContentPresenter"
+                          Background="{TemplateBinding Background}"
+                          BorderBrush="{TemplateBinding BorderBrush}"
+                          BorderThickness="{TemplateBinding BorderThickness}"
+                          Content="{TemplateBinding Content}"
+                          ContentTemplate="{TemplateBinding ContentTemplate}"
+                          Padding="{TemplateBinding Padding}"
+                          HorizontalContentAlignment="{TemplateBinding HorizontalContentAlignment}"
+                          VerticalContentAlignment="{TemplateBinding VerticalContentAlignment}" />
+      </ControlTemplate>
+    </Setter>
+    <Style Selector="^:pointerover">
+      <Setter Property="Background" Value="{DynamicResource DarkSurfaceRaisedBrush}" />
+    </Style>
+    <Style Selector="^:selected">
+      <Setter Property="Background" Value="{DynamicResource BrandEmberActiveDarkBrush}" />
+    </Style>
+    <Style Selector="^:focus-visible">
+      <Setter Property="BorderBrush" Value="{DynamicResource BrandEmberBrush}" />
+      <Setter Property="BorderThickness" Value="0,0,0,1" />
+    </Style>
+  </ControlTheme>
+
+  <!-- Header row text is small, semibold and faint; the rows' own text uses the classes in
+       Typography.axaml (mono for figures). -->
+  <ControlTheme x:Key="{x:Type controls:DataTable}" TargetType="controls:DataTable">
+    <Setter Property="Background" Value="{DynamicResource DarkSurfaceBrush}" />
+    <Setter Property="BorderBrush" Value="{DynamicResource DarkBorderSubtleBrush}" />
+    <Setter Property="BorderThickness" Value="1" />
+    <Setter Property="CornerRadius" Value="{StaticResource RadiusLg}" />
+    <Setter Property="ItemContainerTheme" Value="{StaticResource DataTableRow}" />
+    <Setter Property="ScrollViewer.HorizontalScrollBarVisibility" Value="Disabled" />
+    <Setter Property="ScrollViewer.VerticalScrollBarVisibility" Value="Auto" />
+    <Setter Property="Template">
+      <ControlTemplate>
+        <Border Background="{TemplateBinding Background}"
+                BorderBrush="{TemplateBinding BorderBrush}"
+                BorderThickness="{TemplateBinding BorderThickness}"
+                CornerRadius="{TemplateBinding CornerRadius}"
+                ClipToBounds="True">
+          <DockPanel Grid.IsSharedSizeScope="True">
+            <Border DockPanel.Dock="Top" MinHeight="40" Padding="16,0"
+                    BorderBrush="{DynamicResource DarkBorderSubtleBrush}" BorderThickness="0,0,0,1">
+              <ContentPresenter x:Name="PART_Header" Content="{TemplateBinding Header}"
+                                VerticalAlignment="Center"
+                                Foreground="{DynamicResource DarkTextFaintBrush}"
+                                FontSize="{StaticResource FontSize12}" FontWeight="SemiBold" />
+            </Border>
+            <ScrollViewer x:Name="PART_ScrollViewer"
+                          HorizontalScrollBarVisibility="{TemplateBinding (ScrollViewer.HorizontalScrollBarVisibility)}"
+                          VerticalScrollBarVisibility="{TemplateBinding (ScrollViewer.VerticalScrollBarVisibility)}">
+              <ItemsPresenter x:Name="PART_ItemsPresenter" ItemsPanel="{TemplateBinding ItemsPanel}" />
+            </ScrollViewer>
+          </DockPanel>
+        </Border>
+      </ControlTemplate>
+    </Setter>
+  </ControlTheme>
+
+</ResourceDictionary>

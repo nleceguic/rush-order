@@ -4,13 +4,7 @@
              RequestedThemeVariant="Dark">
   <Application.Styles>
     <FluentTheme />
+    <StyleInclude Source="avares://RushOrder.Desktop.Avalonia/Styles/Theme.axaml" />
     <StyleInclude Source="avares://RushOrder.Desktop.Avalonia/Animations/CardStateTransition.axaml" />
   </Application.Styles>
-  <Application.Resources>
-    <ResourceDictionary>
-      <ResourceDictionary.MergedDictionaries>
-        <ResourceInclude Source="avares://RushOrder.Desktop.Avalonia/Styles/Tokens.axaml" />
-      </ResourceDictionary.MergedDictionaries>
-    </ResourceDictionary>
-  </Application.Resources>
 </Application>

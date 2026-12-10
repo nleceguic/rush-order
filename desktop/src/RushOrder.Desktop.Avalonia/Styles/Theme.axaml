@@ -1,0 +1,19 @@
+<!-- The desktop app's visual system on top of Fluent: tokens, icons, Fluent palette overrides,
+     control themes and text classes. App.axaml includes this after FluentTheme. -->
+<Styles xmlns="https://github.com/avaloniaui"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml">
+  <Styles.Resources>
+    <ResourceDictionary>
+      <ResourceDictionary.MergedDictionaries>
+        <ResourceInclude Source="avares://RushOrder.Desktop.Avalonia/Styles/Tokens.axaml" />
+        <ResourceInclude Source="avares://RushOrder.Desktop.Avalonia/Styles/Icons.axaml" />
+        <ResourceInclude Source="avares://RushOrder.Desktop.Avalonia/Styles/FluentOverrides.axaml" />
+        <ResourceInclude Source="avares://RushOrder.Desktop.Avalonia/Styles/Buttons.axaml" />
+        <ResourceInclude Source="avares://RushOrder.Desktop.Avalonia/Styles/Selection.axaml" />
+        <ResourceInclude Source="avares://RushOrder.Desktop.Avalonia/Styles/Data.axaml" />
+        <ResourceInclude Source="avares://RushOrder.Desktop.Avalonia/Styles/Surfaces.axaml" />
+      </ResourceDictionary.MergedDictionaries>
+    </ResourceDictionary>
+  </Styles.Resources>
+  <StyleInclude Source="avares://RushOrder.Desktop.Avalonia/Styles/Typography.axaml" />
+</Styles>
