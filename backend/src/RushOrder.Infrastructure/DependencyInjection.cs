@@ -72,6 +72,7 @@ public static class DependencyInjection
         services.AddScoped<ICustomerRepository, CustomerRepository>();
         services.AddScoped<IPaymentRepository, PaymentRepository>();
         services.AddScoped<IAnalyticsRepository, AnalyticsRepository>();
+        services.AddScoped<IHomeAnalyticsRepository, HomeAnalyticsRepository>();
 
         // ── Recommendations & A/B experiments ────────────────────────────────
         services.AddScoped<IRecommendationRepository, RecommendationRepository>();
