@@ -1,4 +1,5 @@
 using RushOrder.Desktop.Avalonia.ViewModels;
+using RushOrder.Desktop.Core.Results;
 using Xunit;
 
 namespace RushOrder.Desktop.Avalonia.Tests.ViewModels;
@@ -9,25 +10,24 @@ public class WidgetViewModelBaseTests
     {
         public int LoadCount { get; private set; }
         public Func<Task>? OnLoad { get; set; }
+        public ApiError? FailWith { get; set; }
 
         protected override async Task LoadAsync()
         {
-            // Mirrors the real widgets' shape (Fix 1): BeginLoad() first, State settled to its
-            // final value at the end — the same pattern all 9 production widgets follow.
             BeginLoad();
             LoadCount++;
             if (OnLoad is not null) await OnLoad();
-            State = WidgetLoadState.Loaded;
+            if (FailWith is not null) ShowFailure(FailWith); else ShowReady();
         }
     }
 
     [Fact]
-    public void Starts_in_Loading_state_with_no_simulated_data()
+    public void Starts_in_Loading_state_with_no_error()
     {
         var vm = new FakeWidgetViewModel();
 
         Assert.Equal(WidgetLoadState.Loading, vm.State);
-        Assert.False(vm.IsShowingSimulatedData);
+        Assert.Null(vm.ErrorMessage);
     }
 
     [Fact]
@@ -40,37 +40,57 @@ public class WidgetViewModelBaseTests
         Assert.Equal(1, vm.LoadCount);
     }
 
-    /// <summary>Fix 1 regression test: a periodic refresh (the 30s/60s dashboard timer calling
-    /// <see cref="WidgetViewModelBase.InitializeAsync"/> again) must not blank an
-    /// already-loaded widget back to <see cref="WidgetLoadState.Loading"/> while its background
-    /// fetch is in flight — that's the "Cargando…" flicker the reviewer flagged. This test
-    /// would fail without the <c>BeginLoad()</c> guard: the old unconditional
-    /// <c>State = WidgetLoadState.Loading;</c> would flip <see cref="WidgetViewModelBase.State"/>
-    /// synchronously the instant the second <c>InitializeAsync()</c> call starts, before the
-    /// gated fetch below ever resolves.</summary>
+    [Theory]
+    [InlineData(ApiErrorKind.Offline, WidgetLoadState.Offline)]
+    [InlineData(ApiErrorKind.Unauthorized, WidgetLoadState.Error)]
+    [InlineData(ApiErrorKind.Server, WidgetLoadState.Error)]
+    [InlineData(ApiErrorKind.InvalidResponse, WidgetLoadState.Error)]
+    public async Task A_failure_maps_to_Offline_or_Error_with_a_message(ApiErrorKind kind, WidgetLoadState expected)
+    {
+        var vm = new FakeWidgetViewModel { FailWith = new ApiError(kind, "technical detail") };
+
+        await vm.InitializeAsync();
+
+        Assert.Equal(expected, vm.State);
+        Assert.False(string.IsNullOrEmpty(vm.ErrorMessage));
+        Assert.DoesNotContain("technical detail", vm.ErrorMessage);
+    }
+
+    /// <summary>A periodic refresh must not blank a widget that already shows data back to
+    /// Loading while its fetch is in flight.</summary>
     [Fact]
-    public async Task Second_InitializeAsync_call_does_not_reset_State_to_Loading_mid_flight()
+    public async Task A_refresh_keeps_Ready_while_the_fetch_is_in_flight()
     {
         var vm = new FakeWidgetViewModel();
-
-        // First load (the very first fetch): completes immediately and settles on Loaded.
         await vm.InitializeAsync();
-        Assert.Equal(WidgetLoadState.Loaded, vm.State);
 
-        // Second load (simulating a periodic refresh tick): gate the fetch so we can inspect
-        // State while it's still in flight, before it resolves.
         var gate = new TaskCompletionSource();
         vm.OnLoad = () => gate.Task;
-        var secondLoad = vm.InitializeAsync();
+        var refresh = vm.InitializeAsync();
 
-        // The widget already has content to show — State must stay Loaded, not blank to
-        // Loading, while this background refresh is still pending.
-        Assert.Equal(WidgetLoadState.Loaded, vm.State);
+        Assert.Equal(WidgetLoadState.Ready, vm.State);
 
         gate.SetResult();
-        await secondLoad;
-
-        Assert.Equal(WidgetLoadState.Loaded, vm.State);
+        await refresh;
         Assert.Equal(2, vm.LoadCount);
+    }
+
+    [Fact]
+    public async Task A_retry_after_a_failure_shows_Loading_while_it_runs()
+    {
+        var vm = new FakeWidgetViewModel { FailWith = new ApiError(ApiErrorKind.Offline, "down") };
+        await vm.InitializeAsync();
+
+        var gate = new TaskCompletionSource();
+        vm.OnLoad = () => gate.Task;
+        vm.FailWith = null;
+        var retry = vm.RetryCommand.ExecuteAsync(null);
+
+        Assert.Equal(WidgetLoadState.Loading, vm.State);
+
+        gate.SetResult();
+        await retry;
+        Assert.Equal(WidgetLoadState.Ready, vm.State);
+        Assert.Null(vm.ErrorMessage);
     }
 }

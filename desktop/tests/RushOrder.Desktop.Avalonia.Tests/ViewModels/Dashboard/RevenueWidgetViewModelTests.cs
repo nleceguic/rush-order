@@ -1,5 +1,5 @@
 using Avalonia.Headless.XUnit;
-using RushOrder.Desktop.Avalonia.Services;
+using RushOrder.Desktop.Avalonia.Tests.Support;
 using RushOrder.Desktop.Avalonia.ViewModels;
 using RushOrder.Desktop.Avalonia.ViewModels.Dashboard;
 using Xunit;
@@ -8,23 +8,29 @@ namespace RushOrder.Desktop.Avalonia.Tests.ViewModels.Dashboard;
 
 public class RevenueWidgetViewModelTests
 {
-    [AvaloniaFact]
-    public async Task LoadAsync_with_unreachable_backend_sets_Error_and_simulated_data()
+    [Fact]
+    public async Task Offline_API_shows_Offline_and_no_revenue()
     {
-        var vm = new RevenueWidgetViewModel(
-            new DashboardDataService(new AppState(), Microsoft.Extensions.Logging.Abstractions.NullLogger<DashboardDataService>.Instance));
+        var vm = new RevenueWidgetViewModel(TestServices.Offline().Dashboard());
 
         await vm.InitializeAsync();
 
-        // RevenueToday is animated via KpiValueTransition over 500ms (fire-and-forget from
-        // LoadAsync); give it time to settle on the target value before
-        // asserting. Requires [AvaloniaFact] (not [Fact]): the DispatcherTimer driving the
-        // animation only ticks with a running Avalonia dispatcher, which a bare xunit host
-        // does not provide — see AvaloniaTestSetup.cs.
-        await Task.Delay(600);
+        Assert.Equal(WidgetLoadState.Offline, vm.State);
+        Assert.Equal(0, vm.RevenueToday);
+    }
 
-        Assert.Equal(WidgetLoadState.Error, vm.State);
-        Assert.True(vm.IsShowingSimulatedData);
-        Assert.Equal((double)MockDashboardData.Kpi().RevenueToday, vm.RevenueToday, precision: 2);
+    // [AvaloniaFact]: the counter animation ticks on the UI dispatcher, which only runs inside
+    // the headless platform.
+    [AvaloniaFact]
+    public async Task Counts_up_to_the_API_revenue()
+    {
+        var vm = new RevenueWidgetViewModel(new TestServices().WithDashboard(revenueToday: 1250m).Dashboard());
+
+        await vm.InitializeAsync();
+        await Task.Delay(600, TestContext.Current.CancellationToken);
+
+        Assert.Equal(WidgetLoadState.Ready, vm.State);
+        Assert.Equal(1250, vm.RevenueToday, precision: 2);
+        Assert.Equal("▲ 25.0% vs. ayer", vm.DeltaText.Replace(',', '.'));
     }
 }

@@ -1,0 +1,56 @@
+using System.Net;
+using System.Net.Http.Json;
+
+namespace RushOrder.Desktop.Avalonia.Tests.Support;
+
+/// <summary>A fake API at http://api.test/. Each route answers with a factory keyed by path;
+/// unknown paths answer 404. Every request is recorded with the bearer token it carried.</summary>
+public sealed class StubApi : HttpMessageHandler
+{
+    public static readonly Uri BaseAddress = new("http://api.test/");
+
+    private readonly Dictionary<string, Func<HttpRequestMessage, HttpResponseMessage>> _routes = new();
+    private readonly Lock _gate = new();
+    private readonly List<RecordedRequest> _requests = [];
+
+    /// <summary>When set, every request fails as if the API were down.</summary>
+    public bool Unreachable { get; set; }
+
+    public IReadOnlyList<RecordedRequest> Requests
+    {
+        get { lock (_gate) return [.. _requests]; }
+    }
+
+    public StubApi On(string path, Func<HttpRequestMessage, HttpResponseMessage> respond)
+    {
+        _routes[path] = respond;
+        return this;
+    }
+
+    public StubApi OnData(string path, object data) => On(path, _ => Data(data));
+
+    public HttpClient CreateClient() => new(this, disposeHandler: false) { BaseAddress = BaseAddress };
+
+    public static HttpResponseMessage Data(object data, HttpStatusCode status = HttpStatusCode.OK) =>
+        new(status) { Content = JsonContent.Create(new { status = "success", data }) };
+
+    public static HttpResponseMessage Status(HttpStatusCode status, string? message = null) =>
+        new(status) { Content = JsonContent.Create(new { status = "error", message }) };
+
+    protected override Task<HttpResponseMessage> SendAsync(HttpRequestMessage request, CancellationToken ct)
+    {
+        lock (_gate)
+            _requests.Add(new RecordedRequest(request.Method, request.RequestUri!.AbsolutePath.TrimStart('/'),
+                request.RequestUri.Query, request.Headers.Authorization?.Parameter));
+
+        if (Unreachable)
+            throw new HttpRequestException("No connection could be made because the target machine actively refused it.");
+
+        var path = request.RequestUri!.AbsolutePath.TrimStart('/');
+        return Task.FromResult(_routes.TryGetValue(path, out var respond)
+            ? respond(request)
+            : Status(HttpStatusCode.NotFound));
+    }
+}
+
+public sealed record RecordedRequest(HttpMethod Method, string Path, string Query, string? BearerToken);
