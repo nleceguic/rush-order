@@ -5,22 +5,30 @@ using RushOrder.Application.Common.Interfaces;
 using RushOrder.Application.Orders.DTOs;
 using RushOrder.Domain.Events;
 using RushOrder.Infrastructure.Hubs;
+using RushOrder.Infrastructure.Persistence;
 
 namespace RushOrder.Infrastructure.EventHandlers;
 
+/// <summary>
+/// Tells staff and the kitchen about a new order. Sent once the order is committed: screens
+/// that read the orders again on receiving it must find the new one.
+/// </summary>
 public sealed class OrderPlacedEventHandler : INotificationHandler<OrderPlacedEvent>
 {
+    private readonly AfterCommitActions _afterCommit;
     private readonly IHubContext<RestaurantHub> _restaurantHub;
     private readonly IOrderRepository _orderRepository;
     private readonly ITableRepository _tableRepository;
     private readonly ILogger<OrderPlacedEventHandler> _logger;
 
     public OrderPlacedEventHandler(
+        AfterCommitActions afterCommit,
         IHubContext<RestaurantHub> restaurantHub,
         IOrderRepository orderRepository,
         ITableRepository tableRepository,
         ILogger<OrderPlacedEventHandler> logger)
     {
+        _afterCommit = afterCommit;
         _restaurantHub = restaurantHub;
         _orderRepository = orderRepository;
         _tableRepository = tableRepository;
@@ -59,15 +67,15 @@ public sealed class OrderPlacedEventHandler : INotificationHandler<OrderPlacedEv
             var restaurantGroup = $"restaurant:{notification.RestaurantId}";
             var kitchenGroup = $"kitchen:{notification.RestaurantId}";
 
-            await _restaurantHub.Clients.Group(restaurantGroup)
-                .SendAsync("OrderReceived", dto, cancellationToken);
-
-            await _restaurantHub.Clients.Group(kitchenGroup)
-                .SendAsync("OrderReceived", dto, cancellationToken);
+            _afterCommit.Enqueue(async () =>
+            {
+                await _restaurantHub.Clients.Group(restaurantGroup).SendAsync("OrderReceived", dto);
+                await _restaurantHub.Clients.Group(kitchenGroup).SendAsync("OrderReceived", dto);
+            });
         }
         catch (Exception ex)
         {
-            _logger.LogError(ex, "Failed to send OrderReceived SignalR event for order {OrderId}.", notification.OrderId);
+            _logger.LogError(ex, "Failed to prepare the OrderReceived SignalR event for order {OrderId}.", notification.OrderId);
         }
     }
 }
