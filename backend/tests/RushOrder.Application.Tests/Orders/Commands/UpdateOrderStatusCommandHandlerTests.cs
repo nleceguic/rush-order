@@ -16,6 +16,7 @@ public sealed class UpdateOrderStatusCommandHandlerTests
     private readonly Mock<IOrderRepository> _orderRepo = new();
     private readonly Mock<IUnitOfWork>      _unitOfWork = new();
     private readonly Mock<ICustomerRepository> _customerRepo = new();
+    private readonly Mock<IPaymentRepository> _paymentRepo = new();
     private readonly UpdateOrderStatusCommandHandler _handler;
 
     private static readonly Guid RestaurantId = TenantDefaults.RestaurantId;
@@ -23,7 +24,10 @@ public sealed class UpdateOrderStatusCommandHandlerTests
     public UpdateOrderStatusCommandHandlerTests()
     {
         _unitOfWork.Setup(u => u.SaveChangesAsync(It.IsAny<CancellationToken>())).ReturnsAsync(1);
-        _handler = new UpdateOrderStatusCommandHandler(_orderRepo.Object, _unitOfWork.Object, _customerRepo.Object);
+        _paymentRepo.Setup(p => p.GetForBillAsync(
+                It.IsAny<Guid>(), It.IsAny<Guid>(), It.IsAny<IReadOnlyCollection<Guid>>(), It.IsAny<CancellationToken>()))
+            .ReturnsAsync([]);
+        _handler = new UpdateOrderStatusCommandHandler(_orderRepo.Object, _unitOfWork.Object, _customerRepo.Object, _paymentRepo.Object);
     }
 
     // ── helpers ────────────────────────────────────────────────────────────────
@@ -124,7 +128,7 @@ public sealed class UpdateOrderStatusCommandHandlerTests
     }
 
     [Fact]
-    public async Task Handle_PaidToCancelled_ThrowsInvalidOperationException()
+    public async Task Handle_PaidToCancelled_IsRefused()
     {
         var order = BuildPaidOrder();
         SetupRepo(order);
@@ -133,7 +137,7 @@ public sealed class UpdateOrderStatusCommandHandlerTests
             new UpdateOrderStatusCommand(order.Id, OrderStatus.Cancelled, "razón"),
             CancellationToken.None);
 
-        await act.Should().ThrowAsync<InvalidOperationException>();
+        await act.Should().ThrowAsync<BusinessRuleException>();
         _unitOfWork.Verify(u => u.SaveChangesAsync(It.IsAny<CancellationToken>()), Times.Never);
     }
 
@@ -154,7 +158,7 @@ public sealed class UpdateOrderStatusCommandHandlerTests
     }
 
     [Fact]
-    public async Task Handle_InvalidTransition_ConfirmedToConfirmed_ThrowsInvalidOperationException()
+    public async Task Handle_InvalidTransition_ConfirmedToConfirmed_IsRefused()
     {
         var order = BuildConfirmedOrder();
         SetupRepo(order);
@@ -163,20 +167,20 @@ public sealed class UpdateOrderStatusCommandHandlerTests
             new UpdateOrderStatusCommand(order.Id, OrderStatus.Confirmed, null),
             CancellationToken.None);
 
-        await act.Should().ThrowAsync<InvalidOperationException>();
+        await act.Should().ThrowAsync<BusinessRuleException>();
     }
 
     [Fact]
-    public async Task Handle_ServedToPaid_StatusBecomesPaid()
+    public async Task Handle_ServedToPaid_IsRefused_BecauseOnlyAPaymentPaysAnOrder()
     {
         var order = BuildServedOrder();
         SetupRepo(order);
-        _orderRepo.Setup(r => r.UpdateAsync(order, It.IsAny<CancellationToken>())).Returns(Task.CompletedTask);
 
-        await _handler.Handle(
+        var act = () => _handler.Handle(
             new UpdateOrderStatusCommand(order.Id, OrderStatus.Paid, null),
             CancellationToken.None);
 
-        order.Status.Should().Be(OrderStatus.Paid);
+        (await act.Should().ThrowAsync<BusinessRuleException>()).Which.Code.Should().Be("order.pay_through_bill");
+        order.IsPaid.Should().BeFalse();
     }
 }
