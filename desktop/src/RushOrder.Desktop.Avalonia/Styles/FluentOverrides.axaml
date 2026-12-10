@@ -1,0 +1,182 @@
+<!-- Points the Fluent theme's own resource keys at the tokens, for the controls whose Fluent
+     templates are kept (TextBox, ComboBox, CheckBox, RadioButton, ToggleSwitch, ScrollBar,
+     tooltips and popups). Application resources win over the theme's, so these replace its
+     dark palette. Only the dark variant exists: the desktop app has one theme in v1.0. -->
+<ResourceDictionary xmlns="https://github.com/avaloniaui"
+                    xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml">
+
+  <!-- Accent, used by whatever Fluent draws in the accent colour. -->
+  <StaticResource x:Key="SystemAccentColor" ResourceKey="BrandEmberColor" />
+  <StaticResource x:Key="SystemAccentColorLight1" ResourceKey="BrandEmberLinkColor" />
+  <StaticResource x:Key="SystemAccentColorLight2" ResourceKey="BrandEmberLinkColor" />
+  <StaticResource x:Key="SystemAccentColorLight3" ResourceKey="BrandEmberLinkColor" />
+  <StaticResource x:Key="SystemAccentColorDark1" ResourceKey="BrandEmberColor" />
+  <StaticResource x:Key="SystemAccentColorDark2" ResourceKey="BrandEmberColor" />
+  <StaticResource x:Key="SystemAccentColorDark3" ResourceKey="BrandEmberColor" />
+
+  <!-- Type, shape and focus shared by every Fluent control. -->
+  <StaticResource x:Key="ContentControlThemeFontFamily" ResourceKey="FontSans" />
+  <StaticResource x:Key="ControlContentThemeFontSize" ResourceKey="FontSize14" />
+  <StaticResource x:Key="ControlCornerRadius" ResourceKey="RadiusMd" />
+  <StaticResource x:Key="OverlayCornerRadius" ResourceKey="RadiusLg" />
+  <StaticResource x:Key="SystemControlFocusVisualPrimaryBrush" ResourceKey="BrandEmberBrush" />
+  <StaticResource x:Key="SystemControlFocusVisualSecondaryBrush" ResourceKey="DarkBgBrush" />
+  <Thickness x:Key="SystemControlFocusVisualPrimaryThickness">2</Thickness>
+  <Thickness x:Key="SystemControlFocusVisualSecondaryThickness">1</Thickness>
+
+  <!-- TextBox: surface fill, strong border, 2 px ember border on focus. -->
+  <StaticResource x:Key="TextControlBackground" ResourceKey="DarkSurfaceBrush" />
+  <StaticResource x:Key="TextControlBackgroundPointerOver" ResourceKey="DarkSurfaceBrush" />
+  <StaticResource x:Key="TextControlBackgroundFocused" ResourceKey="DarkSurfaceBrush" />
+  <StaticResource x:Key="TextControlBackgroundDisabled" ResourceKey="DarkSurfaceRaisedBrush" />
+  <StaticResource x:Key="TextControlBorderBrush" ResourceKey="DarkBorderStrongBrush" />
+  <StaticResource x:Key="TextControlBorderBrushPointerOver" ResourceKey="DarkTextFaintBrush" />
+  <StaticResource x:Key="TextControlBorderBrushFocused" ResourceKey="BrandEmberBrush" />
+  <StaticResource x:Key="TextControlBorderBrushDisabled" ResourceKey="DarkBorderSubtleBrush" />
+  <Thickness x:Key="TextControlBorderThemeThickness">1</Thickness>
+  <Thickness x:Key="TextControlBorderThemeThicknessFocused">2</Thickness>
+  <StaticResource x:Key="TextControlForeground" ResourceKey="DarkTextBrush" />
+  <StaticResource x:Key="TextControlForegroundPointerOver" ResourceKey="DarkTextBrush" />
+  <StaticResource x:Key="TextControlForegroundFocused" ResourceKey="DarkTextBrush" />
+  <StaticResource x:Key="TextControlForegroundDisabled" ResourceKey="DarkTextFaintBrush" />
+  <StaticResource x:Key="TextControlPlaceholderForeground" ResourceKey="DarkTextFaintBrush" />
+  <StaticResource x:Key="TextControlPlaceholderForegroundPointerOver" ResourceKey="DarkTextFaintBrush" />
+  <StaticResource x:Key="TextControlPlaceholderForegroundFocused" ResourceKey="DarkTextFaintBrush" />
+  <StaticResource x:Key="TextControlPlaceholderForegroundDisabled" ResourceKey="DarkTextFaintBrush" />
+  <!-- Fluent fades the placeholder to half; faint text is already the lightest that passes AA. -->
+  <x:Double x:Key="TextControlPlaceholderOpacity">1</x:Double>
+  <StaticResource x:Key="TextControlSelectionHighlightColor" ResourceKey="BrandEmberBrush" />
+  <StaticResource x:Key="TextControlButtonForeground" ResourceKey="DarkTextMutedBrush" />
+  <StaticResource x:Key="TextControlButtonForegroundPointerOver" ResourceKey="DarkTextBrush" />
+  <StaticResource x:Key="TextControlButtonForegroundPressed" ResourceKey="DarkTextBrush" />
+  <StaticResource x:Key="TextControlButtonBackgroundPointerOver" ResourceKey="DarkSurfaceRaisedBrush" />
+  <StaticResource x:Key="TextControlButtonBackgroundPressed" ResourceKey="DarkSurfaceHoverBrush" />
+  <StaticResource x:Key="TextControlThemeMinHeight" ResourceKey="TouchMin" />
+  <Thickness x:Key="TextControlThemePadding">14,0</Thickness>
+
+  <!-- ComboBox: same field look as the TextBox; the list opens on a raised surface. -->
+  <StaticResource x:Key="ComboBoxBackground" ResourceKey="DarkSurfaceBrush" />
+  <StaticResource x:Key="ComboBoxBackgroundPointerOver" ResourceKey="DarkSurfaceBrush" />
+  <StaticResource x:Key="ComboBoxBackgroundPressed" ResourceKey="DarkSurfaceRaisedBrush" />
+  <StaticResource x:Key="ComboBoxBackgroundDisabled" ResourceKey="DarkSurfaceRaisedBrush" />
+  <StaticResource x:Key="ComboBoxBackgroundUnfocused" ResourceKey="DarkSurfaceBrush" />
+  <StaticResource x:Key="ComboBoxBackgroundBorderBrushFocused" ResourceKey="BrandEmberBrush" />
+  <StaticResource x:Key="ComboBoxBackgroundBorderBrushUnfocused" ResourceKey="DarkBorderStrongBrush" />
+  <StaticResource x:Key="ComboBoxBorderBrush" ResourceKey="DarkBorderStrongBrush" />
+  <StaticResource x:Key="ComboBoxBorderBrushPointerOver" ResourceKey="DarkTextFaintBrush" />
+  <StaticResource x:Key="ComboBoxBorderBrushPressed" ResourceKey="BrandEmberBrush" />
+  <StaticResource x:Key="ComboBoxBorderBrushDisabled" ResourceKey="DarkBorderSubtleBrush" />
+  <StaticResource x:Key="ComboBoxForeground" ResourceKey="DarkTextBrush" />
+  <StaticResource x:Key="ComboBoxForegroundFocused" ResourceKey="DarkTextBrush" />
+  <StaticResource x:Key="ComboBoxForegroundFocusedPressed" ResourceKey="DarkTextBrush" />
+  <StaticResource x:Key="ComboBoxForegroundDisabled" ResourceKey="DarkTextFaintBrush" />
+  <StaticResource x:Key="ComboBoxPlaceHolderForeground" ResourceKey="DarkTextFaintBrush" />
+  <StaticResource x:Key="ComboBoxPlaceHolderForegroundFocusedPressed" ResourceKey="DarkTextFaintBrush" />
+  <StaticResource x:Key="ComboBoxDropDownGlyphForeground" ResourceKey="DarkTextMutedBrush" />
+  <StaticResource x:Key="ComboBoxDropDownGlyphForegroundFocused" ResourceKey="DarkTextMutedBrush" />
+  <StaticResource x:Key="ComboBoxDropDownGlyphForegroundFocusedPressed" ResourceKey="DarkTextBrush" />
+  <StaticResource x:Key="ComboBoxDropDownGlyphForegroundDisabled" ResourceKey="DarkTextFaintBrush" />
+  <StaticResource x:Key="ComboBoxDropDownBackground" ResourceKey="DarkSurfaceRaisedBrush" />
+  <StaticResource x:Key="ComboBoxDropDownBorderBrush" ResourceKey="DarkBorderBrush" />
+  <StaticResource x:Key="ComboBoxItemForeground" ResourceKey="DarkTextBrush" />
+  <StaticResource x:Key="ComboBoxItemForegroundPointerOver" ResourceKey="DarkTextBrush" />
+  <StaticResource x:Key="ComboBoxItemForegroundPressed" ResourceKey="DarkTextBrush" />
+  <StaticResource x:Key="ComboBoxItemForegroundSelected" ResourceKey="DarkTextBrush" />
+  <StaticResource x:Key="ComboBoxItemForegroundSelectedPointerOver" ResourceKey="DarkTextBrush" />
+  <StaticResource x:Key="ComboBoxItemForegroundSelectedPressed" ResourceKey="DarkTextBrush" />
+  <StaticResource x:Key="ComboBoxItemForegroundDisabled" ResourceKey="DarkTextFaintBrush" />
+  <StaticResource x:Key="ComboBoxItemBackgroundPointerOver" ResourceKey="DarkSurfaceHoverBrush" />
+  <StaticResource x:Key="ComboBoxItemBackgroundPressed" ResourceKey="DarkSurfaceHoverBrush" />
+  <StaticResource x:Key="ComboBoxItemBackgroundSelected" ResourceKey="BrandEmberActiveDarkBrush" />
+  <StaticResource x:Key="ComboBoxItemBackgroundSelectedPointerOver" ResourceKey="BrandEmberActiveDarkBrush" />
+  <StaticResource x:Key="ComboBoxItemBackgroundSelectedPressed" ResourceKey="BrandEmberActiveDarkBrush" />
+  <StaticResource x:Key="ComboBoxMinHeight" ResourceKey="TouchMin" />
+  <Thickness x:Key="ComboBoxPadding">14,0,8,0</Thickness>
+  <Thickness x:Key="ComboBoxItemThemePadding">14,0</Thickness>
+
+  <!-- CheckBox: ember box with an on-ember tick, faint outline when unchecked. -->
+  <StaticResource x:Key="CheckBoxForegroundUnchecked" ResourceKey="DarkTextBrush" />
+  <StaticResource x:Key="CheckBoxForegroundUncheckedPointerOver" ResourceKey="DarkTextBrush" />
+  <StaticResource x:Key="CheckBoxForegroundUncheckedPressed" ResourceKey="DarkTextBrush" />
+  <StaticResource x:Key="CheckBoxForegroundUncheckedDisabled" ResourceKey="DarkTextFaintBrush" />
+  <StaticResource x:Key="CheckBoxForegroundChecked" ResourceKey="DarkTextBrush" />
+  <StaticResource x:Key="CheckBoxForegroundCheckedPointerOver" ResourceKey="DarkTextBrush" />
+  <StaticResource x:Key="CheckBoxForegroundCheckedPressed" ResourceKey="DarkTextBrush" />
+  <StaticResource x:Key="CheckBoxForegroundCheckedDisabled" ResourceKey="DarkTextFaintBrush" />
+  <StaticResource x:Key="CheckBoxForegroundIndeterminate" ResourceKey="DarkTextBrush" />
+  <StaticResource x:Key="CheckBoxForegroundIndeterminatePointerOver" ResourceKey="DarkTextBrush" />
+  <StaticResource x:Key="CheckBoxForegroundIndeterminatePressed" ResourceKey="DarkTextBrush" />
+  <StaticResource x:Key="CheckBoxForegroundIndeterminateDisabled" ResourceKey="DarkTextFaintBrush" />
+  <StaticResource x:Key="CheckBoxCheckBackgroundStrokeUnchecked" ResourceKey="DarkTextFaintBrush" />
+  <StaticResource x:Key="CheckBoxCheckBackgroundStrokeUncheckedPointerOver" ResourceKey="DarkTextMutedBrush" />
+  <StaticResource x:Key="CheckBoxCheckBackgroundStrokeUncheckedPressed" ResourceKey="DarkTextMutedBrush" />
+  <StaticResource x:Key="CheckBoxCheckBackgroundStrokeUncheckedDisabled" ResourceKey="DarkBorderStrongBrush" />
+  <StaticResource x:Key="CheckBoxCheckBackgroundFillUncheckedPointerOver" ResourceKey="DarkSurfaceRaisedBrush" />
+  <StaticResource x:Key="CheckBoxCheckBackgroundFillUncheckedPressed" ResourceKey="DarkSurfaceHoverBrush" />
+  <StaticResource x:Key="CheckBoxCheckBackgroundFillChecked" ResourceKey="BrandEmberBrush" />
+  <StaticResource x:Key="CheckBoxCheckBackgroundFillCheckedPointerOver" ResourceKey="BrandEmberLinkBrush" />
+  <StaticResource x:Key="CheckBoxCheckBackgroundFillCheckedPressed" ResourceKey="BrandEmberBrush" />
+  <StaticResource x:Key="CheckBoxCheckBackgroundFillCheckedDisabled" ResourceKey="DarkSurfaceHoverBrush" />
+  <StaticResource x:Key="CheckBoxCheckBackgroundFillIndeterminate" ResourceKey="BrandEmberBrush" />
+  <StaticResource x:Key="CheckBoxCheckBackgroundFillIndeterminatePointerOver" ResourceKey="BrandEmberLinkBrush" />
+  <StaticResource x:Key="CheckBoxCheckBackgroundFillIndeterminatePressed" ResourceKey="BrandEmberBrush" />
+  <StaticResource x:Key="CheckBoxCheckBackgroundFillIndeterminateDisabled" ResourceKey="DarkSurfaceHoverBrush" />
+  <StaticResource x:Key="CheckBoxCheckGlyphForegroundChecked" ResourceKey="BrandOnEmberBrush" />
+  <StaticResource x:Key="CheckBoxCheckGlyphForegroundCheckedPointerOver" ResourceKey="BrandOnEmberBrush" />
+  <StaticResource x:Key="CheckBoxCheckGlyphForegroundCheckedPressed" ResourceKey="BrandOnEmberBrush" />
+  <StaticResource x:Key="CheckBoxCheckGlyphForegroundCheckedDisabled" ResourceKey="DarkTextFaintBrush" />
+  <StaticResource x:Key="CheckBoxCheckGlyphForegroundIndeterminate" ResourceKey="BrandOnEmberBrush" />
+  <StaticResource x:Key="CheckBoxCheckGlyphForegroundIndeterminatePointerOver" ResourceKey="BrandOnEmberBrush" />
+  <StaticResource x:Key="CheckBoxCheckGlyphForegroundIndeterminatePressed" ResourceKey="BrandOnEmberBrush" />
+  <StaticResource x:Key="CheckBoxCheckGlyphForegroundIndeterminateDisabled" ResourceKey="DarkTextFaintBrush" />
+  <StaticResource x:Key="CheckBoxMinHeight" ResourceKey="TouchMin" />
+
+  <!-- RadioButton (the plain one; RadioCard has its own theme). -->
+  <StaticResource x:Key="RadioButtonForeground" ResourceKey="DarkTextBrush" />
+  <StaticResource x:Key="RadioButtonForegroundPointerOver" ResourceKey="DarkTextBrush" />
+  <StaticResource x:Key="RadioButtonForegroundPressed" ResourceKey="DarkTextBrush" />
+  <StaticResource x:Key="RadioButtonForegroundDisabled" ResourceKey="DarkTextFaintBrush" />
+  <StaticResource x:Key="RadioButtonOuterEllipseStroke" ResourceKey="DarkTextFaintBrush" />
+  <StaticResource x:Key="RadioButtonOuterEllipseStrokePointerOver" ResourceKey="DarkTextMutedBrush" />
+  <StaticResource x:Key="RadioButtonOuterEllipseCheckedFill" ResourceKey="BrandEmberBrush" />
+  <StaticResource x:Key="RadioButtonOuterEllipseCheckedFillPointerOver" ResourceKey="BrandEmberLinkBrush" />
+  <StaticResource x:Key="RadioButtonOuterEllipseCheckedFillPressed" ResourceKey="BrandEmberBrush" />
+  <StaticResource x:Key="RadioButtonCheckGlyphFill" ResourceKey="BrandOnEmberBrush" />
+  <StaticResource x:Key="RadioButtonCheckGlyphFillPointerOver" ResourceKey="BrandOnEmberBrush" />
+  <StaticResource x:Key="RadioButtonCheckGlyphFillPressed" ResourceKey="BrandOnEmberBrush" />
+  <StaticResource x:Key="RadioButtonMinHeight" ResourceKey="TouchMin" />
+
+  <!-- ToggleSwitch: ember track with an on-ember knob when on, outlined when off. -->
+  <StaticResource x:Key="ToggleSwitchContentForeground" ResourceKey="DarkTextBrush" />
+  <StaticResource x:Key="ToggleSwitchHeaderForegroundDisabled" ResourceKey="DarkTextFaintBrush" />
+  <StaticResource x:Key="ToggleSwitchStrokeOff" ResourceKey="DarkTextFaintBrush" />
+  <StaticResource x:Key="ToggleSwitchStrokeOffPointerOver" ResourceKey="DarkTextMutedBrush" />
+  <StaticResource x:Key="ToggleSwitchStrokeOffPressed" ResourceKey="DarkTextMutedBrush" />
+  <StaticResource x:Key="ToggleSwitchStrokeOffDisabled" ResourceKey="DarkBorderStrongBrush" />
+  <StaticResource x:Key="ToggleSwitchFillOffPointerOver" ResourceKey="DarkSurfaceRaisedBrush" />
+  <StaticResource x:Key="ToggleSwitchFillOffPressed" ResourceKey="DarkSurfaceHoverBrush" />
+  <StaticResource x:Key="ToggleSwitchKnobFillOff" ResourceKey="DarkTextMutedBrush" />
+  <StaticResource x:Key="ToggleSwitchKnobFillOffPointerOver" ResourceKey="DarkTextBrush" />
+  <StaticResource x:Key="ToggleSwitchKnobFillOffPressed" ResourceKey="DarkTextBrush" />
+  <StaticResource x:Key="ToggleSwitchKnobFillOffDisabled" ResourceKey="DarkBorderStrongBrush" />
+  <StaticResource x:Key="ToggleSwitchFillOn" ResourceKey="BrandEmberBrush" />
+  <StaticResource x:Key="ToggleSwitchFillOnPointerOver" ResourceKey="BrandEmberLinkBrush" />
+  <StaticResource x:Key="ToggleSwitchFillOnPressed" ResourceKey="BrandEmberBrush" />
+  <StaticResource x:Key="ToggleSwitchFillOnDisabled" ResourceKey="DarkSurfaceHoverBrush" />
+  <StaticResource x:Key="ToggleSwitchStrokeOn" ResourceKey="BrandEmberBrush" />
+  <StaticResource x:Key="ToggleSwitchStrokeOnPointerOver" ResourceKey="BrandEmberLinkBrush" />
+  <StaticResource x:Key="ToggleSwitchStrokeOnPressed" ResourceKey="BrandEmberBrush" />
+  <StaticResource x:Key="ToggleSwitchStrokeOnDisabled" ResourceKey="DarkSurfaceHoverBrush" />
+  <StaticResource x:Key="ToggleSwitchKnobFillOn" ResourceKey="BrandOnEmberBrush" />
+  <StaticResource x:Key="ToggleSwitchKnobFillOnPointerOver" ResourceKey="BrandOnEmberBrush" />
+  <StaticResource x:Key="ToggleSwitchKnobFillOnPressed" ResourceKey="BrandOnEmberBrush" />
+  <StaticResource x:Key="ToggleSwitchKnobFillOnDisabled" ResourceKey="DarkTextFaintBrush" />
+
+  <!-- Tooltips and scroll bars. -->
+  <StaticResource x:Key="ToolTipBackground" ResourceKey="DarkSurfaceRaisedBrush" />
+  <StaticResource x:Key="ToolTipBorderBrush" ResourceKey="DarkBorderBrush" />
+  <StaticResource x:Key="ToolTipForeground" ResourceKey="DarkTextBrush" />
+  <StaticResource x:Key="ScrollBarThumbFillPointerOver" ResourceKey="DarkTextFaintBrush" />
+  <StaticResource x:Key="ScrollBarThumbFillPressed" ResourceKey="DarkTextMutedBrush" />
+
+</ResourceDictionary>

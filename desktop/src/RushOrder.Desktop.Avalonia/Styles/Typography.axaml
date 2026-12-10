@@ -1,0 +1,97 @@
+<!-- App-wide text defaults and the class styles that are not control themes.
+
+     Text: Inter everywhere by default. Classes on TextBlock:
+       display      28 / 700, screen titles
+       title        16 / 600, card and section titles
+       section      13 / 600, faint, the small labels above a group
+       figure       32 / 700 with tabular numbers, the big amounts on a card
+       mono         JetBrains Mono with tabular numbers, for times, amounts and identifiers
+       field-label  13 / 600, secondary, the label above a field
+       helper       12, muted, the hint under a field
+       secondary, muted, faint   text colours
+
+     Surfaces: Border.card is the standard card. -->
+<Styles xmlns="https://github.com/avaloniaui"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml">
+
+  <!-- Text inherits from the window, so this reaches every TextBlock that does not set its own;
+       popups and tooltips are top levels too. -->
+  <Style Selector=":is(TopLevel)">
+    <Setter Property="TextElement.FontFamily" Value="{StaticResource FontSans}" />
+    <Setter Property="TextElement.FontSize" Value="{StaticResource FontSize14}" />
+    <Setter Property="TextElement.Foreground" Value="{DynamicResource DarkTextBrush}" />
+  </Style>
+
+  <Style Selector="TextBlock.display">
+    <Setter Property="FontSize" Value="{StaticResource FontSize28}" />
+    <Setter Property="FontWeight" Value="Bold" />
+    <Setter Property="LetterSpacing" Value="-0.56" />
+  </Style>
+  <Style Selector="TextBlock.title">
+    <Setter Property="FontSize" Value="{StaticResource FontSize16}" />
+    <Setter Property="FontWeight" Value="SemiBold" />
+  </Style>
+  <Style Selector="TextBlock.section">
+    <Setter Property="FontSize" Value="{StaticResource FontSize13}" />
+    <Setter Property="FontWeight" Value="SemiBold" />
+    <Setter Property="LetterSpacing" Value="1.04" />
+    <Setter Property="Foreground" Value="{DynamicResource DarkTextFaintBrush}" />
+  </Style>
+  <Style Selector="TextBlock.figure">
+    <Setter Property="FontSize" Value="{StaticResource FontSize32}" />
+    <Setter Property="FontWeight" Value="Bold" />
+    <Setter Property="FontFeatures" Value="+tnum" />
+  </Style>
+  <!-- JetBrains Mono ships from 500 up; Medium is its regular weight here. -->
+  <Style Selector="TextBlock.mono">
+    <Setter Property="FontFamily" Value="{StaticResource FontMono}" />
+    <Setter Property="FontWeight" Value="Medium" />
+    <Setter Property="FontFeatures" Value="+tnum" />
+  </Style>
+  <Style Selector="TextBlock.field-label">
+    <Setter Property="FontSize" Value="{StaticResource FontSize13}" />
+    <Setter Property="FontWeight" Value="SemiBold" />
+    <Setter Property="Foreground" Value="{DynamicResource DarkTextSecondaryBrush}" />
+  </Style>
+  <Style Selector="TextBlock.helper">
+    <Setter Property="FontSize" Value="{StaticResource FontSize12}" />
+    <Setter Property="Foreground" Value="{DynamicResource DarkTextMutedBrush}" />
+  </Style>
+  <Style Selector="TextBlock.secondary">
+    <Setter Property="Foreground" Value="{DynamicResource DarkTextSecondaryBrush}" />
+  </Style>
+  <Style Selector="TextBlock.muted">
+    <Setter Property="Foreground" Value="{DynamicResource DarkTextMutedBrush}" />
+  </Style>
+  <Style Selector="TextBlock.faint">
+    <Setter Property="Foreground" Value="{DynamicResource DarkTextFaintBrush}" />
+  </Style>
+
+  <Style Selector="Border.card">
+    <Setter Property="Background" Value="{DynamicResource DarkSurfaceBrush}" />
+    <Setter Property="BorderBrush" Value="{DynamicResource DarkBorderSubtleBrush}" />
+    <Setter Property="BorderThickness" Value="1" />
+    <Setter Property="CornerRadius" Value="{StaticResource RadiusLg}" />
+    <Setter Property="Padding" Value="20" />
+  </Style>
+
+  <!-- Fluent field tweaks the resource keys cannot reach. -->
+  <Style Selector="TextBox">
+    <Setter Property="VerticalContentAlignment" Value="Center" />
+  </Style>
+  <!-- ControlCornerRadius would make the 20 px box a circle. -->
+  <Style Selector="CheckBox">
+    <Setter Property="CornerRadius" Value="{StaticResource RadiusSm}" />
+  </Style>
+  <Style Selector="ComboBox">
+    <Setter Property="MinWidth" Value="200" />
+  </Style>
+  <Style Selector="ComboBoxItem">
+    <Setter Property="MinHeight" Value="{StaticResource TouchMin}" />
+  </Style>
+  <Style Selector="ToggleSwitch">
+    <Setter Property="OnContent" Value="Activado" />
+    <Setter Property="OffContent" Value="Desactivado" />
+  </Style>
+
+</Styles>

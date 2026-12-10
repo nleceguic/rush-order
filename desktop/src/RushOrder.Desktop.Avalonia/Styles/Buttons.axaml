@@ -1,0 +1,147 @@
+<!-- Buttons. The default theme is the secondary button (outlined); classes pick the others:
+       primary   ember fill with on-ember text, the one main action on a screen
+       ghost     no outline, for low-emphasis actions in toolbars and cards
+       danger    red outline and text, for destructive actions
+       large     56 px tall, for the kitchen and main calls to action
+     IconButton is the 44 × 44 icon-only button; it takes the same classes. -->
+<ResourceDictionary xmlns="https://github.com/avaloniaui"
+                    xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+                    xmlns:controls="using:RushOrder.Desktop.Avalonia.Controls">
+
+  <!-- Keyboard focus ring, drawn outside the control so it never covers its content. -->
+  <FocusAdornerTemplate x:Key="FocusRing">
+    <Border Margin="-3" BorderThickness="2" CornerRadius="13"
+            BorderBrush="{DynamicResource BrandEmberBrush}" />
+  </FocusAdornerTemplate>
+
+  <ControlTheme x:Key="{x:Type Button}" TargetType="Button">
+    <Setter Property="Background" Value="Transparent" />
+    <Setter Property="Foreground" Value="{DynamicResource DarkTextBrush}" />
+    <Setter Property="BorderBrush" Value="{DynamicResource DarkBorderStrongBrush}" />
+    <Setter Property="BorderThickness" Value="1" />
+    <Setter Property="CornerRadius" Value="{StaticResource RadiusMd}" />
+    <Setter Property="Padding" Value="20,0" />
+    <Setter Property="MinHeight" Value="{StaticResource TouchMin}" />
+    <Setter Property="FontSize" Value="{StaticResource FontSize14}" />
+    <Setter Property="FontWeight" Value="SemiBold" />
+    <Setter Property="HorizontalContentAlignment" Value="Center" />
+    <Setter Property="VerticalContentAlignment" Value="Center" />
+    <Setter Property="Cursor" Value="Hand" />
+    <Setter Property="FocusAdorner" Value="{StaticResource FocusRing}" />
+    <Setter Property="Template">
+      <ControlTemplate>
+        <ContentPresenter x:Name="PART_ContentPresenter"
+                          Background="{TemplateBinding Background}"
+                          BorderBrush="{TemplateBinding BorderBrush}"
+                          BorderThickness="{TemplateBinding BorderThickness}"
+                          CornerRadius="{TemplateBinding CornerRadius}"
+                          Content="{TemplateBinding Content}"
+                          ContentTemplate="{TemplateBinding ContentTemplate}"
+                          Padding="{TemplateBinding Padding}"
+                          HorizontalContentAlignment="{TemplateBinding HorizontalContentAlignment}"
+                          VerticalContentAlignment="{TemplateBinding VerticalContentAlignment}"
+                          RecognizesAccessKey="True" />
+      </ControlTemplate>
+    </Setter>
+
+    <Style Selector="^:pointerover">
+      <Setter Property="Background" Value="{DynamicResource DarkSurfaceRaisedBrush}" />
+    </Style>
+    <!-- Pressing shrinks the button a little: ember has no darker token that keeps on-ember
+         text readable, so the press is shown by size for every kind. -->
+    <Style Selector="^:pressed">
+      <Setter Property="Background" Value="{DynamicResource DarkSurfaceHoverBrush}" />
+      <Setter Property="RenderTransform" Value="scale(0.97)" />
+    </Style>
+
+    <Style Selector="^.primary">
+      <Setter Property="Background" Value="{DynamicResource BrandEmberBrush}" />
+      <Setter Property="Foreground" Value="{DynamicResource BrandOnEmberBrush}" />
+      <Setter Property="BorderThickness" Value="0" />
+      <Setter Property="FontWeight" Value="Bold" />
+      <Style Selector="^:pointerover">
+        <Setter Property="Background" Value="{DynamicResource BrandEmberLinkBrush}" />
+      </Style>
+      <Style Selector="^:pressed">
+        <Setter Property="Background" Value="{DynamicResource BrandEmberBrush}" />
+      </Style>
+    </Style>
+
+    <Style Selector="^.ghost">
+      <Setter Property="Foreground" Value="{DynamicResource DarkTextSecondaryBrush}" />
+      <Setter Property="BorderThickness" Value="0" />
+      <Style Selector="^:pointerover">
+        <Setter Property="Foreground" Value="{DynamicResource DarkTextBrush}" />
+      </Style>
+    </Style>
+
+    <Style Selector="^.danger">
+      <Setter Property="Foreground" Value="{DynamicResource StateLateFgBrush}" />
+      <Setter Property="BorderBrush" Value="{DynamicResource StateDangerBorderBrush}" />
+      <Style Selector="^:pointerover">
+        <Setter Property="Background" Value="{DynamicResource StateLateBgBrush}" />
+      </Style>
+      <Style Selector="^:pressed">
+        <Setter Property="Background" Value="{DynamicResource StateLateBgBrush}" />
+        <Setter Property="BorderBrush" Value="{DynamicResource StateLateFgBrush}" />
+      </Style>
+    </Style>
+
+    <Style Selector="^.large">
+      <Setter Property="MinHeight" Value="{StaticResource TouchLarge}" />
+      <Setter Property="Padding" Value="24,0" />
+      <Setter Property="FontSize" Value="{StaticResource FontSize16}" />
+    </Style>
+
+    <!-- Last, so a disabled button of any kind reads the same. -->
+    <Style Selector="^:disabled">
+      <Setter Property="Background" Value="{DynamicResource DarkSurfaceRaisedBrush}" />
+      <Setter Property="Foreground" Value="{DynamicResource DarkTextFaintBrush}" />
+      <Setter Property="BorderThickness" Value="0" />
+      <Setter Property="Cursor" Value="Arrow" />
+    </Style>
+  </ControlTheme>
+
+  <ControlTheme x:Key="{x:Type controls:IconButton}" TargetType="controls:IconButton"
+                BasedOn="{StaticResource {x:Type Button}}">
+    <Setter Property="Width" Value="{StaticResource TouchMin}" />
+    <Setter Property="Height" Value="{StaticResource TouchMin}" />
+    <Setter Property="Padding" Value="0" />
+    <Setter Property="BorderThickness" Value="0" />
+    <Setter Property="Foreground" Value="{DynamicResource DarkTextMutedBrush}" />
+    <Setter Property="Template">
+      <ControlTemplate>
+        <Border Background="{TemplateBinding Background}"
+                BorderBrush="{TemplateBinding BorderBrush}"
+                BorderThickness="{TemplateBinding BorderThickness}"
+                CornerRadius="{TemplateBinding CornerRadius}">
+          <controls:Icon Data="{TemplateBinding Icon}"
+                         Foreground="{TemplateBinding Foreground}"
+                         HorizontalAlignment="Center" VerticalAlignment="Center" />
+        </Border>
+      </ControlTemplate>
+    </Setter>
+    <Style Selector="^:not(.primary):not(.danger):pointerover">
+      <Setter Property="Foreground" Value="{DynamicResource DarkTextBrush}" />
+    </Style>
+    <!-- Restated after the muted default above, which would otherwise win over the base theme. -->
+    <Style Selector="^.primary">
+      <Setter Property="Foreground" Value="{DynamicResource BrandOnEmberBrush}" />
+    </Style>
+    <Style Selector="^.danger">
+      <Setter Property="Foreground" Value="{DynamicResource StateLateFgBrush}" />
+    </Style>
+    <Style Selector="^.outline, ^.danger">
+      <Setter Property="BorderThickness" Value="1" />
+    </Style>
+    <Style Selector="^.large">
+      <Setter Property="Width" Value="{StaticResource TouchLarge}" />
+      <Setter Property="Height" Value="{StaticResource TouchLarge}" />
+    </Style>
+    <Style Selector="^:disabled">
+      <Setter Property="Background" Value="Transparent" />
+      <Setter Property="Foreground" Value="{DynamicResource DarkTextFaintBrush}" />
+    </Style>
+  </ControlTheme>
+
+</ResourceDictionary>

@@ -9,6 +9,9 @@ using RushOrder.Desktop.Avalonia.ViewModels.Dashboard;
 using RushOrder.Desktop.Avalonia.ViewModels.Dashboard.AiDashboard;
 using RushOrder.Desktop.Avalonia.ViewModels.Shell;
 using RushOrder.Desktop.Avalonia.Views.Shell;
+#if DEBUG
+using RushOrder.Desktop.Avalonia.Views.Catalog;
+#endif
 
 namespace RushOrder.Desktop.Avalonia;
 
@@ -42,6 +45,7 @@ public sealed partial class App : Application
                 .Register(() => Dispatcher.UIThread.Post(() => desktop.TryShutdown()));
 #if DEBUG
             this.AttachDeveloperTools();
+            CatalogShortcut.Attach(desktop.MainWindow);
 #endif
         }
         base.OnFrameworkInitializationCompleted();
