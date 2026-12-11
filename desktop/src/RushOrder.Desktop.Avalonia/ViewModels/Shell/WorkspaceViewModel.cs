@@ -53,6 +53,11 @@ public sealed partial class WorkspaceViewModel : ObservableObject, IDisposable
     public object? CurrentContent => _nav.CurrentViewModel;
     public string? ActiveRoute => _nav.CurrentRoute;
 
+    /// <summary>The kitchen screen takes the whole monitor, whoever opens it.</summary>
+    public bool IsKitchenScreen => ActiveRoute == Routes.Kitchen;
+
+    public bool ShowsSidebar => Layout.ShowsSidebar && !IsKitchenScreen;
+
     /// <summary>The shift is over: the shell disposes this workspace and shows the sign-in screen.</summary>
     public event Action<ShiftEndReason>? EndRequested;
 
@@ -105,12 +110,22 @@ public sealed partial class WorkspaceViewModel : ObservableObject, IDisposable
     [RelayCommand]
     private void EndShift() => End(ShiftEndReason.SignedOut);
 
+    /// <summary>"Salir" on the kitchen screen: the kitchen's own shift ends; anyone else goes back
+    /// to their home screen.</summary>
+    [RelayCommand]
+    private void ExitKitchen()
+    {
+        RegisterActivity();
+        if (Layout.IsKitchenMode) End(ShiftEndReason.SignedOut);
+        else _nav.NavigateTo(Layout.HomeRoute);
+    }
+
     /// <summary>Someone touched the terminal: the inactivity countdown starts again.</summary>
     public void RegisterActivity() => _lastActivity = _time.GetUtcNow();
 
     /// <summary>Kitchen staff work with their hands full and the kitchen screen has to stay up, so
     /// neither a kitchen shift nor anyone looking at the kitchen screen is closed for inactivity.</summary>
-    public bool ClosesWhenIdle => !Layout.IsKitchenMode && ActiveRoute != Routes.Kitchen;
+    public bool ClosesWhenIdle => !Layout.IsKitchenMode && !IsKitchenScreen;
 
     internal void CheckIdle()
     {
@@ -136,6 +151,8 @@ public sealed partial class WorkspaceViewModel : ObservableObject, IDisposable
         foreach (var entry in NavEntries) entry.IsActive = entry.RouteKey == ActiveRoute;
         OnPropertyChanged(nameof(CurrentContent));
         OnPropertyChanged(nameof(ActiveRoute));
+        OnPropertyChanged(nameof(IsKitchenScreen));
+        OnPropertyChanged(nameof(ShowsSidebar));
     }
 
     private void OnPendingOrdersChanged()

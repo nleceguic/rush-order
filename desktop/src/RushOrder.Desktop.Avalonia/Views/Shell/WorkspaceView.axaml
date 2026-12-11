@@ -8,6 +8,10 @@
              xmlns:ordersview="using:RushOrder.Desktop.Avalonia.Views.Orders"
              xmlns:tablesvm="using:RushOrder.Desktop.Avalonia.ViewModels.Tables"
              xmlns:tablesview="using:RushOrder.Desktop.Avalonia.Views.Tables"
+             xmlns:kitchenvm="using:RushOrder.Desktop.Avalonia.ViewModels.Kitchen"
+             xmlns:kitchenview="using:RushOrder.Desktop.Avalonia.Views.Kitchen"
+             xmlns:settingsvm="using:RushOrder.Desktop.Avalonia.ViewModels.Settings"
+             xmlns:settingsview="using:RushOrder.Desktop.Avalonia.Views.Settings"
              xmlns:controls="using:RushOrder.Desktop.Avalonia.Controls"
              x:Class="RushOrder.Desktop.Avalonia.Views.Shell.WorkspaceView"
              x:DataType="vm:WorkspaceViewModel">
@@ -24,12 +28,27 @@
     <DataTemplate DataType="ordersvm:OrdersViewModel">
       <ordersview:OrdersView />
     </DataTemplate>
+    <DataTemplate DataType="kitchenvm:KitchenViewModel">
+      <kitchenview:KitchenView />
+    </DataTemplate>
+    <DataTemplate DataType="settingsvm:SettingsViewModel">
+      <settingsview:SettingsView />
+    </DataTemplate>
   </UserControl.DataTemplates>
 
+  <UserControl.Styles>
+    <Style Selector="ContentControl#Screen">
+      <Setter Property="Margin" Value="16" />
+    </Style>
+    <Style Selector="ContentControl#Screen.kitchen">
+      <Setter Property="Margin" Value="0" />
+    </Style>
+  </UserControl.Styles>
+
   <DockPanel>
-    <!-- Sidebar: every role but kitchen. -->
+    <!-- Sidebar: everywhere but on the kitchen screen. -->
     <Border x:Name="Sidebar" DockPanel.Dock="Left" Width="232"
-            IsVisible="{Binding Layout.ShowsSidebar}"
+            IsVisible="{Binding ShowsSidebar}"
             Background="{DynamicResource DarkSidebarBrush}"
             BorderBrush="{DynamicResource DarkBorderSubtleBrush}" BorderThickness="0,0,1,0"
             Padding="14,20">
@@ -104,36 +123,6 @@
       </DockPanel>
     </Border>
 
-    <!-- Kitchen mode: no sidebar, only who is on and the way out. -->
-    <Border x:Name="KitchenBar" DockPanel.Dock="Top" IsVisible="{Binding Layout.IsKitchenMode}"
-            Background="{DynamicResource DarkKitchenBrush}"
-            BorderBrush="{DynamicResource DarkBorderSubtleBrush}" BorderThickness="0,0,0,1"
-            Padding="20,8">
-      <Grid ColumnDefinitions="*,Auto,Auto">
-        <StackPanel Orientation="Horizontal" Spacing="12" VerticalAlignment="Center">
-          <Image Source="/Assets/logo-256.png" Width="28" Height="28" />
-          <TextBlock Text="{Binding RestaurantName}" FontWeight="SemiBold" VerticalAlignment="Center" />
-        </StackPanel>
-        <StackPanel Grid.Column="1" Orientation="Horizontal" Spacing="16" Margin="0,0,16,0"
-                    VerticalAlignment="Center">
-          <StackPanel Orientation="Horizontal" Spacing="8" DataContext="{Binding Connectivity}"
-                      x:DataType="vm:ConnectivityStatusViewModel">
-            <Ellipse Width="8" Height="8" VerticalAlignment="Center"
-                     Fill="{Binding Indicator, Converter={x:Static vm:ConnectivityIndicatorConverters.DotBrush}}" />
-            <TextBlock Text="{Binding Label}" Classes="muted" VerticalAlignment="Center" />
-          </StackPanel>
-          <TextBlock Text="{Binding UserName}" FontWeight="SemiBold" VerticalAlignment="Center" />
-        </StackPanel>
-        <Button Grid.Column="2" x:Name="KitchenEndShiftButton" Command="{Binding EndShiftCommand}"
-                AutomationProperties.Name="Cerrar turno">
-          <StackPanel Orientation="Horizontal" Spacing="8">
-            <controls:Icon Data="{StaticResource IconLogOut}" />
-            <TextBlock Text="Salir" VerticalAlignment="Center" />
-          </StackPanel>
-        </Button>
-      </Grid>
-    </Border>
-
-    <ContentControl x:Name="Screen" Content="{Binding CurrentContent}" Margin="16" />
+    <ContentControl x:Name="Screen" Classes.kitchen="{Binding IsKitchenScreen}" Content="{Binding CurrentContent}" />
   </DockPanel>
 </UserControl>
