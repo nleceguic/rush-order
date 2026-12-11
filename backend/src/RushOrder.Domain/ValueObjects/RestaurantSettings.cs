@@ -27,9 +27,9 @@ public sealed record RestaurantSettings
     public bool AutoConfirmOrders { get; init; } = false;
     public bool PrintReceiptByDefault { get; init; } = true;
     public bool KitchenDisplayEnabled { get; init; } = false;
-    public int OrderAlertAfterMinutes { get; init; } = 15;
 
-    // How long a ticket waits on the kitchen screen before it turns yellow and then red.
+    // How long a ticket waits on the kitchen screen before it turns yellow and then red. Past
+    // the second one the order counts as late on every staff screen.
     // Nullable because restaurants saved before these settings existed do not carry them.
     public int? KitchenWarnAfterMinutes { get; init; }
     public int? KitchenLateAfterMinutes { get; init; }

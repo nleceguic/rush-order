@@ -154,7 +154,7 @@ public class HomeBlocksTests
     }
 
     [Fact]
-    public async Task Needs_attention_lists_table_calls_late_orders_and_low_stock_with_their_actions()
+    public async Task Needs_attention_lists_table_calls_late_orders_low_stock_and_alerts_with_their_actions()
     {
         Guid request = Guid.NewGuid(), late = Guid.NewGuid(), product = Guid.NewGuid();
         var services = new TestServices().WithActiveOrders(18,
@@ -172,6 +172,10 @@ public class HomeBlocksTests
         {
             new { productId = product, name = "Croquetas", remaining = 4, isAvailable = true },
         });
+        services.Api.OnData("api/v1/analytics/home/alerts", new[]
+        {
+            new { type = "long_occupation", message = "Mesa 9 lleva 135 min ocupada", severity = "info" },
+        });
         services.Api.OnData($"api/v1/service-requests/{request}/acknowledge", new
         {
             id = request, restaurantId = Guid.Empty, tableId = Guid.NewGuid(), tableName = "Mesa 3",
@@ -184,12 +188,12 @@ public class HomeBlocksTests
         await orders.RefreshAsync();
         await attention.RefreshAsync();
 
-        Assert.Equal(3, attention.Count);
+        Assert.Equal(4, attention.Count);
         Assert.True(attention.HasUnanswered);
-        Assert.Equal(["Mesa 3 pide la cuenta", "Pedido #0846 va con retraso", "Croquetas: quedan 4 raciones"],
+        Assert.Equal(["Mesa 3 pide la cuenta", "Pedido #0846 va con retraso", "Croquetas: quedan 4 raciones", "Mesa 9 lleva 135 min ocupada"],
             attention.Items.Select(i => i.Title));
         Assert.Equal("21 min en cocina · objetivo 18", attention.Items[1].Detail);
-        Assert.Equal(["Atender", "Ver pedido", "Ver carta"], attention.Items.Select(i => i.ActionLabel));
+        Assert.Equal(["Atender", "Ver pedido", "Ver carta", "Ver mesas"], attention.Items.Select(i => i.ActionLabel));
 
         await attention.Items[0].ActionCommand.ExecuteAsync(null);
         Assert.Contains(services.Api.Requests, r => r.Path == $"api/v1/service-requests/{request}/acknowledge");

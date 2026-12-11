@@ -145,8 +145,8 @@ public sealed class PinLoginTests : RlsIntegrationTestBase
     {
         var waiterId = await UserIdAsync("waiter@demo.com");
         var waiter = ClientWithToken(await StaffTokenAsync("waiter@demo.com"));
-        (await waiter.PutAsJsonAsync("/api/v1/auth/pin", new { pin = "246810" })).StatusCode.Should().Be(HttpStatusCode.NoContent);
-        (await PinLoginAsync(DatabaseSeeder.DemoTerminalToken, waiterId, "246810")).StatusCode.Should().Be(HttpStatusCode.OK);
+        (await waiter.PutAsJsonAsync("/api/v1/auth/pin", new { pin = "2468" })).StatusCode.Should().Be(HttpStatusCode.NoContent);
+        (await PinLoginAsync(DatabaseSeeder.DemoTerminalToken, waiterId, "2468")).StatusCode.Should().Be(HttpStatusCode.OK);
 
         (await waiter.PutAsJsonAsync("/api/v1/auth/pin", new { pin = "12a4" })).StatusCode.Should().Be(HttpStatusCode.BadRequest);
 

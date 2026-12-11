@@ -81,17 +81,17 @@ public class LoginViewModelTests
     }
 
     [AvaloniaFact]
-    public async Task A_PIN_takes_up_to_six_digits_and_backspace_removes_the_last()
+    public async Task A_PIN_takes_four_digits_and_backspace_removes_the_last()
     {
         var vm = await LoadedAsync();
         vm.SelectedStaff = vm.Staff[0];
 
         foreach (var d in "1234567") if (vm.PressDigitCommand.CanExecute(d.ToString())) vm.PressDigitCommand.Execute(d.ToString());
-        Assert.Equal("123456", vm.Pin);
-        Assert.Equal(6, vm.Dots.Count);
+        Assert.Equal("1234", vm.Pin);
+        Assert.Equal(4, vm.Dots.Count);
 
         vm.BackspaceCommand.Execute(null);
-        Assert.Equal("12345", vm.Pin);
+        Assert.Equal("123", vm.Pin);
     }
 
     [AvaloniaFact]

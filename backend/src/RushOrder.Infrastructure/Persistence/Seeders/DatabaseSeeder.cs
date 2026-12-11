@@ -264,7 +264,7 @@ public sealed class DatabaseSeeder
 
     // The sample orders are saved in one go, so they would all look placed and cooked in the same
     // instant, and kitchen times would read 0 minutes. Spread them over the last hour as a service
-    // would; the ones the kitchen still owes stay under the usual 15-minute target.
+    // would; the ones the kitchen still owes stay under the usual target.
     private static async Task SpreadSampleOrdersAsync(AppDbContext ctx, IReadOnlyList<Order> orders, CancellationToken ct)
     {
         int[] placedMinutesAgo = [2, 6, 11, 30, 50];

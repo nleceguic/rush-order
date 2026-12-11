@@ -35,8 +35,7 @@ public sealed record PinDot(bool IsFilled);
 /// terminal for five minutes after five wrong PINs, and the pad stays disabled for them meanwhile.</summary>
 public sealed partial class LoginViewModel : ObservableObject, IObserver<ConnectivitySnapshot>, IDisposable
 {
-    public const int MinPinLength = 4;
-    public const int MaxPinLength = 6;
+    public const int PinLength = 4;
     public static readonly TimeSpan LockoutDuration = TimeSpan.FromMinutes(5);
 
     // The API's lockout code; any other refused PIN is a wrong one.
@@ -99,7 +98,7 @@ public sealed partial class LoginViewModel : ObservableObject, IObserver<Connect
 
     /// <summary>Four dots, or as many as the PIN has digits once it goes past four.</summary>
     public IReadOnlyList<PinDot> Dots =>
-        [.. Enumerable.Range(0, Math.Max(MinPinLength, Pin.Length)).Select(i => new PinDot(i < Pin.Length))];
+        [.. Enumerable.Range(0, PinLength).Select(i => new PinDot(i < Pin.Length))];
 
     public bool CanType => SelectedStaff is not null && !IsBusy && !IsSelectedLocked;
 
@@ -155,7 +154,7 @@ public sealed partial class LoginViewModel : ObservableObject, IObserver<Connect
         if (IsSelectedLocked) Error = LockedMessage;
     }
 
-    private bool CanPressDigit() => CanType && Pin.Length < MaxPinLength;
+    private bool CanPressDigit() => CanType && Pin.Length < PinLength;
 
     [RelayCommand(CanExecute = nameof(CanPressDigit))]
     private void PressDigit(string digit)
@@ -171,7 +170,7 @@ public sealed partial class LoginViewModel : ObservableObject, IObserver<Connect
     [RelayCommand(CanExecute = nameof(CanBackspace))]
     private void Backspace() => Pin = Pin[..^1];
 
-    private bool CanStartShift() => CanType && Pin.Length >= MinPinLength;
+    private bool CanStartShift() => CanType && Pin.Length == PinLength;
 
     [RelayCommand(CanExecute = nameof(CanStartShift))]
     private async Task StartShiftAsync()

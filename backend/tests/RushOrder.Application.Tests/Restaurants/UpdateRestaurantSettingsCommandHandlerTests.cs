@@ -21,10 +21,10 @@ public sealed class UpdateRestaurantSettingsCommandHandlerTests
         await new UpdateRestaurantSettingsCommandHandler(
                 HomeQueryTestData.Restaurants(restaurant).Object, Mock.Of<IUnitOfWork>())
             .Handle(new UpdateRestaurantSettingsCommand(
-                TenantDefaults.RestaurantId, true, true, true, 20, 30, "12:00", "23:00", false, true, false, 25),
+                TenantDefaults.RestaurantId, true, true, true, 20, 30, "12:00", "22:30", false, true, false),
                 CancellationToken.None);
 
-        restaurant.Settings.OrderAlertAfterMinutes.Should().Be(25);
+        restaurant.Settings.ClosingTime.Should().Be("22:30");
         (restaurant.Settings.UpsellingEnabled, restaurant.Settings.KitchenCapacity).Should().Be((false, 3));
         (restaurant.Settings.KitchenWarnAfterMinutes, restaurant.Settings.KitchenLateAfterMinutes).Should().Be((7, 12));
     }

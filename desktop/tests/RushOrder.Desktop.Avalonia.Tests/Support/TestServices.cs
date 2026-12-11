@@ -158,6 +158,7 @@ public sealed class TestServices
             averageMinutesToday = (decimal?)null, readyToday = 0, targetMinutes = 15, inKitchenNow = 0, overTargetNow = 0,
         });
         Api.OnData("api/v1/analytics/home/low-stock", Array.Empty<object>());
+        Api.OnData("api/v1/analytics/home/alerts", Array.Empty<object>());
         Api.OnData("api/v1/analytics/home/forecast", new
         {
             hours = Array.Empty<object>(), hasForecast = false, peakHour = (int?)null, peakPredicted = (decimal?)null,

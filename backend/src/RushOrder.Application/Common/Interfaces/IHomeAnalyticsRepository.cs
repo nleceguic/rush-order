@@ -1,3 +1,5 @@
+using RushOrder.Application.Analytics.DTOs;
+
 namespace RushOrder.Application.Common.Interfaces;
 
 /// <summary>The time ranges the home summary compares, as UTC instants. Each range includes
@@ -86,6 +88,9 @@ public interface IHomeAnalyticsRepository
     /// fewest first.</summary>
     Task<IReadOnlyList<LowStockRow>> GetLowStockAsync(
         Guid restaurantId, int threshold, CancellationToken cancellationToken = default);
+
+    /// <summary>Everything out of the ordinary at the restaurant right now.</summary>
+    Task<IReadOnlyList<ActiveAlertDto>> GetAlertsAsync(Guid restaurantId, CancellationToken cancellationToken = default);
 
     /// <summary>Units sold per hour of the restaurant's clock, for orders placed in the range.</summary>
     Task<IReadOnlyList<HourlyUnitsRow>> GetUnitsSoldByHourAsync(

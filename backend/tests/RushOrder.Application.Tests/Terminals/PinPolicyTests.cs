@@ -8,9 +8,8 @@ public sealed class PinPolicyTests
 {
     [Theory]
     [InlineData("1234")]
-    [InlineData("12345")]
-    [InlineData("123456")]
-    public void FourToSixDigits_AreValid(string pin)
+    [InlineData("0000")]
+    public void FourDigits_AreValid(string pin)
     {
         PinPolicy.IsValid(pin).Should().BeTrue();
         new SetOwnPinCommandValidator().Validate(new SetOwnPinCommand(pin)).IsValid.Should().BeTrue();
@@ -19,7 +18,8 @@ public sealed class PinPolicyTests
     [Theory]
     [InlineData("")]
     [InlineData("123")]
-    [InlineData("1234567")]
+    [InlineData("12345")]
+    [InlineData("123456")]
     [InlineData("12a4")]
     [InlineData("12 4")]
     [InlineData("١٢٣٤")]

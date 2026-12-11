@@ -16,7 +16,7 @@ internal static class HomeQueryTestData
         {
             OpeningTime = "12:30",
             ClosingTime = "00:00",
-            OrderAlertAfterMinutes = kitchenTargetMinutes,
+            KitchenLateAfterMinutes = kitchenTargetMinutes,
         });
         return restaurant;
     }

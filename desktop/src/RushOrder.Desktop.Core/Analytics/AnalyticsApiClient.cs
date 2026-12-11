@@ -45,6 +45,9 @@ public sealed record KitchenPace(
 
 public sealed record LowStockProduct(Guid ProductId, string Name, int Remaining, bool IsAvailable);
 
+/// <param name="Type">"long_occupation", "negative_ratings_burst" or "sales_drop".</param>
+public sealed record HomeAlert(string Type, string Message);
+
 /// <summary>Units of food and drink in one hour of the restaurant's clock.</summary>
 public sealed record HourlyDemand(int Hour, decimal? Predicted, int Actual);
 
@@ -74,6 +77,9 @@ public sealed class AnalyticsApiClient : ApiClientBase
 
     public Task<Result<IReadOnlyList<LowStockProduct>>> GetLowStockAsync(Guid? restaurantId, CancellationToken ct = default) =>
         GetAsync<IReadOnlyList<LowStockProduct>>(Uri("api/v1/analytics/home/low-stock", ("restaurantId", restaurantId)), ct);
+
+    public Task<Result<IReadOnlyList<HomeAlert>>> GetAlertsAsync(Guid? restaurantId, CancellationToken ct = default) =>
+        GetAsync<IReadOnlyList<HomeAlert>>(Uri("api/v1/analytics/home/alerts", ("restaurantId", restaurantId)), ct);
 
     public Task<Result<HomeForecast>> GetHomeForecastAsync(Guid? restaurantId, CancellationToken ct = default) =>
         GetAsync<HomeForecast>(Uri("api/v1/analytics/home/forecast", ("restaurantId", restaurantId)), ct);

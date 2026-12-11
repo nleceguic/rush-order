@@ -1863,8 +1863,6 @@ namespace RushOrder.Infrastructure.Persistence.Migrations
                             b1.Property<string>("OpeningTime")
                                 .IsRequired();
 
-                            b1.Property<int>("OrderAlertAfterMinutes");
-
                             b1.Property<bool>("PrintReceiptByDefault");
 
                             b1.Property<int>("ReservationSlotMinutes");

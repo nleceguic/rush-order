@@ -35,6 +35,28 @@ public sealed class HomeAnalyticsTests : IntegrationTestBase
     }
 
     [Fact]
+    public async Task Alerts_TellOfATableTakenForHours_AndLeaveOutWhatOtherBlocksShow()
+    {
+        var owner = await Auth.GetOwnerClientAsync();
+        var restaurantId = await RestaurantIdAsync();
+        using (var scope = Factory.Services.CreateScope())
+        {
+            await using var db = Factory.CreateOwnerDbContext(scope);
+            var table = await db.Tables.IgnoreQueryFilters().SingleAsync(t => t.Name == "Mesa 4");
+            await db.Orders.IgnoreQueryFilters().Where(o => o.TableId == table.Id)
+                .ExecuteUpdateAsync(o => o.SetProperty(x => x.CreatedAt, DateTimeOffset.UtcNow.AddMinutes(-135)));
+            await db.Orders.IgnoreQueryFilters().Where(o => o.Status == OrderStatus.Pending)
+                .ExecuteUpdateAsync(o => o.SetProperty(x => x.CreatedAt, DateTimeOffset.UtcNow.AddMinutes(-30)));
+        }
+
+        var alerts = (await DataAsync(owner, "alerts", restaurantId)).EnumerateArray().ToList();
+
+        alerts.Should().ContainSingle();
+        alerts[0].GetProperty("type").GetString().Should().Be("long_occupation");
+        alerts[0].GetProperty("message").GetString().Should().StartWith("Mesa 4 lleva 13");
+    }
+
+    [Fact]
     public async Task Summary_MatchesTheOrdersAndTablesInTheDatabase()
     {
         var owner = await Auth.GetOwnerClientAsync();
@@ -73,7 +95,7 @@ public sealed class HomeAnalyticsTests : IntegrationTestBase
 
         var board = await DataAsync(owner, "active-orders", restaurantId);
 
-        board.GetProperty("kitchenTargetMinutes").GetInt32().Should().Be(15);
+        board.GetProperty("kitchenTargetMinutes").GetInt32().Should().Be(18);
         var first = board.GetProperty("orders")[0];
         first.GetProperty("id").GetGuid().Should().Be(order.Id);
         first.GetProperty("tableName").GetString().Should().Be(order.TableName);
@@ -120,7 +142,7 @@ public sealed class HomeAnalyticsTests : IntegrationTestBase
         pace.GetProperty("readyToday").GetInt32().Should().Be(minutes.Count).And.BeGreaterThan(0);
         pace.GetProperty("averageMinutesToday").GetDecimal()
             .Should().BeApproximately(Math.Round(minutes.Average(), 1), 0.05m);
-        pace.GetProperty("targetMinutes").GetInt32().Should().Be(15);
+        pace.GetProperty("targetMinutes").GetInt32().Should().Be(18);
         pace.GetProperty("overTargetNow").GetInt32().Should().Be(0);
     }
 

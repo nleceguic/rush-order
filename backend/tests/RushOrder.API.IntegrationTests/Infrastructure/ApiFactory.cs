@@ -81,10 +81,6 @@ public class ApiFactory : WebApplicationFactory<Program>, IAsyncLifetime
             foreach (var sd in services.Where(d => d.ImplementationType == typeof(DatabaseInitializer)).ToList())
                 services.Remove(sd);
 
-            // Remove AlertMonitoringService — polls Postgres every 5 min, not needed in tests
-            foreach (var sd in services.Where(d => d.ImplementationType == typeof(AlertMonitoringService)).ToList())
-                services.Remove(sd);
-
             // Replace real notifications with a capturing implementation
             services.AddSingleton<NotificationCapture>();
             var notifDescriptor = services.Single(d => d.ServiceType == typeof(INotificationService));

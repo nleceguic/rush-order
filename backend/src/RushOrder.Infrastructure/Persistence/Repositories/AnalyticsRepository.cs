@@ -393,7 +393,7 @@ public sealed class AnalyticsRepository : IAnalyticsRepository
             .AsReadOnly();
     }
 
-    // ── Active alerts — shared with AlertMonitoringService ────────────────────
+    // ── Active alerts — shared with the home screen ────────────────────
 
     internal static async Task<IReadOnlyList<ActiveAlertDto>> GetActiveAlertsForRestaurantAsync(
         NpgsqlConnection conn,
@@ -456,7 +456,7 @@ public sealed class AnalyticsRepository : IAnalyticsRepository
 
         alerts.AddRange(longOccupied.Select(l => new ActiveAlertDto(
             "long_occupation",
-            $"Mesa {l.TableName} ocupada hace {(int)l.Minutes} min",
+            $"{l.TableName} lleva {(int)l.Minutes} min ocupada",
             "info")));
 
         // ── Anomaly detection (IA) ──────────────────────────────────────────
@@ -481,7 +481,7 @@ public sealed class AnalyticsRepository : IAnalyticsRepository
 
         alerts.AddRange(negativeBursts.Select(b => new ActiveAlertDto(
             "negative_ratings_burst",
-            $"{b.ProductName}: {b.Occurrences} valoraciones de comida < 2★ en la última hora",
+            $"{b.ProductName}: {b.Occurrences} valoraciones muy bajas",
             "critical")));
 
         const string salesDropQuery = """
@@ -512,7 +512,7 @@ public sealed class AnalyticsRepository : IAnalyticsRepository
 
         alerts.AddRange(salesDrops.Select(s => new ActiveAlertDto(
             "sales_drop",
-            $"¿Problema con este plato? {s.ProductName} cayó {s.DropPercent}% frente a la semana pasada",
+            $"{s.ProductName} se vende un {s.DropPercent:0} % menos",
             "warning")));
 
         const string avgTicketDropQuery = """
