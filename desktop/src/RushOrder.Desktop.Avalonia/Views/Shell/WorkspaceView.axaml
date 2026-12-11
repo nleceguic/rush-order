@@ -10,6 +10,8 @@
              xmlns:tablesview="using:RushOrder.Desktop.Avalonia.Views.Tables"
              xmlns:kitchenvm="using:RushOrder.Desktop.Avalonia.ViewModels.Kitchen"
              xmlns:kitchenview="using:RushOrder.Desktop.Avalonia.Views.Kitchen"
+             xmlns:menuvm="using:RushOrder.Desktop.Avalonia.ViewModels.Menu"
+             xmlns:menuview="using:RushOrder.Desktop.Avalonia.Views.Menu"
              xmlns:settingsvm="using:RushOrder.Desktop.Avalonia.ViewModels.Settings"
              xmlns:settingsview="using:RushOrder.Desktop.Avalonia.Views.Settings"
              xmlns:controls="using:RushOrder.Desktop.Avalonia.Controls"
@@ -30,6 +32,9 @@
     </DataTemplate>
     <DataTemplate DataType="kitchenvm:KitchenViewModel">
       <kitchenview:KitchenView />
+    </DataTemplate>
+    <DataTemplate DataType="menuvm:MenuViewModel">
+      <menuview:MenuView />
     </DataTemplate>
     <DataTemplate DataType="settingsvm:SettingsViewModel">
       <settingsview:SettingsView />

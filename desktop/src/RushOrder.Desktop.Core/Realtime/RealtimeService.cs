@@ -33,6 +33,7 @@ public sealed class RealtimeService : IHostedService, IObserver<ConnectivitySnap
     public event Func<string, string, Task>? KitchenAlert;
     public event Func<string, Task>? MiseEnPlaceAlert;
     public event Func<string, bool, Task>? ProductAvailabilityChanged;
+    public event Func<string, Task>? MenuChanged;
     public event Func<string, string, int, Task>? LowStockAlert;
     public event Func<ServiceRequestDto, Task>? ServiceRequestCreated;
     public event Func<ServiceRequestDto, Task>? ServiceRequestUpdated;
@@ -144,6 +145,7 @@ public sealed class RealtimeService : IHostedService, IObserver<ConnectivitySnap
         client.OnMiseEnPlaceAlert += message => MiseEnPlaceAlert?.Invoke(message) ?? Task.CompletedTask;
         client.OnProductAvailabilityChanged += (id, available) =>
             ProductAvailabilityChanged?.Invoke(id, available) ?? Task.CompletedTask;
+        client.OnMenuChanged += id => MenuChanged?.Invoke(id) ?? Task.CompletedTask;
         client.OnLowStockAlert += (id, name, remaining) => LowStockAlert?.Invoke(id, name, remaining) ?? Task.CompletedTask;
         client.OnServiceRequestCreated += request => ServiceRequestCreated?.Invoke(request) ?? Task.CompletedTask;
         client.OnServiceRequestUpdated += request => ServiceRequestUpdated?.Invoke(request) ?? Task.CompletedTask;
