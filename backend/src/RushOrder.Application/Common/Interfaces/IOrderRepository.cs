@@ -9,6 +9,12 @@ public interface IOrderRepository : IRepository<Order>
 
     /// <summary>Looks up an order across tenants, for anonymous customer flows (e.g. paying from the PWA).</summary>
     Task<Order?> GetByIdPublicAsync(Guid id, CancellationToken cancellationToken = default);
+
+    /// <summary>
+    /// The order already placed for a terminal's request, if any. Holds that request for the rest
+    /// of the current transaction, so the same one sent twice at once is placed only once.
+    /// </summary>
+    Task<Order?> FindByClientRequestAsync(Guid tenantId, Guid clientRequestId, CancellationToken cancellationToken = default);
     Task<int> GetNextSequenceNumberAsync(Guid restaurantId, CancellationToken cancellationToken = default);
 
     /// <summary>A signed-in customer's most recent orders, newest first.</summary>

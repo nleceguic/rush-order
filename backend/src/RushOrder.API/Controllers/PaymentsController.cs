@@ -74,6 +74,30 @@ public sealed class PaymentsController : ApiController
             return NoContent();
         });
 
+    // GET /api/v1/payments/{paymentId}/ticket
+    [HttpGet("{paymentId:guid}/ticket")]
+    [Authorize(Roles = "Admin,Owner,Manager,Waiter")]
+    [EndpointSummary("The ticket of a payment, to print it")]
+    [ProducesResponseType(typeof(ApiResponse<ReceiptData>), StatusCodes.Status200OK)]
+    [ProducesResponseType(typeof(ApiResponse<object>), StatusCodes.Status404NotFound)]
+    [ProducesResponseType(typeof(ApiResponse<object>), StatusCodes.Status422UnprocessableEntity)]
+    public Task<IActionResult> GetTicket(Guid paymentId, CancellationToken ct) =>
+        ExecuteAsync(async () => OkData(await Mediator.Send(new GetPaymentTicketQuery(paymentId), ct)));
+
+    // GET /api/v1/payments/{paymentId}/ticket.pdf
+    [HttpGet("{paymentId:guid}/ticket.pdf")]
+    [Authorize(Roles = "Admin,Owner,Manager,Waiter")]
+    [EndpointSummary("The ticket of a payment as a PDF")]
+    [ProducesResponseType(StatusCodes.Status200OK)]
+    [ProducesResponseType(typeof(ApiResponse<object>), StatusCodes.Status404NotFound)]
+    [ProducesResponseType(typeof(ApiResponse<object>), StatusCodes.Status422UnprocessableEntity)]
+    public Task<IActionResult> GetTicketPdf(Guid paymentId, [FromServices] IPdfReceiptService pdf, CancellationToken ct) =>
+        ExecuteAsync(async () =>
+        {
+            var ticket = await Mediator.Send(new GetPaymentTicketQuery(paymentId), ct);
+            return File(pdf.GenerateReceipt(ticket), "application/pdf", $"{ticket.Ticket!.Number}.pdf");
+        });
+
     // GET /api/v1/payments/{orderId}
     [HttpGet("{orderId:guid}")]
     [Authorize]

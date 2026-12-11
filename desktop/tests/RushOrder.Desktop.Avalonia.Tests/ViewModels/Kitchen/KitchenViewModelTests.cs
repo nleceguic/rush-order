@@ -276,7 +276,7 @@ public class KitchenViewModelTests
         await kitchen.RefreshAsync();
         Assert.Single(kitchen.Tickets);
         Assert.Equal(WidgetLoadState.Ready, kitchen.State);
-        Assert.Equal("No se puede contactar con el servidor. Los tickets pueden no estar al día.", kitchen.StaleMessage);
+        Assert.Equal("Sin conexión. Los tickets pueden no estar al día; lo que marques se enviará cuando vuelva.", kitchen.StaleMessage);
 
         app.Api.Unreachable = false;
         await kitchen.RefreshAsync();

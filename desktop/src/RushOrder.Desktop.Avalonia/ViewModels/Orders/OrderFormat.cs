@@ -85,6 +85,10 @@ public static class OrderFormat
         _ => WidgetMessages.For(error),
     };
 
+    /// <summary>What a change to an order is about: "Mesa 4 · #2026-0851".</summary>
+    public static string ChangeLabel(string tableName, string orderNumber) =>
+        orderNumber.Length > 0 ? $"{tableName} · {orderNumber}" : tableName;
+
     /// <summary>Whether a failed request may still have gone through.</summary>
     public static bool IsUncertain(ApiError error) =>
         error.Kind is ApiErrorKind.Offline or ApiErrorKind.InvalidResponse || error.StatusCode >= 500;

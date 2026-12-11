@@ -306,6 +306,9 @@ namespace RushOrder.Infrastructure.Persistence.Migrations
                         .HasMaxLength(500)
                         .HasColumnType("character varying(500)");
 
+                    b.Property<Guid?>("ClientRequestId")
+                        .HasColumnType("uuid");
+
                     b.Property<DateTimeOffset>("CreatedAt")
                         .HasColumnType("timestamp with time zone");
 
@@ -362,6 +365,10 @@ namespace RushOrder.Infrastructure.Persistence.Migrations
                         .HasColumnType("uuid");
 
                     b.HasKey("Id");
+
+                    b.HasIndex("TenantId", "ClientRequestId")
+                        .IsUnique()
+                        .HasFilter("\"ClientRequestId\" IS NOT NULL");
 
                     b.HasIndex("TenantId", "RestaurantId", "Status", "CreatedAt");
 
@@ -569,6 +576,18 @@ namespace RushOrder.Infrastructure.Persistence.Migrations
                     b.Property<Guid>("TenantId")
                         .HasColumnType("uuid");
 
+                    b.Property<DateTimeOffset?>("TicketIssuedAt")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<Guid?>("TicketRestaurantId")
+                        .HasColumnType("uuid");
+
+                    b.Property<int?>("TicketSequence")
+                        .HasColumnType("integer");
+
+                    b.Property<int?>("TicketYear")
+                        .HasColumnType("integer");
+
                     b.Property<DateTimeOffset>("UpdatedAt")
                         .HasColumnType("timestamp with time zone");
 
@@ -581,6 +600,10 @@ namespace RushOrder.Infrastructure.Persistence.Migrations
                     b.HasIndex("TenantId", "OrderId");
 
                     b.HasIndex("TenantId", "TableId");
+
+                    b.HasIndex("TicketRestaurantId", "TicketYear", "TicketSequence")
+                        .IsUnique()
+                        .HasFilter("\"TicketSequence\" IS NOT NULL");
 
                     b.ToTable("payments", (string)null);
                 });
@@ -942,8 +965,16 @@ namespace RushOrder.Infrastructure.Persistence.Migrations
                         .HasMaxLength(200)
                         .HasColumnType("character varying(200)");
 
+                    b.Property<string>("FiscalAddress")
+                        .HasMaxLength(500)
+                        .HasColumnType("character varying(500)");
+
                     b.Property<bool>("IsActive")
                         .HasColumnType("boolean");
+
+                    b.Property<string>("LegalName")
+                        .HasMaxLength(200)
+                        .HasColumnType("character varying(200)");
 
                     b.Property<string>("LogoUrl")
                         .HasMaxLength(500)
@@ -962,6 +993,10 @@ namespace RushOrder.Infrastructure.Persistence.Migrations
                     b.Property<string>("StripeAccountId")
                         .HasMaxLength(100)
                         .HasColumnType("character varying(100)");
+
+                    b.Property<string>("TaxId")
+                        .HasMaxLength(9)
+                        .HasColumnType("character varying(9)");
 
                     b.Property<decimal>("TaxRate")
                         .HasPrecision(5, 4)

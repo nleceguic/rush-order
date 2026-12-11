@@ -67,6 +67,7 @@ public sealed partial class KitchenTicketViewModel : ObservableObject
     public Guid Id { get; }
     public string TableName { get; private set; } = "";
     public string Meta { get; }
+    public string OrderNumber { get; }
     public OrderStatus Status { get; private set; }
     public ObservableCollection<KitchenLineViewModel> Lines { get; } = [];
 
@@ -75,7 +76,8 @@ public sealed partial class KitchenTicketViewModel : ObservableObject
     public KitchenTicketViewModel(KitchenTicketDto ticket)
     {
         Id = ticket.Id;
-        Meta = $"{ShortNumber(ticket.OrderNumber)} · {OrderFormat.Source(ticket.Source)}";
+        OrderNumber = ticket.OrderNumber;
+        Meta = $"{(ticket.OrderNumber.Length > 0 ? ShortNumber(ticket.OrderNumber) : "Sin enviar")} · {OrderFormat.Source(ticket.Source)}";
     }
 
     /// <param name="lines">The dishes of the ticket this station cooks.</param>

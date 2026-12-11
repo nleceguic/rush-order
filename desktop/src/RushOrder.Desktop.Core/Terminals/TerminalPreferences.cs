@@ -1,5 +1,6 @@
 using System.Text.Json;
 using Microsoft.Extensions.Logging;
+using RushOrder.Desktop.Core.Printing;
 using RushOrder.Desktop.Core.Storage;
 
 namespace RushOrder.Desktop.Core.Terminals;
@@ -7,7 +8,11 @@ namespace RushOrder.Desktop.Core.Terminals;
 /// <summary>What this machine is set up to do, whoever signs in on it.</summary>
 /// <param name="KitchenStationId">The station its kitchen screen shows; null for every dish.</param>
 /// <param name="SoundVolume">From 0, silent, to 100.</param>
-public sealed record TerminalPreferences(Guid? KitchenStationId = null, int SoundVolume = 70);
+/// <param name="IdleMinutes">How long a shift stays open with nobody touching it; null for the app's own.</param>
+/// <param name="KitchenPrinters">Null or empty when the kitchen works from the screen.</param>
+public sealed record TerminalPreferences(
+    Guid? KitchenStationId = null, int SoundVolume = 70, int? IdleMinutes = null, PrinterConfig? TicketPrinter = null,
+    IReadOnlyList<KitchenPrinter>? KitchenPrinters = null);
 
 /// <summary>Keeps the terminal's preferences in a file under the app data folder.</summary>
 public sealed class TerminalPreferencesStore
@@ -56,7 +61,11 @@ public sealed class TerminalPreferencesStore
         try
         {
             var stored = JsonSerializer.Deserialize<TerminalPreferences>(File.ReadAllBytes(_path)) ?? new TerminalPreferences();
-            return stored with { SoundVolume = Math.Clamp(stored.SoundVolume, 0, 100) };
+            return stored with
+            {
+                SoundVolume = Math.Clamp(stored.SoundVolume, 0, 100),
+                IdleMinutes = stored.IdleMinutes is > 0 ? stored.IdleMinutes : null,
+            };
         }
         catch (Exception ex) when (ex is JsonException or IOException or UnauthorizedAccessException)
         {

@@ -27,14 +27,19 @@ public sealed partial class OrderCardViewModel : ObservableObject
         Tick(now, targetMinutes);
     }
 
+    public BoardOrderDto Order => _order;
     public Guid Id => _order.Id;
     public Guid TableId => _order.TableId;
     public OrderStatus Status => _order.Status;
     public string TableName => _order.TableName;
     public string SourceLabel => OrderFormat.Source(_order.Source);
-    public string Meta => _order.GuestCount is { } guests
-        ? $"{_order.OrderNumber} · {TableFormat.Pax(guests)}"
-        : _order.OrderNumber;
+    public string Meta => string.Join(" · ", ((string?[])[_order.OrderNumber, _order.GuestCount is { } guests ? TableFormat.Pax(guests) : null])
+        .Where(t => !string.IsNullOrEmpty(t)));
+    public bool HasMeta => Meta.Length > 0;
+
+    /// <summary>Placed or moved on here without the network, and still to be sent.</summary>
+    public bool IsUnsent => _order.IsUnsent;
+
     public IReadOnlyList<CardLine> Lines => [.. _order.Items.Select(i => new CardLine(
         OrderFormat.Quantity(i.Quantity), i.Name, OrderFormat.LineDetail(i.Modifiers, i.Notes)))];
     public string? Note => _order.Notes;
@@ -45,7 +50,7 @@ public sealed partial class OrderCardViewModel : ObservableObject
     public bool IsPaid => _order.IsPaid;
 
     public string ActionLabel => OrderColumnViewModel.ActionFor(_order.Status);
-    public string AccessibleName => $"{TableName}, pedido {_order.OrderNumber}, {TimeText}{(IsLate ? ", con retraso" : "")}, {TotalText}";
+    public string AccessibleName => $"{TableName}, pedido {_order.OrderNumber}{(IsUnsent ? " sin enviar" : "")}, {TimeText}{(IsLate ? ", con retraso" : "")}, {TotalText}";
 
     public void Update(BoardOrderDto order, DateTimeOffset now, int targetMinutes)
     {

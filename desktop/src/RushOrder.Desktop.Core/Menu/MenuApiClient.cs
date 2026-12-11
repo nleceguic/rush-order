@@ -74,6 +74,10 @@ public sealed class MenuApiClient : ApiClientBase
     public Task<Result<ProductDetailDto>> GetProductAsync(Guid productId, CancellationToken ct = default) =>
         GetAsync<ProductDetailDto>($"api/v1/menu/products/{productId}", ct);
 
+    /// <summary>Every dish with its options, in one go.</summary>
+    public Task<Result<IReadOnlyList<ProductDetailDto>>> GetProductDetailsAsync(Guid restaurantId, CancellationToken ct = default) =>
+        GetAsync<IReadOnlyList<ProductDetailDto>>(Uri("api/v1/menu/products/details", ("restaurantId", restaurantId)), ct);
+
     /// <summary>The whole menu, read page by page.</summary>
     public async Task<Result<IReadOnlyList<ProductSummaryDto>>> GetAllProductsAsync(
         Guid? restaurantId, CancellationToken ct = default)

@@ -43,13 +43,19 @@ public abstract class ApiClientBase
     protected async Task<Result<Unit>> SendWithoutResultAsync(
         HttpMethod method, string uri, object? body, CancellationToken ct, string? bearerToken = null)
     {
-        var result = await SendCoreAsync(CreateRequest(method, uri, body, bearerToken), readBody: false, ct);
-        return result.IsSuccess ? Result<Unit>.Ok(Unit.Value) : Result<Unit>.Fail(result.Error!);
+        return await SendCoreAsync(
+            CreateRequest(method, uri, body, bearerToken), (_, _) => Task.FromResult(Unit.Value), ct);
     }
+
+    /// <summary>For an answer that is a file instead of the envelope.</summary>
+    protected Task<Result<byte[]>> GetBytesAsync(string uri, CancellationToken ct) =>
+        SendCoreAsync(
+            CreateRequest(HttpMethod.Get, uri, null, null), (response, token) => response.Content.ReadAsByteArrayAsync(token), ct);
 
     private async Task<Result<T>> SendAsync<T>(HttpRequestMessage request, CancellationToken ct)
     {
-        var result = await SendCoreAsync(request, readBody: true, ct);
+        var result = await SendCoreAsync(
+            request, (response, token) => response.Content.ReadFromJsonAsync<JsonElement>(JsonOptions, token), ct);
         if (!result.IsSuccess) return Result<T>.Fail(result.Error!);
 
         try
@@ -69,7 +75,8 @@ public abstract class ApiClientBase
         }
     }
 
-    private async Task<Result<JsonElement>> SendCoreAsync(HttpRequestMessage request, bool readBody, CancellationToken ct)
+    private async Task<Result<T>> SendCoreAsync<T>(
+        HttpRequestMessage request, Func<HttpResponseMessage, CancellationToken, Task<T>> read, CancellationToken ct)
     {
         using (request)
         {
@@ -82,12 +89,10 @@ public abstract class ApiClientBase
                     var error = ApiErrors.FromStatus(response.StatusCode, message, code);
                     _logger.LogWarning("{Method} {Uri} failed with {Status}: {Message}",
                         request.Method, request.RequestUri, (int)response.StatusCode, error.Message);
-                    return Result<JsonElement>.Fail(error);
+                    return Result<T>.Fail(error);
                 }
 
-                if (!readBody) return Result<JsonElement>.Ok(default);
-                var body = await response.Content.ReadFromJsonAsync<JsonElement>(JsonOptions, ct);
-                return Result<JsonElement>.Ok(body);
+                return Result<T>.Ok(await read(response, ct));
             }
             catch (OperationCanceledException) when (ct.IsCancellationRequested)
             {
@@ -101,7 +106,7 @@ public abstract class ApiClientBase
                         request.Method, request.RequestUri, ex.Message);
                 else
                     _logger.LogError(ex, "{Method} {Uri} failed", request.Method, request.RequestUri);
-                return Result<JsonElement>.Fail(error);
+                return Result<T>.Fail(error);
             }
         }
     }

@@ -33,8 +33,8 @@ public class SettingsViewModelTests
         var settings = await app.SettingsAsync();
 
         settings.SelectedStation = settings.StationChoices[2];
-        settings.Volume = 35;
-        settings.TestSoundCommand.Execute(null);
+        settings.Terminal.Volume = 35;
+        settings.Terminal.TestSoundCommand.Execute(null);
 
         Assert.Equal((Cold, 35), (app.NewPreferences().Current.KitchenStationId, app.NewPreferences().Current.SoundVolume));
         Assert.Equal([35], app.Sound.Volumes);

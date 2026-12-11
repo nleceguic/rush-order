@@ -1,17 +1,20 @@
 using Avalonia.Threading;
 using CommunityToolkit.Mvvm.ComponentModel;
 using RushOrder.Desktop.Core.Connectivity;
+using RushOrder.Desktop.Core.Offline;
 
 namespace RushOrder.Desktop.Avalonia.ViewModels.Shell;
 
 public enum ConnectivityIndicator { Checking, Online, Offline }
 
 /// <summary>The sidebar's connection card. Reads <see cref="ConnectivityService"/> and re-renders
-/// every second so "Sincronizado hace N s" keeps counting.</summary>
+/// every second so "Sincronizado hace N s" keeps counting. It also says how many changes wait to
+/// be sent and how many need someone to look at them.</summary>
 public sealed partial class ConnectivityStatusViewModel : ObservableObject, IObserver<ConnectivitySnapshot>, IDisposable
 {
     private static readonly TimeSpan TickInterval = TimeSpan.FromSeconds(1);
 
+    private readonly OfflineQueue _queue;
     private readonly TimeProvider _time;
     private readonly IDisposable _subscription;
     private readonly DispatcherTimer _ticker;
@@ -21,8 +24,13 @@ public sealed partial class ConnectivityStatusViewModel : ObservableObject, IObs
     [ObservableProperty] private string _label = "";
     [ObservableProperty] private string _detail = "";
 
-    public ConnectivityStatusViewModel(ConnectivityService connectivity, TimeProvider time)
+    /// <summary>"Revisar 2 cambios"; null when nothing needs it.</summary>
+    [ObservableProperty] private string? _reviewLabel;
+
+    public ConnectivityStatusViewModel(ConnectivityService connectivity, OfflineQueue queue, TimeProvider time)
     {
+        _queue = queue;
+        _queue.Changed += OnQueueChanged;
         _time = time;
         _subscription = connectivity.Subscribe(this);
         _ticker = new DispatcherTimer(TickInterval, DispatcherPriority.Background, Dispatcher.UIThread, (_, _) => Render());
@@ -39,15 +47,26 @@ public sealed partial class ConnectivityStatusViewModel : ObservableObject, IObs
     void IObserver<ConnectivitySnapshot>.OnError(Exception error) { }
     void IObserver<ConnectivitySnapshot>.OnCompleted() { }
 
+    private void OnQueueChanged() => Dispatcher.UIThread.Post(Render);
+
+    /// <summary>"1 cambio", "2 cambios".</summary>
+    public static string Changes(int count) => count == 1 ? "1 cambio" : $"{count} cambios";
+
     internal void Render()
     {
+        var pending = _queue.Pending;
+        var conflicts = pending.Count(c => c.Conflict is not null);
+        ReviewLabel = conflicts == 0 ? null : $"Revisar {Changes(conflicts)}";
+        var unsent = pending.Count - conflicts;
         var snapshot = _snapshot;
         var age = snapshot.LastSyncedAt is { } at ? FormatAge(_time.GetUtcNow() - at) : null;
 
         (Indicator, Label, Detail) = snapshot.Api switch
         {
-            ApiConnectionStatus.Online => (ConnectivityIndicator.Online, "En línea", OnlineDetail(snapshot.Realtime, age)),
-            ApiConnectionStatus.Offline => (ConnectivityIndicator.Offline, "Sin conexión",
+            ApiConnectionStatus.Online => (ConnectivityIndicator.Online, "En línea",
+                unsent > 0 ? $"Enviando {Changes(unsent)}…" : OnlineDetail(snapshot.Realtime, age)),
+            ApiConnectionStatus.Offline => (ConnectivityIndicator.Offline,
+                unsent > 0 ? $"Sin conexión · {Changes(unsent)} {(unsent == 1 ? "pendiente" : "pendientes")}" : "Sin conexión",
                 age is null ? "Sin datos del servidor" : $"Último dato hace {age}"),
             _ => (ConnectivityIndicator.Checking, "Conectando…", "Comprobando el servidor"),
         };
@@ -74,6 +93,7 @@ public sealed partial class ConnectivityStatusViewModel : ObservableObject, IObs
     public void Dispose()
     {
         _subscription.Dispose();
+        _queue.Changed -= OnQueueChanged;
         _ticker.Stop();
     }
 }

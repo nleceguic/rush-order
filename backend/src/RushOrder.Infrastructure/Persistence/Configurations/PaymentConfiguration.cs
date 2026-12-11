@@ -23,6 +23,7 @@ public sealed class PaymentConfiguration : IEntityTypeConfiguration<Payment>
         builder.Property(p => p.OrderIds).HasDefaultValueSql("'{}'::uuid[]");
         builder.Property(p => p.OrderItemIds).HasDefaultValueSql("'{}'::uuid[]");
         builder.Property(p => p.ReceiptEmailedAt);
+        builder.Ignore(p => p.TicketNumber);
 
         builder.OwnsOne(p => p.Amount, m =>
         {
@@ -39,6 +40,8 @@ public sealed class PaymentConfiguration : IEntityTypeConfiguration<Payment>
 
         builder.HasIndex(p => new { p.TenantId, p.OrderId });
         builder.HasIndex(p => new { p.TenantId, p.TableId });
+        builder.HasIndex(p => new { p.TicketRestaurantId, p.TicketYear, p.TicketSequence }).IsUnique()
+            .HasFilter("\"TicketSequence\" IS NOT NULL");
         builder.HasIndex(p => p.ProviderPaymentId).IsUnique().HasFilter("\"ProviderPaymentId\" IS NOT NULL");
     }
 }

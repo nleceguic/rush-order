@@ -38,6 +38,22 @@ public sealed class PaymentRepository : Repository<Payment>, IPaymentRepository
             .ToListAsync(cancellationToken);
     }
 
+    public async Task<int> TakeNextTicketSequenceAsync(
+        Guid restaurantId, int year, CancellationToken cancellationToken = default)
+    {
+        if (Context.Database.CurrentTransaction is null)
+            throw new InvalidOperationException("A ticket can only be numbered inside a transaction.");
+
+        await Context.Database.ExecuteSqlInterpolatedAsync(
+            $"SELECT pg_advisory_xact_lock(hashtextextended({$"tickets:{restaurantId}:{year}"}, 0))",
+            cancellationToken);
+        var last = await DbSet
+            .IgnoreQueryFilters()
+            .Where(p => p.TicketRestaurantId == restaurantId && p.TicketYear == year)
+            .MaxAsync(p => p.TicketSequence, cancellationToken);
+        return (last ?? 0) + 1;
+    }
+
     public async Task LockBillAsync(Guid tableId, CancellationToken cancellationToken = default)
     {
         if (Context.Database.CurrentTransaction is null)
