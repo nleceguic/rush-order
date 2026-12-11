@@ -9,6 +9,7 @@ using RushOrder.Desktop.Avalonia.Navigation;
 using RushOrder.Desktop.Avalonia.ViewModels.Home;
 using RushOrder.Desktop.Avalonia.ViewModels.Shell;
 using RushOrder.Desktop.Core.Hubs;
+using RushOrder.Desktop.Core.Offline;
 using RushOrder.Desktop.Core.Realtime;
 using RushOrder.Desktop.Core.Reservations;
 using RushOrder.Desktop.Core.Results;
@@ -40,6 +41,7 @@ public sealed partial class TablesViewModel : WidgetViewModelBase, INavigationTa
     private const string NoZone = "Sin zona";
 
     private readonly TablesApiClient _tables;
+    private readonly RestaurantGateway _gateway;
     private readonly ReservationsApiClient _reservations;
     private readonly SessionState _session;
     private readonly RealtimeService _realtime;
@@ -87,10 +89,11 @@ public sealed partial class TablesViewModel : WidgetViewModelBase, INavigationTa
     public string ZoomText => $"{Math.Round(Zoom * 100)} %";
 
     public TablesViewModel(
-        TablesApiClient tables, ReservationsApiClient reservations, SessionState session, RealtimeService realtime,
+        TablesApiClient tables, RestaurantGateway gateway, ReservationsApiClient reservations, SessionState session, RealtimeService realtime,
         TimeProvider time, INavigationService nav)
     {
         _tables = tables;
+        _gateway = gateway;
         _reservations = reservations;
         _session = session;
         _realtime = realtime;
@@ -98,10 +101,11 @@ public sealed partial class TablesViewModel : WidgetViewModelBase, INavigationTa
         _nav = nav;
         CanEdit = StaffRoles.Parse(session.CurrentUser?.Role) is StaffRole.Owner or StaffRole.Manager;
 
-        Detail = new TableDetailViewModel(tables, time);
+        Detail = new TableDetailViewModel(gateway, time);
         OpenDialog = new OpenTableDialogViewModel(OpenTableAsync);
         MoveDialog = new MoveTableDialogViewModel(MoveTableAsync);
 
+        _gateway.Queue.Changed += OnQueueChanged;
         _realtime.TableStatusChanged += OnTableStatusChanged;
         _realtime.OrderReceived += OnOrderReceived;
         _realtime.OrderStatusUpdated += OnOrderStatusUpdated;
@@ -129,9 +133,14 @@ public sealed partial class TablesViewModel : WidgetViewModelBase, INavigationTa
         BeginLoad();
         var restaurantId = _session.CurrentRestaurant?.Id;
         var now = _time.GetLocalNow();
-        var plan = _tables.GetFloorPlanAsync(restaurantId);
-        var bookings = _reservations.GetReservationsAsync(restaurantId, new DateTimeOffset(now.Date, now.Offset));
-        var (planResult, bookingsResult) = (await plan, await bookings);
+        var plan = _gateway.GetFloorPlanAsync();
+        // The header can do without bookings, and says so; without the network they would only make
+        // the plan wait.
+        var bookings = _gateway.IsOffline
+            ? null
+            : _reservations.GetReservationsAsync(restaurantId, new DateTimeOffset(now.Date, now.Offset));
+        var planResult = await plan;
+        _bookings = bookings is null ? null : (await bookings).Value;
 
         if (planResult.Error is { } error)
         {
@@ -139,8 +148,6 @@ public sealed partial class TablesViewModel : WidgetViewModelBase, INavigationTa
             return;
         }
 
-        // The header can do without bookings; it says so instead of showing none.
-        _bookings = bookingsResult.IsSuccess ? bookingsResult.Value : null;
         Apply(planResult.Value!, now);
         if (_all.Count == 0) ShowEmpty();
         else ShowReady();
@@ -333,7 +340,7 @@ public sealed partial class TablesViewModel : WidgetViewModelBase, INavigationTa
 
     private async Task<string?> OpenTableAsync(TableItemViewModel table, int guests)
     {
-        var result = await _tables.OpenAsync(table.Id, guests);
+        var result = await _gateway.OpenTableAsync(table.Id, table.Name, guests);
         if (result.Error is { } error) return Explain(error, "La mesa ya no está libre.");
         await RefreshAllAsync();
         return null;
@@ -453,6 +460,8 @@ public sealed partial class TablesViewModel : WidgetViewModelBase, INavigationTa
 
     internal Task OnServiceRequestChanged(ServiceRequestDto _) => OnUi(RefreshAllAsync);
 
+    private void OnQueueChanged() => Post(() => _ = RefreshAllAsync());
+
     private Task OnUi(Func<Task> refresh) =>
         _disposed ? Task.CompletedTask : Dispatcher.UIThread.InvokeAsync(refresh);
 
@@ -474,6 +483,7 @@ public sealed partial class TablesViewModel : WidgetViewModelBase, INavigationTa
     {
         if (_disposed) return;
         _disposed = true;
+        _gateway.Queue.Changed -= OnQueueChanged;
         _realtime.TableStatusChanged -= OnTableStatusChanged;
         _realtime.OrderReceived -= OnOrderReceived;
         _realtime.OrderStatusUpdated -= OnOrderStatusUpdated;

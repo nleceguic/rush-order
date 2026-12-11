@@ -1,0 +1,37 @@
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:controls="using:RushOrder.Desktop.Avalonia.Controls"
+             xmlns:vm="using:RushOrder.Desktop.Avalonia.ViewModels.Shell"
+             x:Class="RushOrder.Desktop.Avalonia.Views.Shell.ConflictDialog"
+             x:DataType="vm:ConflictDialogViewModel">
+  <controls:ModalDialog Title="{Binding Title}" CardMaxWidth="640">
+    <StackPanel Spacing="16">
+      <TextBlock Text="Se hizo en este terminal sin conexión y no coincide con lo que hay en el servidor." Classes="muted"
+                 TextWrapping="Wrap" />
+      <Grid ColumnDefinitions="*,*" ColumnSpacing="12">
+        <Border BorderBrush="{DynamicResource DarkBorderStrongBrush}" BorderThickness="1" CornerRadius="{StaticResource RadiusMd}" Padding="16">
+          <StackPanel Spacing="8">
+            <TextBlock Text="En este terminal" Classes="field-label" />
+            <TextBlock x:Name="MineText" Text="{Binding Mine}" TextWrapping="Wrap" />
+          </StackPanel>
+        </Border>
+        <Border Grid.Column="1" BorderBrush="{DynamicResource DarkBorderStrongBrush}" BorderThickness="1"
+                CornerRadius="{StaticResource RadiusMd}" Padding="16">
+          <StackPanel Spacing="8">
+            <TextBlock Text="En el servidor" Classes="field-label" />
+            <TextBlock x:Name="TheirsText" Text="{Binding Theirs}" TextWrapping="Wrap" />
+          </StackPanel>
+        </Border>
+      </Grid>
+      <TextBlock Text="{Binding More}" Classes="muted" IsVisible="{Binding More, Converter={x:Static ObjectConverters.IsNotNull}}" />
+    </StackPanel>
+    <controls:ModalDialog.Actions>
+      <StackPanel Orientation="Horizontal" Spacing="12">
+        <Button Classes="ghost" Content="Más tarde" Command="{Binding LaterCommand}" VerticalAlignment="Center" />
+        <Button x:Name="DiscardChange" Content="{Binding DiscardLabel}" Command="{Binding DiscardCommand}" MinHeight="56" />
+        <Button x:Name="InsistChange" Classes="primary large" Content="{Binding InsistLabel}" Command="{Binding InsistCommand}"
+                IsVisible="{Binding CanInsist}" />
+      </StackPanel>
+    </controls:ModalDialog.Actions>
+  </controls:ModalDialog>
+</UserControl>

@@ -10,9 +10,13 @@ using RushOrder.Desktop.Core.Connectivity;
 using RushOrder.Desktop.Core.Http;
 using RushOrder.Desktop.Core.Kitchen;
 using RushOrder.Desktop.Core.Menu;
+using RushOrder.Desktop.Core.Offline;
 using RushOrder.Desktop.Core.Orders;
+using RushOrder.Desktop.Core.Payments;
+using RushOrder.Desktop.Core.Printing;
 using RushOrder.Desktop.Core.Realtime;
 using RushOrder.Desktop.Core.Reservations;
+using RushOrder.Desktop.Core.Restaurants;
 using RushOrder.Desktop.Core.ServiceRequests;
 using RushOrder.Desktop.Core.Session;
 using RushOrder.Desktop.Core.Storage;
@@ -47,6 +51,19 @@ public static class ServiceCollectionExtensions
             () => sp.GetRequiredService<AuthApiClient>(),
             sp.GetRequiredService<ILogger<TokenRefresher>>()));
 
+        services.AddSingleton<OfflineStore>();
+        services.AddSingleton(sp => new OfflineQueue(
+            sp.GetRequiredService<OfflineStore>(), sp.GetRequiredService<ConnectivityService>(),
+            sp.GetRequiredService<SessionState>(), sp.GetRequiredService<TimeProvider>(),
+            () => new OfflineClients(
+                sp.GetRequiredService<OrdersApiClient>(), sp.GetRequiredService<TablesApiClient>(),
+                sp.GetRequiredService<MenuApiClient>()),
+            sp.GetRequiredService<ILogger<OfflineQueue>>()));
+        services.AddTransient<RestaurantGateway>();
+        services.AddSingleton<IPrinterTransport, PrinterTransport>();
+        services.AddSingleton<IDocumentOpener, DocumentOpener>();
+        services.AddTransient<TicketPrinter>();
+
         services.AddSingleton<InFlightGetRequests>();
         services.AddTransient<GetRequestCoalescingHandler>();
         services.AddTransient<ConnectivityTrackingHandler>();
@@ -60,6 +77,9 @@ public static class ServiceCollectionExtensions
         services.AddApiClient<MenuApiClient>(resilience, authenticated: true);
         services.AddApiClient<AnalyticsApiClient>(resilience, authenticated: true);
         services.AddApiClient<KitchenApiClient>(resilience, authenticated: true);
+        services.AddApiClient<PaymentsApiClient>(resilience, authenticated: true);
+        services.AddApiClient<RestaurantApiClient>(resilience, authenticated: true);
+        services.AddApiClient<TerminalAdminApiClient>(resilience, authenticated: true);
         services.AddApiClient<ReservationsApiClient>(resilience, authenticated: true);
         services.AddApiClient<ServiceRequestsApiClient>(resilience, authenticated: true);
 

@@ -1,7 +1,6 @@
 using System.Collections.ObjectModel;
 using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
-using RushOrder.Desktop.Avalonia.Audio;
 using RushOrder.Desktop.Avalonia.ViewModels.Orders;
 using RushOrder.Desktop.Core.Kitchen;
 using RushOrder.Desktop.Core.Menu;
@@ -13,8 +12,8 @@ namespace RushOrder.Desktop.Avalonia.ViewModels.Settings;
 /// <summary>A station the terminal's kitchen screen can show; null is every dish.</summary>
 public sealed record StationChoice(Guid? Id, string Name);
 
-/// <summary>Ajustes: what this terminal's kitchen screen shows and how loud it is, applied at once,
-/// and the stations and waiting times the whole restaurant shares, applied on saving.</summary>
+/// <summary>Ajustes: this terminal and its printers, applied at once, and what the whole restaurant
+/// shares, its fiscal data and its kitchen's stations and waiting times, applied on saving.</summary>
 public sealed partial class SettingsViewModel : WidgetViewModelBase
 {
     private static readonly StationChoice AllStations = new(null, "Todas las partidas");
@@ -23,7 +22,6 @@ public sealed partial class SettingsViewModel : WidgetViewModelBase
     private readonly MenuApiClient _menu;
     private readonly SessionState _session;
     private readonly TerminalPreferencesStore _preferences;
-    private readonly INotificationSound _sound;
     private IReadOnlyList<CategoryDto> _categories = [];
 
     // Filling the form is not the person choosing something.
@@ -32,7 +30,6 @@ public sealed partial class SettingsViewModel : WidgetViewModelBase
     [ObservableProperty] private decimal? _warnAfterMinutes;
     [ObservableProperty] private decimal? _lateAfterMinutes;
     [ObservableProperty] private StationChoice? _selectedStation;
-    [ObservableProperty] private double _volume;
     [ObservableProperty] private string? _terminalError;
     [ObservableProperty] private string? _formError;
     [ObservableProperty] private string? _savedMessage;
@@ -42,19 +39,25 @@ public sealed partial class SettingsViewModel : WidgetViewModelBase
     [NotifyCanExecuteChangedFor(nameof(SaveCommand))]
     private bool _isSaving;
 
+    public TerminalSettingsViewModel Terminal { get; }
+    public PrinterSettingsViewModel Printers { get; }
+    public FiscalSettingsViewModel Fiscal { get; }
+
     public ObservableCollection<StationChoice> StationChoices { get; } = [];
     public ObservableCollection<StationEditViewModel> Stations { get; } = [];
 
     public SettingsViewModel(
         KitchenApiClient kitchen, MenuApiClient menu, SessionState session,
-        TerminalPreferencesStore preferences, INotificationSound sound)
+        TerminalPreferencesStore preferences, TerminalSettingsViewModel terminal, PrinterSettingsViewModel printers,
+        FiscalSettingsViewModel fiscal)
     {
         _kitchen = kitchen;
         _menu = menu;
         _session = session;
         _preferences = preferences;
-        _sound = sound;
-        _volume = preferences.Current.SoundVolume;
+        Terminal = terminal;
+        Printers = printers;
+        Fiscal = fiscal;
         _ = RefreshAsync();
     }
 
@@ -90,6 +93,7 @@ public sealed partial class SettingsViewModel : WidgetViewModelBase
         foreach (var station in settings.Stations) StationChoices.Add(new StationChoice(station.Id, station.Name));
         SelectedStation = StationChoices.FirstOrDefault(s => s.Id == _preferences.Current.KitchenStationId) ?? AllStations;
         _filling = false;
+        Printers.ShowStations(settings.Stations);
 
         CheckUnassigned();
     }
@@ -123,16 +127,8 @@ public sealed partial class SettingsViewModel : WidgetViewModelBase
         if (!_filling && value is not null) SavePreferences(_preferences.Current with { KitchenStationId = value.Id });
     }
 
-    partial void OnVolumeChanged(double value) =>
-        SavePreferences(_preferences.Current with { SoundVolume = (int)Math.Round(value) });
-
     private void SavePreferences(TerminalPreferences preferences) =>
-        TerminalError = _preferences.Save(preferences)
-            ? null
-            : "No se ha podido guardar en este equipo. El cambio se perderá al cerrar la aplicación.";
-
-    [RelayCommand]
-    private void TestSound() => _sound.PlayNewOrder(_preferences.Current.SoundVolume);
+        TerminalError = _preferences.Save(preferences) ? null : TerminalSettingsViewModel.PreferencesNotSaved;
 
     // ── The restaurant ───────────────────────────────────────────────────────
 

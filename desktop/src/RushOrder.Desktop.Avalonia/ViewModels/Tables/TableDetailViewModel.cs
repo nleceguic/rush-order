@@ -1,6 +1,7 @@
 using System.Collections.ObjectModel;
 using CommunityToolkit.Mvvm.ComponentModel;
 using RushOrder.Desktop.Avalonia.Controls;
+using RushOrder.Desktop.Core.Offline;
 using RushOrder.Desktop.Core.Tables;
 
 namespace RushOrder.Desktop.Avalonia.ViewModels.Tables;
@@ -13,7 +14,7 @@ public enum TablePrimaryAction { None, Open, ViewOrder, Charge, AddDishes, MarkC
 /// <summary>The side panel: the selected table, who sits there and the dishes on their bill.</summary>
 public sealed partial class TableDetailViewModel : WidgetViewModelBase
 {
-    private readonly TablesApiClient _tables;
+    private readonly RestaurantGateway _gateway;
     private readonly TimeProvider _time;
 
     [ObservableProperty] private TableItemViewModel? _table;
@@ -39,9 +40,9 @@ public sealed partial class TableDetailViewModel : WidgetViewModelBase
 
     public bool HasTable => Table is not null;
 
-    public TableDetailViewModel(TablesApiClient tables, TimeProvider time)
+    public TableDetailViewModel(RestaurantGateway gateway, TimeProvider time)
     {
-        _tables = tables;
+        _gateway = gateway;
         _time = time;
         State = WidgetLoadState.Empty;
     }
@@ -72,7 +73,7 @@ public sealed partial class TableDetailViewModel : WidgetViewModelBase
         }
 
         BeginLoad();
-        var result = await _tables.GetSummaryAsync(table.Id);
+        var result = await _gateway.GetTableSummaryAsync(table.Id);
         // The selection moved on while this table loaded; the next load is already queued.
         if (!ReferenceEquals(table, Table)) return;
         if (result.Error is { } error)

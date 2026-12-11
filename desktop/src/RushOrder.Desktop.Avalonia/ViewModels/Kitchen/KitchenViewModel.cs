@@ -9,6 +9,7 @@ using RushOrder.Desktop.Avalonia.ViewModels.Orders;
 using RushOrder.Desktop.Avalonia.ViewModels.Shell;
 using RushOrder.Desktop.Core.Hubs;
 using RushOrder.Desktop.Core.Kitchen;
+using RushOrder.Desktop.Core.Offline;
 using RushOrder.Desktop.Core.Orders;
 using RushOrder.Desktop.Core.Realtime;
 using RushOrder.Desktop.Core.Results;
@@ -26,7 +27,7 @@ public sealed partial class KitchenViewModel : WidgetViewModelBase, INavigationT
     private const int ShortcutCount = 9;
 
     private readonly KitchenApiClient _kitchen;
-    private readonly OrdersApiClient _orders;
+    private readonly RestaurantGateway _gateway;
     private readonly SessionState _session;
     private readonly RealtimeService _realtime;
     private readonly TerminalPreferencesStore _preferences;
@@ -66,11 +67,11 @@ public sealed partial class KitchenViewModel : WidgetViewModelBase, INavigationT
     public ObservableCollection<KitchenTicketViewModel> Tickets { get; } = [];
 
     public KitchenViewModel(
-        KitchenApiClient kitchen, OrdersApiClient orders, SessionState session, RealtimeService realtime,
+        KitchenApiClient kitchen, RestaurantGateway gateway, SessionState session, RealtimeService realtime,
         TerminalPreferencesStore preferences, StruckDishes done, INotificationSound sound, INavigationService nav, TimeProvider time)
     {
         _kitchen = kitchen;
-        _orders = orders;
+        _gateway = gateway;
         _session = session;
         _realtime = realtime;
         _preferences = preferences;
@@ -79,6 +80,7 @@ public sealed partial class KitchenViewModel : WidgetViewModelBase, INavigationT
         _nav = nav;
         _time = time;
 
+        _gateway.Queue.Changed += OnQueueChanged;
         _realtime.OrderReceived += OnOrderReceived;
         _realtime.OrderStatusUpdated += OnOrderStatusUpdated;
         _realtime.OrderItemsChanged += OnOrderItemsChanged;
@@ -104,7 +106,7 @@ public sealed partial class KitchenViewModel : WidgetViewModelBase, INavigationT
         // Tickets already on screen stay there while they reload, and when reloading fails:
         // a kitchen goes on cooking without the network.
         if (_display is null) BeginLoad();
-        var result = await _kitchen.GetDisplayAsync(restaurantId);
+        var result = await _gateway.GetKitchenAsync(restaurantId);
         if (_disposed) return;
 
         if (result.Error is { } error)
@@ -116,7 +118,9 @@ public sealed partial class KitchenViewModel : WidgetViewModelBase, INavigationT
 
         _display = result.Value!;
         _loadedAt = _time.GetUtcNow();
-        StaleMessage = null;
+        StaleMessage = _gateway.IsShowingKept
+            ? "Sin conexión. Los tickets pueden no estar al día; lo que marques se enviará cuando vuelva."
+            : null;
         Apply();
         ShowReady();
     }
@@ -146,7 +150,8 @@ public sealed partial class KitchenViewModel : WidgetViewModelBase, INavigationT
 
         QueueText = Tickets.Count.ToString();
         IsEmpty = Tickets.Count == 0;
-        _recall = display.Recallable.FirstOrDefault(r => station is null || r.CategoryIds.Any(id => Cooks(station, id)));
+        // Nobody knows how old what the terminal kept is, nor could the API be told.
+        _recall = _gateway.IsShowingKept ? null : display.Recallable.FirstOrDefault(r => station is null || r.CategoryIds.Any(id => Cooks(station, id)));
         Announce(owned.SelectMany(t => t.Lines).Select(KitchenLineViewModel.KeyOf));
         Tick();
     }
@@ -211,13 +216,10 @@ public sealed partial class KitchenViewModel : WidgetViewModelBase, INavigationT
         ActionError = null;
         try
         {
-            foreach (var status in StepsToReady(ticket.Status))
-            {
-                var result = await _orders.UpdateStatusAsync(ticket.Id, status);
-                if (result.Error is not { } error) continue;
-                ActionError = $"{ticket.TableName}: {Explain(error)}";
-                break;
-            }
+            // A new order can be cooked straight away, without waiting for the floor to send it.
+            var result = await _gateway.ChangeStatusAsync(
+                ticket.Id, OrderFormat.ChangeLabel(ticket.TableName, ticket.OrderNumber), ticket.Status, OrderStatus.Ready);
+            if (result.Error is { } error) ActionError = $"{ticket.TableName}: {Explain(error)}";
             if (!_disposed) await RefreshAsync();
         }
         finally
@@ -225,15 +227,6 @@ public sealed partial class KitchenViewModel : WidgetViewModelBase, INavigationT
             ticket.IsBusy = false;
         }
     }
-
-    // A new order can be cooked straight away, without waiting for the floor to send it.
-    private static IReadOnlyList<OrderStatus> StepsToReady(OrderStatus status) => status switch
-    {
-        OrderStatus.Pending => [OrderStatus.Confirmed, OrderStatus.Preparing, OrderStatus.Ready],
-        OrderStatus.Confirmed => [OrderStatus.Preparing, OrderStatus.Ready],
-        OrderStatus.Preparing => [OrderStatus.Ready],
-        _ => [],
-    };
 
     [RelayCommand(CanExecute = nameof(CanRecall))]
     private async Task Recall()
@@ -281,6 +274,8 @@ public sealed partial class KitchenViewModel : WidgetViewModelBase, INavigationT
 
     internal Task OnOrderItemsChanged(string _) => OnUi(RefreshAsync);
 
+    private void OnQueueChanged() => Post(() => _ = RefreshAsync());
+
     private Task OnUi(Func<Task> refresh) =>
         _disposed ? Task.CompletedTask : Dispatcher.UIThread.InvokeAsync(refresh);
 
@@ -309,6 +304,7 @@ public sealed partial class KitchenViewModel : WidgetViewModelBase, INavigationT
     {
         if (_disposed) return;
         _disposed = true;
+        _gateway.Queue.Changed -= OnQueueChanged;
         _realtime.OrderReceived -= OnOrderReceived;
         _realtime.OrderStatusUpdated -= OnOrderStatusUpdated;
         _realtime.OrderItemsChanged -= OnOrderItemsChanged;

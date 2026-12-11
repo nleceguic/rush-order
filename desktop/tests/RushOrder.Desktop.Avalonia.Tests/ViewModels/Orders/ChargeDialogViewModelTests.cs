@@ -24,7 +24,7 @@ public class ChargeDialogViewModelTests
     private static async Task<ChargeDialogViewModel> OpenAsync(StubApi api, object bill)
     {
         api.OnData(BillPath, bill);
-        var charge = new ChargeDialogViewModel(new TablesApiClient(api.CreateClient(), NullLogger<TablesApiClient>.Instance), _ => 0);
+        var charge = new ChargeDialogViewModel(new TablesApiClient(api.CreateClient(), NullLogger<TablesApiClient>.Instance), new TestServices().Printer(), _ => 0);
         charge.Show(Mesa4);
         await Eventually.UntilAsync(() => charge.State != WidgetLoadState.Loading);
         return charge;

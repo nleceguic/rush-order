@@ -11,13 +11,14 @@ public class ConnectivityStatusViewModelTests
 {
     private readonly ManualTimeProvider _time = new(TestServices.Now);
     private readonly ConnectivityService _connectivity;
+    private readonly TestServices _services = new TestServices().SignedInAs("Waiter");
 
     public ConnectivityStatusViewModelTests() => _connectivity = new ConnectivityService(_time);
 
     [AvaloniaFact]
     public void Before_the_first_answer_it_is_checking()
     {
-        using var vm = new ConnectivityStatusViewModel(_connectivity, _time);
+        using var vm = new ConnectivityStatusViewModel(_connectivity, _services.Queue, _time);
 
         Assert.Equal(ConnectivityIndicator.Checking, vm.Indicator);
         Assert.Equal("Conectando…", vm.Label);
@@ -26,7 +27,7 @@ public class ConnectivityStatusViewModelTests
     [AvaloniaFact]
     public void Online_counts_the_seconds_since_the_last_sync()
     {
-        using var vm = new ConnectivityStatusViewModel(_connectivity, _time);
+        using var vm = new ConnectivityStatusViewModel(_connectivity, _services.Queue, _time);
         _connectivity.ReportApiReachable(synced: true);
         _time.Advance(TimeSpan.FromSeconds(12));
 
@@ -41,7 +42,7 @@ public class ConnectivityStatusViewModelTests
     [AvaloniaFact]
     public void Offline_says_how_old_the_last_data_is()
     {
-        using var vm = new ConnectivityStatusViewModel(_connectivity, _time);
+        using var vm = new ConnectivityStatusViewModel(_connectivity, _services.Queue, _time);
         _connectivity.ReportApiReachable(synced: true);
         _time.Advance(TimeSpan.FromMinutes(3));
         _connectivity.ReportApiUnreachable();
@@ -56,7 +57,7 @@ public class ConnectivityStatusViewModelTests
     [AvaloniaFact]
     public void A_reconnecting_hub_is_shown_while_the_API_is_online()
     {
-        using var vm = new ConnectivityStatusViewModel(_connectivity, _time);
+        using var vm = new ConnectivityStatusViewModel(_connectivity, _services.Queue, _time);
         _connectivity.ReportApiReachable(synced: true);
         _connectivity.ReportRealtime(RealtimeConnectionStatus.Reconnecting);
 

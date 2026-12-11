@@ -18,14 +18,25 @@
     <StackPanel Margin="16,8,16,16" Spacing="20">
       <StackPanel Spacing="4">
         <TextBlock Text="Ajustes" FontSize="{StaticResource FontSize24}" FontWeight="Bold" LetterSpacing="-0.48" />
-        <TextBlock Text="Cocina" Classes="muted" />
+        <TextBlock Text="Este terminal, impresoras, datos fiscales y cocina" Classes="muted" />
       </StackPanel>
 
-      <controls:SectionCard Title="Este terminal" State="{Binding State}" ErrorMessage="{Binding ErrorMessage}"
-                            RetryCommand="{Binding RetryCommand}" Padding="20">
-        <StackPanel Spacing="16">
-          <Grid ColumnDefinitions="*,*" ColumnSpacing="24">
-            <StackPanel Spacing="8">
+      <controls:SectionCard Title="Este terminal" Padding="20">
+        <StackPanel Spacing="20">
+          <Grid ColumnDefinitions="*,*" ColumnSpacing="24" RowDefinitions="Auto,Auto" RowSpacing="20">
+            <StackPanel Spacing="8" DataContext="{Binding Terminal}" x:DataType="settings:TerminalSettingsViewModel">
+              <TextBlock Text="Nombre" Classes="field-label" />
+              <Grid ColumnDefinitions="*,Auto" ColumnSpacing="12">
+                <TextBox x:Name="TerminalNameBox" Text="{Binding Name}" MaxLength="100" AutomationProperties.Name="Nombre del terminal" />
+                <Button Grid.Column="1" Content="Guardar" Command="{Binding RenameCommand}" AutomationProperties.Name="Guardar el nombre" />
+              </Grid>
+            </StackPanel>
+            <StackPanel Grid.Column="1" Spacing="8" DataContext="{Binding Terminal}" x:DataType="settings:TerminalSettingsViewModel">
+              <TextBlock Text="Cerrar el turno si nadie lo usa en" Classes="field-label" />
+              <ComboBox x:Name="IdleBox" HorizontalAlignment="Stretch" ItemsSource="{Binding IdleChoices}" SelectedItem="{Binding SelectedIdle}"
+                        AutomationProperties.Name="Cerrar el turno si nadie lo usa en" />
+            </StackPanel>
+            <StackPanel Grid.Row="1" Spacing="8">
               <TextBlock Text="Partida de la pantalla de cocina" Classes="field-label" />
               <ComboBox x:Name="StationBox" HorizontalAlignment="Stretch" ItemsSource="{Binding StationChoices}"
                         SelectedItem="{Binding SelectedStation}" AutomationProperties.Name="Partida de la pantalla de cocina">
@@ -36,7 +47,7 @@
                 </ComboBox.ItemTemplate>
               </ComboBox>
             </StackPanel>
-            <StackPanel Grid.Column="1" Spacing="8">
+            <StackPanel Grid.Row="1" Grid.Column="1" Spacing="8" DataContext="{Binding Terminal}" x:DataType="settings:TerminalSettingsViewModel">
               <Grid ColumnDefinitions="*,Auto">
                 <TextBlock Text="Volumen del aviso de pedido nuevo" Classes="field-label" />
                 <TextBlock Grid.Column="1" Text="{Binding Volume, StringFormat='{}{0:0} %'}" Classes="mono muted"
@@ -51,6 +62,98 @@
           </Grid>
           <TextBlock Text="{Binding TerminalError}" Foreground="{DynamicResource StateLateFgBrush}" TextWrapping="Wrap"
                      IsVisible="{Binding TerminalError, Converter={x:Static ObjectConverters.IsNotNull}}" />
+          <StackPanel Spacing="16" DataContext="{Binding Terminal}" x:DataType="settings:TerminalSettingsViewModel">
+            <TextBlock x:Name="TerminalError" Text="{Binding Error}" Foreground="{DynamicResource StateLateFgBrush}" TextWrapping="Wrap"
+                       IsVisible="{Binding Error, Converter={x:Static ObjectConverters.IsNotNull}}" />
+            <TextBlock Text="{Binding Message}" Foreground="{DynamicResource StateReadyFgBrush}"
+                       IsVisible="{Binding Message, Converter={x:Static ObjectConverters.IsNotNull}}" />
+            <Border IsVisible="{Binding IsRevoking}" BorderBrush="{DynamicResource StateDangerBorderBrush}" BorderThickness="1"
+                    CornerRadius="{StaticResource RadiusMd}" Padding="16">
+              <StackPanel Spacing="12">
+                <TextBlock x:Name="RevokeWarning" Text="{Binding RevokeWarning}" TextWrapping="Wrap" />
+                <StackPanel Orientation="Horizontal" Spacing="12" HorizontalAlignment="Right">
+                  <Button Classes="ghost" Content="Cancelar" Command="{Binding KeepPairingCommand}" />
+                  <Button x:Name="ConfirmRevoke" Classes="danger" Content="Sí, desvincular" Command="{Binding ConfirmRevokeCommand}" />
+                </StackPanel>
+              </StackPanel>
+            </Border>
+            <Grid ColumnDefinitions="*,Auto">
+              <TextBlock x:Name="VersionText" Text="{Binding Version}" Classes="muted" VerticalAlignment="Center" />
+              <Button x:Name="RevokeButton" Grid.Column="1" Classes="danger" Content="Desvincular este terminal" Command="{Binding StartRevokeCommand}"
+                      IsVisible="{Binding !IsRevoking}" />
+            </Grid>
+          </StackPanel>
+        </StackPanel>
+      </controls:SectionCard>
+
+      <controls:SectionCard Title="Impresoras de este terminal" Padding="20" DataContext="{Binding Printers}" x:DataType="settings:PrinterSettingsViewModel">
+        <StackPanel Spacing="12">
+          <TextBlock Text="Las comandas salen al pulsar «Enviar a cocina» en este terminal, y el ticket al cobrar." Classes="muted" TextWrapping="Wrap" />
+          <ItemsControl x:Name="PrinterList" ItemsSource="{Binding Printers}">
+            <ItemsControl.ItemsPanel>
+              <ItemsPanelTemplate>
+                <StackPanel Spacing="12" />
+              </ItemsPanelTemplate>
+            </ItemsControl.ItemsPanel>
+            <ItemsControl.ItemTemplate>
+              <DataTemplate x:DataType="settings:PrinterEditViewModel">
+                <Border BorderBrush="{DynamicResource DarkBorderSubtleBrush}" BorderThickness="1" CornerRadius="{StaticResource RadiusMd}" Padding="16">
+                  <StackPanel Spacing="12">
+                    <Grid ColumnDefinitions="*,260" ColumnSpacing="16">
+                      <TextBlock Text="{Binding Title}" FontWeight="SemiBold" VerticalAlignment="Center" TextTrimming="CharacterEllipsis" />
+                      <ComboBox Grid.Column="1" HorizontalAlignment="Stretch" ItemsSource="{x:Static settings:PrinterEditViewModel.Kinds}"
+                                SelectedItem="{Binding Kind}" AutomationProperties.Name="{Binding Title}" />
+                    </Grid>
+                    <Grid ColumnDefinitions="*,120,Auto" ColumnSpacing="12" IsVisible="{Binding IsChosen}">
+                      <ComboBox HorizontalAlignment="Stretch" ItemsSource="{Binding Installed}" SelectedItem="{Binding Name}"
+                                PlaceholderText="Elige la impresora" IsVisible="{Binding IsSystem}" AutomationProperties.Name="Impresora" />
+                      <Grid ColumnDefinitions="*,170" ColumnSpacing="12" IsVisible="{Binding IsNetwork}">
+                        <TextBox Text="{Binding Host}" PlaceholderText="192.168.1.50" AutomationProperties.Name="Dirección IP" />
+                        <NumericUpDown Grid.Column="1" Minimum="1" Maximum="65535" FormatString="0" ParsingNumberStyle="Integer"
+                                       Value="{Binding Port}" AutomationProperties.Name="Puerto" />
+                      </Grid>
+                      <ComboBox Grid.Column="1" HorizontalAlignment="Stretch" ItemsSource="{x:Static settings:PrinterEditViewModel.Papers}"
+                                SelectedItem="{Binding Paper}" AutomationProperties.Name="Ancho del papel" />
+                      <Button Grid.Column="2" Content="Imprimir prueba" Command="{Binding TestCommand}" />
+                    </Grid>
+                    <TextBlock Text="{Binding TestMessage}" Classes="muted" TextWrapping="Wrap"
+                               IsVisible="{Binding TestMessage, Converter={x:Static ObjectConverters.IsNotNull}}" />
+                  </StackPanel>
+                </Border>
+              </DataTemplate>
+            </ItemsControl.ItemTemplate>
+          </ItemsControl>
+          <TextBlock Text="{Binding Error}" Foreground="{DynamicResource StateLateFgBrush}" TextWrapping="Wrap"
+                     IsVisible="{Binding Error, Converter={x:Static ObjectConverters.IsNotNull}}" />
+        </StackPanel>
+      </controls:SectionCard>
+
+      <controls:SectionCard Title="Datos fiscales" Padding="20" DataContext="{Binding Fiscal}" x:DataType="settings:FiscalSettingsViewModel"
+                            State="{Binding State}" ErrorMessage="{Binding ErrorMessage}" RetryCommand="{Binding RetryCommand}">
+        <StackPanel Spacing="16">
+          <TextBlock Text="Faltan los datos fiscales: se puede cobrar, pero no salen tickets." Foreground="{DynamicResource StateCookingFgBrush}"
+                     TextWrapping="Wrap" IsVisible="{Binding IsMissing}" />
+          <Grid ColumnDefinitions="*,200" ColumnSpacing="24">
+            <StackPanel Spacing="8">
+              <TextBlock Text="Razón social" Classes="field-label" />
+              <TextBox x:Name="LegalNameBox" Text="{Binding LegalName}" MaxLength="200" IsReadOnly="{Binding !CanEdit}" AutomationProperties.Name="Razón social" />
+            </StackPanel>
+            <StackPanel Grid.Column="1" Spacing="8">
+              <TextBlock Text="NIF" Classes="field-label" />
+              <TextBox x:Name="TaxIdBox" Text="{Binding TaxId}" MaxLength="20" IsReadOnly="{Binding !CanEdit}" AutomationProperties.Name="NIF" />
+            </StackPanel>
+          </Grid>
+          <StackPanel Spacing="8">
+            <TextBlock Text="Domicilio fiscal" Classes="field-label" />
+            <TextBox x:Name="FiscalAddressBox" Text="{Binding FiscalAddress}" MaxLength="500" IsReadOnly="{Binding !CanEdit}" AutomationProperties.Name="Domicilio fiscal" />
+          </StackPanel>
+          <TextBlock x:Name="FiscalError" Text="{Binding Error}" Foreground="{DynamicResource StateLateFgBrush}" TextWrapping="Wrap"
+                     IsVisible="{Binding Error, Converter={x:Static ObjectConverters.IsNotNull}}" />
+          <TextBlock Text="Solo el propietario puede cambiarlos." Classes="muted" IsVisible="{Binding !CanEdit}" />
+          <Grid ColumnDefinitions="*,Auto" ColumnSpacing="16" IsVisible="{Binding CanEdit}">
+            <TextBlock Text="{Binding Message}" Foreground="{DynamicResource StateReadyFgBrush}" HorizontalAlignment="Right" VerticalAlignment="Center" />
+            <Button x:Name="SaveFiscal" Grid.Column="1" Classes="primary" Height="56" Content="Guardar datos fiscales" Command="{Binding SaveCommand}" />
+          </Grid>
         </StackPanel>
       </controls:SectionCard>
 
