@@ -13,7 +13,9 @@ using RushOrder.Desktop.Core.Realtime;
 using RushOrder.Desktop.Core.Reservations;
 using RushOrder.Desktop.Core.ServiceRequests;
 using RushOrder.Desktop.Core.Session;
+using RushOrder.Desktop.Core.Storage;
 using RushOrder.Desktop.Core.Tables;
+using RushOrder.Desktop.Core.Terminals;
 
 namespace RushOrder.Desktop.Avalonia.Tests.Support;
 
@@ -28,6 +30,14 @@ public sealed class TestServices
     public SessionState Session { get; } = new();
     public ManualTimeProvider Time { get; } = new(Now);
     public NavigationService Navigation { get; } = new();
+    public RecordedSound Sound { get; } = new();
+
+    /// <summary>In a folder of its own, created on first use.</summary>
+    public TerminalPreferencesStore Preferences => _preferences ??= new(
+        new AppDataPaths(Path.Combine(Path.GetTempPath(), "rushorder-tests", Guid.NewGuid().ToString("N"))),
+        NullLogger<TerminalPreferencesStore>.Instance);
+
+    private TerminalPreferencesStore? _preferences;
 
     public AnalyticsApiClient Analytics() => new(Api.CreateClient(), NullLogger<AnalyticsApiClient>.Instance);
 
@@ -78,7 +88,7 @@ public sealed class TestServices
         new OrdersApiClient(Api.CreateClient(), NullLogger<OrdersApiClient>.Instance),
         new TablesApiClient(Api.CreateClient(), NullLogger<TablesApiClient>.Instance),
         new MenuApiClient(Api.CreateClient(), NullLogger<MenuApiClient>.Instance),
-        Session, Realtime(), Time);
+        Session, Realtime(), Time, Navigation, Preferences, Sound);
 
     /// <summary>A staff member of the given role, on the test restaurant.</summary>
     public TestServices SignedInAs(string role)

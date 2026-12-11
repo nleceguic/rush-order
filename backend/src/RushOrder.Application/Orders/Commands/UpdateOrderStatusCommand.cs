@@ -35,13 +35,16 @@ public sealed class UpdateOrderStatusCommandHandler : IRequestHandler<UpdateOrde
     private readonly IUnitOfWork _unitOfWork;
     private readonly ICustomerRepository _customerRepository;
     private readonly IPaymentRepository _paymentRepository;
+    private readonly IProductRepository _products;
 
     public UpdateOrderStatusCommandHandler(
         IOrderRepository orderRepository,
         IUnitOfWork unitOfWork,
         ICustomerRepository customerRepository,
-        IPaymentRepository paymentRepository)
+        IPaymentRepository paymentRepository,
+        IProductRepository products)
     {
+        _products = products;
         _paymentRepository = paymentRepository;
         _orderRepository = orderRepository;
         _unitOfWork = unitOfWork;
@@ -93,7 +96,10 @@ public sealed class UpdateOrderStatusCommandHandler : IRequestHandler<UpdateOrde
                 // Without a payment behind it, the till would not match the orders.
                 throw new BusinessRuleException("An order is paid by charging its table's bill.", "order.pay_through_bill");
             case OrderStatus.Cancelled:
+                // Dishes the kitchen has not started go back into stock; cooked ones are gone.
+                var untouched = order.Status is OrderStatus.Pending or OrderStatus.Confirmed;
                 order.Cancel(request.Note!);
+                if (untouched) await OrderStock.ReturnAsync(_products, order.Items, cancellationToken);
                 await RedeemedPointsRefund.ReturnToCustomerAsync(order, _customerRepository, cancellationToken);
                 break;
             default:

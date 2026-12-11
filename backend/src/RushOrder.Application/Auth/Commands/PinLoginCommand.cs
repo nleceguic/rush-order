@@ -26,6 +26,9 @@ public sealed class PinLoginCommandValidator : AbstractValidator<PinLoginCommand
 public sealed class PinLoginCommandHandler : IRequestHandler<PinLoginCommand, LoginResult>
 {
     public const string InvalidPinMessage = "Invalid PIN.";
+    /// <summary>Sent with the lockout, so clients tell it from a wrong PIN without reading the text.</summary>
+    public const string LockedOutCode = "auth.pin_locked";
+
     public const string LockedOutMessage = "Too many failed attempts. Try again in a few minutes.";
 
     // Verified against when the user cannot sign in at all, so a wrong user id costs as much
@@ -69,7 +72,7 @@ public sealed class PinLoginCommandHandler : IRequestHandler<PinLoginCommand, Lo
         var reference = await TerminalBinding.ResolveAndBindAsync(request.TerminalToken, _resolver, _tenant, cancellationToken);
 
         if (await _attempts.IsLockedOutAsync(reference.TerminalId, request.UserId, cancellationToken))
-            throw new BusinessRuleException(LockedOutMessage);
+            throw new BusinessRuleException(LockedOutMessage, LockedOutCode);
 
         var user = await _users.GetByIdAsync(request.UserId, cancellationToken);
         var canSignIn = user is { IsActive: true, PinHash: not null }
@@ -82,7 +85,9 @@ public sealed class PinLoginCommandHandler : IRequestHandler<PinLoginCommand, Lo
         if (!canSignIn || !pinMatches)
         {
             var lockedOut = await _attempts.RecordFailureAsync(reference.TerminalId, request.UserId, cancellationToken);
-            throw new BusinessRuleException(lockedOut ? LockedOutMessage : InvalidPinMessage);
+            throw lockedOut
+                ? new BusinessRuleException(LockedOutMessage, LockedOutCode)
+                : new BusinessRuleException(InvalidPinMessage);
         }
 
         await _attempts.ResetAsync(reference.TerminalId, request.UserId, cancellationToken);

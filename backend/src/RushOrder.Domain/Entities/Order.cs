@@ -193,6 +193,7 @@ public sealed class Order : TenantEntity
             existing.UpdateQuantity(existing.Quantity + quantity);
             CalculateTotals();
             UpdatedAt = DateTimeOffset.UtcNow;
+            RaiseItemsChanged();
             return existing;
         }
 
@@ -200,6 +201,7 @@ public sealed class Order : TenantEntity
         _items.Add(item);
         CalculateTotals();
         UpdatedAt = DateTimeOffset.UtcNow;
+        RaiseItemsChanged();
         return item;
     }
 
@@ -218,6 +220,7 @@ public sealed class Order : TenantEntity
         _items.AddRange(remaining);
         CalculateTotals();
         UpdatedAt = DateTimeOffset.UtcNow;
+        RaiseItemsChanged();
     }
 
     // Initial kitchen ETA prediction, set right after the order is created —
@@ -288,6 +291,14 @@ public sealed class Order : TenantEntity
         Status = newStatus;
         UpdatedAt = DateTimeOffset.UtcNow;
         RaiseDomainEvent(new OrderStatusChangedEvent(Id, TenantId, RestaurantId, previous, newStatus, TableId));
+    }
+
+    // The dishes of an order being placed travel with OrderPlacedEvent; once placed, a change is
+    // told once per save however many dishes it touches.
+    private void RaiseItemsChanged()
+    {
+        if (DomainEvents.Any(e => e is OrderPlacedEvent or OrderItemsChangedEvent)) return;
+        RaiseDomainEvent(new OrderItemsChangedEvent(Id, TenantId, RestaurantId));
     }
 
     private void EnsureStatus(OrderStatus expected)

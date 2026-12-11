@@ -70,6 +70,7 @@ public static class OrderFormat
         "order.invalid_transition" => "Alguien ya ha cambiado este pedido.",
         "order.not_editable" => "El pedido ya está en cocina o cerrado y no se puede cambiar.",
         "order.last_item" => "Es el último plato del pedido. Si sobra, cancela el pedido.",
+        "order.out_of_stock" => "No queda bastante de uno de los platos.",
         "order.has_payments" => "La cuenta ya tiene pagos: este pedido no se puede quitar ni cancelar.",
         "table_not_free" => "La mesa ya no está libre. Revisa la mesa elegida.",
         "bill.empty" => "A esta mesa no le queda nada por pagar.",

@@ -160,6 +160,7 @@ public sealed class CreateOrderCommandHandler : IRequestHandler<CreateOrderComma
                 priced.Modifiers,
                 priced.OptionIds);
 
+            await OrderStock.TakeAsync(_productRepository, product.Id, itemInput.Quantity, cancellationToken);
             prepTimeItems.Add(new PrepTimeItem(product.Id, product.PreparationMinutes, itemInput.Quantity));
         }
 

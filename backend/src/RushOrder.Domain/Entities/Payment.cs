@@ -30,6 +30,8 @@ public sealed class Payment : TenantEntity
     public PaymentStatus Status { get; private set; } = PaymentStatus.Pending;
     public string? ReceiptUrl { get; private set; }
     public string? FailureReason { get; private set; }
+    // Who took the money at the till; null for payments a guest made from their phone.
+    public Guid? TakenByUserId { get; private set; }
     // A guest may ask for the receipt by email once; a table session must not become a mailer.
     public DateTimeOffset? ReceiptEmailedAt { get; private set; }
 
@@ -81,6 +83,14 @@ public sealed class Payment : TenantEntity
 
     /// <summary>What the guest is charged: their part of the bill plus the tip.</summary>
     public Money ChargedAmount => Amount + TipAmount;
+
+    public void RecordTakenBy(Guid userId)
+    {
+        if (userId == Guid.Empty) throw new ArgumentException("UserId cannot be empty.", nameof(userId));
+        if (Provider != TillProvider) throw new InvalidOperationException("Only money taken at the till has a cashier.");
+        TakenByUserId = userId;
+        UpdatedAt = DateTimeOffset.UtcNow;
+    }
 
     public void AttachProviderPayment(string providerPaymentId)
     {

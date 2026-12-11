@@ -81,4 +81,79 @@ public sealed class SignalRTests : IntegrationTestBase
         eventPayload.ValueKind.Should().NotBe(JsonValueKind.Undefined,
             "the event payload must not be empty");
     }
+
+    [Fact]
+    public async Task OpeningATable_SendsTableStatusChanged_AfterTheChangeIsSaved()
+    {
+        var (owner, accessToken, _) = await Auth.LoginAsync(TestConstants.OwnerEmail, TestConstants.DemoPassword);
+        var (restaurantId, tableId, _) = await SeededIdsAsync();
+        await using var connection = await ConnectAsync(accessToken, restaurantId);
+
+        // Read back from inside the handler: an event sent before the commit would find the old status.
+        var seen = new TaskCompletionSource<string?>(TaskCreationOptions.RunContinuationsAsynchronously);
+        connection.On<string, string>("TableStatusChanged", async (id, _) =>
+        {
+            if (id != tableId.ToString()) return;
+            var plan = await owner.GetFromJsonAsync<JsonElement>($"/api/v1/tables/floorplan?restaurantId={restaurantId}");
+            seen.TrySetResult(plan.GetProperty("data").EnumerateArray()
+                .Single(t => t.GetProperty("id").GetGuid() == tableId).GetProperty("status").GetString());
+        });
+
+        (await owner.PostAsJsonAsync($"/api/v1/tables/{tableId}/open", new { guestCount = 2 })).EnsureSuccessStatusCode();
+
+        (await seen.Task.WaitAsync(TimeSpan.FromSeconds(5))).Should().Be("Occupied");
+    }
+
+    [Fact]
+    public async Task AddingADishToAPlacedOrder_SendsOrderItemsChanged_AfterTheChangeIsSaved()
+    {
+        var (owner, accessToken, _) = await Auth.LoginAsync(TestConstants.OwnerEmail, TestConstants.DemoPassword);
+        var (restaurantId, tableId, productId) = await SeededIdsAsync();
+        var created = await owner.PostAsJsonAsync("/api/v1/orders", new
+        {
+            tableId, items = new[] { new { productId, quantity = 1 } }, source = "Manual",
+        });
+        created.EnsureSuccessStatusCode();
+        var orderId = (await created.Content.ReadFromJsonAsync<JsonElement>()).GetProperty("data").GetProperty("orderId").GetGuid();
+        await using var connection = await ConnectAsync(accessToken, restaurantId);
+
+        var seen = new TaskCompletionSource<int>(TaskCreationOptions.RunContinuationsAsynchronously);
+        connection.On<string>("OrderItemsChanged", async id =>
+        {
+            if (id != orderId.ToString()) return;
+            var order = await owner.GetFromJsonAsync<JsonElement>($"/api/v1/orders/{orderId}");
+            seen.TrySetResult(order.GetProperty("data").GetProperty("items")[0].GetProperty("quantity").GetInt32());
+        });
+
+        (await owner.PostAsJsonAsync($"/api/v1/orders/{orderId}/items", new { productId, quantity = 2 })).EnsureSuccessStatusCode();
+
+        (await seen.Task.WaitAsync(TimeSpan.FromSeconds(5))).Should().Be(3);
+    }
+
+    private async Task<(Guid RestaurantId, Guid TableId, Guid ProductId)> SeededIdsAsync()
+    {
+        using var scope = Factory.Services.CreateScope();
+        var db = scope.ServiceProvider.GetRequiredService<AppDbContext>();
+        var restaurant = await db.Restaurants.IgnoreQueryFilters().FirstAsync();
+        var table = await db.Tables.IgnoreQueryFilters()
+            .FirstAsync(t => t.RestaurantId == restaurant.Id && t.Status == TableStatus.Free);
+        var product = await db.Products.IgnoreQueryFilters()
+            .FirstAsync(p => p.RestaurantId == restaurant.Id && p.IsAvailable && p.OptionGroups.Count == 0);
+        return (restaurant.Id, table.Id, product.Id);
+    }
+
+    private async Task<HubConnection> ConnectAsync(string accessToken, Guid restaurantId)
+    {
+        var handler = Factory.Server.CreateHandler();
+        var connection = new HubConnectionBuilder()
+            .WithUrl("http://localhost/ws/restaurant", options =>
+            {
+                options.HttpMessageHandlerFactory = _ => handler;
+                options.AccessTokenProvider = () => Task.FromResult<string?>(accessToken);
+            })
+            .Build();
+        await connection.StartAsync();
+        await connection.InvokeAsync("JoinRestaurantAsync", restaurantId.ToString());
+        return connection;
+    }
 }

@@ -99,6 +99,7 @@ public sealed class PinLoginTests : RlsIntegrationTestBase
         var rightPinWhileLocked = await PinLoginAsync(token, waiterId, "1234");
         rightPinWhileLocked.StatusCode.Should().Be(HttpStatusCode.UnprocessableEntity);
         (await ErrorAsync(rightPinWhileLocked)).Should().Be(PinLoginCommandHandler.LockedOutMessage);
+        (await CodeAsync(await PinLoginAsync(token, waiterId, "1234"))).Should().Be(PinLoginCommandHandler.LockedOutCode);
 
         // The lockout is per user and terminal.
         (await PinLoginAsync(token, await UserIdAsync("kitchen@demo.com"), "1234")).StatusCode.Should().Be(HttpStatusCode.OK);
@@ -239,6 +240,9 @@ public sealed class PinLoginTests : RlsIntegrationTestBase
 
     private static async Task<JsonElement> DataAsync(HttpResponseMessage response)
         => (await response.Content.ReadFromJsonAsync<JsonElement>()).GetProperty("data");
+
+    private static async Task<string?> CodeAsync(HttpResponseMessage response)
+        => (await response.Content.ReadFromJsonAsync<JsonElement>()).GetProperty("code").GetString();
 
     private static async Task<string?> ErrorAsync(HttpResponseMessage response)
         => (await response.Content.ReadFromJsonAsync<JsonElement>()).GetProperty("detail").GetString();

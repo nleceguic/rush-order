@@ -1,4 +1,5 @@
 using Avalonia.Threading;
+using RushOrder.Desktop.Avalonia.Audio;
 using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
 using RushOrder.Desktop.Avalonia.Navigation;
@@ -9,6 +10,7 @@ using RushOrder.Desktop.Core.Orders;
 using RushOrder.Desktop.Core.Realtime;
 using RushOrder.Desktop.Core.Session;
 using RushOrder.Desktop.Core.Tables;
+using RushOrder.Desktop.Core.Terminals;
 
 namespace RushOrder.Desktop.Avalonia.ViewModels.Orders;
 
@@ -26,6 +28,9 @@ public sealed partial class OrdersViewModel : WidgetViewModelBase, INavigationTa
     private readonly SessionState _session;
     private readonly RealtimeService _realtime;
     private readonly TimeProvider _time;
+    private readonly INavigationService _nav;
+    private readonly TerminalPreferencesStore _preferences;
+    private readonly INotificationSound _sound;
     private readonly ITimer _clock;
     private readonly ITimer _fallback;
     private OrderBoardDto _board = new(0, []);
@@ -45,8 +50,12 @@ public sealed partial class OrdersViewModel : WidgetViewModelBase, INavigationTa
 
     public OrdersViewModel(
         OrdersApiClient orders, TablesApiClient tables, MenuApiClient menu, SessionState session,
-        RealtimeService realtime, TimeProvider time)
+        RealtimeService realtime, TimeProvider time, INavigationService nav, TerminalPreferencesStore preferences,
+        INotificationSound sound)
     {
+        _nav = nav;
+        _preferences = preferences;
+        _sound = sound;
         _orders = orders;
         _session = session;
         _realtime = realtime;
@@ -68,6 +77,7 @@ public sealed partial class OrdersViewModel : WidgetViewModelBase, INavigationTa
 
         _realtime.OrderReceived += OnOrderReceived;
         _realtime.OrderStatusUpdated += OnOrderStatusUpdated;
+        _realtime.OrderItemsChanged += OnOrderItemsChanged;
         _realtime.TableStatusChanged += OnTableStatusChanged;
 
         _clock = _time.CreateTimer(_ => Post(Tick), null, ClockTick, ClockTick);
@@ -199,7 +209,14 @@ public sealed partial class OrdersViewModel : WidgetViewModelBase, INavigationTa
     // ── Real time ────────────────────────────────────────────────────────────
 
     // Hub events arrive on pool threads; internal so tests can raise them: the hub is not connected there.
-    internal Task OnOrderReceived(OrderReceivedPayload _) => OnUi(RefreshAllAsync);
+    internal Task OnOrderReceived(OrderReceivedPayload _) => OnUi(() =>
+    {
+        // Heard on the board only: the kitchen screen sounds on its own.
+        if (_nav.CurrentRoute == Routes.Orders) _sound.PlayNewOrder(_preferences.Current.SoundVolume);
+        return RefreshAllAsync();
+    });
+
+    internal Task OnOrderItemsChanged(string _) => OnUi(RefreshAllAsync);
 
     internal Task OnOrderStatusUpdated(string _, string __, DateTimeOffset ___) => OnUi(RefreshAllAsync);
 
@@ -228,6 +245,7 @@ public sealed partial class OrdersViewModel : WidgetViewModelBase, INavigationTa
         _disposed = true;
         _realtime.OrderReceived -= OnOrderReceived;
         _realtime.OrderStatusUpdated -= OnOrderStatusUpdated;
+        _realtime.OrderItemsChanged -= OnOrderItemsChanged;
         _realtime.TableStatusChanged -= OnTableStatusChanged;
         _clock.Dispose();
         _fallback.Dispose();

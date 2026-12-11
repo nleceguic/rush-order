@@ -212,6 +212,9 @@ public sealed class DatabaseSeeder
 
         // ── 6. Products — 20 items in 4 categories ───────────────────────────
         var products = CreateProducts(tenantId, restaurantId, categoryIdMap);
+        // Two dishes the kitchen portions ahead of service, so the stock alerts have something to count.
+        products.Single(p => p.Name == "Pulpo a la gallega").EnableStockTracking(12);
+        products.Single(p => p.Name == "Croquetas de jamón ibérico").EnableStockTracking(40);
         await ctx.Products.AddRangeAsync(products, ct);
         await ctx.SaveChangesAsync(ct);
 
@@ -254,8 +257,42 @@ public sealed class DatabaseSeeder
         }
 
         await ctx.SaveChangesAsync(ct);
+        await SpreadSampleOrdersAsync(ctx, sampleOrders, ct);
 
         await EnsureDemoTerminalAsync(ctx, ct);
+    }
+
+    // The sample orders are saved in one go, so they would all look placed and cooked in the same
+    // instant, and kitchen times would read 0 minutes. Spread them over the last hour as a service
+    // would; the ones the kitchen still owes stay under the usual 15-minute target.
+    private static async Task SpreadSampleOrdersAsync(AppDbContext ctx, IReadOnlyList<Order> orders, CancellationToken ct)
+    {
+        int[] placedMinutesAgo = [2, 6, 11, 30, 50];
+        int[] readyAfterMinutes = [0, 0, 0, 14, 12];
+        var now = DateTimeOffset.UtcNow;
+
+        for (var i = 0; i < orders.Count && i < placedMinutesAgo.Length; i++)
+        {
+            var id = orders[i].Id;
+            var placed = now.AddMinutes(-placedMinutesAgo[i]);
+            var ready = placed.AddMinutes(readyAfterMinutes[i]);
+            (OrderStatus Status, DateTimeOffset At)[] steps =
+            [
+                (OrderStatus.Pending, placed),
+                (OrderStatus.Confirmed, placed.AddMinutes(1)),
+                (OrderStatus.Preparing, placed.AddMinutes(2)),
+                (OrderStatus.Ready, ready),
+                (OrderStatus.Served, ready.AddMinutes(3)),
+                (OrderStatus.Paid, ready.AddMinutes(20)),
+            ];
+
+            await ctx.Orders.IgnoreQueryFilters().Where(o => o.Id == id)
+                .ExecuteUpdateAsync(o => o.SetProperty(x => x.CreatedAt, placed), ct);
+            foreach (var (status, at) in steps)
+                await ctx.OrderStatusHistories.IgnoreQueryFilters()
+                    .Where(h => h.OrderId == id && h.ToStatus == status)
+                    .ExecuteUpdateAsync(h => h.SetProperty(x => x.ChangedAt, at), ct);
+        }
     }
 
     // Kept apart from the one-off demo tenant seeding so databases seeded before terminals existed

@@ -37,7 +37,7 @@ public sealed partial class KitchenViewModel : WidgetViewModelBase, INavigationT
     private readonly ITimer _clock;
     private readonly ITimer _fallback;
 
-    private readonly HashSet<Guid> _seen = [];
+    private readonly HashSet<DishKey> _seen = [];
     private KitchenDisplayDto? _display;
     private KitchenRecallDto? _recall;
     private DateTimeOffset _loadedAt;
@@ -81,6 +81,7 @@ public sealed partial class KitchenViewModel : WidgetViewModelBase, INavigationT
 
         _realtime.OrderReceived += OnOrderReceived;
         _realtime.OrderStatusUpdated += OnOrderStatusUpdated;
+        _realtime.OrderItemsChanged += OnOrderItemsChanged;
         _preferences.Changed += OnPreferencesChanged;
 
         _clock = _time.CreateTimer(_ => Post(Tick), null, TimeSpan.FromSeconds(1), TimeSpan.FromSeconds(1));
@@ -146,7 +147,7 @@ public sealed partial class KitchenViewModel : WidgetViewModelBase, INavigationT
         QueueText = Tickets.Count.ToString();
         IsEmpty = Tickets.Count == 0;
         _recall = display.Recallable.FirstOrDefault(r => station is null || r.CategoryIds.Any(id => Cooks(station, id)));
-        Announce(owned.Select(t => t.Ticket.Id));
+        Announce(owned.SelectMany(t => t.Lines).Select(KitchenLineViewModel.KeyOf));
         Tick();
     }
 
@@ -180,12 +181,13 @@ public sealed partial class KitchenViewModel : WidgetViewModelBase, INavigationT
         _done.Keep(display.Tickets.SelectMany(t => t.Lines).Select(KitchenLineViewModel.KeyOf).ToHashSet());
     }
 
-    /// <summary>Sounds when a ticket shows up that was not there before, while the kitchen screen is
-    /// the one on show. The tickets found on opening it are not news.</summary>
-    private void Announce(IEnumerable<Guid> ids)
+    /// <summary>Sounds when a dish shows up that was not there before, while the kitchen screen is
+    /// the one on show: a new ticket, or more of a dish on one already there. The dishes found on
+    /// opening it, and those of a ticket taken back, are not news.</summary>
+    private void Announce(IEnumerable<DishKey> dishes)
     {
         var news = false;
-        foreach (var id in ids) news |= _seen.Add(id);
+        foreach (var dish in dishes) news |= _seen.Add(dish);
         if (news && _announce && _nav.CurrentRoute == Routes.Kitchen)
             _sound.PlayNewOrder(_preferences.Current.SoundVolume);
         _announce = true;
@@ -277,6 +279,8 @@ public sealed partial class KitchenViewModel : WidgetViewModelBase, INavigationT
 
     internal Task OnOrderStatusUpdated(string _, string __, DateTimeOffset ___) => OnUi(RefreshAsync);
 
+    internal Task OnOrderItemsChanged(string _) => OnUi(RefreshAsync);
+
     private Task OnUi(Func<Task> refresh) =>
         _disposed ? Task.CompletedTask : Dispatcher.UIThread.InvokeAsync(refresh);
 
@@ -307,6 +311,7 @@ public sealed partial class KitchenViewModel : WidgetViewModelBase, INavigationT
         _disposed = true;
         _realtime.OrderReceived -= OnOrderReceived;
         _realtime.OrderStatusUpdated -= OnOrderStatusUpdated;
+        _realtime.OrderItemsChanged -= OnOrderItemsChanged;
         _preferences.Changed -= OnPreferencesChanged;
         _clock.Dispose();
         _fallback.Dispose();

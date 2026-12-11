@@ -28,6 +28,7 @@ public sealed class RealtimeService : IHostedService, IObserver<ConnectivitySnap
 
     public event Func<OrderReceivedPayload, Task>? OrderReceived;
     public event Func<string, string, DateTimeOffset, Task>? OrderStatusUpdated;
+    public event Func<string, Task>? OrderItemsChanged;
     public event Func<string, string, Task>? TableStatusChanged;
     public event Func<string, string, Task>? KitchenAlert;
     public event Func<string, Task>? MiseEnPlaceAlert;
@@ -137,6 +138,7 @@ public sealed class RealtimeService : IHostedService, IObserver<ConnectivitySnap
     {
         client.OnOrderReceived += p => OrderReceived?.Invoke(p) ?? Task.CompletedTask;
         client.OnOrderStatusUpdated += (id, status, at) => OrderStatusUpdated?.Invoke(id, status, at) ?? Task.CompletedTask;
+        client.OnOrderItemsChanged += id => OrderItemsChanged?.Invoke(id) ?? Task.CompletedTask;
         client.OnTableStatusChanged += (id, status) => TableStatusChanged?.Invoke(id, status) ?? Task.CompletedTask;
         client.OnKitchenAlert += (message, severity) => KitchenAlert?.Invoke(message, severity) ?? Task.CompletedTask;
         client.OnMiseEnPlaceAlert += message => MiseEnPlaceAlert?.Invoke(message) ?? Task.CompletedTask;

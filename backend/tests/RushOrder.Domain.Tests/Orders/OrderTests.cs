@@ -438,4 +438,28 @@ public sealed class OrderTests
 
         Order.CanRecall(readyAt, readyAt.AddSeconds(seconds)).Should().Be(expected);
     }
+
+    // ── Items changed ──────────────────────────────────────────────────────────
+
+    [Fact]
+    public void AddItem_WhilePlacing_IsToldByTheOrderPlacedEvent()
+    {
+        var order = new OrderBuilder().WithItem().Build();
+
+        order.DomainEvents.Should().NotContain(e => e is OrderItemsChangedEvent);
+    }
+
+    [Fact]
+    public void AddingAndRemovingDishesOfAPlacedOrder_IsToldOncePerSave()
+    {
+        var order = new OrderBuilder().WithItem().Build();
+        order.ClearDomainEvents();
+
+        var added = order.AddItem(Guid.NewGuid(), "Flan", new Money(4m, "EUR"), 1);
+        order.AddItem(added.ProductId, "Flan", new Money(4m, "EUR"), 1);
+        order.RemoveItem(added.Id);
+
+        order.DomainEvents.OfType<OrderItemsChangedEvent>().Should().ContainSingle()
+            .Which.OrderId.Should().Be(order.Id);
+    }
 }

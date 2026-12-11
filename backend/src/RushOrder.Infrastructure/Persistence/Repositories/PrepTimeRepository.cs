@@ -8,6 +8,20 @@ public sealed class PrepTimeRepository : IPrepTimeRepository
 {
     private readonly string _connectionString;
 
+    // How long each order took, from being placed to the first time it was ready. Counted from the
+    // order being placed, not from Preparing: the kitchen screen shows an order as soon as it is
+    // placed, and the kitchen can mark a new order ready in one go, which records Confirmed,
+    // Preparing and Ready in the same instant. A recalled order counts its first time ready.
+    private const string SpansSql = """
+        SELECT h."OrderId" AS order_id, MIN(h."ChangedAt") FILTER (WHERE h."FromStatus" IS NULL) AS placed_at,
+               MIN(h."ChangedAt") FILTER (WHERE h."ToStatus" = 'Ready') AS ready_at
+        FROM order_status_history h
+        WHERE h."TenantId" = @tenantId AND h."RestaurantId" = @restaurantId
+        GROUP BY h."OrderId"
+        HAVING MIN(h."ChangedAt") FILTER (WHERE h."FromStatus" IS NULL) IS NOT NULL
+           AND MIN(h."ChangedAt") FILTER (WHERE h."ToStatus" = 'Ready') IS NOT NULL
+        """;
+
     public PrepTimeRepository(AppDbContext context)
     {
         _connectionString = context.Database.GetConnectionString()!;
@@ -21,19 +35,11 @@ public sealed class PrepTimeRepository : IPrepTimeRepository
 
         await using var conn = await TenantConnection.OpenAsync(_connectionString, tenantId, cancellationToken);
 
-        const string sql = """
+        const string sql = $$"""
             WITH prep_times AS (
-                SELECT
-                    h1."OrderId"                       AS order_id,
-                    h2."ChangedAt" - h1."ChangedAt"     AS duration
-                FROM order_status_history h1
-                JOIN order_status_history h2
-                     ON h2."OrderId" = h1."OrderId" AND h2."ToStatus" = 'Ready'
-                WHERE h1."TenantId"     = @tenantId
-                  AND h1."RestaurantId" = @restaurantId
-                  AND h1."ToStatus"     = 'Preparing'
-                  AND h1."ChangedAt"   >= @since
-                  AND h2."ChangedAt"    > h1."ChangedAt"
+                SELECT order_id, ready_at - placed_at AS duration
+                FROM ({{SpansSql}}) spans
+                WHERE placed_at >= @since
             ),
             order_products AS (
                 SELECT o."Id" AS order_id, (item->>'ProductId')::uuid AS product_id
@@ -78,20 +84,11 @@ public sealed class PrepTimeRepository : IPrepTimeRepository
     {
         await using var conn = await TenantConnection.OpenAsync(_connectionString, tenantId, cancellationToken);
 
-        const string sql = """
+        const string sql = $$"""
             WITH recent_prep AS (
-                SELECT
-                    h1."OrderId",
-                    h2."ChangedAt" - h1."ChangedAt" AS duration,
-                    h2."ChangedAt"                  AS ready_at
-                FROM order_status_history h1
-                JOIN order_status_history h2
-                     ON h2."OrderId" = h1."OrderId" AND h2."ToStatus" = 'Ready'
-                WHERE h1."TenantId"     = @tenantId
-                  AND h1."RestaurantId" = @restaurantId
-                  AND h1."ToStatus"     = 'Preparing'
-                  AND h2."ChangedAt"    > h1."ChangedAt"
-                ORDER BY h2."ChangedAt" DESC
+                SELECT ready_at - placed_at AS duration
+                FROM ({{SpansSql}}) spans
+                ORDER BY ready_at DESC
                 LIMIT @take
             )
             SELECT AVG(EXTRACT(EPOCH FROM duration) / 60.0)::numeric FROM recent_prep

@@ -79,6 +79,7 @@ public sealed class AddItemToOrderCommandHandler : IRequestHandler<AddItemToOrde
 
         var priced = OrderItemPricing.PriceFor(product, request.OptionIds);
         order.AddItem(product.Id, product.Name, priced.UnitPrice, request.Quantity, request.Notes, priced.Modifiers, priced.OptionIds);
+        await OrderStock.TakeAsync(_productRepository, product.Id, request.Quantity, cancellationToken);
 
         await _orderRepository.UpdateAsync(order, cancellationToken);
         await _unitOfWork.SaveChangesAsync(cancellationToken);

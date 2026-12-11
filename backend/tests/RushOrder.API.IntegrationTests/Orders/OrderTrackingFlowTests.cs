@@ -74,13 +74,27 @@ public sealed class OrderTrackingFlowTests : RlsIntegrationTestBase
         message.Body.Should().Contain("Mesa 1");
         message.Url.Should().Be($"/menu/{SeededQrCode}/orders/{orderId}");
 
-        var left = await AsOwnerAsync(db => db.OrderPushSubscriptions.IgnoreQueryFilters().CountAsync(s => s.OrderId == orderId));
-        left.Should().Be(0, "a subscription is spent once its order is ready");
+        // ── Taken back by the kitchen and ready again: told again ─────────────
+        var kitchen = ClientWithToken(await StaffTokenAsync("kitchen@demo.com"));
+        await ShouldBeAsync(await kitchen.PostAsync($"/api/v1/orders/{orderId}/recall", null), HttpStatusCode.NoContent, "recalling the order");
+        (await NextAsync(events, orderId)).GetProperty("status").GetString().Should().Be("Preparing");
+        await ShouldBeAsync(
+            await kitchen.PatchAsJsonAsync($"/api/v1/orders/{orderId}/status", new { status = "Ready", note = (string?)null }),
+            HttpStatusCode.NoContent, "marking it ready again");
+        (await NextAsync(events, orderId)).GetProperty("status").GetString().Should().Be("Ready");
+        pushes.Sent.Should().HaveCount(2);
 
         // ── Reading again after a reconnection gives every step ──────────────
         var after = await TrackingAsync(guest, orderId);
         after.GetProperty("status").GetString().Should().Be("Ready");
         Statuses(after).Should().Equal("Pending", "Confirmed", "Preparing", "Ready");
+
+        // ── Served: the subscription is spent ────────────────────────────────
+        await ShouldBeAsync(
+            await staff.PatchAsJsonAsync($"/api/v1/orders/{orderId}/status", new { status = "Served", note = (string?)null }),
+            HttpStatusCode.NoContent, "serving the order");
+        var left = await AsOwnerAsync(db => db.OrderPushSubscriptions.IgnoreQueryFilters().CountAsync(s => s.OrderId == orderId));
+        left.Should().Be(0, "a subscription is spent once its order is served");
 
         // ── A ready order takes no new subscriptions ──────────────────────────
         var late = await guest.PutAsJsonAsync($"/api/v1/orders/{orderId}/push-subscription", new

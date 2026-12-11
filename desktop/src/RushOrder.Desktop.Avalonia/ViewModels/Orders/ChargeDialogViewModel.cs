@@ -267,7 +267,7 @@ public sealed partial class ChargeDialogViewModel : WidgetViewModelBase
         TipError = _tip is null ? "Escribe un importe, por ejemplo 2,50." : null;
 
         var charge = _amount + (_tip ?? 0);
-        ConfirmLabel = $"Cobrar {OrderFormat.Money(charge)}";
+        ConfirmLabel = IsBillOfNothing ? "Cerrar cuenta sin cobro" : $"Cobrar {OrderFormat.Money(charge)}";
 
         // Nothing typed means the guest handed over the exact amount.
         _received = ReceivedInput.Trim().Length == 0 ? charge : OrderFormat.ParseAmount(ReceivedInput);
@@ -367,7 +367,9 @@ public sealed partial class ChargeDialogViewModel : WidgetViewModelBase
         var changeText = change > 0 ? $"Cambio: {OrderFormat.Money(change.Value)}" : null;
         if (paid.IsSettled)
         {
-            DoneText = $"{charged} {(attempt.Method == TillMethod.Cash ? "en efectivo" : "con tarjeta")}. La mesa queda por limpiar.";
+            DoneText = paid.ChargedAmount == 0
+                ? "Cuenta cerrada sin cobro. La mesa queda por limpiar."
+                : $"{charged} {(attempt.Method == TillMethod.Cash ? "en efectivo" : "con tarjeta")}. La mesa queda por limpiar.";
             DoneChange = changeText;
             IsDone = true;
             Charged?.Invoke();
@@ -381,8 +383,12 @@ public sealed partial class ChargeDialogViewModel : WidgetViewModelBase
         await RefreshAsync();
     }
 
+    // A discount can take the whole bill; it is closed without charging anything, and without a tip.
+    private bool IsBillOfNothing => _bill is { Total: 0, Rounds: > 0 };
+
     private bool CanConfirm() =>
-        !IsBusy && _bill is not null && _amount > 0 && _tip is not null && (!IsCash || !IsShort);
+        !IsBusy && _bill is not null && _tip is not null && (!IsCash || !IsShort)
+        && (_amount > 0 || (IsBillOfNothing && _tip == 0));
 
     private static bool IsSameCharge(TillPaymentRequest a, TillPaymentRequest b) =>
         a with { RequestId = Guid.Empty, OrderItemIds = null } == b with { OrderItemIds = null }

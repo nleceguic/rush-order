@@ -79,7 +79,8 @@ public sealed class PinLoginCommandHandlerTests
 
         var act = () => _handler.Handle(new PinLoginCommand(RawToken, _waiter.Id, "9999"), CancellationToken.None);
 
-        await act.Should().ThrowAsync<BusinessRuleException>().WithMessage(PinLoginCommandHandler.LockedOutMessage);
+        await act.Should().ThrowAsync<BusinessRuleException>().WithMessage(PinLoginCommandHandler.LockedOutMessage)
+            .Where(e => e.Code == PinLoginCommandHandler.LockedOutCode);
     }
 
     [Fact]
@@ -89,7 +90,8 @@ public sealed class PinLoginCommandHandlerTests
 
         var act = () => _handler.Handle(new PinLoginCommand(RawToken, _waiter.Id, "1234"), CancellationToken.None);
 
-        await act.Should().ThrowAsync<BusinessRuleException>().WithMessage(PinLoginCommandHandler.LockedOutMessage);
+        await act.Should().ThrowAsync<BusinessRuleException>().WithMessage(PinLoginCommandHandler.LockedOutMessage)
+            .Where(e => e.Code == PinLoginCommandHandler.LockedOutCode);
         _hasher.Verifications.Should().Be(0);
     }
 

@@ -125,6 +125,34 @@ public sealed class CreateOrderCommandHandlerTests
     }
 
     [Fact]
+    public async Task Handle_DishWithStock_TakesTheOrderedPortions()
+    {
+        var product = BuildProduct();
+        product.EnableStockTracking(10);
+        SetupHappyPath(product: product);
+        _productRepo.Setup(r => r.GetByIdAsync(product.Id, It.IsAny<CancellationToken>())).ReturnsAsync(product);
+
+        await _handler.Handle(BuildCommand(quantity: 3), CancellationToken.None);
+
+        product.StockQuantity.Should().Be(7);
+    }
+
+    [Fact]
+    public async Task Handle_MorePortionsThanLeft_IsRefusedWithoutSaving()
+    {
+        var product = BuildProduct();
+        product.EnableStockTracking(1);
+        SetupHappyPath(product: product);
+        _productRepo.Setup(r => r.GetByIdAsync(product.Id, It.IsAny<CancellationToken>())).ReturnsAsync(product);
+
+        var act = () => _handler.Handle(BuildCommand(quantity: 2), CancellationToken.None);
+
+        (await act.Should().ThrowAsync<BusinessRuleException>()).Which.Code.Should().Be("order.out_of_stock");
+        product.StockQuantity.Should().Be(1);
+        _unitOfWork.Verify(u => u.SaveChangesAsync(It.IsAny<CancellationToken>()), Times.Never);
+    }
+
+    [Fact]
     public async Task Handle_FreeTable_BecomesOccupied()
     {
         var table = BuildTable();

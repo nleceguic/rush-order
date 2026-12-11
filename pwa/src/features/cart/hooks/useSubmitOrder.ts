@@ -1,4 +1,4 @@
-import { useState } from 'react'
+import { useRef, useState } from 'react'
 import { isAxiosError } from 'axios'
 import { useTranslation } from 'react-i18next'
 import type { TFunction } from 'i18next'
@@ -53,6 +53,9 @@ export function useSubmitOrder() {
   const queryClient = useQueryClient()
   const [submitting, setSubmitting] = useState(false)
   const [error, setError]           = useState<string | null>(null)
+  // Set the moment the order is taken, before the cart empties for the next round: the cart
+  // screen keeps showing what was sent until tracking opens, instead of flashing empty.
+  const sent = useRef(false)
 
   const submit = async ({ tableId, vatRate, payTiming, redeemedPoints }: SubmitInput) => {
     const cart = useCartStore.getState()
@@ -84,6 +87,7 @@ export function useSubmitOrder() {
         useAuthStore.getState().updateUser({ loyaltyPoints: user.loyaltyPoints - redeemedPoints })
       }
 
+      sent.current = true
       cart.nextRound(completed)
       void queryClient.invalidateQueries({ queryKey: tableOrdersKey(tableId) })
       void navigate(payTiming === 'now' ? `/menu/${qrToken}/bill?order=${data.orderId}` : `/menu/${qrToken}/orders/${data.orderId}`)
@@ -94,5 +98,5 @@ export function useSubmitOrder() {
     }
   }
 
-  return { submit, submitting, error }
+  return { submit, submitting, error, sent }
 }

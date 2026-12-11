@@ -42,8 +42,8 @@ public sealed class StubApi : HttpMessageHandler
         new(status) { Content = JsonContent.Create(new { status = "error", message }) };
 
     /// <summary>The shape the API's global exception handler answers with.</summary>
-    public static HttpResponseMessage Problem(HttpStatusCode status, string detail) =>
-        new(status) { Content = JsonContent.Create(new { title = "Business rule violation", status = (int)status, detail }) };
+    public static HttpResponseMessage Problem(HttpStatusCode status, string detail, string? code = null) =>
+        new(status) { Content = JsonContent.Create(new { title = "Business rule violation", status = (int)status, detail, code }) };
 
     protected override Task<HttpResponseMessage> SendAsync(HttpRequestMessage request, CancellationToken ct)
     {

@@ -47,6 +47,27 @@ public class ChargeDialogViewModelTests
     }
 
     [AvaloniaFact]
+    public async Task A_bill_of_nothing_is_closed_without_a_charge_or_a_tip()
+    {
+        var api = new StubApi();
+        var sent = api.Capture(PayPath, () => Paid(0m));
+        var charge = await OpenAsync(api, Bill(total: 0m));
+
+        Assert.Equal("Cerrar cuenta sin cobro", charge.ConfirmLabel);
+        ChooseTip(charge, "10 %");
+        Assert.True(charge.ConfirmCommand.CanExecute(null));
+        ChooseTip(charge, "Otra");
+        charge.TipInput = "2";
+        Assert.False(charge.ConfirmCommand.CanExecute(null));
+        charge.TipInput = "";
+
+        await charge.ConfirmCommand.ExecuteAsync(null);
+
+        Assert.Equal(0m, Assert.Single(sent).GetProperty("expectedAmount").GetDecimal());
+        Assert.Equal("Cuenta cerrada sin cobro. La mesa queda por limpiar.", charge.DoneText);
+    }
+
+    [AvaloniaFact]
     public async Task Cash_gives_change_over_the_tip_and_refuses_too_little()
     {
         var api = new StubApi();

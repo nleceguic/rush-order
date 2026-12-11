@@ -39,8 +39,8 @@ public sealed partial class LoginViewModel : ObservableObject, IObserver<Connect
     public const int MaxPinLength = 6;
     public static readonly TimeSpan LockoutDuration = TimeSpan.FromMinutes(5);
 
-    // The API's lockout message; any other refused PIN is a wrong one.
-    private const string ApiLockoutMessage = "Too many failed attempts";
+    // The API's lockout code; any other refused PIN is a wrong one.
+    private const string ApiLockoutCode = "auth.pin_locked";
 
     private static readonly CultureInfo Spanish = CultureInfo.GetCultureInfo("es-ES");
 
@@ -202,7 +202,7 @@ public sealed partial class LoginViewModel : ObservableObject, IObserver<Connect
                 case { Kind: ApiErrorKind.Unauthorized }:
                     StaffState = StaffListState.TerminalRevoked;
                     break;
-                case { StatusCode: 422 } when error.Message.StartsWith(ApiLockoutMessage, StringComparison.Ordinal):
+                case { Code: ApiLockoutCode }:
                     _lockedUntil[member.UserId] = _time.GetUtcNow() + LockoutDuration;
                     RefreshLock();
                     Error = LockedMessage;

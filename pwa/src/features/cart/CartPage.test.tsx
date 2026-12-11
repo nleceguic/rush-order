@@ -184,6 +184,25 @@ describe('CartPage', () => {
     expect(useCartStore.getState().completedOrders[0]).toMatchObject({ id: 'o1', number: 'R-0042', total: 21 })
   })
 
+  it('keeps showing what was sent until tracking opens, without flashing an empty order', async () => {
+    const router = renderCart()
+    let flashed = false
+    const unsubscribe = useCartStore.subscribe(() => {
+      if (screen.queryByText('Tu pedido está vacío') !== null) flashed = true
+    })
+    const observer = new MutationObserver(() => {
+      if (screen.queryByText('Tu pedido está vacío') !== null) flashed = true
+    })
+    observer.observe(document.body, { childList: true, subtree: true })
+
+    await userEvent.click(await cta(/^Enviar a cocina/))
+    await waitFor(() => expect(router.state.location.pathname).toBe('/menu/QR1/orders/o1'))
+
+    observer.disconnect()
+    unsubscribe()
+    expect(flashed).toBe(false)
+  })
+
   it('calls it a new round when the table already has an open order, and adds another order to it', async () => {
     const router = renderCart({ openOrders: [{ id: 'o0', orderNumber: 'R-0041', status: 'Preparing', total: 12, createdAt: '' }] })
 
