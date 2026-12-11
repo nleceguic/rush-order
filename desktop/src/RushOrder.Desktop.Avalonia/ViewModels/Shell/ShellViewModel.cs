@@ -3,6 +3,7 @@ using Avalonia.Threading;
 using CommunityToolkit.Mvvm.ComponentModel;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Logging;
+using RushOrder.Desktop.Avalonia.Updates;
 using RushOrder.Desktop.Avalonia.ViewModels.Access;
 using RushOrder.Desktop.Core.Auth;
 using RushOrder.Desktop.Core.Connectivity;
@@ -17,12 +18,16 @@ namespace RushOrder.Desktop.Avalonia.ViewModels.Shell;
 /// signs the session out, which closes the hub connection.</summary>
 public sealed partial class ShellViewModel : ObservableObject, IAccessFlow, IDisposable
 {
+    // Long enough for a working network to revoke the session, short enough not to hold up an update without one.
+    private static readonly TimeSpan RevokeLimit = TimeSpan.FromSeconds(2);
+
     private readonly ITerminalCredentialStore _store;
     private readonly SessionState _session;
     private readonly IServiceScopeFactory _scopes;
     private readonly AuthApiClient _auth;
     private readonly TerminalApiClient _terminals;
     private readonly ConnectivityService _connectivity;
+    private readonly UpdateService _updates;
     private readonly TimeProvider _time;
     private readonly ILoggerFactory _loggerFactory;
     private readonly ILogger<ShellViewModel> _logger;
@@ -43,6 +48,7 @@ public sealed partial class ShellViewModel : ObservableObject, IAccessFlow, IDis
         AuthApiClient auth,
         TerminalApiClient terminals,
         ConnectivityService connectivity,
+        UpdateService updates,
         TimeProvider time,
         ILoggerFactory loggerFactory)
     {
@@ -52,6 +58,7 @@ public sealed partial class ShellViewModel : ObservableObject, IAccessFlow, IDis
         _auth = auth;
         _terminals = terminals;
         _connectivity = connectivity;
+        _updates = updates;
         _time = time;
         _loggerFactory = loggerFactory;
         _logger = loggerFactory.CreateLogger<ShellViewModel>();
@@ -139,14 +146,25 @@ public sealed partial class ShellViewModel : ObservableObject, IAccessFlow, IDis
             return;
         }
 
-        ShowPinLogin(reason switch
+        // An expired session interrupts someone who is working; they need to sign in again, not wait.
+        var installsUpdate = _updates.IsReady && reason is not ShiftEndReason.SessionExpired;
+        ShowPinLogin(installsUpdate ? "Instalando una actualización. La aplicación se reiniciará en unos segundos." : reason switch
         {
             ShiftEndReason.Idle => "Turno cerrado por inactividad.",
             ShiftEndReason.SessionExpired => "La sesión ha caducado. Vuelve a entrar.",
             _ => null,
         });
 
-        if (tokens is not null) _ = RevokeAsync(tokens);
+        var revoked = tokens is null ? Task.CompletedTask : RevokeAsync(tokens);
+        if (installsUpdate) _ = InstallUpdateAsync(revoked);
+    }
+
+    private async Task InstallUpdateAsync(Task revoked)
+    {
+        await Task.WhenAny(revoked, Task.Delay(RevokeLimit));
+        // Someone quick may have started the next shift; the update then waits for that one to end.
+        if (Current is WorkspaceViewModel) return;
+        if (!_updates.InstallAndRestart() && Current is LoginViewModel) ShowPinLogin();
     }
 
     /// <summary>Revokes the shift's refresh token so it cannot be replayed from this machine. Off

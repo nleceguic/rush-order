@@ -9,7 +9,7 @@
 ![PostgreSQL 16](https://img.shields.io/badge/PostgreSQL-16-4169E1?logo=postgresql&logoColor=white)
 [![License: MIT](https://img.shields.io/badge/License-MIT-yellow.svg)](LICENSE)
 
-Rush Order targets independent restaurants that need one system covering three audiences at once: the **diner** ordering from their table via a PWA, **waitstaff and kitchen** running the floor from a Windows desktop app, and the **owner/manager** who needs occupancy, demand and revenue visibility without a separate BI tool. The backend is a Clean Architecture + CQRS system (.NET 10, MediatR, EF Core + Dapper) with tenant isolation enforced at the PostgreSQL row level — not only in application code — because it's built to host more than one restaurant.
+Rush Order targets independent restaurants that need one system covering three audiences at once: the **diner** ordering from their table via a PWA, **waitstaff and kitchen** running the floor from a desktop app for Windows and Linux, and the **owner/manager** who needs occupancy, demand and revenue visibility without a separate BI tool. The backend is a Clean Architecture + CQRS system (.NET 10, MediatR, EF Core + Dapper) with tenant isolation enforced at the PostgreSQL row level — not only in application code — because it's built to host more than one restaurant.
 
 ## Screenshots
 
@@ -40,15 +40,16 @@ The demo dishes show a placeholder instead of a photo: the seed points them at l
 - Installable PWA: Workbox runtime caching (menu API, product images, fonts), custom install-prompt banner
 - i18n-ready (i18next)
 
-### Desktop app — waitstaff & kitchen (WinForms, Windows only)
-- Dashboard with KPI widgets and a live alerts feed
-- Interactive floor plan (zoom/pan/drag tables)
-- Orders Kanban with real-time SignalR updates and a payment dialog
-- Kitchen Display System (KDS) as a dedicated secondary-screen view
-- Menu/product management
-- Demand forecasting and an "AI panel" (today's forecast, suggestion of the day, average kitchen ETA)
-- Offline mode: local SQLite queue with a dedicated conflict-resolution dialog on reconnect
-- Excel/PDF export, printer configuration
+### Desktop app — waitstaff & kitchen (Avalonia, Windows and Linux)
+- Each machine is paired once as a restaurant terminal; staff then start their shift with a four-digit PIN and see the screens their role needs
+- Inicio: today's sales, active orders, occupancy and average ticket, orders in progress, today's forecast against what has sold, what needs attention, upcoming reservations and kitchen pace
+- Floor plan by zone with live table states; owners and managers move, resize and reshape tables
+- Orders board fed over SignalR: new orders from the floor, cancelling with a reason, and charging a table's bill in cash or by card, whole, in equal shares or by dish, with a tip
+- Kitchen display on the whole screen: stations, waiting colours, dishes struck off on the terminal, recalling the last ticket, a sound for new orders and bump-bar keys
+- Menu management: categories, availability and stock edited inline during service, and a dish editor with the 14 EU allergens, a photo and options
+- Offline queue: orders and status changes made without a network are kept in SQLite and sent in order when it comes back, with a dialog for conflicts
+- ESC/POS kitchen tickets and simplified invoices through the system printer, CUPS or a network printer on port 9100, or a PDF when there is no printer
+- Installers for both systems; a new version downloads in the background and installs when a shift ends, never during one
 
 ### Platform / backend
 - Real multi-tenancy: tenant resolved from the JWT, enforced twice — EF Core global query filters *and* PostgreSQL Row-Level Security as a second, database-level layer
@@ -73,7 +74,9 @@ rush-order/
 │   │   └── RushOrder.API/             # ASP.NET Core Controllers, middleware, Swagger
 │   └── tests/                         # Domain.Tests, Application.Tests, API.IntegrationTests
 ├── desktop/
-│   └── src/RushOrder.Desktop(.Core)/  # WinForms app + shared SignalR client
+│   ├── src/RushOrder.Desktop.Avalonia/  # Views, view models and styles
+│   ├── src/RushOrder.Desktop.Core/      # API and SignalR clients, offline queue, printing
+│   └── pack.sh                          # Builds the installer for the current system
 ├── pwa/                                # Vite + React 18 + TypeScript
 ├── infrastructure/
 │   ├── docker/                        # Local dev docker-compose (Postgres, Redis, pgAdmin, MailHog)
@@ -86,7 +89,7 @@ rush-order/
 ```mermaid
 flowchart TD
     PWA["Customer PWA<br/>React + Vite"]
-    Desktop["Desktop app<br/>WinForms — waitstaff & kitchen"]
+    Desktop["Desktop app<br/>Avalonia — waitstaff & kitchen"]
 
     subgraph API_HOST["RushOrder.API — ASP.NET Core"]
         Controllers["Controllers (15)"]
@@ -165,9 +168,9 @@ flowchart TD
 | PWA | vite-plugin-pwa / Workbox |
 | i18n | i18next |
 | Frontend testing | Vitest + Testing Library (unit), Playwright + axe-core (E2E, Chromium and WebKit), Lighthouse CI |
-| Desktop | WinForms, .NET 10 (`net10.0-windows`) |
-| Desktop charts/export | LiveCharts2, ClosedXML, QuestPDF |
+| Desktop | Avalonia 12 and CommunityToolkit.Mvvm on .NET 10, for Windows and Linux |
 | Desktop offline storage | SQLite (`Microsoft.Data.Sqlite`) |
+| Desktop installers and updates | Velopack (Setup.exe and AppImage, from GitHub Releases) |
 | Containers | Docker, Docker Compose (dev + prod) |
 | IaC | Terraform — Azure (App Service, PostgreSQL, Redis, Key Vault, Service Bus, Static Web Apps, Storage, Monitor) |
 | CI/CD | GitHub Actions (build/test/coverage gate, lint/typecheck, Lighthouse CI, Trivy image scan, OWASP ZAP DAST) |
@@ -181,7 +184,6 @@ flowchart TD
 | .NET SDK | 10.0 (pinned in `global.json`) | backend, desktop, tests |
 | Node.js | 20 LTS | PWA |
 | Docker + Docker Compose | 24+ / 2.x | PostgreSQL, Redis |
-| Windows | — | desktop app only |
 
 ```bash
 git clone https://github.com/nleceguic/rush-order.git
@@ -233,14 +235,23 @@ npm run dev
 
 Open http://localhost:5173 to see the demo restaurant's public menu.
 
-### 4. Desktop app (Windows only)
+### 4. Desktop app
+
+The desktop app runs on Windows 10 and 11 and on 64-bit Linux desktops. From source:
 
 ```bash
-cd desktop/src/RushOrder.Desktop
-dotnet run
+dotnet run --project desktop/src/RushOrder.Desktop.Avalonia
 ```
 
-The backend base URL (`http://localhost:5143`) is hardcoded — there's no config file. Log in with any seeded account above.
+It talks to the API at `ApiBaseUrl` in `appsettings.json`, next to the executable (`http://localhost:5143` by default). An environment variable (`RUSHORDER_ApiBaseUrl`) or the command line (`--ApiBaseUrl https://…`) overrides it.
+
+On first start the app asks to pair the machine as a terminal: sign in with the owner or manager account above and give the terminal a name. After that each person starts their shift with their PIN; every seeded staff member uses `1234`. The pairing, the offline queue and the logs live in `%LOCALAPPDATA%\RushOrder` on Windows and `~/.local/share/RushOrder` on Linux.
+
+**Installing it.** Each GitHub Release carries `RushOrderDesktop-win-Setup.exe` and `RushOrderDesktop.AppImage`. Both include the .NET runtime. Setup.exe installs for the current user without asking for administrator rights; on Linux, make the AppImage executable and run it. It also needs ICU, libICE, libSM and fontconfig, which every common desktop distribution already has (on Ubuntu, `libicu74 libice6 libsm6 libfontconfig1`). Where FUSE is not available, as in a container, set `APPIMAGE_EXTRACT_AND_RUN=1`.
+
+**Updates.** When it starts, an installed copy looks for a newer release on GitHub and downloads it in the background. It installs it and reopens when a shift ends, whether someone closes it or it closes for inactivity, so it never restarts in the middle of service. A copy run from source does not update itself.
+
+**Releasing.** `desktop/pack.sh 1.2.3` builds the installer for the system it runs on in `desktop/releases/`. Pushing a tag such as `v1.2.3` builds both on GitHub Actions and attaches them to a draft release; installed copies only see the new version once I publish that draft.
 
 > I ran steps 1–3 against this repository; the screenshots above come from that run.
 
@@ -287,7 +298,7 @@ dotnet test rush-order.sln -c Release --filter "FullyQualifiedName!~IntegrationT
 dotnet test rush-order.sln -c Release
 ```
 
-On my machine `Domain.Tests` passes 84/84 and `Application.Tests` 84/84 (xUnit, FluentAssertions, Bogus fakers). `RushOrder.Desktop.Tests` passes 5/5 and `RushOrder.Desktop.Avalonia.Tests` 27/27. With Docker running, `API.IntegrationTests` passes 62/62, including the anonymous QR order flow run as the restricted `rushorder_app` role so Row-Level Security applies.
+On my machine `Domain.Tests` passes 178/178 and `Application.Tests` 205/205 (xUnit, FluentAssertions, Bogus fakers). `RushOrder.Desktop.Avalonia.Tests` passes 328 tests on Windows and skips one that checks Linux file permissions; CI runs it on Windows and Linux. With Docker running, `API.IntegrationTests` passes 62/62, including the anonymous QR order flow run as the restricted `rushorder_app` role so Row-Level Security applies.
 
 ```bash
 # PWA — unit tests (Vitest + Testing Library)

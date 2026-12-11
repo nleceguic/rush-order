@@ -6,6 +6,7 @@ using Microsoft.Extensions.Options;
 using RushOrder.Desktop.Avalonia.Audio;
 using RushOrder.Desktop.Avalonia.Navigation;
 using RushOrder.Desktop.Avalonia.Photos;
+using RushOrder.Desktop.Avalonia.Updates;
 using RushOrder.Desktop.Avalonia.ViewModels.Home;
 using RushOrder.Desktop.Avalonia.ViewModels.Kitchen;
 using RushOrder.Desktop.Avalonia.ViewModels.Menu;
@@ -122,6 +123,11 @@ internal static class AppHost
         services.AddScoped(sp => new PhotoLoader(
             sp.GetRequiredService<IHttpClientFactory>().CreateClient(PhotoLoader.HttpClientName),
             sp.GetRequiredService<ILogger<PhotoLoader>>()));
+
+        services.AddOptions<UpdateOptions>().Bind(configuration.GetSection(UpdateOptions.SectionName));
+        services.AddSingleton<IAppUpdater, VelopackUpdater>();
+        services.AddSingleton<UpdateService>();
+        services.AddHostedService(sp => sp.GetRequiredService<UpdateService>());
 
         services.AddSingleton<StruckDishes>();
         services.AddSingleton<INotificationSound, NotificationSound>();

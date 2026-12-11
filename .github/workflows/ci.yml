@@ -34,8 +34,7 @@ jobs:
           key: nuget-${{ runner.os }}-${{ hashFiles('**/*.csproj', 'Directory.Packages.props') }}
           restore-keys: nuget-${{ runner.os }}-
 
-      # The backend solution filter covers the API and its tests; the Avalonia desktop
-      # app has its own job, and the legacy WinForms app targets Windows only.
+      # The backend solution filter covers the API and its tests; the desktop app has its own job.
       - name: Restore
         run: dotnet restore rush-order.backend.slnf
 
@@ -93,10 +92,14 @@ jobs:
           path: coverage/**/*.trx
           retention-days: 14
 
-  # ─── JOB 1b: Desktop (Avalonia, built and tested on Linux) ────────────────
+  # ─── JOB 1b: Desktop (Avalonia, on both systems it ships for) ─────────────
   desktop-ci:
-    name: Desktop CI (Avalonia)
-    runs-on: ubuntu-latest
+    name: Desktop CI (${{ matrix.os }})
+    runs-on: ${{ matrix.os }}
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [windows-latest, ubuntu-latest]
     steps:
       - uses: actions/checkout@v7
 
@@ -124,7 +127,7 @@ jobs:
         if: failure()
         uses: actions/upload-artifact@v7
         with:
-          name: desktop-capture-diffs
+          name: desktop-capture-diffs-${{ matrix.os }}
           path: desktop/tests/RushOrder.Desktop.Avalonia.Tests/bin/Release/net10.0/captures/
           if-no-files-found: ignore
 
@@ -421,16 +424,10 @@ jobs:
           key: nuget-${{ runner.os }}-${{ hashFiles('**/*.csproj', 'Directory.Packages.props') }}
           restore-keys: nuget-${{ runner.os }}-
 
-      # EnableWindowsTargeting lets Linux evaluate the Windows-only desktop projects so their
-      # packages are audited too. `dotnet list package` evaluates them again, so both steps need it.
       - name: Restore
         run: dotnet restore rush-order.sln
-        env:
-          EnableWindowsTargeting: true
 
       - name: Check vulnerable NuGet packages
-        env:
-          EnableWindowsTargeting: true
         run: |
           dotnet list rush-order.sln package --vulnerable --include-transitive 2>&1 | tee vulnerable.txt
           if grep -qi "has the following vulnerable packages" vulnerable.txt; then

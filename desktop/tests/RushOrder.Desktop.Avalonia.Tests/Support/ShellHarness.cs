@@ -1,5 +1,7 @@
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
+using Microsoft.Extensions.Hosting;
+using RushOrder.Desktop.Avalonia.Updates;
 using RushOrder.Desktop.Avalonia.ViewModels.Access;
 using RushOrder.Desktop.Avalonia.ViewModels.Shell;
 using RushOrder.Desktop.Core;
@@ -22,7 +24,10 @@ public sealed class ShellHarness : IDisposable
     public DemoTerminal Demo { get; }
     public ManualTimeProvider Time { get; } = new(TestServices.Now);
     public InMemoryCredentialStore Store { get; } = new();
+    public FakeUpdater Updater { get; } = new();
+    public FakeLifetime Lifetime { get; } = new();
     public ShellViewModel Shell { get; }
+    public UpdateService Updates => _provider.GetRequiredService<UpdateService>();
     public IServiceProvider Services => _provider;
     public SessionState Session => _provider.GetRequiredService<SessionState>();
     public RealtimeService Realtime => _provider.GetRequiredService<RealtimeService>();
@@ -49,6 +54,8 @@ public sealed class ShellHarness : IDisposable
         services.AddSingleton<ITerminalCredentialStore>(Store);
         services.ConfigureHttpClientDefaults(b => b.ConfigurePrimaryHttpMessageHandler(() => Api));
         services.AddDesktopUi(configuration);
+        services.AddSingleton<IAppUpdater>(Updater);
+        services.AddSingleton<IHostApplicationLifetime>(Lifetime);
         _provider = services.BuildServiceProvider(new ServiceProviderOptions { ValidateScopes = true });
 
         Shell = _provider.GetRequiredService<ShellViewModel>();

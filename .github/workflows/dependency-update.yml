@@ -15,10 +15,6 @@ jobs:
   check-dotnet:
     name: .NET Outdated Packages
     runs-on: ubuntu-latest
-    # The desktop projects target Windows. Set for the whole job because `dotnet list package`
-    # evaluates the projects again and fails on Linux without it.
-    env:
-      EnableWindowsTargeting: true
     steps:
       - uses: actions/checkout@v7
 

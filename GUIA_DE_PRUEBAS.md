@@ -1,7 +1,7 @@
 # Guía de pruebas — Rush Order (de 0 a 100)
 
 Guía paso a paso para levantar y probar el proyecto completo: infraestructura, backend
-(.NET 10), PWA de cliente (React), app de escritorio (WinForms), y toda la batería de tests
+(.NET 10), PWA de cliente (React), app de escritorio (Avalonia, Windows y Linux), y toda la batería de tests
 automatizados. Está escrita a partir del estado real del código a día de hoy — incluye una
 sección de **problemas conocidos** al final con los huecos reales que existen entre módulos,
 para que no pierdas tiempo pensando que algo que falla es culpa tuya.
@@ -13,13 +13,12 @@ para que no pierdas tiempo pensando que algo que falla es culpa tuya.
 | Herramienta | Versión | Para qué |
 |---|---|---|
 | .NET SDK | 10.0 | Backend, desktop, tests |
-| .NET Runtime (Desktop) | 8.0 | Ejecutar la app Avalonia y sus tests, que aún apuntan a `net8.0-windows` |
 | Node.js | 20 LTS | PWA, E2E |
 | npm | 10+ | PWA, E2E |
 | Docker + Docker Compose | 24+ / 2.x | Postgres, Redis, pgAdmin, MailHog, integration tests |
 | Git | — | — |
 | k6 | opcional | Load testing (`load-testing/`) |
-| Visual Studio 2026 o `dotnet` CLI | — | Compilar/depurar la app de escritorio (WinForms, requiere Windows) |
+| Visual Studio 2026, Rider o `dotnet` CLI | — | Compilar y depurar la app de escritorio (Windows o Linux) |
 
 Herramienta de EF Core (para migraciones manuales, normalmente no hace falta — ver §2):
 
@@ -177,24 +176,44 @@ Abre http://localhost:5173 — esto carga la ruta `/` (`MenuPage`, el menú de f
 
 ---
 
-## 4. App de escritorio (WinForms — requiere Windows)
+## 4. App de escritorio (Avalonia — Windows y Linux)
 
 ```bash
-cd desktop/src/RushOrder.Desktop
-dotnet run
+dotnet run --project desktop/src/RushOrder.Desktop.Avalonia
 ```
 
-O ábrela en Visual Studio (`rush-order.sln`, proyecto `RushOrder.Desktop`) y F5.
+Apunta a `ApiBaseUrl` de `appsettings.json` (`http://localhost:5143`). Para otra API:
+`RUSHORDER_ApiBaseUrl=http://localhost:5144` o `--ApiBaseUrl http://localhost:5144`.
 
-No tiene archivo de configuración — apunta a `http://localhost:5143` (hardcodeado en los
-servicios de datos), así que el backend debe estar corriendo ahí antes de abrir el escritorio.
+1. **Emparejar.** La primera vez pide emparejar el equipo como terminal: entra con
+   `owner@demo.com` / `Demo1234!` y ponle un nombre.
+2. **Turno.** Elige a una persona y escribe su PIN (`1234` para todo el personal del seed).
+   Propietario y encargado van a **Inicio**, el camarero a **Mesas** y cocina a **Cocina** a
+   pantalla completa.
+3. Recorrido: **Inicio** → **Mesas** (plano, modo edición) → **Pedidos** (tablero y cobro) →
+   **Cocina** → **Carta** → **Ajustes** (terminal, impresoras, datos fiscales y partidas).
 
-Inicia sesión con cualquiera de las credenciales sembradas de la tabla de §2 (usa
-`owner@demo.com` para ver todo, incluida la sección de administración/facturación si la hay).
+Los datos del terminal (emparejamiento, cola sin conexión, registros) están en
+`%LOCALAPPDATA%\RushOrder` o `~/.local/share/RushOrder`. Con `RUSHORDER_DataDirectory` se usa
+otra carpeta, útil para probar sin tocar la de siempre.
 
-Recorrido de pantallas a probar: **Dashboard** → **Mesas** (plano interactivo) → **Pedidos**
-(kanban) → **Cocina** (KDS, pantalla secundaria) → **Menú** (gestión de productos) →
-**Estadísticas** → **Previsión** (pronóstico de demanda, nuevo) → **Panel IA** (nuevo).
+### 4.1 Instalador y actualizaciones
+
+`desktop/pack.sh 0.9.0 /tmp/feed` genera en `/tmp/feed` el instalador del sistema en el que se
+ejecuta (`RushOrderDesktop-win-Setup.exe` o `RushOrderDesktop.AppImage`). En Linux necesita
+`squashfs-tools` y `zstd`.
+
+Para probar una actualización sin publicar nada:
+
+1. `desktop/pack.sh 0.9.0 feed` e instala `feed/RushOrderDesktop-win-Setup.exe`.
+2. `desktop/pack.sh 0.9.1 feed` (misma carpeta).
+3. Abre la app instalada con `RUSHORDER_Updates__Source` apuntando a la carpeta `feed`.
+   El registro dice "Version 0.9.1 is ready and will be installed when the shift ends".
+4. Empieza un turno: la app sigue en la 0.9.0. Cierra el turno (o espera a que se cierre por
+   inactividad): se cierra, instala la 0.9.1 y vuelve a abrirse con el terminal emparejado.
+
+Para desinstalar en Windows: *Configuración → Aplicaciones → Rush Order*. Desinstalar no borra
+la carpeta de datos del terminal.
 
 ---
 
@@ -216,7 +235,7 @@ dotnet test
 
 Esto levanta contenedores Postgres/Redis efímeros por sesión de test (Testcontainers) y los
 resetea entre tests con Respawn — no toca tu Postgres de desarrollo del §1. **Actualmente esto
-no funciona así en la práctica — ver §7.8.**
+no funciona así en la práctica — ver §7.7.**
 
 ### 5.3 PWA — unitarios (Vitest)
 
@@ -227,7 +246,7 @@ npm run test:ci
 
 ### 5.4 E2E (Playwright)
 
-Hay dos suites (ver nota en §7.4 sobre por qué hay dos):
+Hay dos suites (ver nota en §7.3 sobre por qué hay dos):
 
 ```bash
 # Suite principal
@@ -277,66 +296,20 @@ el backend o vas a medir el limitador, no la capacidad real de la app.
 7. Espera ~30s tras marcar el pedido como servido (desde el escritorio, ver 6.2) para que
    aparezca el `RatingSheet` y valóralo.
 
-### 6.2 Flujo de sala/cocina (Desktop)
+### 6.2 Flujo de sala/cocina (escritorio)
 
-1. Inicia sesión como `waiter@demo.com` → **Pedidos** → deberías ver el pedido que acabas de
-   crear desde la PWA aparecer en la columna "Pendiente" en tiempo real (SignalR).
-2. Confírmalo, muévelo por el kanban (Confirmado → Preparando → Listo → Servido). Cada
-   transición debería reflejarse también en la pantalla de tracking de la PWA en tiempo real.
-3. Abre **Cocina** (KDS) en una segunda ventana — el mismo pedido debería aparecer ahí también.
-4. Vuelve a **Dashboard** — el widget de alertas debería reflejar cualquier anomalía activa
-   (pedidos pendientes hace tiempo, stock bajo, etc.).
+1. Empieza turno como **Miguel** (camarero) → **Pedidos** → el pedido que acabas de crear
+   desde la PWA aparece en **Nuevos** en tiempo real (SignalR).
+2. **Enviar a cocina**. En otro terminal, o en el mismo como **Lucía** (cocina), aparece en
+   **Cocina**; **Listo** lo pasa a "Listos para servir" en Pedidos y al seguimiento de la PWA.
+3. **Marcar servido** y **Cobrar**: la mesa pasa a "Por limpiar" en **Mesas**.
+4. Como propietario, **Inicio** muestra el pedido en "Pedidos en curso" y en los indicadores.
 
-### 6.3 Predicción de demanda y panel de IA
+### 6.3 Previsión de demanda
 
-1. **Previsión** → selecciona "Hoy". Con solo 5 pedidos de seed no vas a tener histórico de
-   4 semanas, así que espera ver **confianza baja (🔴)** en casi todo — es el comportamiento
-   correcto (fase cold-start), no un bug.
-2. El job `DemandForecastJob` solo corre automáticamente a las 06:00 UTC. Para ver datos sin
-   esperar a que sea esa hora, tendrías que insertar pedidos históricos de prueba tú mismo
-   (o simplemente verificar que la pantalla carga y no revienta con "sin datos").
-3. **Panel IA** → los 4 widgets deberían cargar: previsión de hoy (gráfico), sugerencia del
-   día, alertas de IA (reutiliza el mismo feed que el Dashboard), y ETA medio de cocina (vacío
-   hasta que haya pedidos completados con histórico de `order_status_history`).
-
-### 6.4 Recomendaciones — reglas manuales de maridaje
-
-Estas se gestionan solo por API (no hay pantalla de admin todavía):
-
-```bash
-curl -X POST http://localhost:5143/api/v1/recommendations/pairing-rules \
-  -H "Authorization: Bearer <token de owner/manager>" \
-  -H "Content-Type: application/json" \
-  -d '{"restaurantId":"<restaurantId>","sourceProductId":"<id croquetas>","targetProductId":"<id cerveza>"}'
-```
-
-Vuelve a abrir el detalle de "Croquetas" en la PWA → debería aparecer la cerveza como
-sugerencia con motivo "Perfecto con tu selección".
-
-### 6.5 Multi-tenancy / suscripciones / admin de plataforma
-
-Inicia sesión con `admin@rushorder.app` para el panel de administración de la plataforma
-(gestión de tenants, suscripciones). Prueba también el flujo de onboarding
-(`POST /api/v1/onboarding/register`) para crear un tenant/restaurante nuevo desde cero y
-confirmar el aislamiento multi-tenant (los datos de un tenant no deben verse desde otro).
-
-### 6.6 Backups y seguridad
-
-Los scripts de `scripts/backup-postgresql.sh` y `scripts/rotate-secrets.sh` son para
-staging/producción (Azure) — no hace falta correrlos en local. Repasa
-`docs/security/pentest-checklist.md` si quieres validar cabeceras de seguridad
-(`SecurityHeadersMiddleware`) con curl:
-
-```bash
-curl -I http://localhost:5143/api/v1/menu/public/<qrCode>
-```
-
-### 6.7 Insights semanales por email
-
-Solo corre los lunes a las 09:00 UTC. Para probarlo sin esperar, la forma más simple es
-comentar temporalmente la condición de día/hora en `WeeklyInsightsJob.ExecuteAsync` y
-reiniciar el backend — con `SendGrid:ApiKey` sin configurar, el envío se registra en el log
-pero no sale nada (recuerda revertir el cambio después).
+En **Inicio**, "Previsión de hoy" muestra lo previsto frente a lo vendido por hora. Con los
+pedidos del seed no hay cuatro semanas de histórico, así que verás solo lo vendido y el aviso de
+que aún no hay previsión: es lo esperado. El job `DemandForecastJob` corre a las 06:00 UTC.
 
 ---
 
@@ -363,33 +336,25 @@ puebla `ActivePromotions` consultando `IPromotionRepository.GetActiveByRestauran
 `useMenu.ts`/`usePromotions.ts` — se confirmó que el interceptor de axios ya desenvuelve
 `{ status, data }` correctamente y no hacía falta ningún cambio ahí.)
 
-### 7.3 `StatisticsDataService` (escritorio) siempre usa datos mock
-
-La pantalla **Estadísticas** del escritorio nunca llega a parsear la respuesta real de
-`/api/v1/analytics/*` — el propio código tiene un comentario admitiéndolo. Vas a ver siempre
-los mismos números de ejemplo ahí, sin importar qué pedidos hayas creado. **Previsión** y
-**Panel IA** (los módulos nuevos) sí parsean la respuesta real — compáralos si necesitas el
-patrón correcto.
-
-### 7.4 Dos suites de Playwright redundantes
+### 7.3 Dos suites de Playwright redundantes
 
 `e2e/` (raíz) y `pwa/tests/e2e/` tienen configuraciones de Playwright independientes que se
 solapan parcialmente. No se consolidaron — corre la que necesites según §5.4.
 
-### 7.5 Migraciones escritas a mano
+### 7.4 Migraciones escritas a mano
 
 `AddRecommendationsAndExperiments` y `AddDemandForecastingAndKitchenTracking` se escribieron
 sin poder ejecutar `dotnet ef migrations add` (ver nota en §2). Si el backend no arranca la
 primera vez por un error de migración, es el primer sitio a revisar — probablemente un tipo de
 columna o un nombre de índice mal escrito a mano.
 
-### 7.6 SignalR en vez de Web Push real para el aviso de mise en place
+### 7.5 SignalR en vez de Web Push real para el aviso de mise en place
 
 El aviso diario de las 08:00 ("hoy se espera vender...") no es una notificación push del
 navegador: no hay PWA de encargado (solo la de cliente). Llega como evento SignalR al escritorio,
 donde el encargado realmente trabaja, y se ve en el widget de alertas del Dashboard.
 
-### 7.7 Confianza baja por defecto en la previsión de demanda
+### 7.6 Confianza baja por defecto en la previsión de demanda
 
 No es un bug: con pocos pedidos históricos (recién sembrado el proyecto), la previsión de
 demanda va a mostrar confianza baja (🔴) en casi todos los productos, porque el algoritmo
@@ -397,7 +362,7 @@ necesita hasta 4 semanas de historial por franja horaria para tener confianza al
 pedidos de prueba repetidamente durante varios "días" (o edita `CreatedAt` directamente en la
 tabla `orders` vía SQL) si quieres ver confianza media/alta.
 
-### 7.8 `RushOrder.API.IntegrationTests` conecta a tu Postgres de desarrollo, no al contenedor
+### 7.7 `RushOrder.API.IntegrationTests` conecta a tu Postgres de desarrollo, no al contenedor
 
 `dotnet test` en `API.IntegrationTests` falla hoy con `"No tables found... Consider
 initializing the database and/or running migrations"` en cuanto tu Postgres de desarrollo del
@@ -421,7 +386,7 @@ cadena de conexión en `DependencyInjection.cs` a perezosa (leerla dentro del la
 `options.UseNpgsql(...)`, con acceso al `IConfiguration` inyectado en vez de una variable
 capturada). Ese cambio todavía no está aplicado.
 
-### 7.9 `pwa-installable.spec.ts` — el Service Worker no llegaba a registrarse contra el build de producción — **resuelto (2026-08-14)**
+### 7.8 `pwa-installable.spec.ts` — el Service Worker no llegaba a registrarse contra el build de producción — **resuelto (2026-08-14)**
 
 **Causa original y arreglo.** La página lanzaba un error de JavaScript no capturado que
 interrumpía la ejecución del bundle antes de que `registerSW()` (`pwa/src/app/main.tsx:24`)
@@ -481,7 +446,7 @@ Verificado con `npx playwright test --config=tests/e2e/playwright.config.ts
 pwa-installable.spec.ts --project=chromium` en 4 ejecuciones consecutivas: **3/3 en las
 cuatro**. No quedan issues pendientes en este spec.
 
-### 7.10 `api-health.spec.ts` — el contenedor `rushorder_api` sigue sin arrancar (`ECONNRESET`)
+### 7.9 `api-health.spec.ts` — el contenedor `rushorder_api` sigue sin arrancar (`ECONNRESET`)
 
 Verificado que el contenedor **sigue roto de la misma forma** que durante la consolidación de
 e2e (commit `3f49698`) — no se arregló en ningún otro punto de por medio. El contenedor
@@ -524,9 +489,9 @@ está aplicado.
 - [ ] Login con `owner@demo.com` devuelve un `accessToken`
 - [ ] PWA carga el menú demo (con el `QrCode` correcto, no el `restaurantId`)
 - [ ] Se puede completar un pedido de principio a fin desde la PWA
-- [ ] El pedido aparece en tiempo real en el Kanban del escritorio
+- [ ] El pedido aparece en tiempo real en Pedidos del escritorio
 - [ ] Cambiar el estado del pedido en el escritorio se refleja en el tracking de la PWA
 - [ ] `dotnet test` pasa en `Domain.Tests` y `Application.Tests`
 - [ ] `dotnet test` pasa en `API.IntegrationTests` (con Docker arriba)
 - [ ] `npm run test:ci` pasa en `pwa/`
-- [ ] Previsión de demanda y Panel IA cargan sin error en el escritorio
+- [ ] Inicio carga sus bloques sin error en el escritorio
