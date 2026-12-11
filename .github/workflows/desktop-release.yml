@@ -1,0 +1,99 @@
+name: Desktop Release
+
+# A version tag builds the installers and leaves them in a draft GitHub Release. Installed
+# copies see the new version only once the draft is published by hand.
+on:
+  push:
+    tags: ['v*']
+
+permissions:
+  contents: read
+
+concurrency:
+  group: desktop-release-${{ github.ref }}
+
+jobs:
+  package:
+    name: Package (${{ matrix.channel }})
+    runs-on: ${{ matrix.os }}
+    strategy:
+      matrix:
+        include:
+          - os: windows-latest
+            channel: win
+          - os: ubuntu-latest
+            channel: linux
+    defaults:
+      run:
+        shell: bash
+    steps:
+      - name: Read the version from the tag
+        run: |
+          if [[ ! "$GITHUB_REF_NAME" =~ ^v[0-9]+\.[0-9]+\.[0-9]+(-[0-9A-Za-z.-]+)?$ ]]; then
+            echo "::error::$GITHUB_REF_NAME is not a version tag such as v1.2.3 or v1.2.3-beta.1"
+            exit 1
+          fi
+          echo "VERSION=${GITHUB_REF_NAME#v}" >> "$GITHUB_ENV"
+
+      - uses: actions/checkout@v7
+
+      - name: Setup .NET 10
+        uses: actions/setup-dotnet@v6
+        with:
+          dotnet-version: '10.0.x'
+
+      - name: Test
+        run: dotnet test desktop/tests/RushOrder.Desktop.Avalonia.Tests -c Release
+
+      # With the previous version at hand, updating from it downloads only what changed. The
+      # first release has none.
+      - name: Download the previous version
+        continue-on-error: true
+        env:
+          VPK_TOKEN: ${{ github.token }}
+        run: |
+          dotnet tool restore
+          dotnet vpk download github --repoUrl "$GITHUB_SERVER_URL/$GITHUB_REPOSITORY" \
+            --channel ${{ matrix.channel }} --outputDir releases
+
+      - name: Package
+        run: bash desktop/pack.sh "$VERSION" releases
+
+      - uses: actions/upload-artifact@v7
+        with:
+          name: desktop-${{ matrix.channel }}
+          path: releases/
+          if-no-files-found: error
+          retention-days: 7
+
+  draft:
+    name: Draft release
+    needs: package
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@v7
+
+      - name: Setup .NET 10
+        uses: actions/setup-dotnet@v6
+        with:
+          dotnet-version: '10.0.x'
+
+      - uses: actions/download-artifact@v8
+        with:
+          pattern: desktop-*
+
+      # One system after the other, because the second adds its files to the first one's draft.
+      - name: Attach the packages to a draft release
+        env:
+          VPK_TOKEN: ${{ github.token }}
+        run: |
+          dotnet tool restore
+          prerelease=()
+          if [[ "$GITHUB_REF_NAME" == *-* ]]; then prerelease=(--pre); fi
+          for channel in win linux; do
+            dotnet vpk upload github --repoUrl "$GITHUB_SERVER_URL/$GITHUB_REPOSITORY" \
+              --channel "$channel" --outputDir "desktop-$channel" --tag "$GITHUB_REF_NAME" \
+              --releaseName "Rush Order ${GITHUB_REF_NAME#v}" --merge "${prerelease[@]}"
+          done
