@@ -70,6 +70,7 @@ public class ApiFactory : WebApplicationFactory<Program>, IAsyncLifetime
         // registering services, before ConfigureAppConfiguration callbacks are applied.
         builder.UseSetting("Database:ConnectionString", AppConnectionString);
         builder.UseSetting("Redis:ConnectionString",    _redis.GetConnectionString());
+        builder.UseSetting("Media:Path",                Path.Combine(Path.GetTempPath(), "rushorder-tests-media"));
         builder.UseSetting("DisableRateLimit",          "true");
         builder.UseSetting("Stripe:SecretKey",          "sk_test_dummy");
         builder.UseSetting("Stripe:PublishableKey",     "pk_test_dummy");

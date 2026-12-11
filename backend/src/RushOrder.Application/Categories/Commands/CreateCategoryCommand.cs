@@ -30,17 +30,20 @@ public sealed class CreateCategoryCommandHandler : IRequestHandler<CreateCategor
     private readonly ICategoryRepository _categoryRepository;
     private readonly IRestaurantRepository _restaurantRepository;
     private readonly IUnitOfWork _unitOfWork;
+    private readonly IMenuNotifier _notifier;
     private readonly ICurrentTenantService _tenantService;
 
     public CreateCategoryCommandHandler(
         ICategoryRepository categoryRepository,
         IRestaurantRepository restaurantRepository,
         IUnitOfWork unitOfWork,
-        ICurrentTenantService tenantService)
+        ICurrentTenantService tenantService,
+        IMenuNotifier notifier)
     {
         _categoryRepository = categoryRepository;
         _restaurantRepository = restaurantRepository;
         _unitOfWork = unitOfWork;
+        _notifier = notifier;
         _tenantService = tenantService;
     }
 
@@ -61,6 +64,7 @@ public sealed class CreateCategoryCommandHandler : IRequestHandler<CreateCategor
             request.SortOrder);
 
         await _categoryRepository.AddAsync(category, cancellationToken);
+        _notifier.MenuChanged(restaurant.Id);
         await _unitOfWork.SaveChangesAsync(cancellationToken);
 
         return category.Id;

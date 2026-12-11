@@ -28,10 +28,7 @@ public sealed class SearchProductsQueryHandler : IRequestHandler<SearchProductsQ
         var products = await _productRepository.SearchAsync(request.RestaurantId, request.SearchTerm, cancellationToken);
 
         return products
-            .Select(p => new ProductSummaryDto(
-                p.Id, p.CategoryId, p.Name, p.Description,
-                p.Price.Amount, p.Price.Currency,
-                p.ImageUrl, p.IsAvailable, p.SortOrder, p.PreparationMinutes))
+            .Select(ProductSummaryDto.From)
             .ToList();
     }
 }

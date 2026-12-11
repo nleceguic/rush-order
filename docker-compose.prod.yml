@@ -69,6 +69,8 @@ services:
       # Deben persistir o los refresh tokens se invalidan en cada restart.
       - api_keys:/app/keys
       - api_logs:/app/logs
+      # Fotos de los platos que sube el personal: solo existen aquí.
+      - api_media:/app/media
     ports:
       - "${API_PORT:-5143}:8080"
     depends_on:
@@ -104,3 +106,4 @@ volumes:
   redis_data:
   api_keys:
   api_logs:
+  api_media:

@@ -37,6 +37,7 @@ public sealed class CreateProductCommandHandler : IRequestHandler<CreateProductC
     private readonly ICategoryRepository _categoryRepository;
     private readonly IRestaurantRepository _restaurantRepository;
     private readonly IUnitOfWork _unitOfWork;
+    private readonly IMenuNotifier _notifier;
     private readonly ICurrentTenantService _tenantService;
 
     public CreateProductCommandHandler(
@@ -44,12 +45,14 @@ public sealed class CreateProductCommandHandler : IRequestHandler<CreateProductC
         ICategoryRepository categoryRepository,
         IRestaurantRepository restaurantRepository,
         IUnitOfWork unitOfWork,
-        ICurrentTenantService tenantService)
+        ICurrentTenantService tenantService,
+        IMenuNotifier notifier)
     {
         _productRepository = productRepository;
         _categoryRepository = categoryRepository;
         _restaurantRepository = restaurantRepository;
         _unitOfWork = unitOfWork;
+        _notifier = notifier;
         _tenantService = tenantService;
     }
 
@@ -86,6 +89,7 @@ public sealed class CreateProductCommandHandler : IRequestHandler<CreateProductC
                 product.AddTag(tag);
 
         await _productRepository.AddAsync(product, cancellationToken);
+        _notifier.MenuChanged(restaurant.Id);
         await _unitOfWork.SaveChangesAsync(cancellationToken);
 
         return product.Id;

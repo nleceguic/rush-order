@@ -11,6 +11,10 @@ interface MenuResponse {
 }
 
 const RETRY_MS = 5_000
+// A change reaches every phone in the dining room at once. Spreading the reads out keeps them from
+// arriving together, and several edits in a row cost each phone one read.
+const REFRESH_MIN_MS    = 500
+const REFRESH_SPREAD_MS = 1_500
 
 /** Marks a product available or sold out in every cached copy of this table's menu. */
 export function applyAvailability(
@@ -34,8 +38,8 @@ export function applyAvailability(
 }
 
 /**
- * Follows the restaurant's menu while the guest reads it, so a dish the kitchen sells out stops
- * being orderable at once instead of failing when the order is sent.
+ * Follows the restaurant's menu while the guest reads it: a dish the kitchen sells out stops being
+ * orderable at once instead of failing when the order is sent, and edits show without a reload.
  */
 export function useMenuAvailability(qrCode: string, enabled: boolean): void {
   const queryClient = useQueryClient()
@@ -46,6 +50,7 @@ export function useMenuAvailability(qrCode: string, enabled: boolean): void {
 
     let stopped = false
     let retry: ReturnType<typeof setTimeout> | undefined
+    let refresh: ReturnType<typeof setTimeout> | undefined
     let connection: HubConnection | undefined
 
     const connect = async () => {
@@ -65,6 +70,13 @@ export function useMenuAvailability(qrCode: string, enabled: boolean): void {
       hub.on('ProductAvailabilityChanged', (productId: unknown, isAvailable: unknown) => {
         if (typeof productId !== 'string' || typeof isAvailable !== 'boolean') return
         applyAvailability(queryClient, qrCode, productId, isAvailable)
+      })
+
+      hub.on('MenuChanged', () => {
+        refresh ??= setTimeout(() => {
+          refresh = undefined
+          void queryClient.invalidateQueries({ queryKey: ['menu', qrCode] })
+        }, REFRESH_MIN_MS + Math.random() * REFRESH_SPREAD_MS)
       })
 
       // Changes made while the connection was down never arrive, so read the menu again.
@@ -96,6 +108,7 @@ export function useMenuAvailability(qrCode: string, enabled: boolean): void {
       stopped = true
       window.removeEventListener('load', begin)
       clearTimeout(retry)
+      clearTimeout(refresh)
       void connection?.stop()
     }
   }, [enabled, hasSession, qrCode, queryClient])

@@ -1,0 +1,204 @@
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:controls="using:RushOrder.Desktop.Avalonia.Controls"
+             xmlns:vm="using:RushOrder.Desktop.Avalonia.ViewModels"
+             xmlns:menu="using:RushOrder.Desktop.Avalonia.ViewModels.Menu"
+             xmlns:views="using:RushOrder.Desktop.Avalonia.Views.Menu"
+             x:Class="RushOrder.Desktop.Avalonia.Views.Menu.ProductEditorPanel"
+             x:DataType="menu:ProductEditorViewModel">
+  <UserControl.Styles>
+    <Style Selector="CheckBox">
+      <Setter Property="MinHeight" Value="{StaticResource TouchMin}" />
+    </Style>
+    <Style Selector="TextBox">
+      <Setter Property="MinHeight" Value="{StaticResource TouchMin}" />
+      <Setter Property="MinWidth" Value="0" />
+    </Style>
+    <Style Selector="ItemsControl.choices">
+      <Setter Property="ItemsPanel">
+        <ItemsPanelTemplate>
+          <UniformGrid Columns="2" ColumnSpacing="12" />
+        </ItemsPanelTemplate>
+      </Setter>
+    </Style>
+  </UserControl.Styles>
+
+  <Border Background="{DynamicResource DarkSurfaceBrush}" BorderBrush="{DynamicResource DarkBorderSubtleBrush}"
+          BorderThickness="1" CornerRadius="{StaticResource RadiusLg}" ClipToBounds="True">
+    <Grid RowDefinitions="Auto,*,Auto">
+      <Border BorderBrush="{DynamicResource DarkBorderSubtleBrush}" BorderThickness="0,0,0,1" Padding="20,6,6,6">
+        <Grid ColumnDefinitions="*,Auto" ColumnSpacing="8">
+          <TextBlock x:Name="EditorTitle" Text="{Binding Title}" Classes="title" TextTrimming="CharacterEllipsis"
+                     VerticalAlignment="Center" />
+          <controls:IconButton Grid.Column="1" Icon="{StaticResource IconX}" AutomationProperties.Name="Cerrar el plato"
+                               Command="{Binding $parent[views:MenuView].((menu:MenuViewModel)DataContext).CloseEditorCommand}" />
+        </Grid>
+      </Border>
+
+      <!-- Loading and failure -->
+      <StackPanel Grid.Row="1" Spacing="8" Margin="24" VerticalAlignment="Center"
+                  IsVisible="{Binding State, Converter={x:Static vm:WidgetStateConverters.IsNotReady}}">
+        <TextBlock Text="{x:Static vm:WidgetMessages.Loading}" Classes="muted" HorizontalAlignment="Center"
+                   IsVisible="{Binding State, Converter={x:Static vm:WidgetStateConverters.IsLoading}}" />
+        <StackPanel Spacing="8" IsVisible="{Binding State, Converter={x:Static vm:WidgetStateConverters.IsFailure}}">
+          <TextBlock Text="{Binding ErrorMessage}" Classes="muted" TextAlignment="Center" TextWrapping="Wrap" />
+          <Button Content="Reintentar" HorizontalAlignment="Center" Command="{Binding RetryCommand}" />
+        </StackPanel>
+      </StackPanel>
+
+      <ScrollViewer Grid.Row="1" HorizontalScrollBarVisibility="Disabled"
+                    IsVisible="{Binding State, Converter={x:Static vm:WidgetStateConverters.IsReady}}">
+        <StackPanel Margin="20,16" Spacing="20" IsEnabled="{Binding !IsSaving}">
+
+          <StackPanel Spacing="8">
+            <TextBlock Text="Nombre" Classes="field-label" />
+            <TextBox x:Name="NameBox" Text="{Binding Name}" MaxLength="{x:Static menu:ProductEditorViewModel.MaxName}"
+                     AutomationProperties.Name="Nombre del plato" />
+          </StackPanel>
+
+          <StackPanel Spacing="8">
+            <TextBlock Text="Descripción" Classes="field-label" />
+            <TextBox x:Name="DescriptionBox" Text="{Binding Description}" TextWrapping="Wrap" AcceptsReturn="True" MinHeight="88"
+                     MaxLength="{x:Static menu:ProductEditorViewModel.MaxDescription}" VerticalContentAlignment="Top" Padding="14,10"
+                     AutomationProperties.Name="Descripción" />
+          </StackPanel>
+
+          <Grid ColumnDefinitions="120,*" ColumnSpacing="12">
+            <StackPanel Spacing="8">
+              <TextBlock Text="Precio (€)" Classes="field-label" />
+              <TextBox x:Name="PriceBox" Text="{Binding PriceText}" PlaceholderText="0,00" MaxLength="10"
+                       AutomationProperties.Name="Precio en euros" />
+            </StackPanel>
+            <StackPanel Grid.Column="1" Spacing="8">
+              <TextBlock Text="Categoría" Classes="field-label" />
+              <ComboBox x:Name="CategoryBox" ItemsSource="{Binding Categories}" SelectedItem="{Binding SelectedCategory}"
+                        PlaceholderText="Elige una" HorizontalAlignment="Stretch" MinHeight="44"
+                        AutomationProperties.Name="Categoría" />
+            </StackPanel>
+          </Grid>
+
+          <StackPanel Spacing="8">
+            <TextBlock Text="Foto" Classes="field-label" />
+            <Border Height="180" CornerRadius="{StaticResource RadiusMd}" ClipToBounds="True"
+                    Background="{DynamicResource DarkSurfaceHoverBrush}">
+              <Panel>
+                <TextBlock Text="Sin foto" Classes="muted" HorizontalAlignment="Center" VerticalAlignment="Center"
+                           IsVisible="{Binding !HasPhoto}" />
+                <Image Source="{Binding Photo}" Stretch="UniformToFill" HorizontalAlignment="Center" VerticalAlignment="Center" />
+              </Panel>
+            </Border>
+            <StackPanel Orientation="Horizontal" Spacing="8">
+              <Button x:Name="PickPhotoButton" Content="Elegir foto…" Click="OnPickPhoto" />
+              <Button Classes="ghost" Content="Quitar foto" Command="{Binding RemovePhotoCommand}" IsVisible="{Binding HasPhoto}" />
+            </StackPanel>
+            <TextBlock Text="JPG, PNG o WebP, hasta 5 MB." Classes="helper" />
+            <TextBlock Text="{Binding PhotoError}" Foreground="{DynamicResource StateLateFgBrush}" TextWrapping="Wrap"
+                       IsVisible="{Binding PhotoError, Converter={x:Static ObjectConverters.IsNotNull}}" />
+          </StackPanel>
+
+          <StackPanel Spacing="4">
+            <TextBlock Text="Etiquetas" Classes="field-label" />
+            <ItemsControl x:Name="TagChoices" Classes="choices" ItemsSource="{Binding Tags}">
+              <ItemsControl.ItemTemplate>
+                <DataTemplate x:DataType="menu:CheckChoice">
+                  <CheckBox Content="{Binding Label}" IsChecked="{Binding IsChecked}" />
+                </DataTemplate>
+              </ItemsControl.ItemTemplate>
+            </ItemsControl>
+          </StackPanel>
+
+          <StackPanel Spacing="4">
+            <TextBlock Text="Alérgenos" Classes="field-label" />
+            <TextBlock Text="Los 14 de declaración obligatoria en la UE. Marca los que lleva." Classes="helper" TextWrapping="Wrap" />
+            <ItemsControl x:Name="AllergenChoices" Classes="choices" ItemsSource="{Binding Allergens}">
+              <ItemsControl.ItemTemplate>
+                <DataTemplate x:DataType="menu:CheckChoice">
+                  <CheckBox Content="{Binding Label}" IsChecked="{Binding IsChecked}" />
+                </DataTemplate>
+              </ItemsControl.ItemTemplate>
+            </ItemsControl>
+          </StackPanel>
+
+          <StackPanel Spacing="12">
+            <TextBlock Text="Opciones" Classes="field-label" />
+            <TextBlock Text="Lo que el cliente elige al pedir: tamaño, punto, extras…" Classes="helper" TextWrapping="Wrap" />
+            <ItemsControl x:Name="OptionGroups" ItemsSource="{Binding Groups}">
+              <ItemsControl.ItemsPanel>
+                <ItemsPanelTemplate>
+                  <StackPanel Spacing="12" />
+                </ItemsPanelTemplate>
+              </ItemsControl.ItemsPanel>
+              <ItemsControl.ItemTemplate>
+                <DataTemplate x:DataType="menu:OptionGroupEditViewModel">
+                  <Border BorderBrush="{DynamicResource DarkBorderBrush}" BorderThickness="1"
+                          CornerRadius="{StaticResource RadiusMd}" Padding="12">
+                    <StackPanel Spacing="8">
+                      <Grid ColumnDefinitions="*,Auto" ColumnSpacing="4">
+                        <TextBox Text="{Binding Name}" MaxLength="80" PlaceholderText="Grupo: Tamaño, Extras…"
+                                 AutomationProperties.Name="Nombre del grupo" />
+                        <controls:IconButton Grid.Column="1" Icon="{StaticResource IconX}" Command="{Binding RemoveCommand}"
+                                             AutomationProperties.Name="Quitar grupo" />
+                      </Grid>
+                      <CheckBox Content="Obligatorio" IsChecked="{Binding IsRequired}" />
+                      <CheckBox Content="Se pueden elegir varias" IsChecked="{Binding IsMultiple}" />
+                      <StackPanel Orientation="Horizontal" Spacing="8" IsVisible="{Binding IsMultiple}">
+                        <TextBlock Text="Como mucho" VerticalAlignment="Center" />
+                        <TextBox Text="{Binding MaxText}" Width="64" MaxLength="2" PlaceholderText="—"
+                                 AutomationProperties.Name="Cuántas se pueden elegir como mucho" />
+                      </StackPanel>
+                      <Grid ColumnDefinitions="*,84,32,44" ColumnSpacing="8">
+                        <TextBlock Text="Opción" Classes="helper" />
+                        <TextBlock Grid.Column="1" Text="Suma (€)" Classes="helper" />
+                        <TextBlock Grid.Column="2" Grid.ColumnSpan="2" Text="A la venta" Classes="helper" />
+                      </Grid>
+                      <ItemsControl ItemsSource="{Binding Options}">
+                        <ItemsControl.ItemsPanel>
+                          <ItemsPanelTemplate>
+                            <StackPanel Spacing="8" />
+                          </ItemsPanelTemplate>
+                        </ItemsControl.ItemsPanel>
+                        <ItemsControl.ItemTemplate>
+                          <DataTemplate x:DataType="menu:OptionEditViewModel">
+                            <Grid ColumnDefinitions="*,84,32,44" ColumnSpacing="8">
+                              <TextBox Text="{Binding Name}" MaxLength="80" AutomationProperties.Name="Nombre de la opción" />
+                              <TextBox Grid.Column="1" Text="{Binding SupplementText}" MaxLength="8"
+                                       AutomationProperties.Name="Suplemento en euros" />
+                              <CheckBox Grid.Column="2" IsChecked="{Binding IsAvailable}" MinWidth="0"
+                                        AutomationProperties.Name="A la venta" />
+                              <controls:IconButton Grid.Column="3" Icon="{StaticResource IconX}" Command="{Binding RemoveCommand}"
+                                                   AutomationProperties.Name="Quitar opción" />
+                            </Grid>
+                          </DataTemplate>
+                        </ItemsControl.ItemTemplate>
+                      </ItemsControl>
+                      <Button Content="Añadir opción" Command="{Binding AddOptionCommand}" HorizontalAlignment="Left" />
+                    </StackPanel>
+                  </Border>
+                </DataTemplate>
+              </ItemsControl.ItemTemplate>
+            </ItemsControl>
+            <Button x:Name="AddGroupButton" Content="Añadir grupo de opciones" Command="{Binding AddGroupCommand}"
+                    HorizontalAlignment="Left" />
+          </StackPanel>
+
+          <StackPanel Orientation="Horizontal" Spacing="8" IsVisible="{Binding IsExisting}">
+            <Button x:Name="DuplicateButton" Content="Duplicar"
+                    Command="{Binding $parent[views:MenuView].((menu:MenuViewModel)DataContext).DuplicateProductCommand}" />
+            <Button x:Name="DeleteButton" Classes="danger" Content="Eliminar plato"
+                    Command="{Binding $parent[views:MenuView].((menu:MenuViewModel)DataContext).DeleteProductCommand}" />
+          </StackPanel>
+        </StackPanel>
+      </ScrollViewer>
+
+      <Border Grid.Row="2" BorderBrush="{DynamicResource DarkBorderSubtleBrush}" BorderThickness="0,1,0,0" Padding="20,12"
+              IsVisible="{Binding State, Converter={x:Static vm:WidgetStateConverters.IsReady}}">
+        <StackPanel Spacing="8">
+          <TextBlock x:Name="EditorError" Text="{Binding Error}" Foreground="{DynamicResource StateLateFgBrush}" TextWrapping="Wrap"
+                     IsVisible="{Binding Error, Converter={x:Static ObjectConverters.IsNotNull}}" />
+          <Button x:Name="SaveButton" Classes="primary" Height="56" Content="Guardar plato" Command="{Binding SaveCommand}"
+                  HorizontalAlignment="Stretch" HorizontalContentAlignment="Center" />
+        </StackPanel>
+      </Border>
+    </Grid>
+  </Border>
+</UserControl>
