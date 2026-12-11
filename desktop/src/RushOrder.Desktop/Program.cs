@@ -2,14 +2,14 @@ using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Hosting;
 using QuestPDF.Infrastructure;
 using RushOrder.Desktop.Data;
-using RushOrder.Desktop.Forms;
+using RushOrder.Desktop.Views.Shell;
 using RushOrder.Desktop.Navigation;
-using RushOrder.Desktop.Notifications;
+using RushOrder.Desktop.Controls;
 using RushOrder.Desktop.Services;
 using RushOrder.Desktop.State;
-using RushOrder.Desktop.Theme;
+using RushOrder.Desktop.Styles;
 using RushOrder.Desktop.Views.Dashboard;
-using RushOrder.Desktop.Views.FloorPlan;
+using RushOrder.Desktop.Views.Tables;
 using RushOrder.Desktop.Views.Kitchen;
 using RushOrder.Desktop.Views.Menu;
 using RushOrder.Desktop.Views.Orders;
@@ -101,8 +101,8 @@ static class Program
                     services.AddTransient<KitchenDisplayView>();
                     services.AddTransient<MenuManagementControl>();
                     services.AddTransient<StatisticsView>();
-                    services.AddTransient<Views.Forecast.DemandForecastControl>();
-                    services.AddTransient<Views.AiDashboard.AiDashboardView>();
+                    services.AddTransient<Views.Statistics.Forecast.DemandForecastControl>();
+                    services.AddTransient<Views.Dashboard.AiDashboard.AiDashboardView>();
                 })
                 .Build();
 
