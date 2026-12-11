@@ -12,5 +12,7 @@ public interface IProductRepository : IRepository<Product>
     Task<IReadOnlyList<Product>> GetByCategoryAsync(Guid categoryId, bool onlyAvailable = false, CancellationToken cancellationToken = default);
     Task<IReadOnlyList<Product>> GetPagedByRestaurantAsync(Guid restaurantId, Guid? categoryId, bool? onlyAvailable, int pageNumber, int pageSize, CancellationToken cancellationToken = default);
     Task<int> CountByRestaurantAsync(Guid restaurantId, Guid? categoryId, bool? onlyAvailable, CancellationToken cancellationToken = default);
+    /// <summary>The menu category of each product; products that no longer exist are left out.</summary>
+    Task<IReadOnlyDictionary<Guid, Guid>> GetCategoryIdsAsync(IReadOnlyCollection<Guid> productIds, CancellationToken cancellationToken = default);
     Task<IReadOnlyList<Product>> SearchAsync(Guid restaurantId, string searchTerm, CancellationToken cancellationToken = default);
 }

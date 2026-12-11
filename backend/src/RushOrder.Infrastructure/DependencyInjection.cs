@@ -64,6 +64,7 @@ public static class DependencyInjection
         services.AddScoped<ITableServiceRequestRepository, TableServiceRequestRepository>();
         services.AddScoped<IOrderPushSubscriptionRepository, OrderPushSubscriptionRepository>();
         services.AddScoped<ITerminalRepository, TerminalRepository>();
+        services.AddScoped<IKitchenStationRepository, KitchenStationRepository>();
         services.AddScoped<IRestaurantRepository, RestaurantRepository>();
         services.AddScoped<IUserRepository, UserRepository>();
         services.AddScoped<ICategoryRepository, CategoryRepository>();
