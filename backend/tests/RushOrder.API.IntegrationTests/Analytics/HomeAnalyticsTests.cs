@@ -95,7 +95,7 @@ public sealed class HomeAnalyticsTests : IntegrationTestBase
 
         var board = await DataAsync(owner, "active-orders", restaurantId);
 
-        board.GetProperty("kitchenTargetMinutes").GetInt32().Should().Be(15);
+        board.GetProperty("kitchenTargetMinutes").GetInt32().Should().Be(18);
         var first = board.GetProperty("orders")[0];
         first.GetProperty("id").GetGuid().Should().Be(order.Id);
         first.GetProperty("tableName").GetString().Should().Be(order.TableName);
@@ -142,7 +142,7 @@ public sealed class HomeAnalyticsTests : IntegrationTestBase
         pace.GetProperty("readyToday").GetInt32().Should().Be(minutes.Count).And.BeGreaterThan(0);
         pace.GetProperty("averageMinutesToday").GetDecimal()
             .Should().BeApproximately(Math.Round(minutes.Average(), 1), 0.05m);
-        pace.GetProperty("targetMinutes").GetInt32().Should().Be(15);
+        pace.GetProperty("targetMinutes").GetInt32().Should().Be(18);
         pace.GetProperty("overTargetNow").GetInt32().Should().Be(0);
     }
 
