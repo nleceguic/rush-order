@@ -33,7 +33,8 @@ public sealed class QuestPdfReceiptService : IPdfReceiptService
                                 inner.Item().Text($"NIF: {issuer.TaxId}");
                                 inner.Item().Text(issuer.FiscalAddress);
                             }
-                            inner.Item().Text(data.RestaurantAddress).FontColor(Colors.Grey.Medium);
+                            if (data.RestaurantAddress != data.Ticket?.FiscalAddress)
+                                inner.Item().Text(data.RestaurantAddress).FontColor(Colors.Grey.Medium);
                             inner.Item().Text(data.RestaurantPhone).FontColor(Colors.Grey.Medium);
                             inner.Item().Text(data.RestaurantEmail).FontColor(Colors.Grey.Medium);
                         });
