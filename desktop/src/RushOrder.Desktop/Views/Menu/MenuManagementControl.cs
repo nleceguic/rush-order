@@ -1,8 +1,8 @@
 using RushOrder.Desktop.Models;
-using RushOrder.Desktop.Notifications;
+using RushOrder.Desktop.Controls;
 using RushOrder.Desktop.Services;
 using RushOrder.Desktop.State;
-using RushOrder.Desktop.Theme;
+using RushOrder.Desktop.Styles;
 
 namespace RushOrder.Desktop.Views.Menu;
 

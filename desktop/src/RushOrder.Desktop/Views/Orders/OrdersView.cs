@@ -1,12 +1,11 @@
 using RushOrder.Desktop.Core.Hubs;
-using RushOrder.Desktop.Forms.Controls;
+using RushOrder.Desktop.Controls;
 using RushOrder.Desktop.Helpers;
 using RushOrder.Desktop.Models;
-using RushOrder.Desktop.Notifications;
 using RushOrder.Desktop.Services;
 using RushOrder.Desktop.State;
-using RushOrder.Desktop.Theme;
-using RushOrder.Desktop.Views.FloorPlan;
+using RushOrder.Desktop.Styles;
+using RushOrder.Desktop.Views.Tables;
 using RushOrder.Desktop.Views.Orders.Dialogs;
 
 namespace RushOrder.Desktop.Views.Orders;
