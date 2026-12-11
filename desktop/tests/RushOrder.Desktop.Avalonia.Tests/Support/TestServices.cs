@@ -10,7 +10,11 @@ using RushOrder.Desktop.Core.Analytics;
 using RushOrder.Desktop.Core.Configuration;
 using RushOrder.Desktop.Core.Connectivity;
 using RushOrder.Desktop.Core.Menu;
+using RushOrder.Desktop.Core.Kitchen;
+using RushOrder.Desktop.Core.Offline;
 using RushOrder.Desktop.Core.Orders;
+using RushOrder.Desktop.Core.Payments;
+using RushOrder.Desktop.Core.Printing;
 using RushOrder.Desktop.Core.Realtime;
 using RushOrder.Desktop.Core.Reservations;
 using RushOrder.Desktop.Core.ServiceRequests;
@@ -34,12 +38,47 @@ public sealed class TestServices
     public NavigationService Navigation { get; } = new();
     public RecordedSound Sound { get; } = new();
 
-    /// <summary>In a folder of its own, created on first use.</summary>
-    public TerminalPreferencesStore Preferences => _preferences ??= new(
-        new AppDataPaths(Path.Combine(Path.GetTempPath(), "rushorder-tests", Guid.NewGuid().ToString("N"))),
-        NullLogger<TerminalPreferencesStore>.Instance);
+    public TerminalPreferencesStore Preferences => _preferences ??= new(Paths, NullLogger<TerminalPreferencesStore>.Instance);
 
     private TerminalPreferencesStore? _preferences;
+
+    /// <summary>A folder of its own, created on first use.</summary>
+    public AppDataPaths Paths => _paths ??= new(Path.Combine(Path.GetTempPath(), "rushorder-tests", Guid.NewGuid().ToString("N")));
+
+    private AppDataPaths? _paths;
+
+    public ConnectivityService Connectivity => _connectivity ??= new(Time);
+
+    private ConnectivityService? _connectivity;
+
+    public OfflineStore OfflineStore => _offlineStore ??= new(Paths);
+
+    private OfflineStore? _offlineStore;
+
+    public OfflineQueue Queue => _queue ??= new(
+        OfflineStore, Connectivity, Session, Time,
+        () => new OfflineClients(OrdersClient(), TablesClient(), MenuClient()), NullLogger<OfflineQueue>.Instance);
+
+    private OfflineQueue? _queue;
+
+    public RecordedPrinter PrintedPaper { get; } = new();
+    public RecordedOpener Opened { get; } = new();
+
+    public OrdersApiClient OrdersClient() => new(Api.CreateClient(), NullLogger<OrdersApiClient>.Instance);
+
+    public TablesApiClient TablesClient() => new(Api.CreateClient(), NullLogger<TablesApiClient>.Instance);
+
+    public MenuApiClient MenuClient() => new(Api.CreateClient(), NullLogger<MenuApiClient>.Instance);
+
+    public KitchenApiClient KitchenClient() => new(Api.CreateClient(), NullLogger<KitchenApiClient>.Instance);
+
+    public RestaurantGateway Gateway() => new(
+        OrdersClient(), TablesClient(), MenuClient(), KitchenClient(), Queue, OfflineStore, Connectivity, Session, Time);
+
+    public TicketPrinter Printer(TerminalPreferencesStore? preferences = null) => new(
+        PrintedPaper, preferences ?? Preferences, Gateway(),
+        new PaymentsApiClient(Api.CreateClient(), NullLogger<PaymentsApiClient>.Instance), Session, Paths, Opened, Time,
+        NullLogger<TicketPrinter>.Instance);
 
     public AnalyticsApiClient Analytics() => new(Api.CreateClient(), NullLogger<AnalyticsApiClient>.Instance);
 
@@ -82,15 +121,12 @@ public sealed class TestServices
     public static readonly Guid RestaurantId = Guid.Parse("7e57a000-0000-0000-0000-000000000001");
 
     public TablesViewModel Tables(RealtimeService realtime) => new(
-        new TablesApiClient(Api.CreateClient(), NullLogger<TablesApiClient>.Instance),
+        TablesClient(), Gateway(),
         new ReservationsApiClient(Api.CreateClient(), NullLogger<ReservationsApiClient>.Instance),
         Session, realtime, Time, Navigation);
 
     public OrdersViewModel Orders() => new(
-        new OrdersApiClient(Api.CreateClient(), NullLogger<OrdersApiClient>.Instance),
-        new TablesApiClient(Api.CreateClient(), NullLogger<TablesApiClient>.Instance),
-        new MenuApiClient(Api.CreateClient(), NullLogger<MenuApiClient>.Instance),
-        Session, Realtime(), Time, Navigation, Preferences, Sound);
+        OrdersClient(), TablesClient(), Gateway(), Printer(), Session, Realtime(), Time, Navigation, Preferences, Sound);
 
     public MenuViewModel Menu() => new(
         new MenuApiClient(Api.CreateClient(), NullLogger<MenuApiClient>.Instance),
@@ -176,4 +212,26 @@ public sealed class TestServices
         Api.OnData("api/v1/tables", Array.Empty<object>());
         return this;
     }
+}
+
+/// <summary>What was sent to the printers, or a printer that does not answer.</summary>
+public sealed class RecordedPrinter : IPrinterTransport
+{
+    public List<(PrinterConfig Printer, byte[] Data)> Sent { get; } = [];
+    public bool IsOff { get; set; }
+
+    public Task SendAsync(PrinterConfig printer, byte[] data, CancellationToken ct)
+    {
+        if (IsOff) throw new IOException("The printer is off.");
+        Sent.Add((printer, data));
+        return Task.CompletedTask;
+    }
+
+    public Task<IReadOnlyList<string>> ListAsync(CancellationToken ct) => Task.FromResult<IReadOnlyList<string>>(["EPSON TM-T20"]);
+}
+
+public sealed class RecordedOpener : IDocumentOpener
+{
+    public List<string> Paths { get; } = [];
+    public void Open(string path) => Paths.Add(path);
 }

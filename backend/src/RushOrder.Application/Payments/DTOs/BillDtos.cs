@@ -46,7 +46,9 @@ public record TillPaymentDto(
     decimal ChargedAmount,
     string Currency,
     decimal Remaining,
-    bool IsSettled);
+    bool IsSettled,
+    // Null when the restaurant has not given its fiscal data.
+    string? TicketNumber = null);
 
 /// <summary>Where a guest's payment stands. Only the Stripe webhook moves it to Completed or Failed.</summary>
 public record BillPaymentDto(

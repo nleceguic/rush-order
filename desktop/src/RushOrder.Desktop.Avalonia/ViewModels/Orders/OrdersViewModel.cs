@@ -5,8 +5,9 @@ using CommunityToolkit.Mvvm.Input;
 using RushOrder.Desktop.Avalonia.Navigation;
 using RushOrder.Desktop.Avalonia.ViewModels.Shell;
 using RushOrder.Desktop.Core.Hubs;
-using RushOrder.Desktop.Core.Menu;
+using RushOrder.Desktop.Core.Offline;
 using RushOrder.Desktop.Core.Orders;
+using RushOrder.Desktop.Core.Printing;
 using RushOrder.Desktop.Core.Realtime;
 using RushOrder.Desktop.Core.Session;
 using RushOrder.Desktop.Core.Tables;
@@ -24,8 +25,8 @@ public sealed partial class OrdersViewModel : WidgetViewModelBase, INavigationTa
     private static readonly TimeSpan ClockTick = TimeSpan.FromSeconds(1);
     private const string AllSources = "Todos";
 
-    private readonly OrdersApiClient _orders;
-    private readonly SessionState _session;
+    private readonly RestaurantGateway _gateway;
+    private readonly TicketPrinter _printer;
     private readonly RealtimeService _realtime;
     private readonly TimeProvider _time;
     private readonly INavigationService _nav;
@@ -49,21 +50,21 @@ public sealed partial class OrdersViewModel : WidgetViewModelBase, INavigationTa
     public ChargeDialogViewModel Charge { get; }
 
     public OrdersViewModel(
-        OrdersApiClient orders, TablesApiClient tables, MenuApiClient menu, SessionState session,
+        OrdersApiClient orders, TablesApiClient tables, RestaurantGateway gateway, TicketPrinter printer, SessionState session,
         RealtimeService realtime, TimeProvider time, INavigationService nav, TerminalPreferencesStore preferences,
         INotificationSound sound)
     {
         _nav = nav;
         _preferences = preferences;
         _sound = sound;
-        _orders = orders;
-        _session = session;
+        _gateway = gateway;
+        _printer = printer;
         _realtime = realtime;
         _time = time;
 
-        Detail = new OrderDetailDialogViewModel(orders, session, time);
-        NewOrder = new NewOrderDialogViewModel(orders, tables, menu, session);
-        Charge = new ChargeDialogViewModel(tables, UnservedRounds);
+        Detail = new OrderDetailDialogViewModel(orders, printer, session, time);
+        NewOrder = new NewOrderDialogViewModel(orders, gateway);
+        Charge = new ChargeDialogViewModel(tables, printer, UnservedRounds);
 
         Detail.Changed += OnDialogChanged;
         Detail.AddDishesRequested += order => NewOrder.ShowAdd(order.Id, order.OrderNumber, order.TableName ?? "");
@@ -75,6 +76,7 @@ public sealed partial class OrdersViewModel : WidgetViewModelBase, INavigationTa
         NewOrder.Placed += OnDialogChanged;
         Charge.Charged += OnDialogChanged;
 
+        _gateway.Queue.Changed += OnQueueChanged;
         _realtime.OrderReceived += OnOrderReceived;
         _realtime.OrderStatusUpdated += OnOrderStatusUpdated;
         _realtime.OrderItemsChanged += OnOrderItemsChanged;
@@ -104,7 +106,7 @@ public sealed partial class OrdersViewModel : WidgetViewModelBase, INavigationTa
                 Charge.Show(target.TableId);
                 break;
             case Guid orderId:
-                Detail.Show(orderId);
+                ShowOrder(orderId);
                 break;
         }
     }
@@ -112,7 +114,7 @@ public sealed partial class OrdersViewModel : WidgetViewModelBase, INavigationTa
     protected override async Task LoadAsync()
     {
         BeginLoad();
-        var result = await _orders.GetBoardAsync(_session.CurrentRestaurant?.Id);
+        var result = await _gateway.GetBoardAsync();
         if (_disposed) return;
         if (result.Error is { } error)
         {
@@ -138,6 +140,11 @@ public sealed partial class OrdersViewModel : WidgetViewModelBase, INavigationTa
 
     private void UpdateSummary(DateTimeOffset now)
     {
+        if (_gateway.IsShowingKept)
+        {
+            Summary = "Sin conexión · los cambios se enviarán cuando vuelva";
+            return;
+        }
         var recent = _board.Orders.Count(o => o.Source == "QR" && now - o.PlacedAt < RecentWindow);
         Summary = recent switch
         {
@@ -162,7 +169,15 @@ public sealed partial class OrdersViewModel : WidgetViewModelBase, INavigationTa
     private void OpenNewOrder() => NewOrder.ShowNew(null);
 
     [RelayCommand]
-    private void OpenOrder(OrderCardViewModel card) => Detail.Show(card.Id);
+    private void OpenOrder(OrderCardViewModel card) => ShowOrder(card.Id);
+
+    private void ShowOrder(Guid orderId)
+    {
+        ActionError = null;
+        if (_gateway.Queue.Pending.Any(c => c.Id == orderId))
+            ActionError = "Este pedido todavía no se ha enviado. Podrás abrirlo cuando vuelva la conexión.";
+        else Detail.Show(orderId);
+    }
 
     [RelayCommand]
     private void DismissError() => ActionError = null;
@@ -180,26 +195,30 @@ public sealed partial class OrdersViewModel : WidgetViewModelBase, INavigationTa
         if (card.IsBusy) return;
 
         card.IsBusy = true;
-        foreach (var status in StepsFrom(card.Status))
-        {
-            var result = await _orders.UpdateStatusAsync(card.Id, status);
-            if (result.Error is not { } error) continue;
-            ActionError = $"{card.TableName}: {OrderFormat.Explain(error)}";
-            break;
-        }
+        var order = card.Order;
+        var next = NextOf(order.Status);
+        var result = await _gateway.ChangeStatusAsync(order.Id, OrderFormat.ChangeLabel(order.TableName, order.OrderNumber), order.Status, next);
+        if (result.Error is { } error) ActionError = $"{order.TableName}: {OrderFormat.Explain(error)}";
+        else if (next == OrderStatus.Preparing) _ = PrintKitchenAsync(order);
         await RefreshAsync();
         card.IsBusy = false;
     }
 
-    // An order is confirmed before it is cooked; from the board both are one step.
-    private static IReadOnlyList<OrderStatus> StepsFrom(OrderStatus status) => status switch
+    private async Task PrintKitchenAsync(BoardOrderDto order)
     {
-        OrderStatus.Pending => [OrderStatus.Confirmed, OrderStatus.Preparing],
-        OrderStatus.Confirmed => [OrderStatus.Preparing],
-        OrderStatus.Preparing => [OrderStatus.Ready],
-        OrderStatus.Ready => [OrderStatus.Served],
-        _ => [],
+        if (!await _printer.PrintKitchenAsync(order.TableName, order.OrderNumber, order.Items, order.Notes))
+            ActionError = $"{order.TableName}: no se ha podido imprimir la comanda. Ábrelo para imprimirla otra vez.";
+    }
+
+    // An order is confirmed before it is cooked; from the board both are one step.
+    private static OrderStatus NextOf(OrderStatus status) => status switch
+    {
+        OrderStatus.Pending or OrderStatus.Confirmed => OrderStatus.Preparing,
+        OrderStatus.Preparing => OrderStatus.Ready,
+        _ => OrderStatus.Served,
     };
+
+    private void OnQueueChanged() => Post(() => _ = RefreshAllAsync());
 
     private void OnDialogChanged() => _ = RefreshAllAsync();
 
@@ -243,6 +262,7 @@ public sealed partial class OrdersViewModel : WidgetViewModelBase, INavigationTa
     {
         if (_disposed) return;
         _disposed = true;
+        _gateway.Queue.Changed -= OnQueueChanged;
         _realtime.OrderReceived -= OnOrderReceived;
         _realtime.OrderStatusUpdated -= OnOrderStatusUpdated;
         _realtime.OrderItemsChanged -= OnOrderItemsChanged;

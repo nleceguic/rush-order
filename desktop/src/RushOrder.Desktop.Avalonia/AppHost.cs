@@ -108,6 +108,9 @@ internal static class AppHost
         services.AddScoped<OrdersViewModel>();
         services.AddScoped<KitchenViewModel>();
         services.AddScoped<MenuViewModel>();
+        services.AddScoped<TerminalSettingsViewModel>();
+        services.AddScoped<PrinterSettingsViewModel>();
+        services.AddScoped<FiscalSettingsViewModel>();
         services.AddScoped<SettingsViewModel>();
 
         services.AddHttpClient(PhotoLoader.HttpClientName, (sp, http) =>

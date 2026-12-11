@@ -1,6 +1,7 @@
 using System.Collections.ObjectModel;
 using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
+using RushOrder.Desktop.Core.Printing;
 using RushOrder.Desktop.Core.Tables;
 
 namespace RushOrder.Desktop.Avalonia.ViewModels.Orders;
@@ -60,7 +61,10 @@ public sealed partial class ChargeDialogViewModel : WidgetViewModelBase
     private static readonly TipOption NoTip = new(0m, "Sin propina");
 
     private readonly TablesApiClient _tables;
+    private readonly TicketPrinter _printer;
     private readonly Func<Guid, int> _unservedRounds;
+    private Guid? _ticketPayment;
+    private bool _ticketPrinted;
     private Guid _tableId;
     private TableBillDto? _bill;
     // The charge being sent and its id: pressing the button again after a lost answer sends the
@@ -81,6 +85,19 @@ public sealed partial class ChargeDialogViewModel : WidgetViewModelBase
     [ObservableProperty] private string? _warning;
     [ObservableProperty] private string? _error;
     [ObservableProperty] private string? _partMessage;
+
+    /// <summary>How the last ticket went.</summary>
+    [ObservableProperty] private string? _ticketMessage;
+
+    /// <summary>The last charge has a ticket.</summary>
+    [ObservableProperty] private bool _hasTicket;
+
+    [ObservableProperty] private bool _canPrintTicket;
+    [ObservableProperty] private string _printLabel = "";
+
+    [ObservableProperty]
+    [NotifyCanExecuteChangedFor(nameof(PrintTicketCommand), nameof(OpenTicketCommand))]
+    private bool _isPrinting;
 
     [ObservableProperty]
     [NotifyPropertyChangedFor(nameof(IsEqual), nameof(IsByDish))]
@@ -141,9 +158,10 @@ public sealed partial class ChargeDialogViewModel : WidgetViewModelBase
     public event Action? Charged;
 
     /// <param name="unservedRounds">How many unpaid rounds of a table have not been served yet.</param>
-    public ChargeDialogViewModel(TablesApiClient tables, Func<Guid, int> unservedRounds)
+    public ChargeDialogViewModel(TablesApiClient tables, TicketPrinter printer, Func<Guid, int> unservedRounds)
     {
         _tables = tables;
+        _printer = printer;
         _unservedRounds = unservedRounds;
     }
 
@@ -155,6 +173,9 @@ public sealed partial class ChargeDialogViewModel : WidgetViewModelBase
         Title = "Cobrar";
         Error = null;
         PartMessage = null;
+        TicketMessage = null;
+        _ticketPayment = null;
+        HasTicket = CanPrintTicket = false;
         Warning = null;
         IsDone = false;
         IsCash = true;
@@ -363,6 +384,7 @@ public sealed partial class ChargeDialogViewModel : WidgetViewModelBase
 
         _attempt = null;
         var paid = result.Value!;
+        TakeTicket(paid);
         var charged = OrderFormat.Money(paid.ChargedAmount);
         var changeText = change > 0 ? $"Cambio: {OrderFormat.Money(change.Value)}" : null;
         if (paid.IsSettled)
@@ -382,6 +404,49 @@ public sealed partial class ChargeDialogViewModel : WidgetViewModelBase
         Charged?.Invoke();
         await RefreshAsync();
     }
+
+    // ── The ticket ───────────────────────────────────────────────────────────
+
+    private void TakeTicket(TillPaymentDto paid)
+    {
+        _ticketPayment = paid.TicketNumber is null ? null : paid.PaymentId;
+        _ticketPrinted = false;
+        HasTicket = _ticketPayment is not null;
+        CanPrintTicket = HasTicket && _printer.HasTicketPrinter;
+        PrintLabel = "Imprimir ticket";
+        TicketMessage = HasTicket || paid.ChargedAmount == 0 ? null
+            : "Sin ticket: faltan los datos fiscales del restaurante. Se rellenan en Ajustes.";
+        if (CanPrintTicket) PrintTicketCommand.Execute(null);
+    }
+
+    [RelayCommand(CanExecute = nameof(IsPrinterIdle))]
+    private async Task PrintTicket()
+    {
+        if (_ticketPayment is not { } payment) return;
+        IsPrinting = true;
+        TicketMessage = "Imprimiendo el ticket…";
+        var printed = await _printer.PrintReceiptAsync(payment, isCopy: _ticketPrinted);
+        IsPrinting = false;
+        // The next charge of the table has its own ticket by now.
+        if (payment != _ticketPayment) return;
+
+        TicketMessage = printed ? "Ticket impreso." : "No se ha podido imprimir el ticket. El cobro está guardado.";
+        if (!printed) return;
+        _ticketPrinted = true;
+        PrintLabel = "Imprimir copia";
+    }
+
+    [RelayCommand(CanExecute = nameof(IsPrinterIdle))]
+    private async Task OpenTicket()
+    {
+        if (_ticketPayment is not { } payment) return;
+        IsPrinting = true;
+        var opened = await _printer.OpenReceiptPdfAsync(payment);
+        IsPrinting = false;
+        if (!opened) TicketMessage = "No se ha podido abrir el PDF del ticket.";
+    }
+
+    private bool IsPrinterIdle() => !IsPrinting;
 
     // A discount can take the whole bill; it is closed without charging anything, and without a tip.
     private bool IsBillOfNothing => _bill is { Total: 0, Rounds: > 0 };

@@ -1,4 +1,5 @@
 using Microsoft.Extensions.Logging.Abstractions;
+using Microsoft.Extensions.Options;
 using RushOrder.Desktop.Avalonia.Audio;
 using RushOrder.Desktop.Avalonia.ViewModels;
 using RushOrder.Desktop.Avalonia.ViewModels.Kitchen;
@@ -6,7 +7,7 @@ using RushOrder.Desktop.Avalonia.ViewModels.Settings;
 using RushOrder.Desktop.Avalonia.ViewModels.Shell;
 using RushOrder.Desktop.Core.Kitchen;
 using RushOrder.Desktop.Core.Menu;
-using RushOrder.Desktop.Core.Orders;
+using RushOrder.Desktop.Core.Restaurants;
 using RushOrder.Desktop.Core.Storage;
 using RushOrder.Desktop.Core.Terminals;
 
@@ -38,6 +39,7 @@ public sealed class KitchenHarness : IDisposable
     public StubApi Api => Services.Api;
     public StruckDishes Struck { get; } = new();
     public RecordedSound Sound { get; } = new();
+    public InMemoryCredentialStore Credentials { get; } = new() { Stored = DemoTerminal.Credential };
     public TerminalPreferencesStore Preferences { get; }
 
     public static object Settings(int warn = 10, int late = 18) => new
@@ -92,8 +94,7 @@ public sealed class KitchenHarness : IDisposable
         Services.Navigation.NavigateTo(Routes.Kitchen);
         var kitchen = new KitchenViewModel(
             new KitchenApiClient(Api.CreateClient(), NullLogger<KitchenApiClient>.Instance),
-            new OrdersApiClient(Api.CreateClient(), NullLogger<OrdersApiClient>.Instance),
-            Services.Session, Services.Realtime(), Preferences, Struck, Sound, Services.Navigation, Services.Time);
+            Services.Gateway(), Services.Session, Services.Realtime(), Preferences, Struck, Sound, Services.Navigation, Services.Time);
         _screens.Add(kitchen);
         await Eventually.UntilAsync(() => kitchen.State != WidgetLoadState.Loading);
         return kitchen;
@@ -104,7 +105,13 @@ public sealed class KitchenHarness : IDisposable
         var settings = new SettingsViewModel(
             new KitchenApiClient(Api.CreateClient(), NullLogger<KitchenApiClient>.Instance),
             new MenuApiClient(Api.CreateClient(), NullLogger<MenuApiClient>.Instance),
-            Services.Session, Preferences, Sound);
+            Services.Session, Preferences,
+            new TerminalSettingsViewModel(
+                new TerminalAdminApiClient(Api.CreateClient(), NullLogger<TerminalAdminApiClient>.Instance), Credentials, Preferences,
+                Services.Queue, Services.Session, Sound, Options.Create(new ShiftOptions())),
+            new PrinterSettingsViewModel(Services.Printer(Preferences), Preferences, Credentials),
+            new FiscalSettingsViewModel(
+                new RestaurantApiClient(Api.CreateClient(), NullLogger<RestaurantApiClient>.Instance), Services.Session));
         await Eventually.UntilAsync(() => settings.State != WidgetLoadState.Loading);
         return settings;
     }

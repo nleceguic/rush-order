@@ -123,6 +123,14 @@ public sealed class MenuController : ApiController
             return OkPaged(result);
         });
 
+    // GET /api/v1/menu/products/details?restaurantId=...
+    [HttpGet("products/details")]
+    [Authorize(Roles = "Admin,Owner,Manager,Waiter,Kitchen")]
+    [EndpointSummary("Every product with its options")]
+    [ProducesResponseType(typeof(ApiResponse<IReadOnlyList<ProductDetailDto>>), StatusCodes.Status200OK)]
+    public Task<IActionResult> GetProductDetails([FromQuery] Guid restaurantId, CancellationToken ct) =>
+        ExecuteAsync(async () => OkData(await Mediator.Send(new GetProductDetailsQuery(restaurantId), ct)));
+
     // GET /api/v1/menu/products/{id}
     [HttpGet("products/{id:guid}")]
     [EndpointSummary("One product with its options")]

@@ -81,5 +81,7 @@ public sealed class OrderConfiguration : IEntityTypeConfiguration<Order>
         });
 
         builder.HasIndex(o => new { o.TenantId, o.RestaurantId, o.Status, o.CreatedAt });
+        builder.HasIndex(o => new { o.TenantId, o.ClientRequestId }).IsUnique()
+            .HasFilter("\"ClientRequestId\" IS NOT NULL");
     }
 }

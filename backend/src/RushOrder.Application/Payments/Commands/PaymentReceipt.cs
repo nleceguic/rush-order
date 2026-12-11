@@ -10,7 +10,7 @@ namespace RushOrder.Application.Payments.Commands;
 /// </summary>
 internal static class PaymentReceipt
 {
-    public static ReceiptData Build(Payment payment, IReadOnlyList<Order> orders, Restaurant restaurant)
+    public static ReceiptData Build(Payment payment, IReadOnlyList<Order> orders, Restaurant restaurant, string? tableName = null)
     {
         var currency = payment.Amount.Currency;
         var taxRate = orders[0].TaxRate;
@@ -42,7 +42,7 @@ internal static class PaymentReceipt
         return new ReceiptData(
             PaymentId: payment.Id,
             OrderNumber: string.Join(" ", orders.Select(o => o.OrderNumber.TrimStart('#'))),
-            PaidAt: payment.UpdatedAt,
+            PaidAt: restaurant.LocalTime(payment.TicketIssuedAt ?? payment.UpdatedAt),
             RestaurantName: restaurant.Name,
             RestaurantAddress: restaurant.Address,
             RestaurantPhone: restaurant.Phone,
@@ -56,7 +56,12 @@ internal static class PaymentReceipt
             DiscountAmount: Math.Max(0, listed - paid),
             TipAmount: payment.TipAmount.Amount,
             Total: payment.ChargedAmount.Amount,
-            Currency: currency);
+            Currency: currency,
+            Ticket: payment.TicketNumber is { } number && restaurant.CanIssueTickets
+                ? new TicketIssuerData(
+                    number, restaurant.LegalName!, restaurant.TaxId!, restaurant.FiscalAddress!, tableName ?? "",
+                    payment.Method == PaymentMethod.Cash ? "Efectivo" : "Tarjeta")
+                : null);
     }
 
     private static ReceiptLineItem Line(OrderItem item) =>

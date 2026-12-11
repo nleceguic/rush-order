@@ -1,3 +1,5 @@
+using RushOrder.Domain.Entities;
+
 namespace RushOrder.Application.Products.DTOs;
 
 public record ProductDetailDto(
@@ -18,4 +20,25 @@ public record ProductDetailDto(
     int PreparationMinutes,
     DateTimeOffset CreatedAt,
     DateTimeOffset UpdatedAt,
-    IReadOnlyList<ProductOptionGroupDto> OptionGroups);
+    IReadOnlyList<ProductOptionGroupDto> OptionGroups)
+{
+    public static ProductDetailDto From(Product product) => new(
+        product.Id,
+        product.CategoryId,
+        product.RestaurantId,
+        product.Name,
+        product.Description,
+        product.Price.Amount,
+        product.Price.Currency,
+        product.ImageUrl,
+        product.Allergens,
+        product.Tags.Select(t => t.ToString()).ToList().AsReadOnly(),
+        product.IsAvailable,
+        product.StockTracking,
+        product.StockQuantity,
+        product.SortOrder,
+        product.PreparationMinutes,
+        product.CreatedAt,
+        product.UpdatedAt,
+        ProductOptionGroupDto.From(product.OptionGroups));
+}

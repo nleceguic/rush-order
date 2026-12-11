@@ -34,6 +34,13 @@ public sealed class Payment : TenantEntity
     public Guid? TakenByUserId { get; private set; }
     // A guest may ask for the receipt by email once; a table session must not become a mailer.
     public DateTimeOffset? ReceiptEmailedAt { get; private set; }
+    // Its ticket: a number in the restaurant's series for the year, given once and never reused.
+    public Guid? TicketRestaurantId { get; private set; }
+    public int? TicketYear { get; private set; }
+    public int? TicketSequence { get; private set; }
+    public DateTimeOffset? TicketIssuedAt { get; private set; }
+
+    public string? TicketNumber => TicketSequence is { } sequence ? $"T-{TicketYear}-{sequence:D6}" : null;
 
     private Payment() { } // EF Core
 
@@ -113,6 +120,21 @@ public sealed class Payment : TenantEntity
         ProviderPaymentId ??= providerPaymentId;
         ReceiptUrl = receiptUrl;
         UpdatedAt = DateTimeOffset.UtcNow;
+    }
+
+    public void IssueTicket(Guid restaurantId, int year, int sequence, DateTimeOffset at)
+    {
+        if (restaurantId == Guid.Empty) throw new ArgumentException("RestaurantId cannot be empty.", nameof(restaurantId));
+        if (sequence < 1) throw new ArgumentException("Tickets are numbered from 1.", nameof(sequence));
+        if (Status != PaymentStatus.Completed)
+            throw new InvalidOperationException("Only a completed payment has a ticket.");
+        if (TicketSequence is not null)
+            throw new InvalidOperationException("The payment already has a ticket.");
+
+        TicketRestaurantId = restaurantId;
+        TicketYear = year;
+        TicketSequence = sequence;
+        TicketIssuedAt = at;
     }
 
     public void Fail(string reason)

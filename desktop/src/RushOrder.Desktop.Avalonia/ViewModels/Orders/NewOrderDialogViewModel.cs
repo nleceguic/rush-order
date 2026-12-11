@@ -1,13 +1,13 @@
 using System.Collections.ObjectModel;
+using System.Text.Json;
 using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
 using RushOrder.Desktop.Avalonia.ViewModels.Home;
 using RushOrder.Desktop.Avalonia.ViewModels.Tables;
 using RushOrder.Desktop.Core.Menu;
+using RushOrder.Desktop.Core.Offline;
 using RushOrder.Desktop.Core.Orders;
 using RushOrder.Desktop.Core.Results;
-using RushOrder.Desktop.Core.Session;
-using RushOrder.Desktop.Core.Tables;
 
 namespace RushOrder.Desktop.Avalonia.ViewModels.Orders;
 
@@ -32,6 +32,9 @@ public sealed partial class NewOrderLineViewModel : ObservableObject
 {
     public const int MaxQuantity = 50;
 
+    private readonly Guid _id = Guid.NewGuid();
+    private readonly Guid _categoryId;
+    private readonly IReadOnlyList<string> _optionNames;
     private readonly Action _changed;
 
     public Guid ProductId { get; }
@@ -60,7 +63,9 @@ public sealed partial class NewOrderLineViewModel : ObservableObject
         ProductId = product.Id;
         Name = product.Name;
         OptionIds = [.. options.Select(o => o.Id)];
-        Options = string.Join(" · ", options.Select(o => o.Name));
+        _categoryId = product.CategoryId;
+        _optionNames = [.. options.Select(o => o.Name)];
+        Options = string.Join(" · ", _optionNames);
         UnitPrice = product.Price + options.Sum(o => o.Supplement);
     }
 
@@ -77,19 +82,21 @@ public sealed partial class NewOrderLineViewModel : ObservableObject
     private bool CanMore() => Quantity < MaxQuantity;
 
     public NewOrderItem ToItem() =>
-        new(ProductId, Quantity, string.IsNullOrWhiteSpace(Note) ? null : Note.Trim(), OptionIds);
+        new(ProductId, Quantity, NoteOrNull, OptionIds);
+
+    public PendingLine ToLine() =>
+        new(_id, ProductId, _categoryId, Name, Quantity, UnitPrice, _optionNames, OptionIds, NoteOrNull);
+
+    private string? NoteOrNull => string.IsNullOrWhiteSpace(Note) ? null : Note.Trim();
 }
 
 /// <summary>Taking an order at a table, or adding dishes to one the kitchen does not have yet.</summary>
 public sealed partial class NewOrderDialogViewModel : WidgetViewModelBase
 {
-    private const int MenuPageSize = 500;
     private static readonly CategoryOption WholeMenu = new(null, "Toda la carta");
 
     private readonly OrdersApiClient _orders;
-    private readonly TablesApiClient _tables;
-    private readonly MenuApiClient _menu;
-    private readonly SessionState _session;
+    private readonly RestaurantGateway _gateway;
     private readonly Dictionary<Guid, ProductDetailDto> _details = [];
     private IReadOnlyList<ProductSummaryDto> _products = [];
     // Set when adding to an order instead of placing a new one.
@@ -97,6 +104,8 @@ public sealed partial class NewOrderDialogViewModel : WidgetViewModelBase
     private Guid? _wantedTable;
     // Opened by this dialog: if placing the order then fails, the retry must not open it again.
     private Guid? _openedTable;
+    // The order being sent and its id: sending it again after a lost answer never places it twice.
+    private (Guid Id, string Order)? _attempt;
 
     [ObservableProperty] private bool _isOpen;
     [ObservableProperty] private string _title = "";
@@ -134,12 +143,10 @@ public sealed partial class NewOrderDialogViewModel : WidgetViewModelBase
     /// <summary>Something may have reached the API, so the board has to follow.</summary>
     public event Action? Placed;
 
-    public NewOrderDialogViewModel(OrdersApiClient orders, TablesApiClient tables, MenuApiClient menu, SessionState session)
+    public NewOrderDialogViewModel(OrdersApiClient orders, RestaurantGateway gateway)
     {
         _orders = orders;
-        _tables = tables;
-        _menu = menu;
-        _session = session;
+        _gateway = gateway;
         Lines.CollectionChanged += (_, _) => OnLinesChanged();
     }
 
@@ -165,6 +172,7 @@ public sealed partial class NewOrderDialogViewModel : WidgetViewModelBase
     private void Start()
     {
         _openedTable = null;
+        _attempt = null;
         _details.Clear();
         Picker = null;
         Error = null;
@@ -186,9 +194,8 @@ public sealed partial class NewOrderDialogViewModel : WidgetViewModelBase
     protected override async Task LoadAsync()
     {
         BeginLoad();
-        var restaurantId = _session.CurrentRestaurant?.Id;
-        var categoriesTask = _menu.GetCategoriesAsync(restaurantId);
-        var productsTask = _menu.GetProductsAsync(restaurantId, pageSize: MenuPageSize);
+        var categoriesTask = _gateway.GetCategoriesAsync();
+        var productsTask = _gateway.GetProductsAsync();
         var tablesError = IsNewOrder ? await LoadTablesAsync() : null;
         var (categories, products) = (await categoriesTask, await productsTask);
         if ((tablesError ?? categories.Error ?? products.Error) is { } error)
@@ -213,7 +220,7 @@ public sealed partial class NewOrderDialogViewModel : WidgetViewModelBase
 
     private async Task<ApiError?> LoadTablesAsync()
     {
-        var result = await _tables.GetFloorPlanAsync(_session.CurrentRestaurant?.Id);
+        var result = await _gateway.GetFloorPlanAsync();
         if (result.Error is { } error) return error;
 
         var wanted = SelectedTable?.Id ?? _wantedTable;
@@ -276,7 +283,7 @@ public sealed partial class NewOrderDialogViewModel : WidgetViewModelBase
         Error = null;
         if (!_details.TryGetValue(tile.Id, out var product))
         {
-            var result = await _menu.GetProductAsync(tile.Id);
+            var result = await _gateway.GetProductAsync(tile.Id);
             if (result.Error is { } error)
             {
                 Error = OrderFormat.Explain(error);
@@ -325,10 +332,12 @@ public sealed partial class NewOrderDialogViewModel : WidgetViewModelBase
 
     private bool CanConfirm() => !IsBusy && Lines.Count > 0 && (!IsNewOrder || SelectedTable is not null);
 
-    private static string Explain(ApiError error)
+    private string Explain(ApiError error)
     {
         if (OrderFormat.IsUncertain(error))
-            return WidgetMessages.For(error) + " Antes de repetir, mira en el tablero si ha entrado.";
+            return WidgetMessages.For(error) + (IsNewOrder
+                ? " Vuelve a pulsar Enviar pedido: si ya había entrado, no se repite."
+                : " Antes de repetir, mira en el tablero si ha entrado.");
         return error is { StatusCode: 422, Code: null }
             ? "Algún plato o la mesa ya no están disponibles. Revisa el pedido."
             : OrderFormat.Explain(error);
@@ -339,7 +348,7 @@ public sealed partial class NewOrderDialogViewModel : WidgetViewModelBase
         var table = SelectedTable!;
         if (AsksForGuests)
         {
-            var opened = await _tables.OpenAsync(table.Id, Guests);
+            var opened = await _gateway.OpenTableAsync(table.Id, table.Name, Guests);
             if (opened.Error is { } error)
             {
                 // Someone else seated the guests; with the new state the order can go in.
@@ -351,8 +360,10 @@ public sealed partial class NewOrderDialogViewModel : WidgetViewModelBase
         }
 
         var notes = string.IsNullOrWhiteSpace(Notes) ? null : Notes.Trim();
-        var result = await _orders.CreateAsync(table.Id, [.. Lines.Select(l => l.ToItem())], notes);
-        return result.Error;
+        var order = new PendingOrder(table.Id, table.Name, [.. Lines.Select(l => l.ToLine())], notes);
+        var written = JsonSerializer.Serialize(order);
+        if (_attempt is not { } attempt || attempt.Order != written) _attempt = attempt = (Guid.NewGuid(), written);
+        return (await _gateway.PlaceOrderAsync(attempt.Id, order)).Error;
     }
 
     private async Task<ApiError?> AddAsync()

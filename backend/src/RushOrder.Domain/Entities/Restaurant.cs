@@ -19,6 +19,12 @@ public sealed class Restaurant : TenantEntity
     public bool IsActive { get; private set; } = true;
     public RestaurantSettings Settings { get; private set; } = RestaurantSettings.Default;
     public string? StripeAccountId { get; private set; }
+    // Who issues the tickets. Until it is complete, charges are taken without one.
+    public string? LegalName { get; private set; }
+    public string? TaxId { get; private set; }
+    public string? FiscalAddress { get; private set; }
+
+    public bool CanIssueTickets => LegalName is not null && TaxId is not null && FiscalAddress is not null;
 
     private Restaurant() { } // EF Core
 
@@ -87,6 +93,20 @@ public sealed class Restaurant : TenantEntity
         Settings = settings ?? throw new ArgumentNullException(nameof(settings));
         UpdatedAt = DateTimeOffset.UtcNow;
     }
+
+    public void SetFiscalData(string legalName, string taxId, string fiscalAddress)
+    {
+        ArgumentException.ThrowIfNullOrWhiteSpace(legalName);
+        ArgumentException.ThrowIfNullOrWhiteSpace(fiscalAddress);
+        TaxId = SpanishTaxId.Normalise(taxId) ?? throw new ArgumentException("The tax id is not valid.", nameof(taxId));
+        LegalName = legalName.Trim();
+        FiscalAddress = fiscalAddress.Trim();
+        UpdatedAt = DateTimeOffset.UtcNow;
+    }
+
+    /// <summary>The time on the restaurant's clock.</summary>
+    public DateTimeOffset LocalTime(DateTimeOffset at) =>
+        TimeZoneInfo.TryFindSystemTimeZoneById(Timezone, out var zone) ? TimeZoneInfo.ConvertTime(at, zone) : at;
 
     public void Deactivate()
     {

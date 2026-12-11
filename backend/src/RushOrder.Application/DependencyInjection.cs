@@ -21,6 +21,8 @@ public static class DependencyInjection
         // Handlers that read "now" take it from here, so tests can fix the clock.
         services.TryAddSingleton(TimeProvider.System);
 
+        services.AddScoped<Payments.TicketIssuer>();
+
         // Register Mapster type mappings from IRegister implementations in this assembly
         var mapsterConfig = TypeAdapterConfig.GlobalSettings;
         mapsterConfig.Scan(assembly);

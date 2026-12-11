@@ -54,6 +54,7 @@ public sealed class TakeTillPaymentCommandHandler : IRequestHandler<TakeTillPaym
     private readonly IUnitOfWork _unitOfWork;
     private readonly IBillNotifier _notifier;
     private readonly ICurrentUserService _currentUser;
+    private readonly TicketIssuer _tickets;
 
     public TakeTillPaymentCommandHandler(
         ITableRepository tables,
@@ -61,8 +62,10 @@ public sealed class TakeTillPaymentCommandHandler : IRequestHandler<TakeTillPaym
         IPaymentRepository payments,
         IUnitOfWork unitOfWork,
         IBillNotifier notifier,
-        ICurrentUserService currentUser)
+        ICurrentUserService currentUser,
+        TicketIssuer tickets)
     {
+        _tickets = tickets;
         _currentUser = currentUser;
         _tables = tables;
         _orders = orders;
@@ -110,6 +113,7 @@ public sealed class TakeTillPaymentCommandHandler : IRequestHandler<TakeTillPaym
             quote.OrderItemIds);
         payment.Complete(reference);
         if (_currentUser.UserId is { } cashier) payment.RecordTakenBy(cashier);
+        await _tickets.IssueAsync(payment, cancellationToken);
         await _payments.AddAsync(payment, cancellationToken);
 
         var settled = bill.Paid + quote.Amount >= bill.Total;
@@ -147,5 +151,6 @@ public sealed class TakeTillPaymentCommandHandler : IRequestHandler<TakeTillPaym
         payment.ChargedAmount.Amount,
         payment.Amount.Currency,
         remaining,
-        settled);
+        settled,
+        payment.TicketNumber);
 }

@@ -63,6 +63,22 @@ public sealed class OrderRepository : Repository<Order>, IOrderRepository
         return count + 1;
     }
 
+    public async Task<Order?> FindByClientRequestAsync(
+        Guid tenantId,
+        Guid clientRequestId,
+        CancellationToken cancellationToken = default)
+    {
+        if (Context.Database.CurrentTransaction is null)
+            throw new InvalidOperationException("A request can only be held inside a transaction.");
+
+        await Context.Database.ExecuteSqlInterpolatedAsync(
+            $"SELECT pg_advisory_xact_lock(hashtextextended({$"order:{tenantId}:{clientRequestId}"}, 0))",
+            cancellationToken);
+        return await DbSet
+            .AsNoTracking()
+            .FirstOrDefaultAsync(o => o.TenantId == tenantId && o.ClientRequestId == clientRequestId, cancellationToken);
+    }
+
     public async Task<IReadOnlyList<Order>> GetPagedByRestaurantAsync(
         Guid restaurantId,
         OrderStatus? status,

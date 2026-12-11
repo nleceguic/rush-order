@@ -144,7 +144,10 @@
                                       </Border>
                                     </Grid>
                                     <TextBlock Text="{Binding Meta}" Classes="mono muted" FontSize="{StaticResource FontSize13}"
-                                               TextTrimming="CharacterEllipsis" />
+                                               TextTrimming="CharacterEllipsis" IsVisible="{Binding HasMeta}" />
+                                    <controls:StatusBadge Kind="Cooking" Text="Sin enviar" HorizontalAlignment="Left"
+                                                          FontSize="{StaticResource FontSize12}" Padding="8,3"
+                                                          IsVisible="{Binding IsUnsent}" />
                                     <ItemsControl ItemsSource="{Binding Lines}">
                                       <ItemsControl.ItemsPanel>
                                         <ItemsPanelTemplate>

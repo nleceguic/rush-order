@@ -88,6 +88,8 @@ public sealed class DatabaseSeeder
             currency: "EUR");
         restaurant.SetImages(null, null);
         restaurant.SetDescription("Cocina de mercado y tapas");
+        // A made-up company: the digits are a placeholder with a valid control character.
+        restaurant.SetFiscalData("El Rincón del Chef, S.L.", "B12345674", "Calle Mayor 42, 28013 Madrid");
         restaurant.UpdateSettings(restaurant.Settings with
         {
             OpeningTime        = "12:30",

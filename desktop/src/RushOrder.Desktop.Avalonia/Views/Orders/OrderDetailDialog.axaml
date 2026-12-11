@@ -118,6 +118,8 @@
             </MultiBinding>
           </Button.IsVisible>
         </Button>
+        <Button x:Name="PrintKitchen" Content="Imprimir comanda" Command="{Binding PrintKitchenCommand}" IsVisible="{Binding CanPrint}"
+                VerticalAlignment="Center" />
         <Button Classes="ghost" Content="Cerrar" Command="{Binding CloseCommand}" VerticalAlignment="Center" />
         <Button x:Name="ChargeTable" Classes="primary large" Content="Cobrar la mesa" Command="{Binding ChargeCommand}"
                 IsVisible="{Binding CanCharge}" />

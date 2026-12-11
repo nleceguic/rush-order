@@ -25,6 +25,10 @@ public sealed class RestaurantConfiguration : IEntityTypeConfiguration<Restauran
         builder.Property(r => r.TaxRate).HasPrecision(5, 4);
 
         builder.Property(r => r.StripeAccountId).HasMaxLength(100);
+        builder.Property(r => r.LegalName).HasMaxLength(200);
+        builder.Property(r => r.TaxId).HasMaxLength(9);
+        builder.Property(r => r.FiscalAddress).HasMaxLength(500);
+        builder.Ignore(r => r.CanIssueTickets);
 
         builder.HasIndex(r => new { r.TenantId, r.IsActive });
 

@@ -22,7 +22,8 @@ public sealed record KitchenTicketDto(
     string Source,
     string? Notes,
     DateTimeOffset PlacedAt,
-    IReadOnlyList<KitchenLineDto> Lines);
+    IReadOnlyList<KitchenLineDto> Lines,
+    bool IsUnsent = false);
 
 /// <summary>An order marked ready so recently that it can still go back to the kitchen.</summary>
 public sealed record KitchenRecallDto(

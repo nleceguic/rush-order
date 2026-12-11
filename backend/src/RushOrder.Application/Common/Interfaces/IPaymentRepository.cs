@@ -22,4 +22,11 @@ public interface IPaymentRepository : IRepository<Payment>
     /// time take their parts one after the other and never the same dish or share twice.
     /// </summary>
     Task LockBillAsync(Guid tableId, CancellationToken cancellationToken = default);
+
+    /// <summary>
+    /// The next number in the restaurant's tickets of a year. The series is held for the rest of
+    /// the current transaction: a number is only ever taken by a payment that is saved, so the
+    /// series has neither gaps nor repeats.
+    /// </summary>
+    Task<int> TakeNextTicketSequenceAsync(Guid restaurantId, int year, CancellationToken cancellationToken = default);
 }

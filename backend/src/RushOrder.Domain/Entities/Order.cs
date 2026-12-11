@@ -31,6 +31,8 @@ public sealed class Order : TenantEntity
     public decimal TaxRate { get; private set; }
     public int RedeemedPoints { get; private set; }
     public string? CancellationReason { get; private set; }
+    // Made up by the terminal that took the order, so sending it again never places it twice.
+    public Guid? ClientRequestId { get; private set; }
 
     // Payment and kitchen run apart: guests may settle the bill while a round is still cooking,
     // and that round keeps going through the kitchen until it is served.
@@ -79,13 +81,15 @@ public sealed class Order : TenantEntity
         string currency = "EUR",
         Guid? customerId = null,
         Guid? waiterId = null,
-        string? notes = null)
+        string? notes = null,
+        Guid? clientRequestId = null)
     {
         var year = DateTimeOffset.UtcNow.Year;
         var orderNumber = $"#{year}-{sequenceNumber:D4}";
         var order = new Order(tenantId, restaurantId, tableId, customerId, waiterId, orderNumber, source, taxRate, currency)
         {
-            Notes = notes?.Trim()
+            Notes = notes?.Trim(),
+            ClientRequestId = clientRequestId
         };
         order.RaiseDomainEvent(new OrderPlacedEvent(order.Id, tenantId, tableId, restaurantId, orderNumber));
         return order;

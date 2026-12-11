@@ -23,6 +23,7 @@ public record CreateOrderItemInput(
 
 // SignedInCustomerId comes from a verified customer token, never from the request
 // body. Only that customer can redeem points, and the order is attributed to them.
+// RequestId is made up by a staff terminal: sending it again returns the first order.
 public record CreateOrderCommand(
     Guid TableId,
     Guid? CustomerId,
@@ -30,7 +31,8 @@ public record CreateOrderCommand(
     string? Notes,
     OrderSource Source,
     int RedeemedPoints = 0,
-    Guid? SignedInCustomerId = null) : ICommand<CreateOrderResult>;
+    Guid? SignedInCustomerId = null,
+    Guid? RequestId = null) : ICommand<CreateOrderResult>;
 
 // --- Validator ---
 
@@ -114,6 +116,13 @@ public sealed class CreateOrderCommandHandler : IRequestHandler<CreateOrderComma
         if (!_session.CanAccessTable(request.TableId))
             throw new ForbiddenAccessException("The table session was issued for a different table.");
 
+        // Ignored for guests: a made-up id must not lead them to someone else's order.
+        var requestId = _session.IsGuest ? null : request.RequestId;
+        if (requestId is { } id
+            && await _orderRepository.FindByClientRequestAsync(currentTenant, id, cancellationToken) is { } placed)
+            return new CreateOrderResult(
+                placed.Id, placed.OrderNumber, placed.EstimatedReadyAt, _verificationService.GenerateToken(placed.Id));
+
         var table = await _tableRepository.GetByIdPublicAsync(request.TableId, cancellationToken);
         if (table is null || table.TenantId != currentTenant)
             throw new NotFoundException(nameof(Table), request.TableId);
@@ -139,7 +148,8 @@ public sealed class CreateOrderCommandHandler : IRequestHandler<CreateOrderComma
             restaurant.TaxRate,
             restaurant.Currency,
             customer?.Id ?? request.CustomerId,
-            notes: request.Notes);
+            notes: request.Notes,
+            clientRequestId: requestId);
 
         var prepTimeItems = new List<PrepTimeItem>();
 

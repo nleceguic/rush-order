@@ -123,6 +123,12 @@
 
         <TextBlock x:Name="PartMessage" Text="{Binding PartMessage}" Foreground="{DynamicResource StateReadyFgBrush}" TextWrapping="Wrap"
                    FontWeight="SemiBold" IsVisible="{Binding PartMessage, Converter={x:Static ObjectConverters.IsNotNull}}" />
+        <TextBlock Text="{Binding TicketMessage}" Classes="muted" TextWrapping="Wrap"
+                   IsVisible="{Binding TicketMessage, Converter={x:Static ObjectConverters.IsNotNull}}" />
+        <StackPanel Orientation="Horizontal" Spacing="12" IsVisible="{Binding HasTicket}">
+          <Button Content="{Binding PrintLabel}" Command="{Binding PrintTicketCommand}" IsVisible="{Binding CanPrintTicket}" />
+          <Button Content="Ver ticket en PDF" Command="{Binding OpenTicketCommand}" />
+        </StackPanel>
         <TextBlock x:Name="ChargeError" Text="{Binding Error}" Foreground="{DynamicResource StateLateFgBrush}" TextWrapping="Wrap"
                    IsVisible="{Binding Error, Converter={x:Static ObjectConverters.IsNotNull}}" />
       </StackPanel>
@@ -142,11 +148,15 @@
         <TextBlock Text="{Binding DoneChange}" Classes="mono" FontSize="{StaticResource FontSize28}" FontWeight="SemiBold"
                    Foreground="{DynamicResource DarkTextBrush}"
                    IsVisible="{Binding DoneChange, Converter={x:Static ObjectConverters.IsNotNull}}" />
-        <TextBlock Text="Este terminal todavía no tiene impresora." Classes="muted" />
+        <TextBlock x:Name="TicketMessage" Text="{Binding TicketMessage}" Classes="muted" TextWrapping="Wrap"
+                   IsVisible="{Binding TicketMessage, Converter={x:Static ObjectConverters.IsNotNull}}" />
       </StackPanel>
       <controls:ModalDialog.Actions>
         <StackPanel Orientation="Horizontal" Spacing="12">
-          <Button Content="Imprimir ticket" IsEnabled="False" MinHeight="56" />
+          <Button x:Name="OpenTicket" Content="Ver ticket en PDF" Command="{Binding OpenTicketCommand}" MinHeight="56"
+                  IsVisible="{Binding HasTicket}" />
+          <Button x:Name="PrintTicket" Content="{Binding PrintLabel}" Command="{Binding PrintTicketCommand}" MinHeight="56"
+                  IsVisible="{Binding CanPrintTicket}" />
           <Button x:Name="FinishCharge" Classes="primary large" Content="Listo" Command="{Binding CloseCommand}" />
         </StackPanel>
       </controls:ModalDialog.Actions>

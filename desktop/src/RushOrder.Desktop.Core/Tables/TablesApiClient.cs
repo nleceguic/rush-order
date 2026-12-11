@@ -107,8 +107,10 @@ public sealed record TillPaymentRequest(
     Guid RequestId, BillSplitMode Mode, int? SplitParts, IReadOnlyList<Guid>? OrderItemIds, decimal TipAmount,
     decimal ExpectedAmount, TillMethod Method);
 
+/// <param name="TicketNumber">Null when nothing was charged or the restaurant has not given its fiscal data.</param>
 public sealed record TillPaymentDto(
-    Guid PaymentId, decimal Amount, decimal TipAmount, decimal ChargedAmount, decimal Remaining, bool IsSettled);
+    Guid PaymentId, decimal Amount, decimal TipAmount, decimal ChargedAmount, decimal Remaining, bool IsSettled,
+    string? TicketNumber = null);
 
 public sealed class TablesApiClient : ApiClientBase
 {

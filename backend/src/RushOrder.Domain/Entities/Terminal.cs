@@ -57,6 +57,13 @@ public sealed class Terminal : TenantEntity
         UpdatedAt = DateTimeOffset.UtcNow;
     }
 
+    public void Rename(string name)
+    {
+        if (IsRevoked) throw new InvalidOperationException("The terminal is revoked.");
+        Name = NormaliseName(name);
+        UpdatedAt = DateTimeOffset.UtcNow;
+    }
+
     public void RecordUse()
     {
         LastUsedAt = DateTimeOffset.UtcNow;

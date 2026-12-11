@@ -4,6 +4,7 @@ using CommunityToolkit.Mvvm.Input;
 using RushOrder.Desktop.Avalonia.Controls;
 using RushOrder.Desktop.Avalonia.ViewModels.Home;
 using RushOrder.Desktop.Core.Orders;
+using RushOrder.Desktop.Core.Printing;
 using RushOrder.Desktop.Core.Session;
 
 namespace RushOrder.Desktop.Avalonia.ViewModels.Orders;
@@ -21,6 +22,7 @@ public sealed record HistoryStep(string Label, string Time);
 public sealed partial class OrderDetailDialogViewModel : WidgetViewModelBase
 {
     private readonly OrdersApiClient _orders;
+    private readonly TicketPrinter _printer;
     private readonly TimeProvider _time;
     private readonly bool _mayCancel;
     private Guid _orderId;
@@ -44,6 +46,7 @@ public sealed partial class OrderDetailDialogViewModel : WidgetViewModelBase
     [ObservableProperty] private bool _canEdit;
     [ObservableProperty] private bool _canCancel;
     [ObservableProperty] private bool _canCharge;
+    [ObservableProperty] private bool _canPrint;
     [ObservableProperty] private bool _isCancelling;
 
     [ObservableProperty]
@@ -51,7 +54,7 @@ public sealed partial class OrderDetailDialogViewModel : WidgetViewModelBase
     private string _reason = "";
 
     [ObservableProperty]
-    [NotifyCanExecuteChangedFor(nameof(RemoveCommand), nameof(ConfirmCancelCommand))]
+    [NotifyCanExecuteChangedFor(nameof(RemoveCommand), nameof(ConfirmCancelCommand), nameof(PrintKitchenCommand))]
     private bool _isBusy;
 
     public ObservableCollection<DetailLine> Lines { get; } = [];
@@ -63,9 +66,10 @@ public sealed partial class OrderDetailDialogViewModel : WidgetViewModelBase
     public event Action<OrderDetailDto>? AddDishesRequested;
     public event Action<OrderDetailDto>? ChargeRequested;
 
-    public OrderDetailDialogViewModel(OrdersApiClient orders, SessionState session, TimeProvider time)
+    public OrderDetailDialogViewModel(OrdersApiClient orders, TicketPrinter printer, SessionState session, TimeProvider time)
     {
         _orders = orders;
+        _printer = printer;
         _time = time;
         _mayCancel = StaffRoles.Parse(session.CurrentUser?.Role) is StaffRole.Owner or StaffRole.Manager;
     }
@@ -79,7 +83,7 @@ public sealed partial class OrderDetailDialogViewModel : WidgetViewModelBase
         Error = null;
         Reason = "";
         IsCancelling = false;
-        CanEdit = CanCancel = CanCharge = false;
+        CanEdit = CanCancel = CanCharge = CanPrint = false;
         State = WidgetLoadState.Loading;
         IsOpen = true;
         _ = RefreshAsync();
@@ -115,6 +119,7 @@ public sealed partial class OrderDetailDialogViewModel : WidgetViewModelBase
         CanEdit = order.Status is OrderStatus.Pending or OrderStatus.Confirmed && !IsPaid;
         CanCancel = CanEdit && _mayCancel;
         CanCharge = !IsPaid && order.Status is not (OrderStatus.Paid or OrderStatus.Cancelled);
+        CanPrint = _printer.HasKitchenPrinter && order.Status is OrderStatus.Preparing or OrderStatus.Ready or OrderStatus.Served;
         if (!CanCancel) IsCancelling = false;
 
         Title = order.TableName is { Length: > 0 } table ? table : "Pedido";
@@ -174,6 +179,19 @@ public sealed partial class OrderDetailDialogViewModel : WidgetViewModelBase
     }
 
     private bool IsIdle(DetailLine? _) => !IsBusy;
+
+    [RelayCommand(CanExecute = nameof(CanPrintKitchen))]
+    private async Task PrintKitchen()
+    {
+        if (_order is not { } order) return;
+        IsBusy = true;
+        Error = null;
+        if (!await _printer.PrintKitchenAsync(order.TableName ?? "", order.OrderNumber, order.Items, order.Notes))
+            Error = "No se ha podido imprimir la comanda. Revisa la impresora.";
+        IsBusy = false;
+    }
+
+    private bool CanPrintKitchen() => !IsBusy;
 
     [RelayCommand]
     private void StartCancel()

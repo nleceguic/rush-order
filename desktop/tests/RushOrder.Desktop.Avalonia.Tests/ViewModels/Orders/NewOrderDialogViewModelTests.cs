@@ -66,11 +66,7 @@ public class NewOrderDialogViewModelTests
         return services;
     }
 
-    private static NewOrderDialogViewModel Dialog(TestServices s) => new(
-        new OrdersApiClient(s.Api.CreateClient(), NullLogger<OrdersApiClient>.Instance),
-        new TablesApiClient(s.Api.CreateClient(), NullLogger<TablesApiClient>.Instance),
-        new MenuApiClient(s.Api.CreateClient(), NullLogger<MenuApiClient>.Instance),
-        s.Session);
+    private static NewOrderDialogViewModel Dialog(TestServices s) => new(s.OrdersClient(), s.Gateway());
 
     private static async Task<NewOrderDialogViewModel> OpenAsync(TestServices s, Guid? table = null)
     {

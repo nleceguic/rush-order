@@ -3,8 +3,10 @@ using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
 using Microsoft.Extensions.Options;
 using RushOrder.Desktop.Avalonia.Navigation;
+using RushOrder.Desktop.Core.Offline;
 using RushOrder.Desktop.Core.Orders;
 using RushOrder.Desktop.Core.Session;
+using RushOrder.Desktop.Core.Terminals;
 
 namespace RushOrder.Desktop.Avalonia.ViewModels.Shell;
 
@@ -31,17 +33,23 @@ public sealed partial class WorkspaceViewModel : ObservableObject, IDisposable
     // Often enough that a shift closes within a few seconds of its limit, rarely enough to cost nothing.
     private static readonly TimeSpan IdleCheckInterval = TimeSpan.FromSeconds(5);
 
+    private static readonly TimeSpan WarmInterval = TimeSpan.FromMinutes(10);
+
     private readonly INavigationService _nav;
+    private readonly RestaurantGateway _gateway;
+    private readonly TerminalPreferencesStore _preferences;
     private readonly PendingOrdersCounter _pendingOrders;
     private readonly TimeProvider _time;
     private readonly TimeSpan _idleTimeout;
     private DispatcherTimer? _idleTimer;
+    private DispatcherTimer? _warmTimer;
     private DateTimeOffset _lastActivity;
     private bool _ended;
 
     public RoleLayout Layout { get; }
     public IReadOnlyList<NavEntryViewModel> NavEntries { get; }
     public ConnectivityStatusViewModel Connectivity { get; }
+    public ConflictDialogViewModel Conflicts { get; }
     public string RestaurantName { get; }
     public string UserName { get; }
     public string UserInitials { get; }
@@ -66,6 +74,8 @@ public sealed partial class WorkspaceViewModel : ObservableObject, IDisposable
         INavigationService nav,
         ConnectivityStatusViewModel connectivity,
         PendingOrdersCounter pendingOrders,
+        RestaurantGateway gateway,
+        TerminalPreferencesStore preferences,
         IOptions<ShiftOptions> options,
         TimeProvider time)
     {
@@ -75,6 +85,9 @@ public sealed partial class WorkspaceViewModel : ObservableObject, IDisposable
 
         _nav = nav;
         _pendingOrders = pendingOrders;
+        _gateway = gateway;
+        _preferences = preferences;
+        Conflicts = new ConflictDialogViewModel(gateway.Queue, time);
         _time = time;
         _idleTimeout = options.Value.IdleTimeout;
         Connectivity = connectivity;
@@ -98,6 +111,10 @@ public sealed partial class WorkspaceViewModel : ObservableObject, IDisposable
 
         _idleTimer = new DispatcherTimer(IdleCheckInterval, DispatcherPriority.Background, (_, _) => CheckIdle());
         _idleTimer.Start();
+
+        _ = _gateway.WarmAsync();
+        _warmTimer = new DispatcherTimer(WarmInterval, DispatcherPriority.Background, (_, _) => _ = _gateway.WarmAsync());
+        _warmTimer.Start();
     }
 
     [RelayCommand]
@@ -124,18 +141,21 @@ public sealed partial class WorkspaceViewModel : ObservableObject, IDisposable
     public void RegisterActivity() => _lastActivity = _time.GetUtcNow();
 
     /// <summary>Kitchen staff work with their hands full and the kitchen screen has to stay up, so
-    /// neither a kitchen shift nor anyone looking at the kitchen screen is closed for inactivity.</summary>
-    public bool ClosesWhenIdle => !Layout.IsKitchenMode && !IsKitchenScreen;
+    /// neither a kitchen shift nor anyone looking at the kitchen screen is closed for inactivity.
+    /// Nor is any shift without the network: nobody could sign in again.</summary>
+    public bool ClosesWhenIdle => !Layout.IsKitchenMode && !IsKitchenScreen && !_gateway.IsOffline;
+
+    private TimeSpan IdleTimeout => _preferences.Current.IdleMinutes is { } minutes ? TimeSpan.FromMinutes(minutes) : _idleTimeout;
 
     internal void CheckIdle()
     {
         if (!ClosesWhenIdle)
         {
-            // Leaving the kitchen screen gives a full timeout, not whatever was left before.
+            // Leaving the kitchen screen, or the network coming back, gives a full timeout, not whatever was left before.
             RegisterActivity();
             return;
         }
-        if (_time.GetUtcNow() - _lastActivity >= _idleTimeout) End(ShiftEndReason.Idle);
+        if (_time.GetUtcNow() - _lastActivity >= IdleTimeout) End(ShiftEndReason.Idle);
     }
 
     private void End(ShiftEndReason reason)
@@ -143,6 +163,7 @@ public sealed partial class WorkspaceViewModel : ObservableObject, IDisposable
         if (_ended) return;
         _ended = true;
         _idleTimer?.Stop();
+        _warmTimer?.Stop();
         EndRequested?.Invoke(reason);
     }
 
@@ -172,6 +193,8 @@ public sealed partial class WorkspaceViewModel : ObservableObject, IDisposable
     {
         _ended = true;
         _idleTimer?.Stop();
+        _warmTimer?.Stop();
+        Conflicts.Dispose();
         _nav.Navigated -= OnNavigated;
         _pendingOrders.Changed -= OnPendingOrdersChanged;
         EndRequested = null;

@@ -131,6 +131,14 @@ public sealed partial class ShellViewModel : ObservableObject, IAccessFlow, IDis
         _session.SignOut();
         IsFullScreen = false;
 
+        // The shift may have renamed the terminal, or taken its pairing away.
+        _terminal = _store.Load();
+        if (_terminal is null)
+        {
+            ShowPairingScreen();
+            return;
+        }
+
         ShowPinLogin(reason switch
         {
             ShiftEndReason.Idle => "Turno cerrado por inactividad.",

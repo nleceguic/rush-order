@@ -37,7 +37,7 @@ public sealed class OrdersController : ApiController
             var result = await Mediator.Send(
                 new CreateOrderCommand(
                     req.TableId, req.CustomerId, items, req.Notes, req.Source,
-                    req.RedeemedPoints ?? 0, await SignedInCustomerIdAsync()), ct);
+                    req.RedeemedPoints ?? 0, await SignedInCustomerIdAsync(), req.RequestId), ct);
 
             return CreatedData(result, $"/api/v1/orders/{result.OrderId}");
         });
@@ -254,7 +254,8 @@ public sealed class OrdersController : ApiController
         IReadOnlyList<OrderItemRequest> Items,
         string? Notes,
         OrderSource Source,
-        int? RedeemedPoints = null);
+        int? RedeemedPoints = null,
+        Guid? RequestId = null);
 
     public sealed record UpdateStatusRequest(OrderStatus Status, string? Note);
     public sealed record AddItemRequest(Guid ProductId, int Quantity, string? Notes, IReadOnlyList<Guid>? OptionIds = null);
