@@ -27,23 +27,28 @@ public sealed class ReorderCategoriesCommandHandler : IRequestHandler<ReorderCat
 {
     private readonly ICategoryRepository _categoryRepository;
     private readonly IUnitOfWork _unitOfWork;
+    private readonly IMenuNotifier _notifier;
 
-    public ReorderCategoriesCommandHandler(ICategoryRepository categoryRepository, IUnitOfWork unitOfWork)
+    public ReorderCategoriesCommandHandler(ICategoryRepository categoryRepository, IUnitOfWork unitOfWork, IMenuNotifier notifier)
     {
         _categoryRepository = categoryRepository;
         _unitOfWork = unitOfWork;
+        _notifier = notifier;
     }
 
     public async Task<Unit> Handle(ReorderCategoriesCommand request, CancellationToken cancellationToken)
     {
+        Guid restaurantId = default;
         foreach (var item in request.Items)
         {
             var category = await _categoryRepository.GetByIdAsync(item.CategoryId, cancellationToken)
                 ?? throw new NotFoundException(nameof(Category), item.CategoryId);
+            restaurantId = category.RestaurantId;
             category.SetSortOrder(item.SortOrder);
             await _categoryRepository.UpdateAsync(category, cancellationToken);
         }
 
+        _notifier.MenuChanged(restaurantId);
         await _unitOfWork.SaveChangesAsync(cancellationToken);
         return Unit.Value;
     }

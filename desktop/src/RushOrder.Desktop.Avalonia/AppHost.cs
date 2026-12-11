@@ -2,15 +2,19 @@ using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Hosting;
 using Microsoft.Extensions.Logging;
+using Microsoft.Extensions.Options;
 using RushOrder.Desktop.Avalonia.Audio;
 using RushOrder.Desktop.Avalonia.Navigation;
+using RushOrder.Desktop.Avalonia.Photos;
 using RushOrder.Desktop.Avalonia.ViewModels.Home;
 using RushOrder.Desktop.Avalonia.ViewModels.Kitchen;
+using RushOrder.Desktop.Avalonia.ViewModels.Menu;
 using RushOrder.Desktop.Avalonia.ViewModels.Orders;
 using RushOrder.Desktop.Avalonia.ViewModels.Settings;
 using RushOrder.Desktop.Avalonia.ViewModels.Shell;
 using RushOrder.Desktop.Avalonia.ViewModels.Tables;
 using RushOrder.Desktop.Core;
+using RushOrder.Desktop.Core.Configuration;
 using RushOrder.Desktop.Core.Storage;
 using Serilog;
 
@@ -85,6 +89,7 @@ internal static class AppHost
             nav.Register(Routes.Tables, _ => sp.GetRequiredService<TablesViewModel>());
             nav.Register(Routes.Orders, _ => sp.GetRequiredService<OrdersViewModel>());
             nav.Register(Routes.Kitchen, _ => sp.GetRequiredService<KitchenViewModel>());
+            nav.Register(Routes.Menu, _ => sp.GetRequiredService<MenuViewModel>());
             nav.Register(Routes.Settings, _ => sp.GetRequiredService<SettingsViewModel>());
             return nav;
         });
@@ -102,7 +107,18 @@ internal static class AppHost
         services.AddScoped<TablesViewModel>();
         services.AddScoped<OrdersViewModel>();
         services.AddScoped<KitchenViewModel>();
+        services.AddScoped<MenuViewModel>();
         services.AddScoped<SettingsViewModel>();
+
+        services.AddHttpClient(PhotoLoader.HttpClientName, (sp, http) =>
+        {
+            http.BaseAddress = sp.GetRequiredService<IOptions<ApiOptions>>().Value.BaseAddress;
+            http.Timeout = TimeSpan.FromSeconds(20);
+            http.MaxResponseContentBufferSize = 10 * 1024 * 1024;
+        });
+        services.AddScoped(sp => new PhotoLoader(
+            sp.GetRequiredService<IHttpClientFactory>().CreateClient(PhotoLoader.HttpClientName),
+            sp.GetRequiredService<ILogger<PhotoLoader>>()));
 
         services.AddSingleton<StruckDishes>();
         services.AddSingleton<INotificationSound, NotificationSound>();

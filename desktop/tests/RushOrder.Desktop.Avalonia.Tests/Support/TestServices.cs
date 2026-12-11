@@ -1,7 +1,9 @@
 using Microsoft.Extensions.Logging.Abstractions;
 using Microsoft.Extensions.Options;
 using RushOrder.Desktop.Avalonia.Navigation;
+using RushOrder.Desktop.Avalonia.Photos;
 using RushOrder.Desktop.Avalonia.ViewModels.Home;
+using RushOrder.Desktop.Avalonia.ViewModels.Menu;
 using RushOrder.Desktop.Avalonia.ViewModels.Orders;
 using RushOrder.Desktop.Avalonia.ViewModels.Tables;
 using RushOrder.Desktop.Core.Analytics;
@@ -89,6 +91,11 @@ public sealed class TestServices
         new TablesApiClient(Api.CreateClient(), NullLogger<TablesApiClient>.Instance),
         new MenuApiClient(Api.CreateClient(), NullLogger<MenuApiClient>.Instance),
         Session, Realtime(), Time, Navigation, Preferences, Sound);
+
+    public MenuViewModel Menu() => new(
+        new MenuApiClient(Api.CreateClient(), NullLogger<MenuApiClient>.Instance),
+        new PhotoLoader(Api.CreateClient(), NullLogger<PhotoLoader>.Instance),
+        Session, Realtime(), Time, Navigation);
 
     /// <summary>A staff member of the given role, on the test restaurant.</summary>
     public TestServices SignedInAs(string role)

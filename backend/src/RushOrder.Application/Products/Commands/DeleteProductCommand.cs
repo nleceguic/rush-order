@@ -17,11 +17,13 @@ public sealed class DeleteProductCommandHandler : IRequestHandler<DeleteProductC
 {
     private readonly IProductRepository _productRepository;
     private readonly IUnitOfWork _unitOfWork;
+    private readonly IMenuNotifier _notifier;
 
-    public DeleteProductCommandHandler(IProductRepository productRepository, IUnitOfWork unitOfWork)
+    public DeleteProductCommandHandler(IProductRepository productRepository, IUnitOfWork unitOfWork, IMenuNotifier notifier)
     {
         _productRepository = productRepository;
         _unitOfWork = unitOfWork;
+        _notifier = notifier;
     }
 
     public async Task<Unit> Handle(DeleteProductCommand request, CancellationToken cancellationToken)
@@ -30,6 +32,7 @@ public sealed class DeleteProductCommandHandler : IRequestHandler<DeleteProductC
             ?? throw new NotFoundException(nameof(Product), request.ProductId);
 
         await _productRepository.DeleteAsync(product, cancellationToken);
+        _notifier.MenuChanged(product.RestaurantId);
         await _unitOfWork.SaveChangesAsync(cancellationToken);
 
         return Unit.Value;

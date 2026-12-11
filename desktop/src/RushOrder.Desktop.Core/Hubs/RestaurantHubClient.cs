@@ -19,6 +19,7 @@ public sealed class RestaurantHubClient : IAsyncDisposable
     public event Func<string, Task>? OnOrderItemsChanged;
     public event Func<string, string, Task>? OnTableStatusChanged;
     public event Func<string, bool, Task>? OnProductAvailabilityChanged;
+    public event Func<string, Task>? OnMenuChanged;
     public event Func<string, string, Task>? OnKitchenAlert;
     public event Func<string, string, int, Task>? OnLowStockAlert;
     public event Func<string, Task>? OnMiseEnPlaceAlert;
@@ -98,6 +99,10 @@ public sealed class RestaurantHubClient : IAsyncDisposable
 
         _connection.On<string, bool>("ProductAvailabilityChanged", (productId, isAvailable) =>
             OnProductAvailabilityChanged?.Invoke(productId, isAvailable) ?? Task.CompletedTask);
+
+        // Dishes, categories or stock edited, here or on another terminal.
+        _connection.On<string>("MenuChanged", restaurantId =>
+            OnMenuChanged?.Invoke(restaurantId) ?? Task.CompletedTask);
 
         _connection.On<string, string>("KitchenAlert", (message, severity) =>
             OnKitchenAlert?.Invoke(message, severity) ?? Task.CompletedTask);

@@ -23,8 +23,11 @@ public sealed class CategoryRepository : Repository<Category>, ICategoryReposito
         CancellationToken cancellationToken = default)
         => await DbSet.IgnoreQueryFilters()
             .AsNoTracking()
-            .Where(c => c.RestaurantId == restaurantId)
+            .Where(c => c.RestaurantId == restaurantId && !c.IsDeleted && !c.IsHidden)
             .OrderBy(c => c.SortOrder)
             .ThenBy(c => c.Name)
             .ToListAsync(cancellationToken);
+
+    public async Task<bool> IsOnPublicMenuAsync(Guid categoryId, CancellationToken cancellationToken = default)
+        => await DbSet.AnyAsync(c => c.Id == categoryId && !c.IsHidden, cancellationToken);
 }

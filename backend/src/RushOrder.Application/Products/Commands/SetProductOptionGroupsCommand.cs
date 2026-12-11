@@ -64,11 +64,13 @@ public sealed class SetProductOptionGroupsCommandHandler : IRequestHandler<SetPr
 {
     private readonly IProductRepository _productRepository;
     private readonly IUnitOfWork _unitOfWork;
+    private readonly IMenuNotifier _notifier;
 
-    public SetProductOptionGroupsCommandHandler(IProductRepository productRepository, IUnitOfWork unitOfWork)
+    public SetProductOptionGroupsCommandHandler(IProductRepository productRepository, IUnitOfWork unitOfWork, IMenuNotifier notifier)
     {
         _productRepository = productRepository;
         _unitOfWork = unitOfWork;
+        _notifier = notifier;
     }
 
     public async Task<Unit> Handle(SetProductOptionGroupsCommand request, CancellationToken cancellationToken)
@@ -98,6 +100,7 @@ public sealed class SetProductOptionGroupsCommandHandler : IRequestHandler<SetPr
         }
 
         await _productRepository.UpdateAsync(product, cancellationToken);
+        _notifier.MenuChanged(product.RestaurantId);
         await _unitOfWork.SaveChangesAsync(cancellationToken);
 
         return Unit.Value;

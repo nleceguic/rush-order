@@ -17,6 +17,7 @@ public sealed class CategoryConfiguration : IEntityTypeConfiguration<Category>
         builder.Property(c => c.ImageUrl).HasMaxLength(500);
         builder.Property(c => c.SortOrder).HasDefaultValue(0);
         builder.Property(c => c.IsDeleted).HasDefaultValue(false);
+        builder.Property(c => c.IsHidden).HasDefaultValue(false);
 
         builder.HasIndex(c => new { c.TenantId, c.RestaurantId, c.SortOrder });
     }

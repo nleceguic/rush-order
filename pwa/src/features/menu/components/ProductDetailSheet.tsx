@@ -1,6 +1,7 @@
 import { useEffect, useId, useRef, useState } from 'react'
 import { UtensilsCrossed, X } from 'lucide-react'
 import { useTranslation } from 'react-i18next'
+import { mediaUrl } from '@shared/api/baseUrl'
 import { Button } from '@shared/components/Button'
 import { Chip } from '@shared/components/Chip'
 import { IconButton } from '@shared/components/IconButton'
@@ -77,6 +78,7 @@ function DishSheet({ product, open, onClose }: DishSheetProps) {
   const total = linePrice(product, selection, quantity)
   const pricing = pricingGroupId(product)
   const tags = visibleTags(product.tags)
+  const photoUrl = mediaUrl(product.imageUrl)
   const allergens = product.allergens ?? []
 
   const add = () => {
@@ -137,9 +139,9 @@ function DishSheet({ product, open, onClose }: DishSheetProps) {
       }
     >
       <div className="relative h-[240px] shrink-0">
-        {product.imageUrl !== undefined ? (
+        {photoUrl !== undefined ? (
           <BlurImage
-            src={product.imageUrl}
+            src={photoUrl}
             alt=""
             placeholder={product.imagePlaceholder}
             className="h-full w-full"

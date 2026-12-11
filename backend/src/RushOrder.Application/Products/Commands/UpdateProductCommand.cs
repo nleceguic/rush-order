@@ -8,6 +8,7 @@ using RushOrder.Domain.ValueObjects;
 
 namespace RushOrder.Application.Products.Commands;
 
+// A null field is left as it is; an empty description or image removes it.
 public record UpdateProductCommand(
     Guid ProductId,
     string? Name = null,
@@ -17,7 +18,8 @@ public record UpdateProductCommand(
     IReadOnlyList<string>? Allergens = null,
     IReadOnlyList<string>? Tags = null,
     int? PreparationMinutes = null,
-    int? SortOrder = null) : ICommand<Unit>;
+    int? SortOrder = null,
+    Guid? CategoryId = null) : ICommand<Unit>;
 
 public sealed class UpdateProductCommandValidator : AbstractValidator<UpdateProductCommand>
 {
@@ -25,6 +27,8 @@ public sealed class UpdateProductCommandValidator : AbstractValidator<UpdateProd
     {
         RuleFor(x => x.ProductId).NotEmpty();
         RuleFor(x => x.Name).NotEmpty().MaximumLength(200).When(x => x.Name is not null);
+        RuleFor(x => x.Description).MaximumLength(1000).When(x => x.Description is not null);
+        RuleFor(x => x.ImageUrl).MaximumLength(500).When(x => x.ImageUrl is not null);
         RuleFor(x => x.Price).GreaterThan(0).When(x => x.Price.HasValue);
         RuleFor(x => x.PreparationMinutes).GreaterThanOrEqualTo(0).When(x => x.PreparationMinutes.HasValue);
         RuleFor(x => x.SortOrder).GreaterThanOrEqualTo(0).When(x => x.SortOrder.HasValue);
@@ -34,12 +38,16 @@ public sealed class UpdateProductCommandValidator : AbstractValidator<UpdateProd
 public sealed class UpdateProductCommandHandler : IRequestHandler<UpdateProductCommand, Unit>
 {
     private readonly IProductRepository _productRepository;
+    private readonly ICategoryRepository _categoryRepository;
     private readonly IUnitOfWork _unitOfWork;
+    private readonly IMenuNotifier _notifier;
 
-    public UpdateProductCommandHandler(IProductRepository productRepository, IUnitOfWork unitOfWork)
+    public UpdateProductCommandHandler(IProductRepository productRepository, ICategoryRepository categoryRepository, IUnitOfWork unitOfWork, IMenuNotifier notifier)
     {
         _productRepository = productRepository;
+        _categoryRepository = categoryRepository;
         _unitOfWork = unitOfWork;
+        _notifier = notifier;
     }
 
     public async Task<Unit> Handle(UpdateProductCommand request, CancellationToken cancellationToken)
@@ -53,12 +61,20 @@ public sealed class UpdateProductCommandHandler : IRequestHandler<UpdateProductC
 
         product.UpdateDetails(
             request.Name ?? product.Name,
-            request.Description ?? product.Description,
+            request.Description is null ? product.Description : NullIfBlank(request.Description),
             newPrice,
             request.PreparationMinutes ?? product.PreparationMinutes);
 
         if (request.ImageUrl is not null)
-            product.SetImage(request.ImageUrl);
+            product.SetImage(NullIfBlank(request.ImageUrl));
+
+        if (request.CategoryId is { } categoryId && categoryId != product.CategoryId)
+        {
+            var category = await _categoryRepository.GetByIdAsync(categoryId, cancellationToken);
+            if (category is null || category.RestaurantId != product.RestaurantId)
+                throw new NotFoundException(nameof(Category), categoryId);
+            product.MoveToCategory(categoryId);
+        }
 
         if (request.SortOrder.HasValue)
             product.SetSortOrder(request.SortOrder.Value);
@@ -84,8 +100,11 @@ public sealed class UpdateProductCommandHandler : IRequestHandler<UpdateProductC
         }
 
         await _productRepository.UpdateAsync(product, cancellationToken);
+        _notifier.MenuChanged(product.RestaurantId);
         await _unitOfWork.SaveChangesAsync(cancellationToken);
 
         return Unit.Value;
     }
+
+    private static string? NullIfBlank(string text) => string.IsNullOrWhiteSpace(text) ? null : text;
 }

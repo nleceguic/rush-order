@@ -42,14 +42,17 @@ public sealed class AddItemToOrderCommandHandler : IRequestHandler<AddItemToOrde
     private readonly IProductRepository _productRepository;
     private readonly IUnitOfWork _unitOfWork;
     private readonly IQrSessionContext _session;
+    private readonly ICategoryRepository _categoryRepository;
 
     public AddItemToOrderCommandHandler(
         IOrderRepository orderRepository,
         IProductRepository productRepository,
         IUnitOfWork unitOfWork,
-        IQrSessionContext session)
+        IQrSessionContext session,
+        ICategoryRepository categoryRepository)
     {
         _session = session;
+        _categoryRepository = categoryRepository;
         _orderRepository = orderRepository;
         _productRepository = productRepository;
         _unitOfWork = unitOfWork;
@@ -74,7 +77,8 @@ public sealed class AddItemToOrderCommandHandler : IRequestHandler<AddItemToOrde
         var product = await _productRepository.GetByIdAsync(request.ProductId, cancellationToken)
             ?? throw new NotFoundException(nameof(Product), request.ProductId);
 
-        if (!product.IsAvailable)
+        if (!product.IsAvailable
+            || (_session.IsGuest && !await _categoryRepository.IsOnPublicMenuAsync(product.CategoryId, cancellationToken)))
             throw new BusinessRuleException($"Product '{product.Name}' is not available.");
 
         var priced = OrderItemPricing.PriceFor(product, request.OptionIds);

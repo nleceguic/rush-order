@@ -11,7 +11,8 @@ public record UpdateCategoryCommand(
     string? Name,
     string? Description,
     string? ImageUrl,
-    int? SortOrder) : ICommand<Unit>;
+    int? SortOrder,
+    bool? IsHidden = null) : ICommand<Unit>;
 
 public sealed class UpdateCategoryCommandValidator : AbstractValidator<UpdateCategoryCommand>
 {
@@ -28,11 +29,13 @@ public sealed class UpdateCategoryCommandHandler : IRequestHandler<UpdateCategor
 {
     private readonly ICategoryRepository _categoryRepository;
     private readonly IUnitOfWork _unitOfWork;
+    private readonly IMenuNotifier _notifier;
 
-    public UpdateCategoryCommandHandler(ICategoryRepository categoryRepository, IUnitOfWork unitOfWork)
+    public UpdateCategoryCommandHandler(ICategoryRepository categoryRepository, IUnitOfWork unitOfWork, IMenuNotifier notifier)
     {
         _categoryRepository = categoryRepository;
         _unitOfWork = unitOfWork;
+        _notifier = notifier;
     }
 
     public async Task<Unit> Handle(UpdateCategoryCommand request, CancellationToken cancellationToken)
@@ -46,7 +49,10 @@ public sealed class UpdateCategoryCommandHandler : IRequestHandler<UpdateCategor
             request.ImageUrl ?? category.ImageUrl,
             request.SortOrder ?? category.SortOrder);
 
+        if (request.IsHidden is { } isHidden) category.SetHidden(isHidden);
+
         await _categoryRepository.UpdateAsync(category, cancellationToken);
+        _notifier.MenuChanged(category.RestaurantId);
         await _unitOfWork.SaveChangesAsync(cancellationToken);
 
         return Unit.Value;

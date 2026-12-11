@@ -21,6 +21,7 @@ public sealed class CreateOrderCommandHandlerTests
     private readonly Mock<IPrepTimeService> _prepTimeService = new();
     private readonly Mock<ICustomerRepository> _customerRepo = new();
     private readonly Mock<IQrSessionContext> _session = new();
+    private readonly Mock<ICategoryRepository> _categoryRepo = new();
 
     private readonly CreateOrderCommandHandler _handler;
 
@@ -40,6 +41,10 @@ public sealed class CreateOrderCommandHandlerTests
             .Setup(s => s.GetEtaMinutesAsync(It.IsAny<Guid>(), It.IsAny<IReadOnlyList<PrepTimeItem>>(), It.IsAny<CancellationToken>()))
             .ReturnsAsync(15);
 
+        _categoryRepo
+            .Setup(r => r.IsOnPublicMenuAsync(It.IsAny<Guid>(), It.IsAny<CancellationToken>()))
+            .ReturnsAsync(true);
+
         _handler = new CreateOrderCommandHandler(
             _orderRepo.Object,
             _productRepo.Object,
@@ -50,7 +55,8 @@ public sealed class CreateOrderCommandHandlerTests
             _verificationService.Object,
             _prepTimeService.Object,
             _customerRepo.Object,
-            _session.Object);
+            _session.Object,
+            _categoryRepo.Object);
     }
 
     // --- helpers ---

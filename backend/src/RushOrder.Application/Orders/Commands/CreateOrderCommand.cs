@@ -77,6 +77,7 @@ public sealed class CreateOrderCommandHandler : IRequestHandler<CreateOrderComma
     private readonly IPrepTimeService _prepTimeService;
     private readonly ICustomerRepository _customerRepository;
     private readonly IQrSessionContext _session;
+    private readonly ICategoryRepository _categoryRepository;
 
     public CreateOrderCommandHandler(
         IOrderRepository orderRepository,
@@ -88,7 +89,8 @@ public sealed class CreateOrderCommandHandler : IRequestHandler<CreateOrderComma
         IOrderVerificationService verificationService,
         IPrepTimeService prepTimeService,
         ICustomerRepository customerRepository,
-        IQrSessionContext session)
+        IQrSessionContext session,
+        ICategoryRepository categoryRepository)
     {
         _orderRepository = orderRepository;
         _productRepository = productRepository;
@@ -100,6 +102,7 @@ public sealed class CreateOrderCommandHandler : IRequestHandler<CreateOrderComma
         _prepTimeService = prepTimeService;
         _customerRepository = customerRepository;
         _session = session;
+        _categoryRepository = categoryRepository;
     }
 
     public async Task<CreateOrderResult> Handle(CreateOrderCommand request, CancellationToken cancellationToken)
@@ -146,7 +149,8 @@ public sealed class CreateOrderCommandHandler : IRequestHandler<CreateOrderComma
             if (product is null || product.RestaurantId != table.RestaurantId)
                 throw new NotFoundException(nameof(Product), itemInput.ProductId);
 
-            if (!product.IsAvailable)
+            if (!product.IsAvailable
+                || (_session.IsGuest && !await _categoryRepository.IsOnPublicMenuAsync(product.CategoryId, cancellationToken)))
                 throw new BusinessRuleException($"Product '{product.Name}' is not available.");
 
             var priced = OrderItemPricing.PriceFor(product, itemInput.OptionIds);

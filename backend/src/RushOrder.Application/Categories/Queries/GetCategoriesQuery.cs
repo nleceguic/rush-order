@@ -18,7 +18,7 @@ public sealed class GetCategoriesQueryHandler : IRequestHandler<GetCategoriesQue
         var categories = await _categoryRepository.GetByRestaurantAsync(request.RestaurantId, cancellationToken);
 
         return categories
-            .Select(c => new CategoryDto(c.Id, c.RestaurantId, c.Name, c.Description, c.ImageUrl, c.SortOrder))
+            .Select(c => new CategoryDto(c.Id, c.RestaurantId, c.Name, c.Description, c.ImageUrl, c.SortOrder, c.IsHidden))
             .ToList();
     }
 }

@@ -6,4 +6,5 @@ public record CategoryDto(
     string Name,
     string? Description,
     string? ImageUrl,
-    int SortOrder);
+    int SortOrder,
+    bool IsHidden);

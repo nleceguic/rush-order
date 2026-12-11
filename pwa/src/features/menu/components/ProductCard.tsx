@@ -1,6 +1,7 @@
 import { UtensilsCrossed } from 'lucide-react'
 import { useTranslation } from 'react-i18next'
 import { Chip } from '@shared/components/Chip'
+import { mediaUrl } from '@shared/api/baseUrl'
 import { focusVisible } from '@shared/components/focus'
 import { formatCurrency } from '@shared/utils/format'
 import { BlurImage } from './BlurImage'
@@ -29,9 +30,10 @@ export function ProductCard({ product, onOpen }: ProductCardProps) {
       <UtensilsCrossed aria-hidden="true" className="h-8 w-8 text-light-text-faint" strokeWidth={1.5} />
     </span>
   )
-  const photo = product.imageUrl !== undefined ? (
+  const photoUrl = mediaUrl(product.imageUrl)
+  const photo = photoUrl !== undefined ? (
     <BlurImage
-      src={product.imageUrl}
+      src={photoUrl}
       alt=""
       placeholder={product.imagePlaceholder}
       className="h-24 w-24 rounded-xl"

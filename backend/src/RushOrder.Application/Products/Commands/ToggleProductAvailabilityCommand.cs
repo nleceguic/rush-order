@@ -6,7 +6,9 @@ using RushOrder.Domain.Entities;
 
 namespace RushOrder.Application.Products.Commands;
 
-public record ToggleProductAvailabilityCommand(Guid ProductId) : ICommand<bool>;
+// Without a value it flips the current one. A screen that shows a switch sends the value it wants,
+// so two terminals pressing it at once agree on the result.
+public record ToggleProductAvailabilityCommand(Guid ProductId, bool? IsAvailable = null) : ICommand<bool>;
 
 public sealed class ToggleProductAvailabilityCommandValidator : AbstractValidator<ToggleProductAvailabilityCommand>
 {
@@ -34,7 +36,7 @@ public sealed class ToggleProductAvailabilityCommandHandler : IRequestHandler<To
 
         // SetAvailability raises ProductAvailabilityChangedEvent, which the
         // ProductAvailabilityChangedEventHandler will use to invalidate the menu cache.
-        product.SetAvailability(!product.IsAvailable);
+        product.SetAvailability(request.IsAvailable ?? !product.IsAvailable);
 
         await _productRepository.UpdateAsync(product, cancellationToken);
         await _unitOfWork.SaveChangesAsync(cancellationToken);

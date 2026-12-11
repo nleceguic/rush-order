@@ -5,7 +5,7 @@ import { ENDPOINTS } from '@shared/api/endpoints'
 export interface Recommendation {
   productId:       string
   name:            string
-  imageUrl?:       string
+  imageUrl?:       string | null
   price:           number
   currency:        string
   reason:          string

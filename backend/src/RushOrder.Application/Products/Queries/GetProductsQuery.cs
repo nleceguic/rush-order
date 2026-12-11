@@ -29,10 +29,7 @@ public sealed class GetProductsQueryHandler : IRequestHandler<GetProductsQuery, 
             request.PageNumber, request.PageSize, cancellationToken);
 
         var items = products
-            .Select(p => new ProductSummaryDto(
-                p.Id, p.CategoryId, p.Name, p.Description,
-                p.Price.Amount, p.Price.Currency,
-                p.ImageUrl, p.IsAvailable, p.SortOrder, p.PreparationMinutes))
+            .Select(ProductSummaryDto.From)
             .ToList()
             .AsReadOnly();
 

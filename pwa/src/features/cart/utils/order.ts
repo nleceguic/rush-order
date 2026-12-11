@@ -1,3 +1,4 @@
+import { mediaUrl } from '@shared/api/baseUrl'
 import { computeVatBreakdown } from '@shared/utils/vat'
 import type { CartItem } from '@shared/types'
 import type { MenuProduct } from '@features/menu/types'
@@ -109,7 +110,7 @@ export function pickSuggestions(
     if (picked.length === limit) break
     const product = products.get(r.productId)
     if (inCart.has(r.productId) || product === undefined || !product.isAvailable || needsChoice(product)) continue
-    const imageUrl = product.imageUrl ?? r.imageUrl
+    const imageUrl = mediaUrl(product.imageUrl) ?? mediaUrl(r.imageUrl)
     picked.push({
       productId: product.id,
       name:      product.name,

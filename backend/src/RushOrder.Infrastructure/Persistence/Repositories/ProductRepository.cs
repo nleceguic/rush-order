@@ -88,6 +88,7 @@ public sealed class ProductRepository : Repository<Product>, IProductRepository
         return await query
             .OrderBy(p => p.SortOrder)
             .ThenBy(p => p.Name)
+            .ThenBy(p => p.Id)
             .Skip((pageNumber - 1) * pageSize)
             .Take(pageSize)
             .ToListAsync(cancellationToken);

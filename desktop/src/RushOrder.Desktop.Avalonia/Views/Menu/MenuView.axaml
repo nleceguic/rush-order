@@ -1,0 +1,284 @@
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:controls="using:RushOrder.Desktop.Avalonia.Controls"
+             xmlns:vm="using:RushOrder.Desktop.Avalonia.ViewModels"
+             xmlns:menu="using:RushOrder.Desktop.Avalonia.ViewModels.Menu"
+             xmlns:views="using:RushOrder.Desktop.Avalonia.Views.Menu"
+             x:Class="RushOrder.Desktop.Avalonia.Views.Menu.MenuView"
+             x:DataType="menu:MenuViewModel">
+
+  <UserControl.Styles>
+    <Style Selector="ListBox#CategoryList > ListBoxItem" x:DataType="menu:CategoryRowViewModel">
+      <Setter Property="AutomationProperties.Name" Value="{Binding AccessibleName}" />
+      <Setter Property="MinHeight" Value="52" />
+    </Style>
+    <!-- The dish being edited is the one marked; pressing a row does not pick it. -->
+    <Style Selector="controls|DataTable#ProductTable > ListBoxItem" x:DataType="menu:ProductRowViewModel">
+      <Setter Property="AutomationProperties.Name" Value="{Binding Name}" />
+      <Setter Property="Focusable" Value="False" />
+      <Setter Property="Padding" Value="0" />
+    </Style>
+    <Style Selector="controls|DataTable#ProductTable > ListBoxItem:selected">
+      <Setter Property="Background" Value="Transparent" />
+    </Style>
+    <Style Selector="Border.row">
+      <Setter Property="Padding" Value="16,8" />
+    </Style>
+    <Style Selector="Border.row.edited">
+      <Setter Property="Background" Value="{DynamicResource BrandEmberActiveDarkBrush}" />
+    </Style>
+    <Style Selector="Border.row.off Border.thumb">
+      <Setter Property="Opacity" Value="0.5" />
+    </Style>
+    <Style Selector="Border.row.off TextBlock.dish">
+      <Setter Property="Foreground" Value="{DynamicResource DarkTextMutedBrush}" />
+    </Style>
+    <!-- Photo and name open the dish; they look like the row, not like a button. -->
+    <Style Selector="Button.open">
+      <Setter Property="Background" Value="Transparent" />
+      <Setter Property="BorderThickness" Value="0" />
+      <Setter Property="Padding" Value="0" />
+      <Setter Property="FontWeight" Value="Normal" />
+      <Setter Property="HorizontalAlignment" Value="Stretch" />
+      <Setter Property="HorizontalContentAlignment" Value="Stretch" />
+    </Style>
+    <Style Selector="Button.open:pointerover">
+      <Setter Property="Background" Value="Transparent" />
+    </Style>
+    <Style Selector="ToggleSwitch.available">
+      <Setter Property="MinWidth" Value="0" />
+      <Setter Property="MinHeight" Value="{StaticResource TouchMin}" />
+      <Setter Property="Background" Value="Transparent" />
+    </Style>
+    <!-- Fluent draws the switch 32 px high at the top of the 44 a finger needs. -->
+    <Style Selector="ToggleSwitch.available /template/ Grid > Grid">
+      <Setter Property="RenderTransform" Value="translateY(6px)" />
+    </Style>
+    <Style Selector="Button.tool">
+      <Setter Property="HorizontalAlignment" Value="Stretch" />
+      <Setter Property="Padding" Value="8,0" />
+      <Setter Property="FontSize" Value="{StaticResource FontSize13}" />
+    </Style>
+  </UserControl.Styles>
+
+  <Panel>
+    <Grid RowDefinitions="Auto,Auto,*" Margin="16,8,16,16">
+
+      <Grid ColumnDefinitions="*,Auto,Auto,Auto" ColumnSpacing="16">
+        <StackPanel Spacing="4" VerticalAlignment="Center">
+          <TextBlock Text="Carta" FontSize="{StaticResource FontSize24}" FontWeight="Bold" LetterSpacing="-0.48" />
+          <TextBlock x:Name="SummaryText" Text="{Binding Summary}" Classes="muted" TextWrapping="Wrap" />
+        </StackPanel>
+        <TextBox x:Name="SearchBox" Grid.Column="1" Width="220" MinHeight="44" Text="{Binding Query}" VerticalAlignment="Center"
+                 PlaceholderText="Buscar un plato" AutomationProperties.Name="Buscar un plato" />
+        <CheckBox x:Name="SoldOutFilter" Grid.Column="2" Content="Solo agotados" MinHeight="44" VerticalAlignment="Center"
+                  IsChecked="{Binding OnlySoldOut}" />
+        <Button x:Name="NewProductButton" Grid.Column="3" Classes="primary" Command="{Binding NewProductCommand}"
+                Height="56" VerticalAlignment="Center" AutomationProperties.Name="Nuevo plato">
+          <StackPanel Orientation="Horizontal" Spacing="8">
+            <controls:Icon Data="{StaticResource IconPlus}" Width="18" Height="18" StrokeThickness="2.25" />
+            <TextBlock Text="Nuevo plato" VerticalAlignment="Center" />
+          </StackPanel>
+        </Button>
+      </Grid>
+
+      <!-- What could not be done -->
+      <Border x:Name="ActionErrorBar" Grid.Row="1" Margin="0,16,0,0" Padding="16,4,4,4"
+              CornerRadius="{StaticResource RadiusMd}" Background="{DynamicResource StateLateBgBrush}"
+              IsVisible="{Binding ActionError, Converter={x:Static ObjectConverters.IsNotNull}}">
+        <Grid ColumnDefinitions="*,Auto">
+          <TextBlock Text="{Binding ActionError}" Foreground="{DynamicResource StateLateFgBrush}" TextWrapping="Wrap"
+                     VerticalAlignment="Center" />
+          <controls:IconButton Grid.Column="1" Icon="{StaticResource IconX}" Command="{Binding DismissErrorCommand}"
+                               AutomationProperties.Name="Cerrar aviso" />
+        </Grid>
+      </Border>
+
+      <Grid Grid.Row="2" Margin="0,20,0,0" ColumnDefinitions="*,Auto">
+        <Grid ColumnDefinitions="Auto,*"
+              IsVisible="{Binding State, Converter={x:Static vm:WidgetStateConverters.IsReady}}">
+
+          <!-- Categories. The panel needs the room, and carries its own list of them. -->
+          <Border x:Name="CategoryPanel" Width="240" Margin="0,0,16,0" IsVisible="{Binding !Editor.IsOpen}"
+                  Background="{DynamicResource DarkSurfaceBrush}" BorderBrush="{DynamicResource DarkBorderSubtleBrush}"
+                  BorderThickness="1" CornerRadius="{StaticResource RadiusLg}" ClipToBounds="True">
+            <Grid RowDefinitions="Auto,*,Auto">
+              <Border BorderBrush="{DynamicResource DarkBorderSubtleBrush}" BorderThickness="0,0,0,1" Padding="16,6,6,6">
+                <Grid ColumnDefinitions="*,Auto">
+                  <TextBlock Text="Categorías" Classes="title" VerticalAlignment="Center" />
+                  <controls:IconButton x:Name="NewCategoryButton" Grid.Column="1" Icon="{StaticResource IconPlus}"
+                                       Command="{Binding NewCategoryCommand}" AutomationProperties.Name="Nueva categoría" />
+                </Grid>
+              </Border>
+              <ListBox x:Name="CategoryList" Grid.Row="1" ItemsSource="{Binding Categories}"
+                       SelectedItem="{Binding SelectedCategory}" ItemContainerTheme="{StaticResource DataTableRow}"
+                       Background="Transparent" Padding="0" AutomationProperties.Name="Categorías"
+                       ScrollViewer.HorizontalScrollBarVisibility="Disabled">
+                <ListBox.ItemTemplate>
+                  <DataTemplate x:DataType="menu:CategoryRowViewModel">
+                    <Grid ColumnDefinitions="*,Auto" ColumnSpacing="8" Background="Transparent">
+                      <StackPanel VerticalAlignment="Center" Spacing="2">
+                        <TextBlock Text="{Binding Name}" TextTrimming="CharacterEllipsis" FontWeight="SemiBold" />
+                        <StackPanel Orientation="Horizontal" Spacing="6" IsVisible="{Binding IsHidden}">
+                          <Ellipse Width="8" Height="8" VerticalAlignment="Center" Fill="{DynamicResource StateServedFgBrush}" />
+                          <TextBlock Text="Oculta" Classes="muted" FontSize="{StaticResource FontSize12}" />
+                        </StackPanel>
+                      </StackPanel>
+                      <TextBlock Grid.Column="1" Text="{Binding Count}" Classes="mono muted" VerticalAlignment="Center"
+                                 FontSize="{StaticResource FontSize13}" />
+                    </Grid>
+                  </DataTemplate>
+                </ListBox.ItemTemplate>
+              </ListBox>
+              <!-- What can be done with the category on show -->
+              <Border Grid.Row="2" BorderBrush="{DynamicResource DarkBorderSubtleBrush}" BorderThickness="0,1,0,0" Padding="12">
+                <Grid ColumnDefinitions="*,*" RowDefinitions="Auto,Auto" ColumnSpacing="8" RowSpacing="8">
+                  <Button Classes="tool" Content="Subir" Command="{Binding MoveUpCommand}" />
+                  <Button Classes="tool" Grid.Column="1" Content="Bajar" Command="{Binding MoveDownCommand}" />
+                  <Button Classes="tool" Grid.Row="1" Content="Renombrar" Command="{Binding RenameCategoryCommand}" />
+                  <Button x:Name="HideButton" Classes="tool" Grid.Row="1" Grid.Column="1" Content="{Binding HideLabel}"
+                          Command="{Binding ToggleHiddenCommand}" />
+                </Grid>
+              </Border>
+            </Grid>
+          </Border>
+
+          <!-- Dishes -->
+          <controls:DataTable x:Name="ProductTable" Grid.Column="1" ItemsSource="{Binding Products}"
+                              AutomationProperties.Name="Platos">
+            <controls:DataTable.Header>
+              <Grid ColumnDefinitions="*,88,88,148" ColumnSpacing="12">
+                <TextBlock Text="PLATO" />
+                <TextBlock Grid.Column="1" Text="PRECIO" TextAlignment="Right" />
+                <TextBlock Grid.Column="2" Text="STOCK" />
+                <TextBlock Grid.Column="3" Text="DISPONIBLE" />
+              </Grid>
+            </controls:DataTable.Header>
+            <controls:DataTable.ItemTemplate>
+              <DataTemplate x:DataType="menu:ProductRowViewModel">
+                <Border Classes="row" Classes.edited="{Binding IsEdited}" Classes.off="{Binding !IsAvailable}">
+                  <Grid ColumnDefinitions="*,88,88,148" ColumnSpacing="12">
+                    <Button Classes="open" AutomationProperties.Name="{Binding EditName}"
+                            Command="{Binding $parent[UserControl].((menu:MenuViewModel)DataContext).EditProductCommand}"
+                            CommandParameter="{Binding}">
+                      <Grid ColumnDefinitions="Auto,*" ColumnSpacing="12">
+                        <Border Classes="thumb" Width="48" Height="48" CornerRadius="{StaticResource RadiusSm}" ClipToBounds="True"
+                                Background="{DynamicResource DarkSurfaceHoverBrush}" VerticalAlignment="Center">
+                          <Panel>
+                            <controls:Icon Data="{StaticResource IconBookOpen}" Foreground="{DynamicResource DarkTextFaintBrush}"
+                                           HorizontalAlignment="Center" VerticalAlignment="Center"
+                                           IsVisible="{Binding Photo, Converter={x:Static ObjectConverters.IsNull}}" />
+                            <Image Source="{Binding Photo}" Stretch="UniformToFill" />
+                          </Panel>
+                        </Border>
+                        <StackPanel Grid.Column="1" Spacing="4" VerticalAlignment="Center">
+                          <TextBlock Classes="dish" Text="{Binding Name}" FontWeight="SemiBold" TextWrapping="Wrap" MaxLines="2"
+                                     TextTrimming="CharacterEllipsis" />
+                          <TextBlock Text="{Binding CategoryName}" Classes="muted" FontSize="{StaticResource FontSize12}"
+                                     IsVisible="{Binding ShowsCategory}" />
+                          <ItemsControl ItemsSource="{Binding Tags}" IsVisible="{Binding Tags.Count}">
+                            <ItemsControl.ItemsPanel>
+                              <ItemsPanelTemplate>
+                                <WrapPanel ItemSpacing="6" LineSpacing="4" />
+                              </ItemsPanelTemplate>
+                            </ItemsControl.ItemsPanel>
+                            <ItemsControl.ItemTemplate>
+                              <DataTemplate x:DataType="x:String">
+                                <Border Background="{DynamicResource DarkSurfaceHoverBrush}" CornerRadius="{StaticResource RadiusSm}"
+                                        Padding="6,2">
+                                  <TextBlock Text="{Binding}" FontSize="{StaticResource FontSize12}"
+                                             Foreground="{DynamicResource DarkTextSecondaryBrush}" />
+                                </Border>
+                              </DataTemplate>
+                            </ItemsControl.ItemTemplate>
+                          </ItemsControl>
+                        </StackPanel>
+                      </Grid>
+                    </Button>
+                    <TextBlock Grid.Column="1" Text="{Binding PriceText}" Classes="mono" TextAlignment="Right"
+                               VerticalAlignment="Center" />
+                    <TextBox Grid.Column="2" Classes="stock" Text="{Binding StockText}" MaxLength="5" MinHeight="44" MinWidth="0"
+                             PlaceholderText="—" VerticalAlignment="Center" IsEnabled="{Binding !IsBusy}"
+                             ToolTip.Tip="Cuántos quedan. Vacío: no se controla."
+                             AutomationProperties.Name="{Binding StockName}" />
+                    <ToggleSwitch Grid.Column="3" Classes="available" IsChecked="{Binding IsAvailable}" IsEnabled="{Binding !IsBusy}"
+                                  VerticalAlignment="Center" AutomationProperties.Name="{Binding SwitchName}">
+                      <ToggleSwitch.OnContent>
+                        <StackPanel Orientation="Horizontal" Spacing="6">
+                          <Ellipse Width="8" Height="8" VerticalAlignment="Center" Fill="{DynamicResource StateOkDotBrush}" />
+                          <TextBlock Text="Disponible" VerticalAlignment="Center" FontSize="{StaticResource FontSize13}" />
+                        </StackPanel>
+                      </ToggleSwitch.OnContent>
+                      <ToggleSwitch.OffContent>
+                        <StackPanel Orientation="Horizontal" Spacing="6">
+                          <Ellipse Width="8" Height="8" VerticalAlignment="Center" Fill="{DynamicResource StateDangerDotBrush}" />
+                          <TextBlock Text="Agotado" VerticalAlignment="Center" FontSize="{StaticResource FontSize13}" />
+                        </StackPanel>
+                      </ToggleSwitch.OffContent>
+                    </ToggleSwitch>
+                  </Grid>
+                </Border>
+              </DataTemplate>
+            </controls:DataTable.ItemTemplate>
+          </controls:DataTable>
+          <TextBlock x:Name="EmptyText" Grid.Column="1" Text="{Binding EmptyText}" Classes="muted" HorizontalAlignment="Center"
+                     VerticalAlignment="Center" TextWrapping="Wrap"
+                     IsVisible="{Binding EmptyText, Converter={x:Static ObjectConverters.IsNotNull}}" />
+        </Grid>
+
+        <!-- Loading, error and offline -->
+        <StackPanel x:Name="MenuStatus" HorizontalAlignment="Center" VerticalAlignment="Center" Spacing="8" MaxWidth="320"
+                    IsVisible="{Binding State, Converter={x:Static vm:WidgetStateConverters.IsNotReady}}">
+          <TextBlock Text="{x:Static vm:WidgetMessages.Loading}" Classes="muted" HorizontalAlignment="Center"
+                     IsVisible="{Binding State, Converter={x:Static vm:WidgetStateConverters.IsLoading}}" />
+          <StackPanel Spacing="8" IsVisible="{Binding State, Converter={x:Static vm:WidgetStateConverters.IsFailure}}">
+            <TextBlock Text="{Binding State, Converter={x:Static vm:WidgetStateConverters.FailureTitle}}"
+                       FontWeight="SemiBold" HorizontalAlignment="Center" />
+            <TextBlock Text="{Binding ErrorMessage}" Classes="muted" TextAlignment="Center" TextWrapping="Wrap" />
+            <Button x:Name="MenuRetry" Content="Reintentar" HorizontalAlignment="Center" Command="{Binding RetryCommand}" />
+          </StackPanel>
+        </StackPanel>
+
+        <!-- Stays through a failed refresh: it may hold something not saved yet. -->
+        <views:ProductEditorPanel Grid.Column="1" Width="420" Margin="16,0,0,0" DataContext="{Binding Editor}"
+                                  IsVisible="{Binding IsOpen}" x:DataType="menu:ProductEditorViewModel" />
+      </Grid>
+    </Grid>
+
+    <controls:ModalDialog x:Name="CategoryDialog" DataContext="{Binding CategoryDialog}" IsVisible="{Binding IsOpen}"
+                          x:DataType="menu:CategoryDialogViewModel" Title="{Binding Title}">
+      <StackPanel Spacing="8">
+        <TextBlock Text="Nombre" Classes="field-label" />
+        <TextBox x:Name="CategoryName" Text="{Binding Name}" MaxLength="{x:Static menu:CategoryDialogViewModel.MaxName}"
+                 PlaceholderText="Entrantes, Postres…" AutomationProperties.Name="Nombre de la categoría">
+          <TextBox.KeyBindings>
+            <KeyBinding Gesture="Enter" Command="{Binding ConfirmCommand}" />
+          </TextBox.KeyBindings>
+        </TextBox>
+        <TextBlock Text="{Binding Error}" Foreground="{DynamicResource StateLateFgBrush}" TextWrapping="Wrap"
+                   IsVisible="{Binding Error, Converter={x:Static ObjectConverters.IsNotNull}}" />
+      </StackPanel>
+      <controls:ModalDialog.Actions>
+        <StackPanel Orientation="Horizontal" Spacing="12">
+          <Button Classes="ghost" Content="Cancelar" Command="{Binding CancelCommand}" VerticalAlignment="Center" />
+          <Button Classes="primary large" Content="{Binding ConfirmLabel}" Command="{Binding ConfirmCommand}" />
+        </StackPanel>
+      </controls:ModalDialog.Actions>
+    </controls:ModalDialog>
+
+    <controls:ModalDialog x:Name="ConfirmDialog" DataContext="{Binding Confirm}" IsVisible="{Binding IsOpen}"
+                          x:DataType="menu:ConfirmDialogViewModel" Title="{Binding Title}">
+      <StackPanel Spacing="8">
+        <TextBlock Text="{Binding Text}" TextWrapping="Wrap" />
+        <TextBlock Text="{Binding Error}" Foreground="{DynamicResource StateLateFgBrush}" TextWrapping="Wrap"
+                   IsVisible="{Binding Error, Converter={x:Static ObjectConverters.IsNotNull}}" />
+      </StackPanel>
+      <controls:ModalDialog.Actions>
+        <StackPanel Orientation="Horizontal" Spacing="12">
+          <Button Classes="ghost" Content="Cancelar" Command="{Binding CancelCommand}" VerticalAlignment="Center" />
+          <Button Classes="danger large" Content="{Binding ConfirmLabel}" Command="{Binding ConfirmCommand}" />
+        </StackPanel>
+      </controls:ModalDialog.Actions>
+    </controls:ModalDialog>
+  </Panel>
+</UserControl>

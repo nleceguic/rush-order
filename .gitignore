@@ -150,3 +150,6 @@ lcov.info
 
 ## Local git worktrees
 .worktrees/
+
+# Dish photos uploaded to a local API
+backend/src/RushOrder.API/media/

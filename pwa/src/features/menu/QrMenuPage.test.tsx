@@ -235,6 +235,25 @@ describe('QrMenuPage', () => {
     expect(within(gazpacho).queryByRole('button', { name: /Añadir/ })).not.toBeInTheDocument()
   })
 
+  it('reads the menu again when the restaurant edits it', async () => {
+    let menu = structuredClone(MENU)
+    renderMenu(undefined, { menu: () => Promise.resolve({ data: menu }) })
+    await screen.findByText('Gazpacho andaluz')
+    await vi.waitFor(() => expect(hub.handlers.has('MenuChanged')).toBe(true))
+    const reads = () => get.mock.calls.filter(([url]) => String(url).startsWith('/v1/menu/public/')).length
+    const before = reads()
+
+    menu = structuredClone(MENU)
+    menu.categories[0]!.products[1]!.name = 'Gazpacho de la casa'
+    act(() => {
+      hub.handlers.get('MenuChanged')?.('r1')
+      hub.handlers.get('MenuChanged')?.('r1')
+    })
+
+    expect(await screen.findByText('Gazpacho de la casa', {}, { timeout: 4_000 })).toBeInTheDocument()
+    expect(reads()).toBe(before + 1)
+  })
+
   describe('dish sheet', () => {
     it('shows the dish in full with its allergens by name and its portions with full prices', async () => {
       renderMenu()

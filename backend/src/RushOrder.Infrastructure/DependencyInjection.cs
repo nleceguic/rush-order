@@ -38,6 +38,9 @@ public static class DependencyInjection
         services.AddScoped<TenantDbCommandInterceptor>();
         services.AddScoped<AfterCommitActions>();
         services.AddScoped<IBillNotifier, SignalRBillNotifier>();
+        services.AddScoped<IMenuNotifier, SignalRMenuNotifier>();
+        services.AddSingleton<DiskImageStorage>();
+        services.AddSingleton<IImageStorage>(sp => sp.GetRequiredService<DiskImageStorage>());
 
         var connectionString = configuration.GetSection("Database")["ConnectionString"]
             ?? throw new InvalidOperationException("Database:ConnectionString is not configured.");

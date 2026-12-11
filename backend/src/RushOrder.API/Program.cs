@@ -7,6 +7,7 @@ using Microsoft.AspNetCore.Diagnostics.HealthChecks;
 using Microsoft.AspNetCore.RateLimiting;
 using Microsoft.AspNetCore.ResponseCompression;
 using Microsoft.Extensions.Diagnostics.HealthChecks;
+using Microsoft.Extensions.FileProviders;
 using RushOrder.API;                           // ObservabilityExtensions
 using RushOrder.API.Filters;
 using RushOrder.API.Middleware;
@@ -18,6 +19,7 @@ using RushOrder.Application.Common.Security;
 using RushOrder.Infrastructure;
 using RushOrder.Infrastructure.Hubs;
 using RushOrder.Infrastructure.Persistence;
+using RushOrder.Infrastructure.Services;
 using Serilog;
 using Serilog.Events;
 
@@ -320,6 +322,15 @@ try
     app.UseCors();                       // 6. CORS
 
     app.UseMiddleware<RushOrder.API.Middleware.CorrelationIdMiddleware>(); // 7. X-Correlation-ID
+
+    // Dish photos. Before the rate limiter: one menu loads dozens, and every phone in the
+    // restaurant shares an address.
+    app.UseStaticFiles(new StaticFileOptions
+    {
+        FileProvider      = new PhysicalFileProvider(app.Services.GetRequiredService<DiskImageStorage>().Root),
+        RequestPath       = DiskImageStorage.RequestPath,
+        OnPrepareResponse = file => file.Context.Response.Headers.CacheControl = "public, max-age=31536000, immutable",
+    });
 
     app.UseAuthentication();             // 9. Autenticación
     app.UseRateLimiter();                // 9b. Rate limiting: after authentication so per-table limits can read the token

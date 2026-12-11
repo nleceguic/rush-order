@@ -6,16 +6,17 @@ using RushOrder.Domain.Entities;
 
 namespace RushOrder.Application.Products.Commands;
 
-public record UpdateStockResult(int CurrentQuantity, bool IsLowStock, int LowStockThreshold);
+public record UpdateStockResult(int? CurrentQuantity, bool IsLowStock, int LowStockThreshold, bool IsAvailable);
 
-public record UpdateStockCommand(Guid ProductId, int NewQuantity) : ICommand<UpdateStockResult>;
+// A null quantity stops tracking the product's stock.
+public record UpdateStockCommand(Guid ProductId, int? NewQuantity) : ICommand<UpdateStockResult>;
 
 public sealed class UpdateStockCommandValidator : AbstractValidator<UpdateStockCommand>
 {
     public UpdateStockCommandValidator()
     {
         RuleFor(x => x.ProductId).NotEmpty();
-        RuleFor(x => x.NewQuantity).GreaterThanOrEqualTo(0);
+        RuleFor(x => x.NewQuantity).GreaterThanOrEqualTo(0).When(x => x.NewQuantity.HasValue);
     }
 }
 
@@ -23,11 +24,13 @@ public sealed class UpdateStockCommandHandler : IRequestHandler<UpdateStockComma
 {
     private readonly IProductRepository _productRepository;
     private readonly IUnitOfWork _unitOfWork;
+    private readonly IMenuNotifier _notifier;
 
-    public UpdateStockCommandHandler(IProductRepository productRepository, IUnitOfWork unitOfWork)
+    public UpdateStockCommandHandler(IProductRepository productRepository, IUnitOfWork unitOfWork, IMenuNotifier notifier)
     {
         _productRepository = productRepository;
         _unitOfWork = unitOfWork;
+        _notifier = notifier;
     }
 
     public async Task<UpdateStockResult> Handle(UpdateStockCommand request, CancellationToken cancellationToken)
@@ -35,18 +38,16 @@ public sealed class UpdateStockCommandHandler : IRequestHandler<UpdateStockComma
         var product = await _productRepository.GetByIdAsync(request.ProductId, cancellationToken)
             ?? throw new NotFoundException(nameof(Product), request.ProductId);
 
-        if (!product.StockTracking)
-            throw new BusinessRuleException($"Product '{product.Name}' does not have stock tracking enabled.");
-
-        var delta = request.NewQuantity - (product.StockQuantity ?? 0);
-        product.AdjustStock(delta);
+        product.SetStock(request.NewQuantity);
 
         await _productRepository.UpdateAsync(product, cancellationToken);
+        _notifier.StaffMenuChanged(product.RestaurantId);
         await _unitOfWork.SaveChangesAsync(cancellationToken);
 
         return new UpdateStockResult(
-            product.StockQuantity ?? 0,
+            product.StockQuantity,
             product.StockQuantity <= Product.LowStockThreshold,
-            Product.LowStockThreshold);
+            Product.LowStockThreshold,
+            product.IsAvailable);
     }
 }

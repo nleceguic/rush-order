@@ -21,15 +21,18 @@ public sealed class DeleteCategoryCommandHandler : IRequestHandler<DeleteCategor
     private readonly ICategoryRepository _categoryRepository;
     private readonly IProductRepository _productRepository;
     private readonly IUnitOfWork _unitOfWork;
+    private readonly IMenuNotifier _notifier;
 
     public DeleteCategoryCommandHandler(
         ICategoryRepository categoryRepository,
         IProductRepository productRepository,
-        IUnitOfWork unitOfWork)
+        IUnitOfWork unitOfWork,
+        IMenuNotifier notifier)
     {
         _categoryRepository = categoryRepository;
         _productRepository = productRepository;
         _unitOfWork = unitOfWork;
+        _notifier = notifier;
     }
 
     public async Task<Unit> Handle(DeleteCategoryCommand request, CancellationToken cancellationToken)
@@ -47,6 +50,7 @@ public sealed class DeleteCategoryCommandHandler : IRequestHandler<DeleteCategor
         if (hasProducts)
             await _categoryRepository.UpdateAsync(category, cancellationToken);
 
+        _notifier.MenuChanged(category.RestaurantId);
         await _unitOfWork.SaveChangesAsync(cancellationToken);
 
         return Unit.Value;

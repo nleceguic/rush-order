@@ -36,6 +36,10 @@ public abstract class ApiClientBase
         IReadOnlyList<(string Name, string Value)>? headers = null) =>
         SendAsync<T>(CreateRequest(method, uri, body, bearerToken, headers), ct);
 
+    /// <summary>For a body that is not JSON, such as a file.</summary>
+    protected Task<Result<T>> PostContentAsync<T>(string uri, HttpContent content, CancellationToken ct) =>
+        SendAsync<T>(new HttpRequestMessage(HttpMethod.Post, uri) { Content = content }, ct);
+
     protected async Task<Result<Unit>> SendWithoutResultAsync(
         HttpMethod method, string uri, object? body, CancellationToken ct, string? bearerToken = null)
     {
