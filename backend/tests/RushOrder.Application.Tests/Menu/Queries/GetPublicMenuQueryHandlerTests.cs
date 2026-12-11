@@ -2,7 +2,6 @@ using FluentAssertions;
 using Moq;
 using RushOrder.Application.Common.Interfaces;
 using RushOrder.Application.Menu.DTOs;
-using RushOrder.Application.Menu.EventHandlers;
 using RushOrder.Application.Menu.Queries;
 using RushOrder.Domain.Entities;
 using RushOrder.Domain.Events;

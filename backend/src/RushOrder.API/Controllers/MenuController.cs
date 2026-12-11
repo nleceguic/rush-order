@@ -4,6 +4,7 @@ using RushOrder.API.Common;
 using RushOrder.Application.Categories.Commands;
 using RushOrder.Application.Categories.DTOs;
 using RushOrder.Application.Categories.Queries;
+using RushOrder.Application.Menu.Commands;
 using RushOrder.Application.Menu.DTOs;
 using RushOrder.Application.Menu.Queries;
 using RushOrder.Application.Products.Commands;
@@ -27,7 +28,9 @@ public sealed class MenuController : ApiController
         var result = await Mediator.Send(new GetPublicMenuQuery(qrToken), ct);
         if (result is null) return NotFound();
 
-        Response.Headers.CacheControl = "public, max-age=30";
+        // The server caches it and drops that copy when the menu changes; a copy kept by the
+        // browser would still be served after it was told to read the menu again.
+        Response.Headers.CacheControl = "no-cache";
         return OkData(result);
     }
 
@@ -70,7 +73,21 @@ public sealed class MenuController : ApiController
         ExecuteAsync(async () =>
         {
             await Mediator.Send(
-                new UpdateCategoryCommand(id, req.Name, req.Description, req.ImageUrl, req.SortOrder), ct);
+                new UpdateCategoryCommand(id, req.Name, req.Description, req.ImageUrl, req.SortOrder, req.IsHidden), ct);
+            return NoContent();
+        });
+
+    // PUT /api/v1/menu/categories/order
+    [HttpPut("categories/order")]
+    [Authorize(Roles = "Admin,Owner,Manager")]
+    [ProducesResponseType(StatusCodes.Status204NoContent)]
+    [ProducesResponseType(typeof(ApiResponse<object>), StatusCodes.Status404NotFound)]
+    public Task<IActionResult> ReorderCategories(
+        [FromBody] IReadOnlyList<CategorySortItem> items,
+        CancellationToken ct) =>
+        ExecuteAsync(async () =>
+        {
+            await Mediator.Send(new ReorderCategoriesCommand(items), ct);
             return NoContent();
         });
 
@@ -147,20 +164,52 @@ public sealed class MenuController : ApiController
             await Mediator.Send(new UpdateProductCommand(
                 id, req.Name, req.Description, req.Price,
                 req.ImageUrl, req.Allergens, req.Tags,
-                req.PreparationMinutes, req.SortOrder), ct);
+                req.PreparationMinutes, req.SortOrder, req.CategoryId), ct);
             return NoContent();
         });
 
-    // PATCH /api/v1/menu/products/{id}/availability
+    // POST /api/v1/menu/products/{id}/duplicate
+    [HttpPost("products/{id:guid}/duplicate")]
+    [Authorize(Roles = "Admin,Owner,Manager")]
+    [ProducesResponseType(typeof(ApiResponse<Guid>), StatusCodes.Status201Created)]
+    [ProducesResponseType(typeof(ApiResponse<object>), StatusCodes.Status404NotFound)]
+    public Task<IActionResult> DuplicateProduct(
+        Guid id,
+        [FromBody] DuplicateProductRequest req,
+        CancellationToken ct) =>
+        ExecuteAsync(async () =>
+        {
+            var copy = await Mediator.Send(new DuplicateProductCommand(id, req.Name), ct);
+            return CreatedData(copy, $"/api/v1/menu/products/{copy}");
+        });
+
+    // POST /api/v1/menu/images
+    [HttpPost("images")]
+    [Authorize(Roles = "Admin,Owner,Manager")]
+    [RequestSizeLimit(UploadMenuImageCommandHandler.MaxBytes + 64 * 1024)]
+    [EndpointSummary("Uploads a dish photo and returns its path on this API")]
+    [ProducesResponseType(typeof(ApiResponse<string>), StatusCodes.Status201Created)]
+    [ProducesResponseType(typeof(ApiResponse<object>), StatusCodes.Status422UnprocessableEntity)]
+    public Task<IActionResult> UploadImage(IFormFile file, CancellationToken ct) =>
+        ExecuteAsync(async () =>
+        {
+            using var content = new MemoryStream();
+            await file.CopyToAsync(content, ct);
+            var path = await Mediator.Send(new UploadMenuImageCommand(content.ToArray()), ct);
+            return CreatedData(path, path);
+        });
+
+    // PATCH /api/v1/menu/products/{id}/availability?isAvailable=...
+    // Without isAvailable it flips the current value.
     [HttpPatch("products/{id:guid}/availability")]
     [Authorize(Roles = "Admin,Owner,Manager,Waiter")]
     [ProducesResponseType(typeof(ApiResponse<bool>), StatusCodes.Status200OK)]
     [ProducesResponseType(typeof(ApiResponse<object>), StatusCodes.Status404NotFound)]
-    public Task<IActionResult> ToggleAvailability(Guid id, CancellationToken ct) =>
+    public Task<IActionResult> ToggleAvailability(
+        Guid id, [FromQuery] bool? isAvailable, CancellationToken ct) =>
         ExecuteAsync(async () =>
         {
-            var isAvailable = await Mediator.Send(new ToggleProductAvailabilityCommand(id), ct);
-            return OkData(isAvailable);
+            return OkData(await Mediator.Send(new ToggleProductAvailabilityCommand(id, isAvailable), ct));
         });
 
     // PUT /api/v1/menu/products/{id}/stock
@@ -190,7 +239,7 @@ public sealed class MenuController : ApiController
 
     // DELETE /api/v1/menu/products/{id}
     [HttpDelete("products/{id:guid}")]
-    [Authorize(Roles = "Admin,Owner")]
+    [Authorize(Roles = "Admin,Owner,Manager")]
     [ProducesResponseType(StatusCodes.Status204NoContent)]
     [ProducesResponseType(typeof(ApiResponse<object>), StatusCodes.Status404NotFound)]
     [ProducesResponseType(typeof(ApiResponse<object>), StatusCodes.Status422UnprocessableEntity)]
@@ -203,7 +252,9 @@ public sealed class MenuController : ApiController
 
     // ── Request DTOs ─────────────────────────────────────────────────────────
 
-    public sealed record UpdateStockRequest(int Quantity);
+    public sealed record UpdateStockRequest(int? Quantity);
+
+    public sealed record DuplicateProductRequest(string Name);
 
     public sealed record CreateCategoryRequest(
         Guid RestaurantId,
@@ -216,7 +267,8 @@ public sealed class MenuController : ApiController
         string? Name,
         string? Description,
         string? ImageUrl,
-        int? SortOrder);
+        int? SortOrder,
+        bool? IsHidden = null);
 
     public sealed record CreateProductRequest(
         Guid CategoryId,
@@ -236,5 +288,6 @@ public sealed class MenuController : ApiController
         IReadOnlyList<string>? Allergens,
         IReadOnlyList<string>? Tags,
         int? PreparationMinutes,
-        int? SortOrder);
+        int? SortOrder,
+        Guid? CategoryId = null);
 }

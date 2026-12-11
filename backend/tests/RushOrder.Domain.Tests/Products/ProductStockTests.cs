@@ -41,4 +41,42 @@ public sealed class ProductStockTests
         product.IsAvailable.Should().BeFalse();
         product.DomainEvents.OfType<ProductStockLowEvent>().Should().ContainSingle().Which.Remaining.Should().Be(0);
     }
+
+    [Fact]
+    public void Restocking_ADishThatRanOut_PutsItBackOnSale()
+    {
+        var product = new ProductBuilder().Build();
+        product.SetStock(0);
+        product.IsAvailable.Should().BeFalse();
+
+        product.SetStock(8);
+
+        product.IsAvailable.Should().BeTrue();
+        product.StockQuantity.Should().Be(8);
+    }
+
+    [Fact]
+    public void Restocking_ADishTakenOffSaleWithStockLeft_KeepsItOff()
+    {
+        var product = new ProductBuilder().Build();
+        product.SetStock(8);
+        product.SetAvailability(false);
+
+        product.SetStock(20);
+
+        product.IsAvailable.Should().BeFalse();
+    }
+
+    [Fact]
+    public void ClearingTheStock_StopsCountingIt()
+    {
+        var product = new ProductBuilder().Build();
+        product.SetStock(8);
+
+        product.SetStock(null);
+
+        product.StockTracking.Should().BeFalse();
+        product.StockQuantity.Should().BeNull();
+        product.IsAvailable.Should().BeTrue();
+    }
 }

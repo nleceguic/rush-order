@@ -11,6 +11,9 @@ public sealed class Category : TenantEntity
     public int SortOrder { get; private set; }
     public bool IsDeleted { get; private set; }
 
+    /// <summary>Guests neither see a hidden category nor order from it; staff still can.</summary>
+    public bool IsHidden { get; private set; }
+
     private Category() { }
 
     private Category(
@@ -54,6 +57,12 @@ public sealed class Category : TenantEntity
     public void SetSortOrder(int sortOrder)
     {
         SortOrder = sortOrder;
+        UpdatedAt = DateTimeOffset.UtcNow;
+    }
+
+    public void SetHidden(bool isHidden)
+    {
+        IsHidden = isHidden;
         UpdatedAt = DateTimeOffset.UtcNow;
     }
 

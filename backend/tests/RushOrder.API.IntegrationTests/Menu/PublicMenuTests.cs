@@ -40,7 +40,7 @@ public sealed class PublicMenuTests : IntegrationTestBase
     }
 
     [Fact]
-    public async Task GetPublicMenu_ResponseIncludesCacheControlHeader()
+    public async Task GetPublicMenu_IsNotKeptByTheBrowser()
     {
         var qrCode = await GetSeededQrCodeAsync();
         var client = Factory.CreateClient();
@@ -48,8 +48,7 @@ public sealed class PublicMenuTests : IntegrationTestBase
         var response = await client.GetAsync($"/api/v1/menu/public/{qrCode}");
 
         response.StatusCode.Should().Be(HttpStatusCode.OK);
-        response.Headers.CacheControl.Should().NotBeNull();
-        response.Headers.CacheControl!.MaxAge.Should().BeGreaterThan(TimeSpan.Zero);
+        response.Headers.CacheControl!.NoCache.Should().BeTrue();
     }
 
     [Fact]

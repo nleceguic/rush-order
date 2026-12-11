@@ -88,6 +88,25 @@ public sealed class Product : TenantEntity
         UpdatedAt = DateTimeOffset.UtcNow;
     }
 
+    /// <summary>Sets how many units are left, or stops counting them when null. Restocking a
+    /// product that had run out puts it back on sale.</summary>
+    public void SetStock(int? quantity)
+    {
+        if (quantity is null)
+        {
+            StockTracking = false;
+            StockQuantity = null;
+            UpdatedAt = DateTimeOffset.UtcNow;
+            return;
+        }
+
+        var hadRunOut = StockTracking && (StockQuantity ?? 0) == 0;
+        EnableStockTracking(quantity.Value);
+        if (quantity == 0) SetAvailability(false);
+        else if (hadRunOut) SetAvailability(true);
+        if (quantity <= LowStockThreshold) RaiseDomainEvent(new ProductStockLowEvent(Id, RestaurantId, Name, quantity.Value));
+    }
+
     public void AdjustStock(int delta)
     {
         if (!StockTracking)
@@ -97,6 +116,13 @@ public sealed class Product : TenantEntity
         StockQuantity = newQty;
         if (StockQuantity == 0) SetAvailability(false);
         if (newQty <= LowStockThreshold) RaiseDomainEvent(new ProductStockLowEvent(Id, RestaurantId, Name, newQty));
+        UpdatedAt = DateTimeOffset.UtcNow;
+    }
+
+    public void MoveToCategory(Guid categoryId)
+    {
+        if (categoryId == Guid.Empty) throw new ArgumentException("CategoryId cannot be empty.", nameof(categoryId));
+        CategoryId = categoryId;
         UpdatedAt = DateTimeOffset.UtcNow;
     }
 
