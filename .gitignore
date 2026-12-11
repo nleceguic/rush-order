@@ -153,3 +153,6 @@ lcov.info
 
 # Dish photos uploaded to a local API
 backend/src/RushOrder.API/media/
+
+# Desktop installers built by desktop/pack.sh
+desktop/releases/

@@ -2,6 +2,7 @@ using Avalonia;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Hosting;
 using Serilog;
+using Velopack;
 
 namespace RushOrder.Desktop.Avalonia;
 
@@ -10,6 +11,11 @@ internal static class Program
     [STAThread]
     public static int Main(string[] args)
     {
+        // Installing and updating start this executable with their own arguments, and Run ends the
+        // process for those, so it comes first. Opening the app must never be what installs an
+        // update: it may be the middle of a service.
+        VelopackApp.Build().SetAutoApplyOnStartup(false).Run();
+
         AppCulture.Apply();
         IHost? host = null;
         try
