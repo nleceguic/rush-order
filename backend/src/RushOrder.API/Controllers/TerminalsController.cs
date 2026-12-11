@@ -39,6 +39,16 @@ public sealed class TerminalsController : ApiController
     public Task<IActionResult> List([FromQuery] Guid restaurantId, CancellationToken ct) =>
         ExecuteAsync(async () => OkData(await Mediator.Send(new GetTerminalsQuery(restaurantId), ct)));
 
+    // PATCH /api/v1/terminals/{id}
+    [HttpPatch("{id:guid}")]
+    [EndpointSummary("Rename a terminal")]
+    [ProducesResponseType(typeof(ApiResponse<TerminalDto>), StatusCodes.Status200OK)]
+    [ProducesResponseType(typeof(ApiResponse<object>), StatusCodes.Status400BadRequest)]
+    [ProducesResponseType(typeof(ApiResponse<object>), StatusCodes.Status404NotFound)]
+    [ProducesResponseType(typeof(ApiResponse<object>), StatusCodes.Status422UnprocessableEntity)]
+    public Task<IActionResult> Rename(Guid id, [FromBody] RenameTerminalRequest req, CancellationToken ct) =>
+        ExecuteAsync(async () => OkData(await Mediator.Send(new RenameTerminalCommand(id, req.Name), ct)));
+
     // POST /api/v1/terminals/{id}/revoke
     [HttpPost("{id:guid}/revoke")]
     [EndpointSummary("Revoke a terminal")]
@@ -48,6 +58,8 @@ public sealed class TerminalsController : ApiController
     [ProducesResponseType(typeof(ApiResponse<object>), StatusCodes.Status422UnprocessableEntity)]
     public Task<IActionResult> Revoke(Guid id, CancellationToken ct) =>
         ExecuteAsync(async () => OkData(await Mediator.Send(new RevokeTerminalCommand(id), ct)));
+
+    public sealed record RenameTerminalRequest(string Name);
 
     public sealed record PairTerminalRequest(Guid RestaurantId, string Name);
 }

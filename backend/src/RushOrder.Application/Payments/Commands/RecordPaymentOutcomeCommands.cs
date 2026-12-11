@@ -21,13 +21,16 @@ public sealed class RecordPaymentSucceededCommandHandler : IRequestHandler<Recor
     private readonly IOrderRepository _orders;
     private readonly ICurrentTenantService _tenant;
     private readonly IBillNotifier _notifier;
+    private readonly TicketIssuer _tickets;
 
     public RecordPaymentSucceededCommandHandler(
         IPaymentRepository payments,
         IOrderRepository orders,
         ICurrentTenantService tenant,
-        IBillNotifier notifier)
+        IBillNotifier notifier,
+        TicketIssuer tickets)
     {
+        _tickets = tickets;
         _payments = payments;
         _orders = orders;
         _tenant = tenant;
@@ -53,6 +56,7 @@ public sealed class RecordPaymentSucceededCommandHandler : IRequestHandler<Recor
         // Two guests' charges may land at the same moment; one at a time, each sees the other's.
         await _payments.LockBillAsync(tableId, cancellationToken);
         payment.Complete(request.PaymentIntentId);
+        await _tickets.IssueAsync(payment, cancellationToken);
 
         var bill = await TableBillLoader.LoadAsync(_orders, _payments, payment.TenantId, tableId, cancellationToken);
         if (bill.IsSettled)

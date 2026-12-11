@@ -4,6 +4,7 @@ using RushOrder.API.Common;
 using RushOrder.Application.Menu.DTOs;
 using RushOrder.Application.Promotions.Commands;
 using RushOrder.Application.Promotions.Queries;
+using RushOrder.Application.Restaurants;
 using RushOrder.Application.Restaurants.Commands;
 using RushOrder.Application.Restaurants.DTOs;
 using RushOrder.Application.Restaurants.Queries;
@@ -87,6 +88,27 @@ public sealed class RestaurantsController : ApiController
             return NoContent();
         });
 
+    // GET /api/v1/restaurants/{id}/fiscal
+    [HttpGet("{id:guid}/fiscal")]
+    [Authorize(Roles = "Admin,Owner,Manager")]
+    [EndpointSummary("Who issues the restaurant's tickets")]
+    [ProducesResponseType(typeof(ApiResponse<FiscalDataDto>), StatusCodes.Status200OK)]
+    [ProducesResponseType(typeof(ApiResponse<object>), StatusCodes.Status404NotFound)]
+    public Task<IActionResult> GetFiscalData(Guid id, CancellationToken ct) =>
+        ExecuteAsync(async () => OkData(await Mediator.Send(new GetFiscalDataQuery(id), ct)));
+
+    // PUT /api/v1/restaurants/{id}/fiscal
+    [HttpPut("{id:guid}/fiscal")]
+    [Authorize(Roles = "Admin,Owner")]
+    [EndpointSummary("Set who issues the restaurant's tickets")]
+    [EndpointDescription("Once complete, every charge gets a numbered ticket.")]
+    [ProducesResponseType(typeof(ApiResponse<FiscalDataDto>), StatusCodes.Status200OK)]
+    [ProducesResponseType(typeof(ApiResponse<object>), StatusCodes.Status400BadRequest)]
+    [ProducesResponseType(typeof(ApiResponse<object>), StatusCodes.Status404NotFound)]
+    public Task<IActionResult> UpdateFiscalData(Guid id, [FromBody] UpdateFiscalDataRequest req, CancellationToken ct) =>
+        ExecuteAsync(async () => OkData(await Mediator.Send(
+            new UpdateFiscalDataCommand(id, req.LegalName, req.TaxId, req.FiscalAddress), ct)));
+
     // ── Promotions ───────────────────────────────────────────────────────────
     // Free-text promotions (name + description), no product/category association or
     // discount rules yet — see Promotion.cs for the design-decision note.
@@ -119,6 +141,8 @@ public sealed class RestaurantsController : ApiController
         });
 
     // ── Request DTOs ─────────────────────────────────────────────────────────
+
+    public sealed record UpdateFiscalDataRequest(string LegalName, string TaxId, string FiscalAddress);
 
     public sealed record CreateRestaurantRequest(
         string Name,

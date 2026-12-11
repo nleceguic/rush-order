@@ -27,14 +27,31 @@ public sealed class QuestPdfReceiptService : IPdfReceiptService
                         row.RelativeItem().Column(inner =>
                         {
                             inner.Item().Text(data.RestaurantName).Bold().FontSize(18);
+                            if (data.Ticket is { } issuer)
+                            {
+                                inner.Item().Text(issuer.LegalName);
+                                inner.Item().Text($"NIF: {issuer.TaxId}");
+                                inner.Item().Text(issuer.FiscalAddress);
+                            }
                             inner.Item().Text(data.RestaurantAddress).FontColor(Colors.Grey.Medium);
                             inner.Item().Text(data.RestaurantPhone).FontColor(Colors.Grey.Medium);
                             inner.Item().Text(data.RestaurantEmail).FontColor(Colors.Grey.Medium);
                         });
-                        row.ConstantItem(120).AlignRight().Column(inner =>
+                        row.ConstantItem(170).AlignRight().Column(inner =>
                         {
-                            inner.Item().Text("RECIBO").Bold().FontSize(16);
-                            inner.Item().Text($"#{data.OrderNumber}").FontSize(12);
+                            if (data.Ticket is { } ticket)
+                            {
+                                inner.Item().Text("FACTURA SIMPLIFICADA").Bold().FontSize(13);
+                                inner.Item().Text(ticket.Number).FontSize(12);
+                                inner.Item().Text($"Pedido {data.OrderNumber}");
+                                inner.Item().Text(ticket.TableName);
+                                inner.Item().Text(ticket.Method);
+                            }
+                            else
+                            {
+                                inner.Item().Text("RECIBO").Bold().FontSize(16);
+                                inner.Item().Text($"#{data.OrderNumber}").FontSize(12);
+                            }
                             inner.Item().Text(data.PaidAt.ToString("dd/MM/yyyy HH:mm")).FontColor(Colors.Grey.Medium);
                         });
                     });
