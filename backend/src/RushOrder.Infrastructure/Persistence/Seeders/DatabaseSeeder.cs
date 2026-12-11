@@ -202,6 +202,14 @@ public sealed class DatabaseSeeder
         await ctx.Categories.AddRangeAsync(categories, ct);
         await ctx.SaveChangesAsync(ct);
 
+        await ctx.KitchenStations.AddRangeAsync(
+            [
+                KitchenStation.Create(tenantId, restaurantId, "Caliente", 0, [categories[1].Id]),
+                KitchenStation.Create(tenantId, restaurantId, "Fría",     1, [categories[0].Id]),
+                KitchenStation.Create(tenantId, restaurantId, "Postres",  2, [categories[2].Id]),
+            ], ct);
+        await ctx.SaveChangesAsync(ct);
+
         // ── 6. Products — 20 items in 4 categories ───────────────────────────
         var products = CreateProducts(tenantId, restaurantId, categoryIdMap);
         await ctx.Products.AddRangeAsync(products, ct);

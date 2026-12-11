@@ -70,7 +70,8 @@ public sealed class UpdateRestaurantSettingsCommandHandler
         var restaurant = await _restaurantRepository.GetByIdAsync(request.RestaurantId, cancellationToken)
             ?? throw new NotFoundException(nameof(Restaurant), request.RestaurantId);
 
-        var settings = new RestaurantSettings
+        // Settings this command does not carry keep their value.
+        var settings = restaurant.Settings with
         {
             OnlineOrderingEnabled   = request.OnlineOrderingEnabled,
             TableOrderingEnabled    = request.TableOrderingEnabled,

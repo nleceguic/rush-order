@@ -254,6 +254,44 @@ namespace RushOrder.Infrastructure.Persistence.Migrations
                     b.ToTable("experiment_results", (string)null);
                 });
 
+            modelBuilder.Entity("RushOrder.Domain.Entities.KitchenStation", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .HasColumnType("uuid");
+
+                    b.PrimitiveCollection<Guid[]>("CategoryIds")
+                        .IsRequired()
+                        .HasColumnType("uuid[]");
+
+                    b.Property<DateTimeOffset>("CreatedAt")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<string>("Name")
+                        .IsRequired()
+                        .HasMaxLength(40)
+                        .HasColumnType("character varying(40)");
+
+                    b.Property<Guid>("RestaurantId")
+                        .HasColumnType("uuid");
+
+                    b.Property<int>("SortOrder")
+                        .HasColumnType("integer");
+
+                    b.Property<Guid>("TenantId")
+                        .HasColumnType("uuid");
+
+                    b.Property<DateTimeOffset>("UpdatedAt")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("RestaurantId");
+
+                    b.HasIndex("TenantId", "RestaurantId");
+
+                    b.ToTable("kitchen_stations", (string)null);
+                });
+
             modelBuilder.Entity("RushOrder.Domain.Entities.Order", b =>
                 {
                     b.Property<Guid>("Id")
@@ -1361,6 +1399,15 @@ namespace RushOrder.Infrastructure.Persistence.Migrations
                         .IsRequired();
                 });
 
+            modelBuilder.Entity("RushOrder.Domain.Entities.KitchenStation", b =>
+                {
+                    b.HasOne("RushOrder.Domain.Entities.Restaurant", null)
+                        .WithMany()
+                        .HasForeignKey("RestaurantId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+                });
+
             modelBuilder.Entity("RushOrder.Domain.Entities.Order", b =>
                 {
                     b.OwnsOne("RushOrder.Domain.ValueObjects.Money", "DiscountAmount", b1 =>
@@ -1800,7 +1847,11 @@ namespace RushOrder.Infrastructure.Persistence.Migrations
 
                             b1.Property<bool>("KitchenDisplayEnabled");
 
+                            b1.Property<int?>("KitchenLateAfterMinutes");
+
                             b1.Property<string>("KitchenOpeningTime");
+
+                            b1.Property<int?>("KitchenWarnAfterMinutes");
 
                             b1.Property<int>("MaxReservationPartySize");
 

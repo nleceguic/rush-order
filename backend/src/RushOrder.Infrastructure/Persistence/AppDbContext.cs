@@ -49,6 +49,7 @@ public sealed class AppDbContext : DbContext, IUnitOfWork
     public DbSet<Promotion> Promotions => Set<Promotion>();
     public DbSet<TableServiceRequest> TableServiceRequests => Set<TableServiceRequest>();
     public DbSet<Terminal> Terminals => Set<Terminal>();
+    public DbSet<KitchenStation> KitchenStations => Set<KitchenStation>();
     public DbSet<OrderPushSubscription> OrderPushSubscriptions => Set<OrderPushSubscription>();
 
     protected override void OnModelCreating(ModelBuilder modelBuilder)
@@ -74,6 +75,7 @@ public sealed class AppDbContext : DbContext, IUnitOfWork
         modelBuilder.Entity<Promotion>().HasQueryFilter(e => e.TenantId == _currentTenant.TenantId);
         modelBuilder.Entity<TableServiceRequest>().HasQueryFilter(e => e.TenantId == _currentTenant.TenantId);
         modelBuilder.Entity<Terminal>().HasQueryFilter(e => e.TenantId == _currentTenant.TenantId);
+        modelBuilder.Entity<KitchenStation>().HasQueryFilter(e => e.TenantId == _currentTenant.TenantId);
         modelBuilder.Entity<OrderPushSubscription>().HasQueryFilter(e => e.TenantId == _currentTenant.TenantId);
     }
 
