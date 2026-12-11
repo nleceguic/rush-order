@@ -104,6 +104,7 @@ internal static class AppHost
         services.AddScoped<KitchenViewModel>();
         services.AddScoped<SettingsViewModel>();
 
+        services.AddSingleton<StruckDishes>();
         services.AddSingleton<INotificationSound, NotificationSound>();
 
         services.AddSingleton<ConnectivityStatusViewModel>();

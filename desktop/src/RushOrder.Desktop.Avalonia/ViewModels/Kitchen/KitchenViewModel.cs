@@ -30,13 +30,13 @@ public sealed partial class KitchenViewModel : WidgetViewModelBase, INavigationT
     private readonly SessionState _session;
     private readonly RealtimeService _realtime;
     private readonly TerminalPreferencesStore _preferences;
+    private readonly StruckDishes _done;
     private readonly INotificationSound _sound;
     private readonly INavigationService _nav;
     private readonly TimeProvider _time;
     private readonly ITimer _clock;
     private readonly ITimer _fallback;
 
-    private readonly HashSet<DishKey> _done = [];
     private readonly HashSet<Guid> _seen = [];
     private KitchenDisplayDto? _display;
     private KitchenRecallDto? _recall;
@@ -67,13 +67,14 @@ public sealed partial class KitchenViewModel : WidgetViewModelBase, INavigationT
 
     public KitchenViewModel(
         KitchenApiClient kitchen, OrdersApiClient orders, SessionState session, RealtimeService realtime,
-        TerminalPreferencesStore preferences, INotificationSound sound, INavigationService nav, TimeProvider time)
+        TerminalPreferencesStore preferences, StruckDishes done, INotificationSound sound, INavigationService nav, TimeProvider time)
     {
         _kitchen = kitchen;
         _orders = orders;
         _session = session;
         _realtime = realtime;
         _preferences = preferences;
+        _done = done;
         _sound = sound;
         _nav = nav;
         _time = time;
@@ -168,8 +169,7 @@ public sealed partial class KitchenViewModel : WidgetViewModelBase, INavigationT
 
     private void OnLineToggled(KitchenTicketViewModel ticket, KitchenLineViewModel line)
     {
-        if (line.IsDone) _done.Add(line.Key);
-        else _done.Remove(line.Key);
+        _done.Set(line.Key, line.IsDone);
         ticket.CheckAllDone();
     }
 
@@ -177,8 +177,7 @@ public sealed partial class KitchenViewModel : WidgetViewModelBase, INavigationT
     private void ForgetClosedOrders(KitchenDisplayDto display)
     {
         if (display.Recallable.Count > 0) return;
-        var open = display.Tickets.SelectMany(t => t.Lines).Select(KitchenLineViewModel.KeyOf).ToHashSet();
-        _done.RemoveWhere(key => !open.Contains(key));
+        _done.Keep(display.Tickets.SelectMany(t => t.Lines).Select(KitchenLineViewModel.KeyOf).ToHashSet());
     }
 
     /// <summary>Sounds when a ticket shows up that was not there before, while the kitchen screen is

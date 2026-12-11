@@ -113,6 +113,18 @@ public class KitchenViewModelTests
     }
 
     [AvaloniaFact]
+    public async Task The_next_shift_finds_the_dishes_already_struck()
+    {
+        using var app = new KitchenHarness();
+        app.Show(Ticket(Guid.NewGuid(), lines: [Line("Entrecot", Mains)]));
+        var leaving = await app.KitchenAsync();
+        leaving.Tickets[0].Lines[0].ToggleCommand.Execute(null);
+        leaving.Dispose();
+
+        Assert.True((await app.KitchenAsync()).Tickets[0].AllDone);
+    }
+
+    [AvaloniaFact]
     public async Task One_more_of_a_struck_dish_is_owed_again()
     {
         using var app = new KitchenHarness();

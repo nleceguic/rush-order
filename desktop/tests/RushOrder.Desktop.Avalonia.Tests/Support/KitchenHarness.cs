@@ -36,6 +36,7 @@ public sealed class KitchenHarness : IDisposable
 
     public TestServices Services { get; } = new TestServices().SignedInAs("Kitchen");
     public StubApi Api => Services.Api;
+    public StruckDishes Struck { get; } = new();
     public RecordedSound Sound { get; } = new();
     public TerminalPreferencesStore Preferences { get; }
 
@@ -92,7 +93,7 @@ public sealed class KitchenHarness : IDisposable
         var kitchen = new KitchenViewModel(
             new KitchenApiClient(Api.CreateClient(), NullLogger<KitchenApiClient>.Instance),
             new OrdersApiClient(Api.CreateClient(), NullLogger<OrdersApiClient>.Instance),
-            Services.Session, Services.Realtime(), Preferences, Sound, Services.Navigation, Services.Time);
+            Services.Session, Services.Realtime(), Preferences, Struck, Sound, Services.Navigation, Services.Time);
         _screens.Add(kitchen);
         await Eventually.UntilAsync(() => kitchen.State != WidgetLoadState.Loading);
         return kitchen;

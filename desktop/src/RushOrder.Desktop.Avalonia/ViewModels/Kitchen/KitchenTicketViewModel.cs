@@ -82,7 +82,7 @@ public sealed partial class KitchenTicketViewModel : ObservableObject
     /// <param name="otherStations">The other stations with dishes on it.</param>
     public void Update(
         KitchenTicketDto ticket, IReadOnlyList<KitchenLineDto> lines, IReadOnlyList<string> otherStations,
-        IReadOnlySet<DishKey> done, Action<KitchenLineViewModel> toggled)
+        StruckDishes done, Action<KitchenLineViewModel> toggled)
     {
         if (TableName != ticket.TableName)
         {

@@ -4,6 +4,16 @@
              xmlns:settings="using:RushOrder.Desktop.Avalonia.ViewModels.Settings"
              x:Class="RushOrder.Desktop.Avalonia.Views.Settings.SettingsView"
              x:DataType="settings:SettingsViewModel">
+  <UserControl.Styles>
+    <Style Selector="NumericUpDown">
+      <Setter Property="MinHeight" Value="{StaticResource TouchMin}" />
+      <Setter Property="VerticalContentAlignment" Value="Center" />
+    </Style>
+    <Style Selector="NumericUpDown /template/ ButtonSpinner /template/ RepeatButton">
+      <Setter Property="Width" Value="{StaticResource TouchMin}" />
+    </Style>
+  </UserControl.Styles>
+
   <ScrollViewer HorizontalScrollBarVisibility="Disabled">
     <StackPanel Margin="16,8,16,16" Spacing="20">
       <StackPanel Spacing="4">
@@ -51,12 +61,12 @@
             <StackPanel Spacing="8" Width="240">
               <TextBlock Text="Amarillo a partir de (minutos)" Classes="field-label" />
               <NumericUpDown x:Name="WarnBox" Minimum="1" Maximum="119" FormatString="0" ParsingNumberStyle="Integer"
-                             Value="{Binding WarnAfterMinutes}" MinHeight="44" AutomationProperties.Name="Amarillo a partir de (minutos)" />
+                             Value="{Binding WarnAfterMinutes}" AutomationProperties.Name="Amarillo a partir de (minutos)" />
             </StackPanel>
             <StackPanel Spacing="8" Width="240">
-              <TextBlock Text="Rojo a partir de (minutos)" Classes="field-label" />
+              <TextBlock Text="Rojo pasados (minutos)" Classes="field-label" />
               <NumericUpDown x:Name="LateBox" Minimum="2" Maximum="120" FormatString="0" ParsingNumberStyle="Integer"
-                             Value="{Binding LateAfterMinutes}" MinHeight="44" AutomationProperties.Name="Rojo a partir de (minutos)" />
+                             Value="{Binding LateAfterMinutes}" AutomationProperties.Name="Rojo pasados (minutos)" />
             </StackPanel>
           </StackPanel>
 
