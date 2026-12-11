@@ -558,6 +558,9 @@ namespace RushOrder.Infrastructure.Persistence.Migrations
                     b.Property<Guid?>("TableId")
                         .HasColumnType("uuid");
 
+                    b.Property<Guid?>("TakenByUserId")
+                        .HasColumnType("uuid");
+
                     b.Property<Guid>("TenantId")
                         .HasColumnType("uuid");
 

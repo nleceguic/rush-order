@@ -218,17 +218,35 @@ public class KitchenViewModelTests
         var kitchen = await app.KitchenAsync();
         Assert.Empty(app.Sound.Volumes);
 
-        var recalled = Guid.NewGuid();
-        app.Show(first, Ticket(recalled));
+        var recalled = Ticket(Guid.NewGuid());
+        app.Show(first, recalled);
         await kitchen.OnOrderReceived(NewOrder);
         Assert.Equal([40], app.Sound.Volumes);
 
         // Neither a reload nor a ticket that comes back is news.
         app.Show(first);
         await kitchen.RefreshAsync();
-        app.Show(first, Ticket(recalled));
+        app.Show(first, recalled);
         await kitchen.RefreshAsync();
         Assert.Single(app.Sound.Volumes);
+    }
+
+    [AvaloniaFact]
+    public async Task More_of_a_dish_on_a_ticket_already_there_sounds_and_one_taken_off_does_not()
+    {
+        using var app = new KitchenHarness();
+        Guid order = Guid.NewGuid(), croquetas = Guid.NewGuid(), bravas = Guid.NewGuid();
+        app.Show(Ticket(order, lines: [Line("Croquetas", Mains, 1, id: croquetas), Line("Bravas", Mains, 1, id: bravas)]));
+        var kitchen = await app.KitchenAsync();
+
+        app.Show(Ticket(order, lines: [Line("Croquetas", Mains, 1, id: croquetas)]));
+        await kitchen.OnOrderItemsChanged(order.ToString());
+        Assert.Empty(app.Sound.Volumes);
+
+        app.Show(Ticket(order, lines: [Line("Croquetas", Mains, 2, id: croquetas)]));
+        await kitchen.OnOrderItemsChanged(order.ToString());
+        Assert.Single(app.Sound.Volumes);
+        Assert.Equal("2×", kitchen.Tickets[0].Lines[0].Quantity);
     }
 
     [AvaloniaFact]

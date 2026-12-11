@@ -13,6 +13,7 @@ public sealed class DemoTerminal
     public const string Token = "demo-sala1-token";
     public const string Pin = "1234";
     public const string LockoutDetail = "Too many failed attempts. Try again in a few minutes.";
+    public const string LockoutCode = "auth.pin_locked";
 
     public static readonly Guid RestaurantId = Guid.Parse("11111111-1111-1111-1111-111111111111");
     public static readonly Guid TerminalId = Guid.Parse("22222222-2222-2222-2222-222222222222");
@@ -50,12 +51,14 @@ public sealed class DemoTerminal
             var userId = body.GetProperty("userId").GetGuid();
             var pin = body.GetProperty("pin").GetString();
 
-            if (_failures.GetValueOrDefault(userId) >= 5) return StubApi.Problem(HttpStatusCode.UnprocessableEntity, LockoutDetail);
+            if (_failures.GetValueOrDefault(userId) >= 5) return StubApi.Problem(HttpStatusCode.UnprocessableEntity, LockoutDetail, LockoutCode);
             var who = People.Concat([Admin]).FirstOrDefault(p => p.Id == userId);
             if (who is null || pin != Pin)
             {
                 var failures = _failures[userId] = _failures.GetValueOrDefault(userId) + 1;
-                return StubApi.Problem(HttpStatusCode.UnprocessableEntity, failures >= 5 ? LockoutDetail : "Invalid PIN.");
+                return failures >= 5
+                    ? StubApi.Problem(HttpStatusCode.UnprocessableEntity, LockoutDetail, LockoutCode)
+                    : StubApi.Problem(HttpStatusCode.UnprocessableEntity, "Invalid PIN.");
             }
 
             _failures.Remove(userId);

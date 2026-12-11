@@ -61,6 +61,21 @@ public sealed class ReservationsController : ApiController
             return NoContent();
         });
 
+    // PUT /api/v1/reservations/{id}/table
+    [HttpPut("{id:guid}/table")]
+    [Authorize(Roles = "Admin,Owner,Manager,Waiter")]
+    [EndpointSummary("Hold a table for a reservation")]
+    [EndpointDescription("Only for a pending or confirmed reservation, on a table of its restaurant that seats the party.")]
+    [ProducesResponseType(StatusCodes.Status204NoContent)]
+    [ProducesResponseType(typeof(ApiResponse<object>), StatusCodes.Status404NotFound)]
+    [ProducesResponseType(typeof(ApiResponse<object>), StatusCodes.Status422UnprocessableEntity)]
+    public Task<IActionResult> AssignTable(Guid id, [FromBody] SeatReservationRequest req, CancellationToken ct) =>
+        ExecuteAsync(async () =>
+        {
+            await Mediator.Send(new AssignReservationTableCommand(id, req.TableId), ct);
+            return NoContent();
+        });
+
     // POST /api/v1/reservations/{id}/seat
     [HttpPost("{id:guid}/seat")]
     [Authorize(Roles = "Admin,Owner,Manager,Waiter")]

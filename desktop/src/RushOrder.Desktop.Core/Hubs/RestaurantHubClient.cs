@@ -16,6 +16,7 @@ public sealed class RestaurantHubClient : IAsyncDisposable
 
     public event Func<OrderReceivedPayload, Task>? OnOrderReceived;
     public event Func<string, string, DateTimeOffset, Task>? OnOrderStatusUpdated;
+    public event Func<string, Task>? OnOrderItemsChanged;
     public event Func<string, string, Task>? OnTableStatusChanged;
     public event Func<string, bool, Task>? OnProductAvailabilityChanged;
     public event Func<string, string, Task>? OnKitchenAlert;
@@ -87,6 +88,10 @@ public sealed class RestaurantHubClient : IAsyncDisposable
 
         _connection.On<string, string, DateTimeOffset>("OrderStatusUpdated", (orderId, status, timestamp) =>
             OnOrderStatusUpdated?.Invoke(orderId, status, timestamp) ?? Task.CompletedTask);
+
+        // Dishes added to or taken off an order already placed.
+        _connection.On<string>("OrderItemsChanged", orderId =>
+            OnOrderItemsChanged?.Invoke(orderId) ?? Task.CompletedTask);
 
         _connection.On<string, string>("TableStatusChanged", (tableId, status) =>
             OnTableStatusChanged?.Invoke(tableId, status) ?? Task.CompletedTask);
