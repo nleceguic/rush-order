@@ -12,11 +12,5 @@ public class OrderMappingConfig : IRegister
             .Map(dest => dest.UnitPrice, src => src.UnitPrice.Amount)
             .Map(dest => dest.Currency, src => src.UnitPrice.Currency)
             .Map(dest => dest.LineTotal, src => src.LineTotal.Amount);
-
-        config.NewConfig<OrderItem, KitchenOrderItemDto>();
-
-        config.NewConfig<Order, KitchenOrderDto>()
-            .Map(dest => dest.Status, src => src.Status.ToString())
-            .Map(dest => dest.Items, src => src.Items.Adapt<IReadOnlyList<KitchenOrderItemDto>>());
     }
 }

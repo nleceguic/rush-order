@@ -167,6 +167,21 @@ public sealed class OrdersController : ApiController
             return NoContent();
         });
 
+    // POST /api/v1/orders/{id}/recall
+    [HttpPost("{id:guid}/recall")]
+    [Authorize(Roles = "Admin,Owner,Manager,Kitchen")]
+    [EndpointSummary("Take a ready order back to the kitchen")]
+    [EndpointDescription("Within two minutes of being marked ready, and only while nobody has served it.")]
+    [ProducesResponseType(StatusCodes.Status204NoContent)]
+    [ProducesResponseType(typeof(ApiResponse<object>), StatusCodes.Status404NotFound)]
+    [ProducesResponseType(typeof(ApiResponse<object>), StatusCodes.Status422UnprocessableEntity)]
+    public Task<IActionResult> Recall(Guid id, CancellationToken ct) =>
+        ExecuteAsync(async () =>
+        {
+            await Mediator.Send(new RecallOrderCommand(id), ct);
+            return NoContent();
+        });
+
     // POST /api/v1/orders/{id}/items
     [HttpPost("{id:guid}/items")]
     [Authorize(Policy = AuthPolicies.TableSessionOrStaff)]

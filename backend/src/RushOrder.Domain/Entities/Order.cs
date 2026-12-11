@@ -8,6 +8,9 @@ namespace RushOrder.Domain.Entities;
 
 public sealed class Order : TenantEntity
 {
+    /// <summary>How long after being marked ready an order can still go back to the kitchen.</summary>
+    public static readonly TimeSpan RecallWindow = TimeSpan.FromMinutes(2);
+
     private readonly List<OrderItem> _items = [];
 
     public Guid RestaurantId { get; private set; }
@@ -108,6 +111,16 @@ public sealed class Order : TenantEntity
         EstimatedReadyAt = estimatedAt;
         SetStatus(OrderStatus.Ready);
     }
+
+    /// <summary>Takes an order marked ready by mistake back to the kitchen. Whoever calls it checks
+    /// <see cref="CanRecall"/> first: the order does not keep when it became ready.</summary>
+    public void Recall()
+    {
+        EnsureStatus(OrderStatus.Ready);
+        SetStatus(OrderStatus.Preparing);
+    }
+
+    public static bool CanRecall(DateTimeOffset readyAt, DateTimeOffset now) => now - readyAt < RecallWindow;
 
     public void MarkServed()
     {

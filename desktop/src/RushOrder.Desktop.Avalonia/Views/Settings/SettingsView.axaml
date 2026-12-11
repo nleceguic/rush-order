@@ -1,0 +1,129 @@
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:controls="using:RushOrder.Desktop.Avalonia.Controls"
+             xmlns:settings="using:RushOrder.Desktop.Avalonia.ViewModels.Settings"
+             x:Class="RushOrder.Desktop.Avalonia.Views.Settings.SettingsView"
+             x:DataType="settings:SettingsViewModel">
+  <UserControl.Styles>
+    <Style Selector="NumericUpDown">
+      <Setter Property="MinHeight" Value="{StaticResource TouchMin}" />
+      <Setter Property="VerticalContentAlignment" Value="Center" />
+    </Style>
+    <Style Selector="NumericUpDown /template/ ButtonSpinner /template/ RepeatButton">
+      <Setter Property="Width" Value="{StaticResource TouchMin}" />
+    </Style>
+  </UserControl.Styles>
+
+  <ScrollViewer HorizontalScrollBarVisibility="Disabled">
+    <StackPanel Margin="16,8,16,16" Spacing="20">
+      <StackPanel Spacing="4">
+        <TextBlock Text="Ajustes" FontSize="{StaticResource FontSize24}" FontWeight="Bold" LetterSpacing="-0.48" />
+        <TextBlock Text="Cocina" Classes="muted" />
+      </StackPanel>
+
+      <controls:SectionCard Title="Este terminal" State="{Binding State}" ErrorMessage="{Binding ErrorMessage}"
+                            RetryCommand="{Binding RetryCommand}" Padding="20">
+        <StackPanel Spacing="16">
+          <Grid ColumnDefinitions="*,*" ColumnSpacing="24">
+            <StackPanel Spacing="8">
+              <TextBlock Text="Partida de la pantalla de cocina" Classes="field-label" />
+              <ComboBox x:Name="StationBox" HorizontalAlignment="Stretch" ItemsSource="{Binding StationChoices}"
+                        SelectedItem="{Binding SelectedStation}" AutomationProperties.Name="Partida de la pantalla de cocina">
+                <ComboBox.ItemTemplate>
+                  <DataTemplate x:DataType="settings:StationChoice">
+                    <TextBlock Text="{Binding Name}" />
+                  </DataTemplate>
+                </ComboBox.ItemTemplate>
+              </ComboBox>
+            </StackPanel>
+            <StackPanel Grid.Column="1" Spacing="8">
+              <Grid ColumnDefinitions="*,Auto">
+                <TextBlock Text="Volumen del aviso de pedido nuevo" Classes="field-label" />
+                <TextBlock Grid.Column="1" Text="{Binding Volume, StringFormat='{}{0:0} %'}" Classes="mono muted"
+                           FontSize="{StaticResource FontSize13}" />
+              </Grid>
+              <Grid ColumnDefinitions="*,Auto" ColumnSpacing="16">
+                <Slider x:Name="VolumeSlider" Minimum="0" Maximum="100" TickFrequency="5" IsSnapToTickEnabled="True"
+                        Value="{Binding Volume}" VerticalAlignment="Center" AutomationProperties.Name="Volumen" />
+                <Button Grid.Column="1" Content="Probar" Command="{Binding TestSoundCommand}" AutomationProperties.Name="Probar el sonido" />
+              </Grid>
+            </StackPanel>
+          </Grid>
+          <TextBlock Text="{Binding TerminalError}" Foreground="{DynamicResource StateLateFgBrush}" TextWrapping="Wrap"
+                     IsVisible="{Binding TerminalError, Converter={x:Static ObjectConverters.IsNotNull}}" />
+        </StackPanel>
+      </controls:SectionCard>
+
+      <controls:SectionCard Title="Partidas y tiempos del restaurante" State="{Binding State}" ErrorMessage="{Binding ErrorMessage}"
+                            RetryCommand="{Binding RetryCommand}" Padding="20">
+        <StackPanel Spacing="20">
+          <StackPanel Orientation="Horizontal" Spacing="24">
+            <StackPanel Spacing="8" Width="240">
+              <TextBlock Text="Amarillo a partir de (minutos)" Classes="field-label" />
+              <NumericUpDown x:Name="WarnBox" Minimum="1" Maximum="119" FormatString="0" ParsingNumberStyle="Integer"
+                             Value="{Binding WarnAfterMinutes}" AutomationProperties.Name="Amarillo a partir de (minutos)" />
+            </StackPanel>
+            <StackPanel Spacing="8" Width="240">
+              <TextBlock Text="Rojo pasados (minutos)" Classes="field-label" />
+              <NumericUpDown x:Name="LateBox" Minimum="2" Maximum="120" FormatString="0" ParsingNumberStyle="Integer"
+                             Value="{Binding LateAfterMinutes}" AutomationProperties.Name="Rojo pasados (minutos)" />
+            </StackPanel>
+          </StackPanel>
+
+          <ItemsControl x:Name="StationList" ItemsSource="{Binding Stations}">
+            <ItemsControl.ItemsPanel>
+              <ItemsPanelTemplate>
+                <StackPanel Spacing="12" />
+              </ItemsPanelTemplate>
+            </ItemsControl.ItemsPanel>
+            <ItemsControl.ItemTemplate>
+              <DataTemplate x:DataType="settings:StationEditViewModel">
+                <Border BorderBrush="{DynamicResource DarkBorderSubtleBrush}" BorderThickness="1"
+                        CornerRadius="{StaticResource RadiusMd}" Padding="16">
+                  <Grid ColumnDefinitions="240,*,Auto" ColumnSpacing="20">
+                    <StackPanel Spacing="8">
+                      <TextBlock Text="Partida" Classes="field-label" />
+                      <TextBox Text="{Binding Name}" MaxLength="40" PlaceholderText="Caliente, Fría, Postres…"
+                               AutomationProperties.Name="Nombre de la partida" />
+                    </StackPanel>
+                    <StackPanel Grid.Column="1" Spacing="8">
+                      <TextBlock Text="Categorías que cocina" Classes="field-label" />
+                      <ItemsControl ItemsSource="{Binding Categories}">
+                        <ItemsControl.ItemsPanel>
+                          <ItemsPanelTemplate>
+                            <WrapPanel ItemSpacing="20" />
+                          </ItemsPanelTemplate>
+                        </ItemsControl.ItemsPanel>
+                        <ItemsControl.ItemTemplate>
+                          <DataTemplate x:DataType="settings:CategoryChoiceViewModel">
+                            <CheckBox Content="{Binding Name}" IsChecked="{Binding IsChecked}" />
+                          </DataTemplate>
+                        </ItemsControl.ItemTemplate>
+                      </ItemsControl>
+                    </StackPanel>
+                    <controls:IconButton Grid.Column="2" Icon="{StaticResource IconX}" VerticalAlignment="Top"
+                                         Command="{Binding $parent[UserControl].((settings:SettingsViewModel)DataContext).RemoveStationCommand}"
+                                         CommandParameter="{Binding}" ToolTip.Tip="Quitar partida"
+                                         AutomationProperties.Name="Quitar partida" />
+                  </Grid>
+                </Border>
+              </DataTemplate>
+            </ItemsControl.ItemTemplate>
+          </ItemsControl>
+
+          <TextBlock x:Name="Unassigned" Text="{Binding UnassignedMessage}" Foreground="{DynamicResource StateCookingFgBrush}" TextWrapping="Wrap"
+                     IsVisible="{Binding UnassignedMessage, Converter={x:Static ObjectConverters.IsNotNull}}" />
+          <TextBlock x:Name="FormError" Text="{Binding FormError}" Foreground="{DynamicResource StateLateFgBrush}" TextWrapping="Wrap"
+                     IsVisible="{Binding FormError, Converter={x:Static ObjectConverters.IsNotNull}}" />
+
+          <Grid ColumnDefinitions="Auto,*,Auto" ColumnSpacing="16">
+            <Button Content="Añadir partida" Command="{Binding AddStationCommand}" VerticalAlignment="Center" />
+            <TextBlock Grid.Column="1" Text="{Binding SavedMessage}" Foreground="{DynamicResource StateReadyFgBrush}"
+                       HorizontalAlignment="Right" VerticalAlignment="Center" />
+            <Button x:Name="SaveButton" Grid.Column="2" Classes="primary" Height="56" Content="Guardar cambios" Command="{Binding SaveCommand}" />
+          </Grid>
+        </StackPanel>
+      </controls:SectionCard>
+    </StackPanel>
+  </ScrollViewer>
+</UserControl>

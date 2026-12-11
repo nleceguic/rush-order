@@ -1,0 +1,242 @@
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:controls="using:RushOrder.Desktop.Avalonia.Controls"
+             xmlns:vm="using:RushOrder.Desktop.Avalonia.ViewModels"
+             xmlns:kitchen="using:RushOrder.Desktop.Avalonia.ViewModels.Kitchen"
+             xmlns:shell="using:RushOrder.Desktop.Avalonia.ViewModels.Shell"
+             xmlns:shellview="using:RushOrder.Desktop.Avalonia.Views.Shell"
+             x:Class="RushOrder.Desktop.Avalonia.Views.Kitchen.KitchenView"
+             x:DataType="kitchen:KitchenViewModel"
+             Background="{DynamicResource DarkKitchenBrush}">
+
+  <UserControl.Styles>
+    <!-- A dish is a button as wide as the ticket, without looking like one. -->
+    <Style Selector="Button.dish">
+      <Setter Property="Background" Value="Transparent" />
+      <Setter Property="BorderThickness" Value="0" />
+      <Setter Property="Padding" Value="8,10" />
+      <Setter Property="MinHeight" Value="52" />
+      <Setter Property="FontWeight" Value="Normal" />
+      <Setter Property="HorizontalAlignment" Value="Stretch" />
+      <Setter Property="HorizontalContentAlignment" Value="Stretch" />
+      <Setter Property="VerticalContentAlignment" Value="Top" />
+    </Style>
+    <Style Selector="Button.dish:pointerover">
+      <Setter Property="Background" Value="{DynamicResource DarkSurfaceBrush}" />
+    </Style>
+    <Style Selector="Button.dish.done Grid">
+      <Setter Property="Opacity" Value="0.45" />
+    </Style>
+    <Style Selector="Button.dish.done TextBlock.name">
+      <Setter Property="TextDecorations" Value="Strikethrough" />
+    </Style>
+    <Style Selector="Button.ready">
+      <Setter Property="Height" Value="56" />
+      <Setter Property="HorizontalAlignment" Value="Stretch" />
+      <Setter Property="FontSize" Value="{StaticResource FontSize20}" />
+      <Setter Property="FontWeight" Value="Bold" />
+    </Style>
+    <Style Selector="Button.ready:not(.primary):not(:disabled)">
+      <Setter Property="Background" Value="{DynamicResource DarkSurfaceRaisedBrush}" />
+    </Style>
+    <Style Selector="Button.ready:not(.primary):pointerover:not(:disabled)">
+      <Setter Property="Background" Value="{DynamicResource DarkSurfaceHoverBrush}" />
+    </Style>
+    <Style Selector="Border.ticket">
+      <Setter Property="BorderThickness" Value="2" />
+      <Setter Property="CornerRadius" Value="{StaticResource Radius2xl}" />
+      <Setter Property="Background" Value="{DynamicResource DarkBgBrush}" />
+      <Setter Property="ClipToBounds" Value="True" />
+    </Style>
+    <Style Selector="Border.selection">
+      <Setter Property="BorderThickness" Value="3" />
+      <Setter Property="BorderBrush" Value="Transparent" />
+      <Setter Property="CornerRadius" Value="20" />
+      <Setter Property="Padding" Value="2" />
+    </Style>
+    <Style Selector="Border.selection.selected">
+      <Setter Property="BorderBrush" Value="{DynamicResource BrandEmberBrush}" />
+    </Style>
+    <Style Selector="Border.legend">
+      <Setter Property="Width" Value="12" />
+      <Setter Property="Height" Value="12" />
+      <Setter Property="CornerRadius" Value="3" />
+      <Setter Property="VerticalAlignment" Value="Center" />
+    </Style>
+  </UserControl.Styles>
+
+  <DockPanel>
+    <Border DockPanel.Dock="Top" Background="{DynamicResource DarkSidebarBrush}" Padding="28,16"
+            BorderBrush="{DynamicResource DarkBorderSubtleBrush}" BorderThickness="0,0,0,1">
+      <Grid ColumnDefinitions="Auto,*,Auto,Auto,Auto,Auto" ColumnSpacing="28">
+        <Image Source="/Assets/logo-256.png" Width="40" Height="40" />
+        <StackPanel Grid.Column="1" Spacing="2" VerticalAlignment="Center" Margin="-8,0,0,0">
+          <TextBlock x:Name="Title" Text="{Binding Title}" FontSize="{StaticResource FontSize20}" FontWeight="Bold"
+                     TextTrimming="CharacterEllipsis" />
+          <TextBlock Text="Pulsa un plato para marcarlo · pulsa Listo para avisar a sala" Classes="muted"
+                     TextTrimming="CharacterEllipsis" />
+        </StackPanel>
+        <StackPanel Grid.Column="2" VerticalAlignment="Center">
+          <TextBlock Text="En cola" Classes="muted" FontSize="{StaticResource FontSize13}" HorizontalAlignment="Right" />
+          <TextBlock x:Name="Queue" Text="{Binding QueueText}" Classes="mono" FontSize="{StaticResource FontSize24}"
+                     FontWeight="Bold" HorizontalAlignment="Right" />
+        </StackPanel>
+        <StackPanel Grid.Column="3" VerticalAlignment="Center">
+          <TextBlock Text="Media de hoy" Classes="muted" FontSize="{StaticResource FontSize13}" HorizontalAlignment="Right" />
+          <TextBlock Text="{Binding AverageText}" Classes="mono" FontSize="{StaticResource FontSize24}"
+                     FontWeight="Bold" HorizontalAlignment="Right" />
+        </StackPanel>
+        <TextBlock Grid.Column="4" Text="{Binding ClockText}" Classes="mono" FontSize="{StaticResource FontSize40}"
+                   FontWeight="Bold" LetterSpacing="-0.8" VerticalAlignment="Center" />
+        <Button x:Name="ExitButton" Grid.Column="5" Content="Salir" Height="56" Padding="22,0" VerticalAlignment="Center"
+                FontSize="{StaticResource FontSize15}"
+                Command="{Binding $parent[shellview:WorkspaceView].((shell:WorkspaceViewModel)DataContext).ExitKitchenCommand}" />
+      </Grid>
+    </Border>
+
+    <Border DockPanel.Dock="Bottom" Background="{DynamicResource DarkSidebarBrush}" Padding="28,14"
+            BorderBrush="{DynamicResource DarkBorderSubtleBrush}" BorderThickness="0,1,0,0">
+      <Grid ColumnDefinitions="Auto,*,Auto" ColumnSpacing="24">
+        <StackPanel Orientation="Horizontal" Spacing="24" VerticalAlignment="Center">
+          <StackPanel Orientation="Horizontal" Spacing="8">
+            <Border Classes="legend" Background="{DynamicResource StateOkDotBrush}" />
+            <TextBlock Text="{Binding OnTimeLegend}" Classes="muted" />
+          </StackPanel>
+          <StackPanel Orientation="Horizontal" Spacing="8">
+            <Border Classes="legend" Background="{DynamicResource StateCookingFgBrush}" />
+            <TextBlock Text="{Binding WarningLegend}" Classes="muted" />
+          </StackPanel>
+          <StackPanel Orientation="Horizontal" Spacing="8">
+            <Border Classes="legend" Background="{DynamicResource StateDangerDotBrush}" />
+            <TextBlock Text="{Binding LateLegend}" Classes="muted" />
+          </StackPanel>
+        </StackPanel>
+        <StackPanel Grid.Column="1" Orientation="Horizontal" Spacing="8" HorizontalAlignment="Right" VerticalAlignment="Center"
+                    DataContext="{Binding $parent[shellview:WorkspaceView].((shell:WorkspaceViewModel)DataContext).Connectivity}"
+                    x:DataType="shell:ConnectivityStatusViewModel">
+          <Ellipse Width="8" Height="8" VerticalAlignment="Center"
+                   Fill="{Binding Indicator, Converter={x:Static shell:ConnectivityIndicatorConverters.DotBrush}}" />
+          <TextBlock Text="{Binding Label}" Classes="muted" />
+        </StackPanel>
+        <Button x:Name="RecallButton" Grid.Column="2" Height="56" Content="{Binding RecallText}" Command="{Binding RecallCommand}" />
+      </Grid>
+    </Border>
+
+    <!-- What could not be done, and why the tickets may be old -->
+    <StackPanel DockPanel.Dock="Top">
+      <Border x:Name="StaleBar" Padding="28,10" Background="{DynamicResource StateCookingBgBrush}"
+              IsVisible="{Binding StaleMessage, Converter={x:Static ObjectConverters.IsNotNull}}">
+        <Grid ColumnDefinitions="*,Auto" ColumnSpacing="16">
+          <TextBlock Text="{Binding StaleMessage}" Foreground="{DynamicResource StateCookingFgBrush}"
+                     FontSize="{StaticResource FontSize16}" TextWrapping="Wrap" VerticalAlignment="Center" />
+          <Button Grid.Column="1" Content="Reintentar" Command="{Binding RetryCommand}" />
+        </Grid>
+      </Border>
+      <Border x:Name="ErrorBar" Padding="28,10" Background="{DynamicResource StateLateBgBrush}"
+              IsVisible="{Binding ActionError, Converter={x:Static ObjectConverters.IsNotNull}}">
+        <Grid ColumnDefinitions="*,Auto" ColumnSpacing="16">
+          <TextBlock Text="{Binding ActionError}" Foreground="{DynamicResource StateLateFgBrush}"
+                     FontSize="{StaticResource FontSize16}" TextWrapping="Wrap" VerticalAlignment="Center" />
+          <controls:IconButton Grid.Column="1" Icon="{StaticResource IconX}" Command="{Binding DismissErrorCommand}"
+                               AutomationProperties.Name="Cerrar aviso" />
+        </Grid>
+      </Border>
+    </StackPanel>
+
+    <Panel>
+      <ScrollViewer HorizontalScrollBarVisibility="Disabled"
+                    IsVisible="{Binding State, Converter={x:Static vm:WidgetStateConverters.IsReady}}">
+        <ItemsControl x:Name="TicketGrid" ItemsSource="{Binding Tickets}" Margin="23,19">
+          <ItemsControl.ItemsPanel>
+            <ItemsPanelTemplate>
+              <controls:AdaptiveGrid MinColumnWidth="270" Spacing="8" />
+            </ItemsPanelTemplate>
+          </ItemsControl.ItemsPanel>
+          <ItemsControl.ItemTemplate>
+            <DataTemplate x:DataType="kitchen:KitchenTicketViewModel">
+              <Border Classes="selection" Classes.selected="{Binding IsSelected}">
+                <Border Classes="ticket" BorderBrush="{Binding Level, Converter={x:Static kitchen:KitchenConverters.Foreground}}">
+                  <DockPanel>
+                    <Border DockPanel.Dock="Top" Padding="16,14"
+                            Background="{Binding Level, Converter={x:Static kitchen:KitchenConverters.Background}}">
+                      <Grid ColumnDefinitions="*,Auto" ColumnSpacing="10">
+                        <StackPanel Spacing="2">
+                          <TextBlock Text="{Binding TableName}" FontSize="{StaticResource FontSize24}" FontWeight="Bold"
+                                     TextTrimming="CharacterEllipsis" />
+                          <StackPanel Orientation="Horizontal" Spacing="8">
+                            <Border Background="{DynamicResource DarkSurfaceHoverBrush}" CornerRadius="{StaticResource RadiusSm}"
+                                    Padding="7,1" IsVisible="{Binding Shortcut, Converter={x:Static ObjectConverters.IsNotNull}}">
+                              <TextBlock Text="{Binding Shortcut}" Classes="mono" FontSize="{StaticResource FontSize13}" FontWeight="Bold" />
+                            </Border>
+                            <TextBlock Text="{Binding Meta}" Classes="mono secondary" FontSize="{StaticResource FontSize13}"
+                                       VerticalAlignment="Center" />
+                          </StackPanel>
+                        </StackPanel>
+                        <TextBlock Grid.Column="1" Text="{Binding TimerText}" Classes="mono" FontSize="{StaticResource FontSize28}"
+                                   FontWeight="Bold" VerticalAlignment="Center"
+                                   Foreground="{Binding Level, Converter={x:Static kitchen:KitchenConverters.Foreground}}" />
+                      </Grid>
+                    </Border>
+
+                    <Button DockPanel.Dock="Bottom" Classes="ready" Classes.primary="{Binding AllDone}" Margin="12"
+                            Content="{Binding ReadyLabel}" IsEnabled="{Binding !IsBusy}"
+                            Command="{Binding $parent[UserControl].((kitchen:KitchenViewModel)DataContext).MarkReadyCommand}"
+                            CommandParameter="{Binding}" />
+
+                    <TextBlock DockPanel.Dock="Bottom" Text="{Binding OtherStations}" Classes="muted" Margin="16,4,16,0"
+                               FontSize="{StaticResource FontSize15}" TextWrapping="Wrap"
+                               IsVisible="{Binding OtherStations, Converter={x:Static ObjectConverters.IsNotNull}}" />
+
+                    <StackPanel Margin="8,6">
+                      <Border Background="{DynamicResource StateCookingBgBrush}" CornerRadius="{StaticResource RadiusMd}"
+                              Padding="10,8" Margin="0,2,0,4"
+                              IsVisible="{Binding Note, Converter={x:Static ObjectConverters.IsNotNull}}">
+                        <TextBlock Text="{Binding Note}" FontSize="{StaticResource FontSize16}" FontWeight="SemiBold"
+                                   Foreground="{DynamicResource StateCookingFgBrush}" TextWrapping="Wrap" />
+                      </Border>
+                      <ItemsControl ItemsSource="{Binding Lines}">
+                        <ItemsControl.ItemTemplate>
+                          <DataTemplate x:DataType="kitchen:KitchenLineViewModel">
+                            <Button Classes="dish" Classes.done="{Binding IsDone}" Command="{Binding ToggleCommand}"
+                                    AutomationProperties.Name="{Binding AccessibleName}">
+                              <Grid ColumnDefinitions="Auto,*" ColumnSpacing="12">
+                                <TextBlock Text="{Binding Quantity}" Classes="mono" MinWidth="34" FontSize="{StaticResource FontSize20}"
+                                           FontWeight="Bold" Foreground="{DynamicResource BrandEmberBrush}" />
+                                <StackPanel Grid.Column="1" Spacing="3">
+                                  <TextBlock Classes="name" Text="{Binding Name}" FontSize="{StaticResource FontSize20}"
+                                             FontWeight="SemiBold" TextWrapping="Wrap" />
+                                  <TextBlock Text="{Binding Detail}" FontSize="{StaticResource FontSize16}" FontWeight="SemiBold"
+                                             Foreground="{DynamicResource StateCookingFgBrush}" TextWrapping="Wrap"
+                                             IsVisible="{Binding HasDetail}" />
+                                </StackPanel>
+                              </Grid>
+                            </Button>
+                          </DataTemplate>
+                        </ItemsControl.ItemTemplate>
+                      </ItemsControl>
+                    </StackPanel>
+                  </DockPanel>
+                </Border>
+              </Border>
+            </DataTemplate>
+          </ItemsControl.ItemTemplate>
+        </ItemsControl>
+      </ScrollViewer>
+
+      <TextBlock Text="No hay pedidos en cola" Classes="muted" FontSize="{StaticResource FontSize20}"
+                 HorizontalAlignment="Center" VerticalAlignment="Center" IsVisible="{Binding IsEmpty}" />
+
+      <StackPanel HorizontalAlignment="Center" VerticalAlignment="Center" Spacing="12" MaxWidth="420"
+                  IsVisible="{Binding State, Converter={x:Static vm:WidgetStateConverters.IsNotReady}}">
+        <TextBlock Text="{x:Static vm:WidgetMessages.Loading}" Classes="muted" HorizontalAlignment="Center"
+                   IsVisible="{Binding State, Converter={x:Static vm:WidgetStateConverters.IsLoading}}" />
+        <StackPanel Spacing="12" IsVisible="{Binding State, Converter={x:Static vm:WidgetStateConverters.IsFailure}}">
+          <TextBlock Text="{Binding State, Converter={x:Static vm:WidgetStateConverters.FailureTitle}}"
+                     FontSize="{StaticResource FontSize20}" FontWeight="SemiBold" HorizontalAlignment="Center" />
+          <TextBlock Text="{Binding ErrorMessage}" Classes="muted" TextAlignment="Center" TextWrapping="Wrap" />
+          <Button Content="Reintentar" Height="56" HorizontalAlignment="Center" Command="{Binding RetryCommand}" />
+        </StackPanel>
+      </StackPanel>
+    </Panel>
+  </DockPanel>
+</UserControl>

@@ -29,6 +29,14 @@ public sealed record RestaurantSettings
     public bool KitchenDisplayEnabled { get; init; } = false;
     public int OrderAlertAfterMinutes { get; init; } = 15;
 
+    // How long a ticket waits on the kitchen screen before it turns yellow and then red.
+    // Nullable because restaurants saved before these settings existed do not carry them.
+    public int? KitchenWarnAfterMinutes { get; init; }
+    public int? KitchenLateAfterMinutes { get; init; }
+
+    public int EffectiveKitchenWarnAfterMinutes => KitchenWarnAfterMinutes ?? 10;
+    public int EffectiveKitchenLateAfterMinutes => KitchenLateAfterMinutes ?? 18;
+
     // Checkout-time upselling nudges ("¿Olvidaste el postre?", etc.) — recommendation
     // rails in the product sheet / cart drawer are considered core UX and always on.
     public bool UpsellingEnabled { get; init; } = true;

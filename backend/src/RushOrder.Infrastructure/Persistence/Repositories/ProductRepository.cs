@@ -30,6 +30,18 @@ public sealed class ProductRepository : Repository<Product>, IProductRepository
             .ThenBy(p => p.Name)
             .ToListAsync(cancellationToken);
 
+    public async Task<IReadOnlyDictionary<Guid, Guid>> GetCategoryIdsAsync(
+        IReadOnlyCollection<Guid> productIds,
+        CancellationToken cancellationToken = default)
+    {
+        var ids = productIds.ToArray();
+        return await DbSet
+            .AsNoTracking()
+            .Where(p => ids.Contains(p.Id))
+            .Select(p => new { p.Id, p.CategoryId })
+            .ToDictionaryAsync(p => p.Id, p => p.CategoryId, cancellationToken);
+    }
+
     public async Task<Product?> GetByIdPublicAsync(Guid id, CancellationToken cancellationToken = default)
         => await DbSet.IgnoreQueryFilters()
             .AsNoTracking()

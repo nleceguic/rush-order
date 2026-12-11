@@ -2,9 +2,12 @@ using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Hosting;
 using Microsoft.Extensions.Logging;
+using RushOrder.Desktop.Avalonia.Audio;
 using RushOrder.Desktop.Avalonia.Navigation;
 using RushOrder.Desktop.Avalonia.ViewModels.Home;
+using RushOrder.Desktop.Avalonia.ViewModels.Kitchen;
 using RushOrder.Desktop.Avalonia.ViewModels.Orders;
+using RushOrder.Desktop.Avalonia.ViewModels.Settings;
 using RushOrder.Desktop.Avalonia.ViewModels.Shell;
 using RushOrder.Desktop.Avalonia.ViewModels.Tables;
 using RushOrder.Desktop.Core;
@@ -81,6 +84,8 @@ internal static class AppHost
             nav.Register(Routes.Home, _ => sp.GetRequiredService<HomeViewModel>());
             nav.Register(Routes.Tables, _ => sp.GetRequiredService<TablesViewModel>());
             nav.Register(Routes.Orders, _ => sp.GetRequiredService<OrdersViewModel>());
+            nav.Register(Routes.Kitchen, _ => sp.GetRequiredService<KitchenViewModel>());
+            nav.Register(Routes.Settings, _ => sp.GetRequiredService<SettingsViewModel>());
             return nav;
         });
 
@@ -96,6 +101,11 @@ internal static class AppHost
         services.AddScoped<HomeViewModel>();
         services.AddScoped<TablesViewModel>();
         services.AddScoped<OrdersViewModel>();
+        services.AddScoped<KitchenViewModel>();
+        services.AddScoped<SettingsViewModel>();
+
+        services.AddSingleton<StruckDishes>();
+        services.AddSingleton<INotificationSound, NotificationSound>();
 
         services.AddSingleton<ConnectivityStatusViewModel>();
         services.AddTransient<WorkspaceViewModel>();

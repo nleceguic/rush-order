@@ -1,3 +1,4 @@
+using System.ComponentModel;
 using Avalonia.Threading;
 using CommunityToolkit.Mvvm.ComponentModel;
 using Microsoft.Extensions.DependencyInjection;
@@ -32,7 +33,7 @@ public sealed partial class ShellViewModel : ObservableObject, IAccessFlow, IDis
     /// <see cref="EmailLoginViewModel"/> or <see cref="WorkspaceViewModel"/>.</summary>
     [ObservableProperty] private object? _current;
 
-    /// <summary>Kitchen shifts take the whole screen.</summary>
+    /// <summary>The kitchen screen takes the whole monitor.</summary>
     [ObservableProperty] private bool _isFullScreen;
 
     public ShellViewModel(
@@ -84,7 +85,8 @@ public sealed partial class ShellViewModel : ObservableObject, IAccessFlow, IDis
         workspace.Start();
 
         _logger.LogInformation("Shift started for {Role} {UserId} on {Terminal}", user.Role, user.Id, _terminal.TerminalId);
-        IsFullScreen = workspace.Layout.IsKitchenMode;
+        IsFullScreen = workspace.IsKitchenScreen;
+        workspace.PropertyChanged += OnWorkspacePropertyChanged;
         Show(workspace);
         return null;
     }
@@ -119,7 +121,8 @@ public sealed partial class ShellViewModel : ObservableObject, IAccessFlow, IDis
 
     internal void EndShift(ShiftEndReason reason)
     {
-        if (Current is not WorkspaceViewModel) return;
+        if (Current is not WorkspaceViewModel workspace) return;
+        workspace.PropertyChanged -= OnWorkspacePropertyChanged;
         _logger.LogInformation("Shift ended: {Reason}", reason);
 
         var tokens = _session.Tokens;
@@ -144,6 +147,12 @@ public sealed partial class ShellViewModel : ObservableObject, IAccessFlow, IDis
     {
         var result = await _auth.LogoutAsync(tokens.AccessToken, tokens.RefreshToken);
         if (!result.IsSuccess) _logger.LogInformation("Could not revoke the shift's session: {Kind}", result.Error!.Kind);
+    }
+
+    private void OnWorkspacePropertyChanged(object? sender, PropertyChangedEventArgs e)
+    {
+        if (e.PropertyName == nameof(WorkspaceViewModel.IsKitchenScreen))
+            IsFullScreen = ((WorkspaceViewModel)sender!).IsKitchenScreen;
     }
 
     /// <summary>The session can also end without the workspace asking, when a token refresh is

@@ -394,4 +394,48 @@ public sealed class OrderTests
     }
 
     private static decimal Dec(string value) => decimal.Parse(value, CultureInfo.InvariantCulture);
+
+    // ── Recall ─────────────────────────────────────────────────────────────────
+
+    [Fact]
+    public void Recall_ReadyOrder_GoesBackToTheKitchen_AndRaisesTheChange()
+    {
+        var order = new OrderBuilder().WithItem().Build();
+        order.Confirm();
+        order.StartPreparation();
+        order.MarkReady();
+        order.ClearDomainEvents();
+
+        order.Recall();
+
+        order.Status.Should().Be(OrderStatus.Preparing);
+        order.DomainEvents.OfType<OrderStatusChangedEvent>().Should().ContainSingle(e =>
+            e.PreviousStatus == OrderStatus.Ready && e.NewStatus == OrderStatus.Preparing);
+    }
+
+    [Fact]
+    public void Recall_ServedOrder_IsRefused()
+    {
+        var order = new OrderBuilder().WithItem().Build();
+        order.Confirm();
+        order.StartPreparation();
+        order.MarkReady();
+        order.MarkServed();
+
+        var act = () => order.Recall();
+
+        act.Should().Throw<InvalidOperationException>();
+        order.Status.Should().Be(OrderStatus.Served);
+    }
+
+    [Theory]
+    [InlineData(0, true)]
+    [InlineData(119, true)]
+    [InlineData(120, false)]
+    public void CanRecall_OnlyWithinTwoMinutes(int seconds, bool expected)
+    {
+        var readyAt = new DateTimeOffset(2026, 12, 11, 20, 0, 0, TimeSpan.Zero);
+
+        Order.CanRecall(readyAt, readyAt.AddSeconds(seconds)).Should().Be(expected);
+    }
 }
