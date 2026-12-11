@@ -23,7 +23,7 @@ public sealed class ReservationFlowTests : IntegrationTestBase
 
         Guid restaurantId;
         Guid tableId;
-        using (var scope = Factory.Services.CreateScope())
+        using (var scope = Factory.CreateSystemScope())
         {
             var db = scope.ServiceProvider.GetRequiredService<AppDbContext>();
             var restaurant = await db.Restaurants.IgnoreQueryFilters().FirstAsync();

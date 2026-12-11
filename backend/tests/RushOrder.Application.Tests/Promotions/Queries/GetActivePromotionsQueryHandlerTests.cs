@@ -8,6 +8,8 @@ namespace RushOrder.Application.Tests.Promotions.Queries;
 
 public sealed class GetActivePromotionsQueryHandlerTests
 {
+    private readonly Mock<ITenantResolver> _tenantResolver = new();
+    private readonly Mock<ICurrentTenantService> _currentTenant = new();
     private readonly Mock<IPromotionRepository> _promotionRepo = new();
     private readonly GetActivePromotionsQueryHandler _handler;
 
@@ -16,7 +18,11 @@ public sealed class GetActivePromotionsQueryHandlerTests
 
     public GetActivePromotionsQueryHandlerTests()
     {
-        _handler = new GetActivePromotionsQueryHandler(_promotionRepo.Object);
+        _tenantResolver.Setup(r => r.FindByRestaurantAsync(It.IsAny<Guid>(), It.IsAny<CancellationToken>()))
+            .ReturnsAsync(TenantId);
+        _currentTenant.Setup(s => s.TryUseTenant(It.IsAny<Guid>())).Returns(true);
+
+        _handler = new GetActivePromotionsQueryHandler(_tenantResolver.Object, _currentTenant.Object, _promotionRepo.Object);
     }
 
     [Fact]

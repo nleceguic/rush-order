@@ -27,7 +27,20 @@ public class ApiFactory : WebApplicationFactory<Program>, IAsyncLifetime
 
     private Respawner? _respawner;
 
+    /// <summary>Container owner (superuser): migrations, seeding, Respawn — bypasses RLS.</summary>
     public string PostgresConnectionString => _postgres.GetConnectionString();
+
+    /// <summary>What the API connects with: a plain login subject to Row-Level Security.</summary>
+    public string AppConnectionString => new NpgsqlConnectionStringBuilder(PostgresConnectionString)
+    {
+        Username = TestConstants.AppDbUser,
+        Password = TestConstants.AppDbPassword,
+    }.ConnectionString;
+
+    /// <summary>A DI scope whose AppDbContext uses the owner connection, for arranging and
+    /// asserting raw data across tenants. Requests under test never use it.</summary>
+    public AsyncServiceScope CreateSystemScope()
+        => Services.GetRequiredService<IServiceScopeFactory>().CreateSystemScope();
 
     public NotificationCapture NotificationCapture => Services.GetRequiredService<NotificationCapture>();
 
@@ -37,9 +50,12 @@ public class ApiFactory : WebApplicationFactory<Program>, IAsyncLifetime
 
         _ = CreateClient();
 
-        using var scope = Services.CreateScope();
+        await using var scope = CreateSystemScope();
         var db = scope.ServiceProvider.GetRequiredService<AppDbContext>();
         await db.Database.MigrateAsync();
+
+        var role = await AppRoleProvisioner.EnsureAsync(PostgresConnectionString, AppConnectionString);
+        if (!role.Enforced) throw new InvalidOperationException(role.Message);
 
         var seeder = new DatabaseSeeder();
         await seeder.SeedDevelopmentDataAsync(db, CancellationToken.None);
@@ -60,7 +76,8 @@ public class ApiFactory : WebApplicationFactory<Program>, IAsyncLifetime
 
         // UseSetting (not ConfigureAppConfiguration): Program reads these keys while
         // registering services, before ConfigureAppConfiguration callbacks are applied.
-        builder.UseSetting("Database:ConnectionString", _postgres.GetConnectionString());
+        builder.UseSetting("Database:ConnectionString",       AppConnectionString);
+        builder.UseSetting("Database:SystemConnectionString", PostgresConnectionString);
         builder.UseSetting("Redis:ConnectionString",    _redis.GetConnectionString());
         builder.UseSetting("DisableRateLimit",          "true");
         builder.UseSetting("Stripe:SecretKey",          "sk_test_dummy");
@@ -102,7 +119,7 @@ public class ApiFactory : WebApplicationFactory<Program>, IAsyncLifetime
         await conn.OpenAsync();
         await _respawner!.ResetAsync(conn);
 
-        using var scope = Services.CreateScope();
+        await using var scope = CreateSystemScope();
         var db = scope.ServiceProvider.GetRequiredService<AppDbContext>();
         var seeder = new DatabaseSeeder();
         await seeder.SeedDevelopmentDataAsync(db, CancellationToken.None);

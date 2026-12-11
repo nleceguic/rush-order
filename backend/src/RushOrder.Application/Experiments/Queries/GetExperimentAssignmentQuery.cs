@@ -13,11 +13,15 @@ public record GetExperimentAssignmentQuery(
 public sealed class GetExperimentAssignmentQueryHandler
     : IRequestHandler<GetExperimentAssignmentQuery, ExperimentAssignmentDto>
 {
+    private readonly ITenantResolver _tenantResolver;
+    private readonly ICurrentTenantService _currentTenant;
     private readonly IRestaurantRepository _restaurants;
     private readonly IExperimentRepository _experiments;
 
-    public GetExperimentAssignmentQueryHandler(IRestaurantRepository restaurants, IExperimentRepository experiments)
+    public GetExperimentAssignmentQueryHandler(ITenantResolver tenantResolver, ICurrentTenantService currentTenant, IRestaurantRepository restaurants, IExperimentRepository experiments)
     {
+        _tenantResolver = tenantResolver;
+        _currentTenant = currentTenant;
         _restaurants = restaurants;
         _experiments = experiments;
     }
@@ -25,6 +29,9 @@ public sealed class GetExperimentAssignmentQueryHandler
     public async Task<ExperimentAssignmentDto> Handle(GetExperimentAssignmentQuery request, CancellationToken cancellationToken)
     {
         var bucket = ExperimentBucketing.ComputeBucket(request.DeviceFingerprint);
+
+        if (!_currentTenant.TryBind(await _tenantResolver.FindByRestaurantAsync(request.RestaurantId, cancellationToken)))
+            throw new NotFoundException(nameof(Restaurant), request.RestaurantId);
 
         var restaurant = await _restaurants.GetByIdAsync(request.RestaurantId, cancellationToken)
             ?? throw new NotFoundException(nameof(Restaurant), request.RestaurantId);

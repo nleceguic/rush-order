@@ -27,17 +27,20 @@ public sealed class RateOrderCommandValidator : AbstractValidator<RateOrderComma
 
 public sealed class RateOrderCommandHandler : IRequestHandler<RateOrderCommand, Unit>
 {
+    private readonly ITenantResolver _tenantResolver;
     private readonly IOrderRepository _orders;
     private readonly IOrderRatingRepository _ratings;
     private readonly IUnitOfWork _unitOfWork;
     private readonly ICurrentTenantService _tenantService;
 
     public RateOrderCommandHandler(
+        ITenantResolver tenantResolver,
         IOrderRepository orders,
         IOrderRatingRepository ratings,
         IUnitOfWork unitOfWork,
         ICurrentTenantService tenantService)
     {
+        _tenantResolver = tenantResolver;
         _orders = orders;
         _ratings = ratings;
         _unitOfWork = unitOfWork;
@@ -46,7 +49,10 @@ public sealed class RateOrderCommandHandler : IRequestHandler<RateOrderCommand, 
 
     public async Task<Unit> Handle(RateOrderCommand request, CancellationToken cancellationToken)
     {
-        var order = await _orders.GetByIdPublicAsync(request.OrderId, cancellationToken)
+        if (!_tenantService.TryBind(await _tenantResolver.FindByOrderAsync(request.OrderId, cancellationToken)))
+            throw new NotFoundException(nameof(Order), request.OrderId);
+
+        var order = await _orders.GetByIdAsync(request.OrderId, cancellationToken)
             ?? throw new NotFoundException(nameof(Order), request.OrderId);
 
         if (_tenantService.IsQrSession && _tenantService.QrSessionTableId != order.TableId)

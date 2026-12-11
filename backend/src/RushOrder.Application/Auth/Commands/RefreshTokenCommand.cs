@@ -16,17 +16,23 @@ public sealed class RefreshTokenCommandValidator : AbstractValidator<RefreshToke
 
 public sealed class RefreshTokenCommandHandler : IRequestHandler<RefreshTokenCommand, TokenPairDto>
 {
+    private readonly ITenantResolver _tenantResolver;
+    private readonly ICurrentTenantService _currentTenant;
     private readonly IUserRepository _userRepository;
     private readonly IRefreshTokenRepository _refreshTokenRepository;
     private readonly IJwtTokenService _jwtTokenService;
     private readonly IUnitOfWork _unitOfWork;
 
     public RefreshTokenCommandHandler(
+        ITenantResolver tenantResolver,
+        ICurrentTenantService currentTenant,
         IUserRepository userRepository,
         IRefreshTokenRepository refreshTokenRepository,
         IJwtTokenService jwtTokenService,
         IUnitOfWork unitOfWork)
     {
+        _tenantResolver = tenantResolver;
+        _currentTenant = currentTenant;
         _userRepository = userRepository;
         _refreshTokenRepository = refreshTokenRepository;
         _jwtTokenService = jwtTokenService;
@@ -51,7 +57,10 @@ public sealed class RefreshTokenCommandHandler : IRequestHandler<RefreshTokenCom
         if (existingToken.IsExpired)
             throw new BusinessRuleException("Refresh token has expired.");
 
-        var user = await _userRepository.GetByIdIgnoringTenantAsync(existingToken.UserId, cancellationToken)
+        if (!_currentTenant.TryBind(await _tenantResolver.FindByUserAsync(existingToken.UserId, cancellationToken)))
+            throw new NotFoundException(nameof(User), existingToken.UserId);
+
+        var user = await _userRepository.GetByIdAsync(existingToken.UserId, cancellationToken)
             ?? throw new NotFoundException(nameof(User), existingToken.UserId);
 
         var rawNewRefreshToken = _jwtTokenService.GenerateRefreshToken();

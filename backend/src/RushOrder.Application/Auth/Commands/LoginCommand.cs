@@ -24,6 +24,8 @@ public sealed class LoginCommandValidator : AbstractValidator<LoginCommand>
 
 public sealed class LoginCommandHandler : IRequestHandler<LoginCommand, LoginResult>
 {
+    private readonly ITenantResolver _tenantResolver;
+    private readonly ICurrentTenantService _currentTenant;
     private readonly IUserRepository _userRepository;
     private readonly IRefreshTokenRepository _refreshTokenRepository;
     private readonly IPasswordHasher _passwordHasher;
@@ -32,6 +34,8 @@ public sealed class LoginCommandHandler : IRequestHandler<LoginCommand, LoginRes
     private readonly IUnitOfWork _unitOfWork;
 
     public LoginCommandHandler(
+        ITenantResolver tenantResolver,
+        ICurrentTenantService currentTenant,
         IUserRepository userRepository,
         IRefreshTokenRepository refreshTokenRepository,
         IPasswordHasher passwordHasher,
@@ -39,6 +43,8 @@ public sealed class LoginCommandHandler : IRequestHandler<LoginCommand, LoginRes
         IAuthCacheService authCacheService,
         IUnitOfWork unitOfWork)
     {
+        _tenantResolver = tenantResolver;
+        _currentTenant = currentTenant;
         _userRepository = userRepository;
         _refreshTokenRepository = refreshTokenRepository;
         _passwordHasher = passwordHasher;
@@ -49,7 +55,9 @@ public sealed class LoginCommandHandler : IRequestHandler<LoginCommand, LoginRes
 
     public async Task<LoginResult> Handle(LoginCommand request, CancellationToken cancellationToken)
     {
-        var user = await _userRepository.GetActiveByEmailAsync(request.Email, cancellationToken);
+        var user = _currentTenant.TryBind(await _tenantResolver.FindByActiveUserEmailAsync(request.Email, cancellationToken))
+            ? await _userRepository.GetActiveByEmailAsync(request.Email, cancellationToken)
+            : null;
 
         if (user is null || !_passwordHasher.Verify(request.Password, user.PasswordHash))
             throw new BusinessRuleException("Invalid email or password.");

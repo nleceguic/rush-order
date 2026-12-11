@@ -19,7 +19,7 @@ public sealed class MultiTenancyExtendedTests : IntegrationTestBase
         var (tenantBClient, tenantBRestaurantId) = await RegisterTenantBAsync();
 
         Guid tenantBProductId;
-        using (var scope = Factory.Services.CreateScope())
+        using (var scope = Factory.CreateSystemScope())
         {
             var db = scope.ServiceProvider.GetRequiredService<AppDbContext>();
             var product = await db.Products.IgnoreQueryFilters()
@@ -44,7 +44,7 @@ public sealed class MultiTenancyExtendedTests : IntegrationTestBase
         var (_, tenantBRestaurantId) = await RegisterTenantBAsync();
 
         Guid tenantBTableId;
-        using (var scope = Factory.Services.CreateScope())
+        using (var scope = Factory.CreateSystemScope())
         {
             var db = scope.ServiceProvider.GetRequiredService<AppDbContext>();
             var table = await db.Tables.IgnoreQueryFilters()

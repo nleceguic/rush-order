@@ -75,7 +75,7 @@ public sealed class PublicMenuTests : IntegrationTestBase
 
     private async Task<string> GetSeededQrCodeAsync()
     {
-        using var scope = Factory.Services.CreateScope();
+        using var scope = Factory.CreateSystemScope();
         var db = scope.ServiceProvider.GetRequiredService<AppDbContext>();
         var table = await db.Tables.IgnoreQueryFilters().FirstAsync();
         return table.QrCode;

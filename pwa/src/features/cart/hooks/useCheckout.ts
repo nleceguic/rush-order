@@ -8,9 +8,15 @@ export type CheckoutStep   = 'cart' | 'guestCount' | 'review' | 'payment' | 'con
 export type PaymentMethod  = 'online' | 'cash'
 
 interface OrderResponse {
-  orderId:           string
-  orderNumber:       string
-  estimatedMinutes?: number
+  orderId:          string
+  orderNumber:      string
+  estimatedReadyAt: string | null
+  trackingToken:    string
+}
+
+function minutesUntil(iso: string | null): number | undefined {
+  if (iso === null) return undefined
+  return Math.max(0, Math.round((new Date(iso).getTime() - Date.now()) / 60_000))
 }
 
 function generateOrderNumber(): string {
@@ -65,7 +71,8 @@ export function useCheckout(): UseCheckoutReturn {
           name:      i.name,
           quantity:  i.quantity,
           unitPrice: i.price,
-          modifiers: i.modifiers,
+          // The API takes modifiers as display strings (OrderItem.Modifiers: string[]).
+          modifiers: i.modifiers.map((m) => `${m.name}: ${m.value}`),
           notes:     i.notes,
         })),
         ...(generalNotes.length > 0    ? { notes: generalNotes }    : {}),
@@ -73,15 +80,17 @@ export function useCheckout(): UseCheckoutReturn {
       })
 
       const base: Omit<CompletedOrder, 'estimatedMinutes'> = {
-        id:        data.orderId,
-        number:    data.orderNumber ?? generateOrderNumber(),
-        round:     cart.round,
-        items:     [...cart.items],
-        total:     cart.total(),
-        createdAt: new Date().toISOString(),
+        id:            data.orderId,
+        number:        data.orderNumber ?? generateOrderNumber(),
+        round:         cart.round,
+        items:         [...cart.items],
+        total:         cart.total(),
+        createdAt:     new Date().toISOString(),
+        trackingToken: data.trackingToken,
       }
-      const completed: CompletedOrder = data.estimatedMinutes !== undefined
-        ? { ...base, estimatedMinutes: data.estimatedMinutes }
+      const estimatedMinutes = minutesUntil(data.estimatedReadyAt)
+      const completed: CompletedOrder = estimatedMinutes !== undefined
+        ? { ...base, estimatedMinutes }
         : base
 
       nextRound(completed)

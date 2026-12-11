@@ -28,6 +28,8 @@ public sealed class CreateSplitPaymentCommandValidator : AbstractValidator<Creat
 public sealed class CreateSplitPaymentCommandHandler
     : IRequestHandler<CreateSplitPaymentCommand, IReadOnlyList<SplitPaymentIntentResult>>
 {
+    private readonly ITenantResolver _tenantResolver;
+    private readonly ICurrentTenantService _currentTenant;
     private readonly IOrderRepository _orderRepository;
     private readonly IRestaurantRepository _restaurantRepository;
     private readonly IPaymentRepository _paymentRepository;
@@ -35,12 +37,16 @@ public sealed class CreateSplitPaymentCommandHandler
     private readonly IUnitOfWork _unitOfWork;
 
     public CreateSplitPaymentCommandHandler(
+        ITenantResolver tenantResolver,
+        ICurrentTenantService currentTenant,
         IOrderRepository orderRepository,
         IRestaurantRepository restaurantRepository,
         IPaymentRepository paymentRepository,
         IStripeGateway stripe,
         IUnitOfWork unitOfWork)
     {
+        _tenantResolver = tenantResolver;
+        _currentTenant = currentTenant;
         _orderRepository = orderRepository;
         _restaurantRepository = restaurantRepository;
         _paymentRepository = paymentRepository;
@@ -52,7 +58,10 @@ public sealed class CreateSplitPaymentCommandHandler
         CreateSplitPaymentCommand request,
         CancellationToken cancellationToken)
     {
-        var order = await _orderRepository.GetByIdPublicAsync(request.OrderId, cancellationToken)
+        if (!_currentTenant.TryBind(await _tenantResolver.FindByOrderAsync(request.OrderId, cancellationToken)))
+            throw new NotFoundException(nameof(Order), request.OrderId);
+
+        var order = await _orderRepository.GetByIdAsync(request.OrderId, cancellationToken)
             ?? throw new NotFoundException(nameof(Order), request.OrderId);
 
         if (order.Status is Domain.Enums.OrderStatus.Paid)
@@ -65,7 +74,7 @@ public sealed class CreateSplitPaymentCommandHandler
             throw new BusinessRuleException(
                 $"Split amounts ({splitsTotal:F2}) do not match order total ({order.Total.Amount:F2}).");
 
-        var restaurant = await _restaurantRepository.GetByIdPublicAsync(order.RestaurantId, cancellationToken)
+        var restaurant = await _restaurantRepository.GetByIdAsync(order.RestaurantId, cancellationToken)
             ?? throw new NotFoundException(nameof(Restaurant), order.RestaurantId);
 
         var currency = order.Total.Currency.ToLowerInvariant();

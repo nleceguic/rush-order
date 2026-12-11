@@ -6,12 +6,11 @@ interface SplitBillSheetProps {
   onClose:        () => void
   totalCents:     number
   splits:         number
-  paidCount:      number
   onApply:        (splits: number) => void
 }
 
 export function SplitBillSheet({
-  open, onClose, totalCents, splits, paidCount, onApply,
+  open, onClose, totalCents, splits, onApply,
 }: SplitBillSheetProps) {
   if (!open) return null
 
@@ -69,23 +68,6 @@ export function SplitBillSheet({
           <p className="text-xs text-gray-500 mb-0.5">Cada persona paga</p>
           <p className="text-2xl font-black text-rush-red">{perPersonEuros}</p>
         </div>
-
-        {/* Paid count (real-time) */}
-        {paidCount > 0 && (
-          <div className="mt-3 flex items-center justify-center gap-2 text-sm">
-            <div className="flex gap-1">
-              {Array.from({ length: splits }, (_, i) => (
-                <div
-                  key={i}
-                  className={`h-2.5 w-2.5 rounded-full ${i < paidCount ? 'bg-green-500' : 'bg-gray-200'}`}
-                />
-              ))}
-            </div>
-            <span className="text-gray-600 font-medium">
-              Pagos recibidos: <strong className="text-green-600">{paidCount}/{splits}</strong>
-            </span>
-          </div>
-        )}
 
         <button
           onClick={onClose}

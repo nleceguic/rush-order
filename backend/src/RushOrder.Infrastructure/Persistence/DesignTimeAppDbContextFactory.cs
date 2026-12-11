@@ -21,7 +21,9 @@ public sealed class DesignTimeAppDbContextFactory : IDesignTimeDbContextFactory<
             .AddEnvironmentVariables()
             .Build();
 
-        var connectionString = config["Database:ConnectionString"]
+        // Migrations run as the owner role (see DatabaseConnections).
+        var connectionString = config["Database:SystemConnectionString"]
+            ?? config["Database:ConnectionString"]
             ?? "Host=localhost;Port=5432;Database=rushorder_dev;Username=rushorder;Password=rushorder_dev_pass";
 
         var options = new DbContextOptionsBuilder<AppDbContext>()
@@ -50,5 +52,6 @@ public sealed class DesignTimeAppDbContextFactory : IDesignTimeDbContextFactory<
         public bool IsAuthenticated => false;
         public bool IsQrSession => false;
         public Guid? QrSessionTableId => null;
+        public bool TryUseTenant(Guid tenantId) => false;
     }
 }

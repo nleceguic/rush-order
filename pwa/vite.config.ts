@@ -49,7 +49,7 @@ export default defineConfig(({ mode }) => ({
 
         // Offline fallback for navigation requests
         navigateFallback:          '/offline.html',
-        navigateFallbackDenylist:  [/^\/api\//, /^\/hubs\//],
+        navigateFallbackDenylist:  [/^\/api\//, /^\/ws\//],
 
         runtimeCaching: [
           // Menu API — NetworkFirst: show live data, fallback to cached
@@ -165,7 +165,7 @@ export default defineConfig(({ mode }) => ({
         target:      'http://localhost:5000',
         changeOrigin: true,
       },
-      '/hubs': {
+      '/ws': {
         target:      'http://localhost:5000',
         changeOrigin: true,
         ws:           true,

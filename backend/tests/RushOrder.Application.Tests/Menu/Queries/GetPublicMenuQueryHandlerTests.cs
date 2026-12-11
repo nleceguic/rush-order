@@ -11,6 +11,8 @@ namespace RushOrder.Application.Tests.Menu.Queries;
 
 public sealed class GetPublicMenuQueryHandlerTests
 {
+    private readonly Mock<ITenantResolver> _tenantResolver = new();
+    private readonly Mock<ICurrentTenantService> _currentTenant = new();
     private readonly Mock<ITableRepository> _tableRepo = new();
     private readonly Mock<IRestaurantRepository> _restaurantRepo = new();
     private readonly Mock<ICategoryRepository> _categoryRepo = new();
@@ -25,7 +27,13 @@ public sealed class GetPublicMenuQueryHandlerTests
 
     public GetPublicMenuQueryHandlerTests()
     {
+        _tenantResolver.Setup(r => r.FindByQrCodeAsync(It.IsAny<string>(), It.IsAny<CancellationToken>()))
+            .ReturnsAsync(TenantId);
+        _currentTenant.Setup(s => s.TryUseTenant(It.IsAny<Guid>())).Returns(true);
+
         _handler = new GetPublicMenuQueryHandler(
+            _tenantResolver.Object,
+            _currentTenant.Object,
             _tableRepo.Object,
             _restaurantRepo.Object,
             _categoryRepo.Object,
@@ -58,7 +66,7 @@ public sealed class GetPublicMenuQueryHandlerTests
             .ReturnsAsync((PublicMenuDto?)null);
         _tableRepo.Setup(r => r.GetByQrCodeAsync(table.QrCode, It.IsAny<CancellationToken>()))
             .ReturnsAsync(table);
-        _restaurantRepo.Setup(r => r.GetByIdPublicAsync(RestaurantId, It.IsAny<CancellationToken>()))
+        _restaurantRepo.Setup(r => r.GetByIdAsync(RestaurantId, It.IsAny<CancellationToken>()))
             .ReturnsAsync(restaurant);
 
         var result = await _handler.Handle(new GetPublicMenuQuery(table.QrCode), CancellationToken.None);
@@ -94,11 +102,11 @@ public sealed class GetPublicMenuQueryHandlerTests
             .ReturnsAsync((PublicMenuDto?)null);
         _tableRepo.Setup(r => r.GetByQrCodeAsync(table.QrCode, It.IsAny<CancellationToken>()))
             .ReturnsAsync(table);
-        _restaurantRepo.Setup(r => r.GetByIdPublicAsync(RestaurantId, It.IsAny<CancellationToken>()))
+        _restaurantRepo.Setup(r => r.GetByIdAsync(RestaurantId, It.IsAny<CancellationToken>()))
             .ReturnsAsync(restaurant);
-        _categoryRepo.Setup(r => r.GetByRestaurantPublicAsync(It.IsAny<Guid>(), It.IsAny<CancellationToken>()))
+        _categoryRepo.Setup(r => r.GetByRestaurantAsync(It.IsAny<Guid>(), It.IsAny<CancellationToken>()))
             .ReturnsAsync(new List<Category>());
-        _productRepo.Setup(r => r.GetByRestaurantPublicAsync(It.IsAny<Guid>(), true, It.IsAny<CancellationToken>()))
+        _productRepo.Setup(r => r.GetByRestaurantAsync(It.IsAny<Guid>(), true, It.IsAny<CancellationToken>()))
             .ReturnsAsync(new List<Product>());
         _promotionRepo.Setup(r => r.GetActiveByRestaurantAsync(It.IsAny<Guid>(), It.IsAny<CancellationToken>()))
             .ReturnsAsync(new List<Promotion>());
@@ -128,11 +136,11 @@ public sealed class GetPublicMenuQueryHandlerTests
             .ReturnsAsync((PublicMenuDto?)null);
         _tableRepo.Setup(r => r.GetByQrCodeAsync(table.QrCode, It.IsAny<CancellationToken>()))
             .ReturnsAsync(table);
-        _restaurantRepo.Setup(r => r.GetByIdPublicAsync(RestaurantId, It.IsAny<CancellationToken>()))
+        _restaurantRepo.Setup(r => r.GetByIdAsync(RestaurantId, It.IsAny<CancellationToken>()))
             .ReturnsAsync(restaurant);
-        _categoryRepo.Setup(r => r.GetByRestaurantPublicAsync(It.IsAny<Guid>(), It.IsAny<CancellationToken>()))
+        _categoryRepo.Setup(r => r.GetByRestaurantAsync(It.IsAny<Guid>(), It.IsAny<CancellationToken>()))
             .ReturnsAsync(new List<Category>());
-        _productRepo.Setup(r => r.GetByRestaurantPublicAsync(It.IsAny<Guid>(), true, It.IsAny<CancellationToken>()))
+        _productRepo.Setup(r => r.GetByRestaurantAsync(It.IsAny<Guid>(), true, It.IsAny<CancellationToken>()))
             .ReturnsAsync(new List<Product>());
         _promotionRepo.Setup(r => r.GetActiveByRestaurantAsync(It.IsAny<Guid>(), It.IsAny<CancellationToken>()))
             .ReturnsAsync(new List<Promotion> { promotion });

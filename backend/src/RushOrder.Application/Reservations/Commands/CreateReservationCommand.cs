@@ -35,6 +35,7 @@ public sealed class CreateReservationCommandValidator : AbstractValidator<Create
 
 public sealed class CreateReservationCommandHandler : IRequestHandler<CreateReservationCommand, CreateReservationResult>
 {
+    private readonly ITenantResolver _tenantResolver;
     private readonly IReservationRepository _reservationRepository;
     private readonly IRestaurantRepository _restaurantRepository;
     private readonly IUnitOfWork _unitOfWork;
@@ -42,12 +43,14 @@ public sealed class CreateReservationCommandHandler : IRequestHandler<CreateRese
     private readonly INotificationService _notificationService;
 
     public CreateReservationCommandHandler(
+        ITenantResolver tenantResolver,
         IReservationRepository reservationRepository,
         IRestaurantRepository restaurantRepository,
         IUnitOfWork unitOfWork,
         ICurrentTenantService tenantService,
         INotificationService notificationService)
     {
+        _tenantResolver = tenantResolver;
         _reservationRepository = reservationRepository;
         _restaurantRepository = restaurantRepository;
         _unitOfWork = unitOfWork;
@@ -59,10 +62,11 @@ public sealed class CreateReservationCommandHandler : IRequestHandler<CreateRese
     {
         // Public self-booking has no tenant claim: the tenant comes from the restaurant.
         // Authenticated staff may only book into their own tenant's restaurants.
-        var restaurant = await _restaurantRepository.GetByIdPublicAsync(request.RestaurantId, cancellationToken);
-        if (restaurant is null
-            || (_tenantService.TenantId is { } currentTenant && restaurant.TenantId != currentTenant))
+        if (!_tenantService.TryBind(await _tenantResolver.FindByRestaurantAsync(request.RestaurantId, cancellationToken)))
             throw new NotFoundException(nameof(Restaurant), request.RestaurantId);
+
+        var restaurant = await _restaurantRepository.GetByIdAsync(request.RestaurantId, cancellationToken)
+            ?? throw new NotFoundException(nameof(Restaurant), request.RestaurantId);
 
         var tenantId = restaurant.TenantId;
 

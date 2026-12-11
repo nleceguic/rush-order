@@ -18,6 +18,8 @@ public sealed class ConfirmPaymentCommandValidator : AbstractValidator<ConfirmPa
 public sealed class ConfirmPaymentCommandHandler
     : IRequestHandler<ConfirmPaymentCommand, ConfirmPaymentResult>
 {
+    private readonly ITenantResolver _tenantResolver;
+    private readonly ICurrentTenantService _currentTenant;
     private readonly IPaymentRepository _paymentRepository;
     private readonly IOrderRepository _orderRepository;
     private readonly IRestaurantRepository _restaurantRepository;
@@ -28,6 +30,8 @@ public sealed class ConfirmPaymentCommandHandler
     private readonly IUnitOfWork _unitOfWork;
 
     public ConfirmPaymentCommandHandler(
+        ITenantResolver tenantResolver,
+        ICurrentTenantService currentTenant,
         IPaymentRepository paymentRepository,
         IOrderRepository orderRepository,
         IRestaurantRepository restaurantRepository,
@@ -37,6 +41,8 @@ public sealed class ConfirmPaymentCommandHandler
         INotificationService notificationService,
         IUnitOfWork unitOfWork)
     {
+        _tenantResolver = tenantResolver;
+        _currentTenant = currentTenant;
         _paymentRepository = paymentRepository;
         _orderRepository = orderRepository;
         _restaurantRepository = restaurantRepository;
@@ -51,6 +57,9 @@ public sealed class ConfirmPaymentCommandHandler
         ConfirmPaymentCommand request,
         CancellationToken cancellationToken)
     {
+        if (!_currentTenant.TryBind(await _tenantResolver.FindByProviderPaymentIdAsync(request.PaymentIntentId, cancellationToken)))
+            throw new NotFoundException("Payment not found for PaymentIntent", request.PaymentIntentId);
+
         var payment = await _paymentRepository.GetByProviderPaymentIdAsync(request.PaymentIntentId, cancellationToken)
             ?? throw new NotFoundException("Payment not found for PaymentIntent", request.PaymentIntentId);
 
@@ -63,7 +72,7 @@ public sealed class ConfirmPaymentCommandHandler
 
         payment.Complete(request.PaymentIntentId);
 
-        var order = await _orderRepository.GetByIdPublicAsync(payment.OrderId, cancellationToken)
+        var order = await _orderRepository.GetByIdAsync(payment.OrderId, cancellationToken)
             ?? throw new NotFoundException(nameof(Order), payment.OrderId);
 
         order.Pay();
@@ -80,12 +89,12 @@ public sealed class ConfirmPaymentCommandHandler
         try
         {
             Customer? customer = payment.CustomerId.HasValue
-                ? await _customerRepository.GetByIdPublicAsync(payment.CustomerId.Value, ct)
+                ? await _customerRepository.GetByIdAsync(payment.CustomerId.Value, ct)
                 : null;
 
             if (customer?.Email is null) return;
 
-            var restaurant = await _restaurantRepository.GetByIdPublicAsync(order.RestaurantId, ct);
+            var restaurant = await _restaurantRepository.GetByIdAsync(order.RestaurantId, ct);
             if (restaurant is null) return;
 
             var receiptData = new ReceiptData(

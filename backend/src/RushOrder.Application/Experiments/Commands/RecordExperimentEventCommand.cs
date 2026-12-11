@@ -33,17 +33,24 @@ public sealed class RecordExperimentEventCommandValidator : AbstractValidator<Re
 
 public sealed class RecordExperimentEventCommandHandler : IRequestHandler<RecordExperimentEventCommand, Unit>
 {
+    private readonly ITenantResolver _tenantResolver;
+    private readonly ICurrentTenantService _currentTenant;
     private readonly IRestaurantRepository _restaurants;
     private readonly IExperimentRepository _experiments;
 
-    public RecordExperimentEventCommandHandler(IRestaurantRepository restaurants, IExperimentRepository experiments)
+    public RecordExperimentEventCommandHandler(ITenantResolver tenantResolver, ICurrentTenantService currentTenant, IRestaurantRepository restaurants, IExperimentRepository experiments)
     {
+        _tenantResolver = tenantResolver;
+        _currentTenant = currentTenant;
         _restaurants = restaurants;
         _experiments = experiments;
     }
 
     public async Task<Unit> Handle(RecordExperimentEventCommand request, CancellationToken cancellationToken)
     {
+        if (!_currentTenant.TryBind(await _tenantResolver.FindByRestaurantAsync(request.RestaurantId, cancellationToken)))
+            throw new NotFoundException(nameof(Restaurant), request.RestaurantId);
+
         var restaurant = await _restaurants.GetByIdAsync(request.RestaurantId, cancellationToken)
             ?? throw new NotFoundException(nameof(Restaurant), request.RestaurantId);
 

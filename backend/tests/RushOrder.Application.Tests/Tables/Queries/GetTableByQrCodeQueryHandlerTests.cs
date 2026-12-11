@@ -8,6 +8,8 @@ namespace RushOrder.Application.Tests.Tables.Queries;
 
 public sealed class GetTableByQrCodeQueryHandlerTests
 {
+    private readonly Mock<ITenantResolver> _tenantResolver = new();
+    private readonly Mock<ICurrentTenantService> _currentTenant = new();
     private readonly Mock<ITableRepository> _tableRepo = new();
     private readonly Mock<IRestaurantRepository> _restaurantRepo = new();
     private readonly Mock<IJwtTokenService> _jwtTokenService = new();
@@ -19,11 +21,15 @@ public sealed class GetTableByQrCodeQueryHandlerTests
 
     public GetTableByQrCodeQueryHandlerTests()
     {
+        _tenantResolver.Setup(r => r.FindByQrCodeAsync(It.IsAny<string>(), It.IsAny<CancellationToken>()))
+            .ReturnsAsync(TenantId);
+        _currentTenant.Setup(s => s.TryUseTenant(It.IsAny<Guid>())).Returns(true);
+
         _jwtTokenService
             .Setup(s => s.GenerateQrSessionToken(It.IsAny<Guid>(), It.IsAny<Guid>(), It.IsAny<Guid>()))
             .Returns(new AccessTokenResult("test-session-token", "test-jti", DateTimeOffset.UtcNow.AddHours(3)));
 
-        _handler = new GetTableByQrCodeQueryHandler(_tableRepo.Object, _restaurantRepo.Object, _jwtTokenService.Object);
+        _handler = new GetTableByQrCodeQueryHandler(_tenantResolver.Object, _currentTenant.Object, _tableRepo.Object, _restaurantRepo.Object, _jwtTokenService.Object);
     }
 
     [Fact]
@@ -46,7 +52,7 @@ public sealed class GetTableByQrCodeQueryHandlerTests
 
         _tableRepo.Setup(r => r.GetByQrCodeAsync(table.QrCode, It.IsAny<CancellationToken>()))
             .ReturnsAsync(table);
-        _restaurantRepo.Setup(r => r.GetByIdPublicAsync(RestaurantId, It.IsAny<CancellationToken>()))
+        _restaurantRepo.Setup(r => r.GetByIdAsync(RestaurantId, It.IsAny<CancellationToken>()))
             .ReturnsAsync(restaurant);
 
         var result = await _handler.Handle(new GetTableByQrCodeQuery(table.QrCode), CancellationToken.None);
@@ -61,7 +67,7 @@ public sealed class GetTableByQrCodeQueryHandlerTests
 
         _tableRepo.Setup(r => r.GetByQrCodeAsync(table.QrCode, It.IsAny<CancellationToken>()))
             .ReturnsAsync(table);
-        _restaurantRepo.Setup(r => r.GetByIdPublicAsync(RestaurantId, It.IsAny<CancellationToken>()))
+        _restaurantRepo.Setup(r => r.GetByIdAsync(RestaurantId, It.IsAny<CancellationToken>()))
             .ReturnsAsync((Restaurant?)null);
 
         var result = await _handler.Handle(new GetTableByQrCodeQuery(table.QrCode), CancellationToken.None);
@@ -78,7 +84,7 @@ public sealed class GetTableByQrCodeQueryHandlerTests
 
         _tableRepo.Setup(r => r.GetByQrCodeAsync(table.QrCode, It.IsAny<CancellationToken>()))
             .ReturnsAsync(table);
-        _restaurantRepo.Setup(r => r.GetByIdPublicAsync(RestaurantId, It.IsAny<CancellationToken>()))
+        _restaurantRepo.Setup(r => r.GetByIdAsync(RestaurantId, It.IsAny<CancellationToken>()))
             .ReturnsAsync(restaurant);
 
         var result = await _handler.Handle(new GetTableByQrCodeQuery(table.QrCode), CancellationToken.None);
@@ -106,7 +112,7 @@ public sealed class GetTableByQrCodeQueryHandlerTests
 
         _tableRepo.Setup(r => r.GetByQrCodeAsync(table.QrCode, It.IsAny<CancellationToken>()))
             .ReturnsAsync(table);
-        _restaurantRepo.Setup(r => r.GetByIdPublicAsync(RestaurantId, It.IsAny<CancellationToken>()))
+        _restaurantRepo.Setup(r => r.GetByIdAsync(RestaurantId, It.IsAny<CancellationToken>()))
             .ReturnsAsync(restaurant);
 
         var result = await _handler.Handle(new GetTableByQrCodeQuery(table.QrCode), CancellationToken.None);
@@ -123,7 +129,7 @@ public sealed class GetTableByQrCodeQueryHandlerTests
 
         _tableRepo.Setup(r => r.GetByQrCodeAsync(table.QrCode, It.IsAny<CancellationToken>()))
             .ReturnsAsync(table);
-        _restaurantRepo.Setup(r => r.GetByIdPublicAsync(RestaurantId, It.IsAny<CancellationToken>()))
+        _restaurantRepo.Setup(r => r.GetByIdAsync(RestaurantId, It.IsAny<CancellationToken>()))
             .ReturnsAsync(restaurant);
 
         var result = await _handler.Handle(new GetTableByQrCodeQuery(table.QrCode), CancellationToken.None);
@@ -139,7 +145,7 @@ public sealed class GetTableByQrCodeQueryHandlerTests
 
         _tableRepo.Setup(r => r.GetByQrCodeAsync(table.QrCode, It.IsAny<CancellationToken>()))
             .ReturnsAsync(table);
-        _restaurantRepo.Setup(r => r.GetByIdPublicAsync(RestaurantId, It.IsAny<CancellationToken>()))
+        _restaurantRepo.Setup(r => r.GetByIdAsync(RestaurantId, It.IsAny<CancellationToken>()))
             .ReturnsAsync(restaurant);
 
         await _handler.Handle(new GetTableByQrCodeQuery(table.QrCode), CancellationToken.None);

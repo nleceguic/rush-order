@@ -1,5 +1,4 @@
 using Dapper;
-using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Configuration;
 using Npgsql;
 using RushOrder.Application.Admin.DTOs;
@@ -9,10 +8,10 @@ namespace RushOrder.Infrastructure.Persistence.Repositories;
 
 public sealed class AdminRepository : IAdminRepository
 {
-    private readonly string _connectionString;
+    private readonly DbConnectionFactory _connections;
 
-    public AdminRepository(AppDbContext context)
-        => _connectionString = context.Database.GetConnectionString()!;
+    public AdminRepository(DbConnectionFactory connections)
+        => _connections = connections;
 
     public async Task<IReadOnlyList<TenantMetricsRow>> GetTenantMetricsAsync(CancellationToken ct = default)
     {
@@ -28,7 +27,7 @@ public sealed class AdminRepository : IAdminRepository
             GROUP BY t."Id"
             """;
 
-        await using var conn = new NpgsqlConnection(_connectionString);
+        await using var conn = await _connections.OpenSystemConnectionAsync(ct);
         var rows = await conn.QueryAsync<TenantMetricsRow>(
             new CommandDefinition(sql, cancellationToken: ct));
         return rows.ToList();
@@ -49,7 +48,7 @@ public sealed class AdminRepository : IAdminRepository
             WHERE t."Id" = @tenantId
             """;
 
-        await using var conn = new NpgsqlConnection(_connectionString);
+        await using var conn = await _connections.OpenSystemConnectionAsync(ct);
         return await conn.QuerySingleAsync<TenantDetailMetricsRow>(
             new CommandDefinition(sql, new { tenantId }, cancellationToken: ct));
     }
@@ -87,7 +86,7 @@ public sealed class AdminRepository : IAdminRepository
             FROM counts c, mrr_calc m
             """;
 
-        await using var conn = new NpgsqlConnection(_connectionString);
+        await using var conn = await _connections.OpenSystemConnectionAsync(ct);
         return await conn.QuerySingleAsync<GlobalMetricsDto>(
             new CommandDefinition(sql, cancellationToken: ct));
     }

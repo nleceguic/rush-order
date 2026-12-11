@@ -4,35 +4,59 @@ import * as signalR from '@microsoft/signalr'
 import { apiClient } from '@shared/api/axios'
 import { ENDPOINTS } from '@shared/api/endpoints'
 
+/** The four steps the diner sees. Several backend statuses collapse into one step. */
 export type OrderStatus = 'New' | 'Preparing' | 'Ready' | 'Served'
 
+/** RushOrder.Domain.Enums.OrderStatus, serialised as a string by the API. */
+type BackendOrderStatus =
+  | 'Pending' | 'Confirmed' | 'Preparing' | 'Ready' | 'Served' | 'Paid' | 'Cancelled'
+
 export interface TrackingItem {
-  id:     string
-  name:   string
-  status: OrderStatus
+  id:       string
+  name:     string
+  quantity: number
 }
 
-export interface TrackingData {
+interface TrackingResponse {
   id:               string
   number:           string
-  status:           OrderStatus
-  estimatedMinutes: number | null
+  status:           BackendOrderStatus
+  estimatedReadyAt: string | null
   createdAt:        string
   items:            TrackingItem[]
 }
 
-export function useOrderTracking(orderId: string) {
-  const [status,    setStatus]    = useState<OrderStatus>('New')
-  const [estimated, setEstimated] = useState<number | null>(null)
-  const [items,     setItems]     = useState<TrackingItem[]>([])
-  const [elapsedSec, setElapsed]  = useState(0)
+export function toTrackingStep(status: BackendOrderStatus): OrderStatus {
+  switch (status) {
+    case 'Preparing': return 'Preparing'
+    case 'Ready':     return 'Ready'
+    case 'Served':
+    case 'Paid':      return 'Served'
+    default:          return 'New'
+  }
+}
+
+function minutesUntil(iso: string | null): number | null {
+  if (iso === null) return null
+  return Math.max(0, Math.round((new Date(iso).getTime() - Date.now()) / 60_000))
+}
+
+export function useOrderTracking(orderId: string, trackingToken: string | null) {
+  const [status,     setStatus]    = useState<OrderStatus>('New')
+  const [cancelled,  setCancelled] = useState(false)
+  const [estimated,  setEstimated] = useState<number | null>(null)
+  const [elapsedSec, setElapsed]   = useState(0)
   const startRef = useRef<number | null>(null)
 
-  const { data: initial, isLoading, isError } = useQuery<TrackingData>({
+  const enabled = orderId.length > 0 && trackingToken !== null
+
+  const { data: initial, isLoading, isError } = useQuery<TrackingResponse>({
     queryKey: ['tracking', orderId],
     queryFn: () =>
-      apiClient.get<TrackingData>(ENDPOINTS.tracking.order(orderId)).then((r) => r.data),
-    enabled: orderId.length > 0,
+      apiClient
+        .get<TrackingResponse>(ENDPOINTS.tracking.order(orderId, trackingToken ?? ''))
+        .then((r) => r.data),
+    enabled,
     staleTime: Infinity,
     refetchOnWindowFocus: false,
   })
@@ -40,9 +64,9 @@ export function useOrderTracking(orderId: string) {
   // Sync initial data
   useEffect(() => {
     if (initial === undefined) return
-    setStatus(initial.status)
-    setEstimated(initial.estimatedMinutes)
-    setItems(initial.items)
+    setStatus(toTrackingStep(initial.status))
+    setCancelled(initial.status === 'Cancelled')
+    setEstimated(minutesUntil(initial.estimatedReadyAt))
     startRef.current = new Date(initial.createdAt).getTime()
   }, [initial])
 
@@ -56,9 +80,10 @@ export function useOrderTracking(orderId: string) {
     return () => clearInterval(tick)
   }, [])
 
-  // SignalR — no auth (public hub for QR customers)
+  // SignalR — OrderTrackingHub is anonymous; the tracking token admits the
+  // connection to the order:{id} group (JoinOrderTrackingAsync).
   useEffect(() => {
-    if (orderId.length === 0) return
+    if (!enabled || trackingToken === null) return
 
     const conn = new signalR.HubConnectionBuilder()
       .withUrl(ENDPOINTS.hubs.orderTracking)
@@ -66,26 +91,32 @@ export function useOrderTracking(orderId: string) {
       .configureLogging(signalR.LogLevel.Warning)
       .build()
 
-    conn.on('OrderStatusChanged', (id: unknown, newStatus: unknown) => {
-      if (id === orderId) setStatus(newStatus as OrderStatus)
+    const join = () => conn.invoke('JoinOrderTrackingAsync', orderId, trackingToken)
+
+    conn.on('OrderStatusUpdated', (newStatus: BackendOrderStatus, _message: string, minutes: number | null) => {
+      setStatus(toTrackingStep(newStatus))
+      setCancelled(newStatus === 'Cancelled')
+      if (minutes !== null) setEstimated(minutes)
     })
 
-    conn.on('ItemStatusChanged', (ordId: unknown, itemId: unknown, itemStatus: unknown) => {
-      if (ordId !== orderId) return
-      setItems((prev) =>
-        prev.map((it) =>
-          it.id === itemId ? { ...it, status: itemStatus as OrderStatus } : it,
-        ),
-      )
+    conn.on('OrderReady', () => setStatus('Ready'))
+
+    conn.on('EtaUpdated', (id: string, estimatedReadyAt: string) => {
+      if (id === orderId) setEstimated(minutesUntil(estimatedReadyAt))
     })
 
-    conn.on('EstimatedTimeUpdated', (id: unknown, minutes: unknown) => {
-      if (id === orderId) setEstimated(minutes as number)
-    })
+    // Groups don't survive a reconnect: join again on the new connection.
+    conn.onreconnected(() => { void join() })
 
-    void conn.start()
+    void conn.start().then(join)
     return () => { void conn.stop() }
-  }, [orderId])
+  }, [enabled, orderId, trackingToken])
 
-  return { initial, isLoading, isError, status, estimatedMinutes: estimated, items, elapsedSec }
+  return {
+    initial, isLoading, isError,
+    status, cancelled,
+    estimatedMinutes: estimated,
+    items: initial?.items ?? [],
+    elapsedSec,
+  }
 }

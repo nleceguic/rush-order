@@ -1,5 +1,4 @@
 using Dapper;
-using Microsoft.EntityFrameworkCore;
 using Npgsql;
 using RushOrder.Application.Common.Interfaces;
 
@@ -7,17 +6,16 @@ namespace RushOrder.Infrastructure.Persistence.Repositories;
 
 public sealed class WeeklyInsightsRepository : IWeeklyInsightsRepository
 {
-    private readonly string _connectionString;
+    private readonly DbConnectionFactory _connections;
 
-    public WeeklyInsightsRepository(AppDbContext context)
+    public WeeklyInsightsRepository(DbConnectionFactory connections)
     {
-        _connectionString = context.Database.GetConnectionString()!;
+        _connections = connections;
     }
 
     public async Task<IReadOnlyList<RestaurantOwnerRow>> GetActiveRestaurantOwnersAsync(CancellationToken cancellationToken = default)
     {
-        await using var conn = new NpgsqlConnection(_connectionString);
-        await conn.OpenAsync(cancellationToken);
+        await using var conn = await _connections.OpenSystemConnectionAsync(cancellationToken);
 
         const string sql = """
             SELECT
@@ -39,8 +37,7 @@ public sealed class WeeklyInsightsRepository : IWeeklyInsightsRepository
         Guid tenantId, Guid restaurantId, DateTimeOffset weekStart, DateTimeOffset weekEnd,
         DateOnly nextSaturday, DateOnly nextSunday, CancellationToken cancellationToken = default)
     {
-        await using var conn = new NpgsqlConnection(_connectionString);
-        await conn.OpenAsync(cancellationToken);
+        await using var conn = await _connections.OpenTenantConnectionAsync(tenantId, cancellationToken);
 
         var lastWeekStart = weekStart.AddDays(-7);
         var lastWeekEnd = weekEnd.AddDays(-7);

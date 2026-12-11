@@ -1,9 +1,8 @@
 using Dapper;
 using Microsoft.AspNetCore.SignalR;
-using Microsoft.Extensions.Configuration;
+using RushOrder.Infrastructure.Persistence;
 using Microsoft.Extensions.Hosting;
 using Microsoft.Extensions.Logging;
-using Npgsql;
 using RushOrder.Application.Analytics.DTOs;
 using RushOrder.Infrastructure.Hubs;
 using RushOrder.Infrastructure.Persistence.Repositories;
@@ -13,18 +12,17 @@ namespace RushOrder.Infrastructure.Services;
 public sealed class AlertMonitoringService : BackgroundService
 {
     private readonly IHubContext<RestaurantHub> _hub;
-    private readonly string _connectionString;
+    private readonly DbConnectionFactory _connections;
     private readonly ILogger<AlertMonitoringService> _logger;
     private static readonly TimeSpan Interval = TimeSpan.FromMinutes(5);
 
     public AlertMonitoringService(
         IHubContext<RestaurantHub> hub,
-        IConfiguration configuration,
+        DbConnectionFactory connections,
         ILogger<AlertMonitoringService> logger)
     {
         _hub = hub;
-        _connectionString = configuration["Database:ConnectionString"]
-            ?? throw new InvalidOperationException("Database:ConnectionString is not configured.");
+        _connections = connections;
         _logger = logger;
     }
 
@@ -54,23 +52,26 @@ public sealed class AlertMonitoringService : BackgroundService
 
     private async Task RunAlertsAsync(CancellationToken ct)
     {
-        await using var conn = new NpgsqlConnection(_connectionString);
-        await conn.OpenAsync(ct);
+        // Listing restaurants is cross-tenant (system connection); each restaurant's
+        // alert queries then run on a connection bound to its own tenant.
+        IEnumerable<(Guid RestaurantId, Guid TenantId)> restaurants;
+        await using (var system = await _connections.OpenSystemConnectionAsync(ct))
+        {
+            const string restaurantsQuery = """
+                SELECT "Id" AS RestaurantId, "TenantId"
+                FROM restaurants
+                WHERE "IsActive" = true
+                """;
 
-        // Get all active restaurants across all tenants (no tenant filter — background service)
-        const string restaurantsQuery = """
-            SELECT "Id" AS RestaurantId, "TenantId"
-            FROM restaurants
-            WHERE "IsActive" = true
-            """;
-
-        var restaurants = await conn.QueryAsync<(Guid RestaurantId, Guid TenantId)>(
-            new CommandDefinition(restaurantsQuery, cancellationToken: ct));
+            restaurants = await system.QueryAsync<(Guid RestaurantId, Guid TenantId)>(
+                new CommandDefinition(restaurantsQuery, cancellationToken: ct));
+        }
 
         foreach (var (restaurantId, tenantId) in restaurants)
         {
             try
             {
+                await using var conn = await _connections.OpenTenantConnectionAsync(tenantId, ct);
                 var alerts = await AnalyticsRepository.GetActiveAlertsForRestaurantAsync(
                     conn, restaurantId, tenantId, ct);
 

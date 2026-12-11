@@ -122,7 +122,7 @@ public sealed class PaymentTests : IntegrationTestBase
 
     private async Task<Guid> CreateTestOrderAsync(HttpClient ownerClient)
     {
-        using var scope = Factory.Services.CreateScope();
+        using var scope = Factory.CreateSystemScope();
         var db          = scope.ServiceProvider.GetRequiredService<AppDbContext>();
 
         var restaurant  = await db.Restaurants.IgnoreQueryFilters().FirstAsync();

@@ -6,7 +6,7 @@ namespace RushOrder.Infrastructure.Services;
 
 public sealed class CurrentTenantService : ICurrentTenantService
 {
-    public Guid? TenantId { get; }
+    public Guid? TenantId { get; private set; }
     public bool IsAuthenticated { get; }
     public bool IsQrSession { get; }
     public Guid? QrSessionTableId { get; }
@@ -25,5 +25,14 @@ public sealed class CurrentTenantService : ICurrentTenantService
         var tableIdClaim = user?.FindFirstValue("table_id");
         if (tableIdClaim is not null && Guid.TryParse(tableIdClaim, out var tableId))
             QrSessionTableId = tableId;
+    }
+
+    public bool TryUseTenant(Guid tenantId)
+    {
+        if (tenantId == Guid.Empty) return false;
+        if (TenantId is { } current) return current == tenantId;
+
+        TenantId = tenantId;
+        return true;
     }
 }

@@ -58,12 +58,37 @@ public sealed class KitchenLoadMonitorService : BackgroundService
 
     private async Task RunAsync(CancellationToken ct)
     {
+        IReadOnlyList<TenantRestaurant> restaurants;
+        using (var listScope = _scopeFactory.CreateScope())
+        {
+            restaurants = await listScope.ServiceProvider
+                .GetRequiredService<ITenantResolver>()
+                .GetActiveRestaurantsAsync(ct);
+        }
+
+        foreach (var tenantId in restaurants.Select(r => r.TenantId).Distinct())
+        {
+            try
+            {
+                await RunForTenantAsync(tenantId, ct);
+            }
+            catch (Exception ex)
+            {
+                _logger.LogWarning(ex, "ETA recompute failed for tenant {TenantId}", tenantId);
+            }
+        }
+    }
+
+    // One scope per tenant, bound to it: orders, products and the restaurant lookup in
+    // IPrepTimeService all run under that tenant's RLS policy.
+    private async Task RunForTenantAsync(Guid tenantId, CancellationToken ct)
+    {
         using var scope = _scopeFactory.CreateScope();
+        scope.ServiceProvider.GetRequiredService<ICurrentTenantService>().TryUseTenant(tenantId);
         var context = scope.ServiceProvider.GetRequiredService<AppDbContext>();
         var prepTimeService = scope.ServiceProvider.GetRequiredService<IPrepTimeService>();
 
         var inFlightOrders = await context.Orders
-            .IgnoreQueryFilters()
             .Where(o => o.Status == OrderStatus.Confirmed || o.Status == OrderStatus.Preparing)
             .ToListAsync(ct);
 
@@ -71,7 +96,6 @@ public sealed class KitchenLoadMonitorService : BackgroundService
 
         var productIds = inFlightOrders.SelectMany(o => o.Items.Select(i => i.ProductId)).Distinct().ToList();
         var prepMinutesByProduct = await context.Products
-            .IgnoreQueryFilters()
             .Where(p => productIds.Contains(p.Id))
             .ToDictionaryAsync(p => p.Id, p => p.PreparationMinutes, ct);
 

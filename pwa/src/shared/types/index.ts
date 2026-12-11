@@ -41,6 +41,8 @@ export interface CompletedOrder {
   total:             number
   createdAt:         string
   estimatedMinutes?: number
+  /** Authorises the public tracking endpoint and the order-tracking hub group. */
+  trackingToken?:    string
 }
 
 export interface Order {

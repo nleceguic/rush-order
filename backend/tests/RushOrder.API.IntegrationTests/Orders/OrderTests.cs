@@ -54,6 +54,32 @@ public sealed class OrderTests : IntegrationTestBase
     }
 
     [Fact]
+    public async Task GetTracking_AsAnonymousGuest_WithTrackingToken_ReturnsOrderStatus()
+    {
+        var anonClient = Factory.CreateClient();
+        var (orderId, trackingToken) = await CreateGuestOrderAsync(anonClient);
+
+        var response = await anonClient.GetAsync(
+            $"/api/v1/orders/{orderId}/tracking?token={Uri.EscapeDataString(trackingToken)}");
+
+        response.StatusCode.Should().Be(HttpStatusCode.OK);
+        var data = (await response.Content.ReadFromJsonAsync<JsonElement>()).GetProperty("data");
+        data.GetProperty("status").GetString().Should().Be("Pending");
+        data.GetProperty("items").GetArrayLength().Should().Be(1);
+    }
+
+    [Fact]
+    public async Task GetTracking_WithWrongToken_Returns404()
+    {
+        var anonClient = Factory.CreateClient();
+        var (orderId, _) = await CreateGuestOrderAsync(anonClient);
+
+        var response = await anonClient.GetAsync($"/api/v1/orders/{orderId}/tracking?token=not-the-token");
+
+        response.StatusCode.Should().Be(HttpStatusCode.NotFound);
+    }
+
+    [Fact]
     public async Task CreateOrder_WithUnavailableProduct_Returns422()
     {
         var ownerClient = await Auth.GetOwnerClientAsync();
@@ -61,7 +87,7 @@ public sealed class OrderTests : IntegrationTestBase
 
         // Mark the first product unavailable, then try to order it
         Guid unavailableProductId;
-        using (var scope = Factory.Services.CreateScope())
+        using (var scope = Factory.CreateSystemScope())
         {
             var db = scope.ServiceProvider.GetRequiredService<AppDbContext>();
             var product = await db.Products.IgnoreQueryFilters()
@@ -201,7 +227,7 @@ public sealed class OrderTests : IntegrationTestBase
 
     private async Task<(Guid RestaurantId, Guid TableId, Guid ProductId)> GetSeededIdsAsync()
     {
-        using var scope = Factory.Services.CreateScope();
+        using var scope = Factory.CreateSystemScope();
         var db = scope.ServiceProvider.GetRequiredService<AppDbContext>();
 
         var restaurant = await db.Restaurants.IgnoreQueryFilters().FirstAsync();
@@ -215,6 +241,24 @@ public sealed class OrderTests : IntegrationTestBase
             .FirstAsync();
 
         return (restaurant.Id, table.Id, product.Id);
+    }
+
+    private async Task<(Guid OrderId, string TrackingToken)> CreateGuestOrderAsync(HttpClient anonClient)
+    {
+        var (_, tableId, productId) = await GetSeededIdsAsync();
+
+        var response = await anonClient.PostAsJsonAsync("/api/v1/orders", new
+        {
+            tableId,
+            customerId = (Guid?)null,
+            items = new[] { new { productId, quantity = 1, notes = (string?)null, modifiers = Array.Empty<string>() } },
+            notes = (string?)null,
+            source = "QR"
+        });
+        response.StatusCode.Should().Be(HttpStatusCode.Created);
+
+        var data = (await response.Content.ReadFromJsonAsync<JsonElement>()).GetProperty("data");
+        return (Guid.Parse(data.GetProperty("orderId").GetString()!), data.GetProperty("trackingToken").GetString()!);
     }
 
     private static async Task PatchStatusAsync(HttpClient client, Guid orderId, OrderStatus status)

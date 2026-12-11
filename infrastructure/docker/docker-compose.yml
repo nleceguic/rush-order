@@ -64,7 +64,10 @@ services:
       - "${API_PORT:-5000}:8080"
     environment:
       ASPNETCORE_ENVIRONMENT: Development
-      Database__ConnectionString: "Host=postgres;Port=5432;Database=${POSTGRES_DB:-rushorder_dev};Username=${POSTGRES_USER:-rushorder};Password=${POSTGRES_PASSWORD:-rushorder_dev_pass}"
+      # The API runs as a login subject to Row-Level Security; the owner login is only
+      # used for migrations, seeding and explicitly cross-tenant reads.
+      Database__ConnectionString: "Host=postgres;Port=5432;Database=${POSTGRES_DB:-rushorder_dev};Username=${APP_DB_USER:-rushorder_app};Password=${APP_DB_PASSWORD:-rushorder_app_dev_pass}"
+      Database__SystemConnectionString: "Host=postgres;Port=5432;Database=${POSTGRES_DB:-rushorder_dev};Username=${POSTGRES_USER:-rushorder};Password=${POSTGRES_PASSWORD:-rushorder_dev_pass}"
       Redis__ConnectionString: "redis:6379"
       Jwt__Secret: "${JWT_KEY:-change_me_in_development_only_secret_key_32chars}"
       Jwt__Issuer: "${JWT_ISSUER:-rush-order-api}"

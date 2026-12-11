@@ -44,7 +44,11 @@ export function ConfirmationStep({ order, onNewRound }: ConfirmationStepProps) {
           Añadir más cosas
         </button>
         <button
-          onClick={() => navigate(`/tracking/${order.id}`)}
+          onClick={() => navigate(
+            order.trackingToken !== undefined
+              ? `/tracking/${order.id}?token=${encodeURIComponent(order.trackingToken)}`
+              : `/tracking/${order.id}`,
+          )}
           className="w-full rounded-2xl border-2 border-gray-200 text-rush-dark font-semibold py-3.5 hover:border-gray-300 hover:bg-gray-50 transition-colors"
         >
           Seguir el pedido

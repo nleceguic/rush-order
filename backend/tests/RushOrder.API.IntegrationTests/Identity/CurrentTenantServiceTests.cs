@@ -63,4 +63,55 @@ public sealed class CurrentTenantServiceTests
         service.QrSessionTableId.Should().BeNull();
         service.TenantId.Should().BeNull();
     }
+
+    [Fact]
+    public void TryUseTenant_NoTenantClaim_BindsTenant()
+    {
+        var tenantId = Guid.NewGuid();
+        var service = BuildService(new ClaimsPrincipal());
+
+        service.TryUseTenant(tenantId).Should().BeTrue();
+        service.TenantId.Should().Be(tenantId);
+    }
+
+    [Fact]
+    public void TryUseTenant_SameTenantAsClaim_ReturnsTrue()
+    {
+        var tenantId = Guid.NewGuid();
+        var service = BuildService(new ClaimsPrincipal(new ClaimsIdentity(
+            [new Claim("tid", tenantId.ToString())], authenticationType: "Bearer")));
+
+        service.TryUseTenant(tenantId).Should().BeTrue();
+    }
+
+    [Fact]
+    public void TryUseTenant_DifferentTenantThanClaim_RefusesAndKeepsClaim()
+    {
+        var tenantId = Guid.NewGuid();
+        var service = BuildService(new ClaimsPrincipal(new ClaimsIdentity(
+            [new Claim("tid", tenantId.ToString())], authenticationType: "Bearer")));
+
+        service.TryUseTenant(Guid.NewGuid()).Should().BeFalse();
+        service.TenantId.Should().Be(tenantId);
+    }
+
+    [Fact]
+    public void TryUseTenant_AlreadyBound_CannotSwitch()
+    {
+        var first = Guid.NewGuid();
+        var service = BuildService(new ClaimsPrincipal());
+        service.TryUseTenant(first);
+
+        service.TryUseTenant(Guid.NewGuid()).Should().BeFalse();
+        service.TenantId.Should().Be(first);
+    }
+
+    [Fact]
+    public void TryUseTenant_EmptyGuid_Refuses()
+    {
+        var service = BuildService(new ClaimsPrincipal());
+
+        service.TryUseTenant(Guid.Empty).Should().BeFalse();
+        service.TenantId.Should().BeNull();
+    }
 }

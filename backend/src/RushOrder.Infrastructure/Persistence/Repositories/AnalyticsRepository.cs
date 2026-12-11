@@ -1,5 +1,4 @@
 using Dapper;
-using Microsoft.EntityFrameworkCore;
 using Npgsql;
 using RushOrder.Application.Analytics.DTOs;
 using RushOrder.Application.Common.Interfaces;
@@ -9,12 +8,12 @@ namespace RushOrder.Infrastructure.Persistence.Repositories;
 
 public sealed class AnalyticsRepository : IAnalyticsRepository
 {
-    private readonly string _connectionString;
+    private readonly DbConnectionFactory _connections;
     private readonly Guid _tenantId;
 
-    public AnalyticsRepository(AppDbContext context, ICurrentTenantService tenant)
+    public AnalyticsRepository(ICurrentTenantService tenant, DbConnectionFactory connections)
     {
-        _connectionString = context.Database.GetConnectionString()!;
+        _connections = connections;
         _tenantId = tenant.TenantId ?? Guid.Empty;
     }
 
@@ -22,8 +21,7 @@ public sealed class AnalyticsRepository : IAnalyticsRepository
 
     public async Task<DashboardDto> GetDashboardAsync(Guid restaurantId, DateOnly date, CancellationToken ct = default)
     {
-        await using var conn = new NpgsqlConnection(_connectionString);
-        await conn.OpenAsync(ct);
+        await using var conn = await _connections.OpenTenantConnectionAsync(_tenantId, ct);
 
         const string statsQuery = """
             WITH order_stats AS (
@@ -152,8 +150,7 @@ public sealed class AnalyticsRepository : IAnalyticsRepository
             _       => "day"
         };
 
-        await using var conn = new NpgsqlConnection(_connectionString);
-        await conn.OpenAsync(ct);
+        await using var conn = await _connections.OpenTenantConnectionAsync(_tenantId, ct);
 
         var seriesQuery = $"""
             SELECT
@@ -198,8 +195,7 @@ public sealed class AnalyticsRepository : IAnalyticsRepository
         DateTimeOffset to,
         CancellationToken ct = default)
     {
-        await using var conn = new NpgsqlConnection(_connectionString);
-        await conn.OpenAsync(ct);
+        await using var conn = await _connections.OpenTenantConnectionAsync(_tenantId, ct);
 
         var prevFrom = from - (to - from);
 
@@ -282,8 +278,7 @@ public sealed class AnalyticsRepository : IAnalyticsRepository
         DateTimeOffset to,
         CancellationToken ct = default)
     {
-        await using var conn = new NpgsqlConnection(_connectionString);
-        await conn.OpenAsync(ct);
+        await using var conn = await _connections.OpenTenantConnectionAsync(_tenantId, ct);
 
         var totalHours = (to - from).TotalHours;
 
@@ -348,8 +343,7 @@ public sealed class AnalyticsRepository : IAnalyticsRepository
         DateTimeOffset to,
         CancellationToken ct = default)
     {
-        await using var conn = new NpgsqlConnection(_connectionString);
-        await conn.OpenAsync(ct);
+        await using var conn = await _connections.OpenTenantConnectionAsync(_tenantId, ct);
 
         const string sql = """
             SELECT

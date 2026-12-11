@@ -10,6 +10,8 @@ namespace RushOrder.Infrastructure.Services;
 public sealed class StripeWebhookService : IStripeWebhookService
 {
     private readonly StripeOptions _options;
+    private readonly ITenantResolver _tenantResolver;
+    private readonly ICurrentTenantService _currentTenant;
     private readonly IPaymentRepository _paymentRepository;
     private readonly IOrderRepository _orderRepository;
     private readonly IRestaurantRepository _restaurantRepository;
@@ -22,6 +24,8 @@ public sealed class StripeWebhookService : IStripeWebhookService
 
     public StripeWebhookService(
         IOptions<StripeOptions> options,
+        ITenantResolver tenantResolver,
+        ICurrentTenantService currentTenant,
         IPaymentRepository paymentRepository,
         IOrderRepository orderRepository,
         IRestaurantRepository restaurantRepository,
@@ -33,6 +37,8 @@ public sealed class StripeWebhookService : IStripeWebhookService
         ILogger<StripeWebhookService> logger)
     {
         _options = options.Value;
+        _tenantResolver = tenantResolver;
+        _currentTenant = currentTenant;
         _paymentRepository = paymentRepository;
         _orderRepository = orderRepository;
         _restaurantRepository = restaurantRepository;
@@ -91,12 +97,20 @@ public sealed class StripeWebhookService : IStripeWebhookService
         }
     }
 
+    // Webhooks carry no tenant claim: bind the payment's tenant before touching any
+    // tenant-scoped data. Every follow-up read (order, restaurant, customer) then runs
+    // under that tenant's RLS policies.
+    private async Task<Domain.Entities.Payment?> FindPaymentAsync(string providerPaymentId, CancellationToken ct)
+        => _currentTenant.TryBind(await _tenantResolver.FindByProviderPaymentIdAsync(providerPaymentId, ct))
+            ? await _paymentRepository.GetByProviderPaymentIdAsync(providerPaymentId, ct)
+            : null;
+
     private async Task HandlePaymentSucceededAsync(Event stripeEvent, CancellationToken ct)
     {
         var intent = stripeEvent.Data.Object as PaymentIntent;
         if (intent is null) return;
 
-        var payment = await _paymentRepository.GetByProviderPaymentIdAsync(intent.Id, ct);
+        var payment = await FindPaymentAsync(intent.Id, ct);
         if (payment is null)
         {
             _logger.LogWarning("No payment found for PaymentIntent {Id} in payment_intent.succeeded webhook.", intent.Id);
@@ -107,7 +121,7 @@ public sealed class StripeWebhookService : IStripeWebhookService
 
         payment.Complete(intent.Id);
 
-        var order = await _orderRepository.GetByIdPublicAsync(payment.OrderId, ct);
+        var order = await _orderRepository.GetByIdAsync(payment.OrderId, ct);
         if (order is not null) order.Pay();
 
         await _unitOfWork.SaveChangesAsync(ct);
@@ -120,7 +134,7 @@ public sealed class StripeWebhookService : IStripeWebhookService
         var intent = stripeEvent.Data.Object as PaymentIntent;
         if (intent is null) return;
 
-        var payment = await _paymentRepository.GetByProviderPaymentIdAsync(intent.Id, ct);
+        var payment = await FindPaymentAsync(intent.Id, ct);
         if (payment is null) return;
 
         var reason = intent.LastPaymentError?.Message ?? "Payment failed";
@@ -135,12 +149,12 @@ public sealed class StripeWebhookService : IStripeWebhookService
         var dispute = stripeEvent.Data.Object as Dispute;
         if (dispute is null) return;
 
-        var payment = await _paymentRepository.GetByProviderPaymentIdAsync(dispute.PaymentIntentId, ct);
+        var payment = await FindPaymentAsync(dispute.PaymentIntentId, ct);
         if (payment is null) return;
 
-        var order = await _orderRepository.GetByIdPublicAsync(payment.OrderId, ct);
+        var order = await _orderRepository.GetByIdAsync(payment.OrderId, ct);
         var restaurant = order is not null
-            ? await _restaurantRepository.GetByIdPublicAsync(order.RestaurantId, ct)
+            ? await _restaurantRepository.GetByIdAsync(order.RestaurantId, ct)
             : null;
 
         if (restaurant is not null && order is not null)
@@ -159,10 +173,10 @@ public sealed class StripeWebhookService : IStripeWebhookService
         {
             if (order is null || !payment.CustomerId.HasValue) return;
 
-            var customer = await _customerRepository.GetByIdPublicAsync(payment.CustomerId.Value, ct);
+            var customer = await _customerRepository.GetByIdAsync(payment.CustomerId.Value, ct);
             if (customer?.Email is null) return;
 
-            var restaurant = await _restaurantRepository.GetByIdPublicAsync(order.RestaurantId, ct);
+            var restaurant = await _restaurantRepository.GetByIdAsync(order.RestaurantId, ct);
             if (restaurant is null) return;
 
             var receiptData = new ReceiptData(
@@ -234,10 +248,10 @@ public sealed class StripeWebhookService : IStripeWebhookService
         try
         {
             if (!payment.CustomerId.HasValue) return;
-            var customer = await _customerRepository.GetByIdPublicAsync(payment.CustomerId.Value, ct);
+            var customer = await _customerRepository.GetByIdAsync(payment.CustomerId.Value, ct);
             if (customer?.Email is null) return;
 
-            var order = await _orderRepository.GetByIdPublicAsync(payment.OrderId, ct);
+            var order = await _orderRepository.GetByIdAsync(payment.OrderId, ct);
             if (order is null) return;
 
             await _notificationService.SendPaymentFailedAsync(customer.Email.Value, order.OrderNumber, reason, ct);

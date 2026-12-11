@@ -23,7 +23,7 @@ export const ENDPOINTS = {
     subscribe:   '/notifications/subscribe',
   },
   tracking: {
-    order:  (id: string) => `/orders/${id}/tracking`,
+    order:  (id: string, token: string) => `/orders/${id}/tracking?token=${encodeURIComponent(token)}`,
     rating: (id: string) => `/orders/${id}/rating`,
   },
   loyalty: {
@@ -51,8 +51,6 @@ export const ENDPOINTS = {
     toggleFavorite:      (restaurantId: string) => `/profile/favorites/${restaurantId}`,
   },
   hubs: {
-    orders:        '/hubs/orders',
-    orderTracking: '/hubs/order-tracking',
-    payments:      '/hubs/payments',
+    orderTracking: '/ws/order-tracking',
   },
 } as const

@@ -1,5 +1,4 @@
 using Dapper;
-using Microsoft.EntityFrameworkCore;
 using Npgsql;
 using RushOrder.Application.Common.Interfaces;
 using RushOrder.Infrastructure.Persistence;
@@ -8,17 +7,16 @@ namespace RushOrder.Infrastructure.Persistence.Repositories;
 
 public sealed class RecommendationRepository : IRecommendationRepository
 {
-    private readonly string _connectionString;
+    private readonly DbConnectionFactory _connections;
 
-    public RecommendationRepository(AppDbContext context)
+    public RecommendationRepository(DbConnectionFactory connections)
     {
-        _connectionString = context.Database.GetConnectionString()!;
+        _connections = connections;
     }
 
     public async Task<int> GetCompletedOrderCountAsync(Guid tenantId, Guid restaurantId, CancellationToken ct = default)
     {
-        await using var conn = new NpgsqlConnection(_connectionString);
-        await conn.OpenAsync(ct);
+        await using var conn = await _connections.OpenTenantConnectionAsync(tenantId, ct);
 
         const string sql = """
             SELECT COUNT(*)
@@ -37,8 +35,7 @@ public sealed class RecommendationRepository : IRecommendationRepository
     public async Task<IReadOnlyList<RecommendationCandidate>> GetTopSellingTodayAsync(
         Guid tenantId, Guid restaurantId, IReadOnlyCollection<Guid> excludeProductIds, int take, CancellationToken ct = default)
     {
-        await using var conn = new NpgsqlConnection(_connectionString);
-        await conn.OpenAsync(ct);
+        await using var conn = await _connections.OpenTenantConnectionAsync(tenantId, ct);
 
         const string sql = """
             WITH sold_today AS (
@@ -80,8 +77,7 @@ public sealed class RecommendationRepository : IRecommendationRepository
     public async Task<IReadOnlyList<RecommendationCandidate>> GetChefRecommendedAsync(
         Guid tenantId, Guid restaurantId, IReadOnlyCollection<Guid> excludeProductIds, int take, CancellationToken ct = default)
     {
-        await using var conn = new NpgsqlConnection(_connectionString);
-        await conn.OpenAsync(ct);
+        await using var conn = await _connections.OpenTenantConnectionAsync(tenantId, ct);
 
         const string sql = """
             SELECT
@@ -118,8 +114,7 @@ public sealed class RecommendationRepository : IRecommendationRepository
     {
         if (cartProductIds.Count == 0) return [];
 
-        await using var conn = new NpgsqlConnection(_connectionString);
-        await conn.OpenAsync(ct);
+        await using var conn = await _connections.OpenTenantConnectionAsync(tenantId, ct);
 
         const string sql = """
             WITH cart_orders AS (
@@ -170,8 +165,7 @@ public sealed class RecommendationRepository : IRecommendationRepository
     {
         if (cartProductIds.Count == 0) return [];
 
-        await using var conn = new NpgsqlConnection(_connectionString);
-        await conn.OpenAsync(ct);
+        await using var conn = await _connections.OpenTenantConnectionAsync(tenantId, ct);
 
         const string sql = """
             SELECT DISTINCT

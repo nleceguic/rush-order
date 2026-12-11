@@ -9,6 +9,6 @@ public sealed class OrderRatingRepository : Repository<OrderRating>, IOrderRatin
     public OrderRatingRepository(AppDbContext context) : base(context) { }
 
     public async Task<OrderRating?> GetByOrderIdAsync(Guid orderId, CancellationToken cancellationToken = default)
-        => await DbSet.IgnoreQueryFilters().AsNoTracking()
+        => await DbSet.AsNoTracking()
             .FirstOrDefaultAsync(r => r.OrderId == orderId, cancellationToken);
 }

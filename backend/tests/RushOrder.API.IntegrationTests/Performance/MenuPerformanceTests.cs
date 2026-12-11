@@ -14,7 +14,7 @@ public sealed class MenuPerformanceTests : IntegrationTestBase
     public async Task GetPublicMenu_ResponseTime_UnderBaseline()
     {
         string qrCode;
-        using (var scope = Factory.Services.CreateScope())
+        using (var scope = Factory.CreateSystemScope())
         {
             var db = scope.ServiceProvider.GetRequiredService<AppDbContext>();
             qrCode = await db.Tables.IgnoreQueryFilters()

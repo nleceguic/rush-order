@@ -51,6 +51,7 @@ public sealed class CreateOrderCommandValidator : AbstractValidator<CreateOrderC
 
 public sealed class CreateOrderCommandHandler : IRequestHandler<CreateOrderCommand, CreateOrderResult>
 {
+    private readonly ITenantResolver _tenantResolver;
     private readonly IOrderRepository _orderRepository;
     private readonly IProductRepository _productRepository;
     private readonly ITableRepository _tableRepository;
@@ -61,6 +62,7 @@ public sealed class CreateOrderCommandHandler : IRequestHandler<CreateOrderComma
     private readonly IPrepTimeService _prepTimeService;
 
     public CreateOrderCommandHandler(
+        ITenantResolver tenantResolver,
         IOrderRepository orderRepository,
         IProductRepository productRepository,
         ITableRepository tableRepository,
@@ -70,6 +72,7 @@ public sealed class CreateOrderCommandHandler : IRequestHandler<CreateOrderComma
         IOrderVerificationService verificationService,
         IPrepTimeService prepTimeService)
     {
+        _tenantResolver = tenantResolver;
         _orderRepository = orderRepository;
         _productRepository = productRepository;
         _tableRepository = tableRepository;
@@ -87,17 +90,18 @@ public sealed class CreateOrderCommandHandler : IRequestHandler<CreateOrderComma
 
         // Guests order from the PWA without a JWT: the tenant comes from the table.
         // Authenticated staff may only order into their own tenant's tables.
-        var table = await _tableRepository.GetByIdPublicAsync(request.TableId, cancellationToken);
-        if (table is null
-            || (_tenantService.TenantId is { } currentTenant && table.TenantId != currentTenant))
+        if (!_tenantService.TryBind(await _tenantResolver.FindByTableAsync(request.TableId, cancellationToken)))
             throw new NotFoundException(nameof(Table), request.TableId);
+
+        var table = await _tableRepository.GetByIdAsync(request.TableId, cancellationToken)
+            ?? throw new NotFoundException(nameof(Table), request.TableId);
 
         var tenantId = table.TenantId;
 
         if (table.Status != TableStatus.Free && table.Status != TableStatus.Occupied)
             throw new BusinessRuleException($"Table is not available for orders. Current status: {table.Status}.");
 
-        var restaurant = await _restaurantRepository.GetByIdPublicAsync(table.RestaurantId, cancellationToken)
+        var restaurant = await _restaurantRepository.GetByIdAsync(table.RestaurantId, cancellationToken)
             ?? throw new NotFoundException(nameof(Restaurant), table.RestaurantId);
 
         var sequenceNumber = await _orderRepository.GetNextSequenceNumberAsync(restaurant.Id, cancellationToken);
@@ -117,7 +121,7 @@ public sealed class CreateOrderCommandHandler : IRequestHandler<CreateOrderComma
 
         foreach (var itemInput in request.Items)
         {
-            var product = await _productRepository.GetByIdPublicAsync(itemInput.ProductId, cancellationToken);
+            var product = await _productRepository.GetByIdAsync(itemInput.ProductId, cancellationToken);
             if (product is null || product.RestaurantId != table.RestaurantId)
                 throw new NotFoundException(nameof(Product), itemInput.ProductId);
 

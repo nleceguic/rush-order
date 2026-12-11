@@ -8,8 +8,4 @@ public sealed class RestaurantRepository : Repository<Restaurant>, IRestaurantRe
 {
     public RestaurantRepository(AppDbContext context) : base(context) { }
 
-    public async Task<Restaurant?> GetByIdPublicAsync(Guid id, CancellationToken cancellationToken = default)
-        => await DbSet.IgnoreQueryFilters()
-            .AsNoTracking()
-            .FirstOrDefaultAsync(r => r.Id == id, cancellationToken);
 }

@@ -64,17 +64,26 @@ public sealed class DemandForecastJob : BackgroundService
 
     private async Task RunAsync(CancellationToken ct)
     {
-        using var scope = _scopeFactory.CreateScope();
-        var repository = scope.ServiceProvider.GetRequiredService<IDemandForecastRepository>();
-        var engine = scope.ServiceProvider.GetRequiredService<DemandForecastEngine>();
-
-        var restaurants = await repository.GetActiveRestaurantsAsync(ct);
+        IReadOnlyList<ActiveRestaurantRow> restaurants;
+        using (var listScope = _scopeFactory.CreateScope())
+        {
+            restaurants = await listScope.ServiceProvider
+                .GetRequiredService<IDemandForecastRepository>()
+                .GetActiveRestaurantsAsync(ct);
+        }
         _logger.LogInformation("Running demand forecast for {Count} active restaurants", restaurants.Count);
 
         foreach (var restaurant in restaurants)
         {
             try
             {
+                // One scope per restaurant, bound to its tenant: the forecasts are
+                // written through EF under that tenant's RLS policy.
+                using var scope = _scopeFactory.CreateScope();
+                scope.ServiceProvider.GetRequiredService<ICurrentTenantService>().TryUseTenant(restaurant.TenantId);
+                var repository = scope.ServiceProvider.GetRequiredService<IDemandForecastRepository>();
+                var engine = scope.ServiceProvider.GetRequiredService<DemandForecastEngine>();
+
                 await RunForRestaurantAsync(repository, engine, restaurant, ct);
             }
             catch (Exception ex)

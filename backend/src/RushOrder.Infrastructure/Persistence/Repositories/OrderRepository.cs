@@ -14,11 +14,6 @@ public sealed class OrderRepository : Repository<Order>, IOrderRepository
             .AsNoTracking()
             .FirstOrDefaultAsync(o => o.OrderNumber == orderNumber, cancellationToken);
 
-    public async Task<Order?> GetByIdPublicAsync(Guid id, CancellationToken cancellationToken = default)
-        => await DbSet
-            .IgnoreQueryFilters()
-            .FirstOrDefaultAsync(o => o.Id == id, cancellationToken);
-
     public async Task<IReadOnlyList<Order>> GetActiveByRestaurantAsync(
         Guid restaurantId,
         CancellationToken cancellationToken = default)
@@ -47,7 +42,6 @@ public sealed class OrderRepository : Repository<Order>, IOrderRepository
     {
         var yearStart = new DateTimeOffset(DateTimeOffset.UtcNow.Year, 1, 1, 0, 0, 0, TimeSpan.Zero);
         var count = await DbSet
-            .IgnoreQueryFilters()
             .CountAsync(o => o.RestaurantId == restaurantId && o.CreatedAt >= yearStart, cancellationToken);
         return count + 1;
     }

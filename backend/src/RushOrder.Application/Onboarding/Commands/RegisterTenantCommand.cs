@@ -33,6 +33,8 @@ public sealed class RegisterTenantCommandValidator : AbstractValidator<RegisterT
 
 public sealed class RegisterTenantCommandHandler : IRequestHandler<RegisterTenantCommand, RegisterTenantResult>
 {
+    private readonly ITenantResolver _tenantResolver;
+    private readonly ICurrentTenantService _currentTenant;
     private readonly ITenantRepository _tenantRepo;
     private readonly IUserRepository _userRepo;
     private readonly IRestaurantRepository _restaurantRepo;
@@ -47,6 +49,8 @@ public sealed class RegisterTenantCommandHandler : IRequestHandler<RegisterTenan
     private readonly IUnitOfWork _unitOfWork;
 
     public RegisterTenantCommandHandler(
+        ITenantResolver tenantResolver,
+        ICurrentTenantService currentTenant,
         ITenantRepository tenantRepo,
         IUserRepository userRepo,
         IRestaurantRepository restaurantRepo,
@@ -60,6 +64,8 @@ public sealed class RegisterTenantCommandHandler : IRequestHandler<RegisterTenan
         INotificationService notifications,
         IUnitOfWork unitOfWork)
     {
+        _tenantResolver = tenantResolver;
+        _currentTenant = currentTenant;
         _tenantRepo = tenantRepo;
         _userRepo = userRepo;
         _restaurantRepo = restaurantRepo;
@@ -77,7 +83,7 @@ public sealed class RegisterTenantCommandHandler : IRequestHandler<RegisterTenan
     public async Task<RegisterTenantResult> Handle(
         RegisterTenantCommand request, CancellationToken cancellationToken)
     {
-        if (await _userRepo.ExistsAnyWithEmailAsync(request.OwnerEmail, cancellationToken))
+        if (await _tenantResolver.AnyUserWithEmailAsync(request.OwnerEmail, cancellationToken))
             throw new BusinessRuleException($"An account with email '{request.OwnerEmail}' already exists.");
 
         var slug = GenerateSlug(request.BusinessName);
@@ -94,6 +100,10 @@ public sealed class RegisterTenantCommandHandler : IRequestHandler<RegisterTenan
         await _tenantRepo.AddAsync(tenant, cancellationToken);
         await _unitOfWork.SaveChangesAsync(cancellationToken);
         var tenantId = tenant.Id;
+
+        // Everything below is written into the new tenant (RLS WITH CHECK).
+        if (!_currentTenant.TryUseTenant(tenantId))
+            throw new BusinessRuleException("Sign out before registering a new business.");
 
         // 2. Subscription (trial)
         var subscription = Subscription.CreateTrial(tenantId, starterPlan.Id, trialEnd);

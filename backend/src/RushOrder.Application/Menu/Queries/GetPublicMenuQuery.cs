@@ -8,6 +8,8 @@ public record GetPublicMenuQuery(string QrToken) : IQuery<PublicMenuDto?>;
 
 public sealed class GetPublicMenuQueryHandler : IRequestHandler<GetPublicMenuQuery, PublicMenuDto?>
 {
+    private readonly ITenantResolver _tenantResolver;
+    private readonly ICurrentTenantService _currentTenant;
     private readonly ITableRepository _tableRepository;
     private readonly IRestaurantRepository _restaurantRepository;
     private readonly ICategoryRepository _categoryRepository;
@@ -16,6 +18,8 @@ public sealed class GetPublicMenuQueryHandler : IRequestHandler<GetPublicMenuQue
     private readonly IMenuCacheService _cacheService;
 
     public GetPublicMenuQueryHandler(
+        ITenantResolver tenantResolver,
+        ICurrentTenantService currentTenant,
         ITableRepository tableRepository,
         IRestaurantRepository restaurantRepository,
         ICategoryRepository categoryRepository,
@@ -23,6 +27,8 @@ public sealed class GetPublicMenuQueryHandler : IRequestHandler<GetPublicMenuQue
         IPromotionRepository promotionRepository,
         IMenuCacheService cacheService)
     {
+        _tenantResolver = tenantResolver;
+        _currentTenant = currentTenant;
         _tableRepository = tableRepository;
         _restaurantRepository = restaurantRepository;
         _categoryRepository = categoryRepository;
@@ -36,14 +42,17 @@ public sealed class GetPublicMenuQueryHandler : IRequestHandler<GetPublicMenuQue
         var cached = await _cacheService.GetMenuAsync(request.QrToken, cancellationToken);
         if (cached is not null) return cached;
 
+        if (!_currentTenant.TryBind(await _tenantResolver.FindByQrCodeAsync(request.QrToken, cancellationToken)))
+            return null;
+
         var table = await _tableRepository.GetByQrCodeAsync(request.QrToken, cancellationToken);
         if (table is null) return null;
 
-        var restaurant = await _restaurantRepository.GetByIdPublicAsync(table.RestaurantId, cancellationToken);
+        var restaurant = await _restaurantRepository.GetByIdAsync(table.RestaurantId, cancellationToken);
         if (restaurant is null || !restaurant.IsActive) return null;
 
-        var categories = await _categoryRepository.GetByRestaurantPublicAsync(restaurant.Id, cancellationToken);
-        var allProducts = await _productRepository.GetByRestaurantPublicAsync(restaurant.Id, onlyAvailable: true, cancellationToken: cancellationToken);
+        var categories = await _categoryRepository.GetByRestaurantAsync(restaurant.Id, cancellationToken);
+        var allProducts = await _productRepository.GetByRestaurantAsync(restaurant.Id, onlyAvailable: true, cancellationToken: cancellationToken);
 
         var productsByCategory = allProducts
             .GroupBy(p => p.CategoryId)

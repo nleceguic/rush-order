@@ -11,6 +11,7 @@ namespace RushOrder.Application.Tests.Orders.Commands;
 
 public sealed class CreateOrderCommandHandlerTests
 {
+    private readonly Mock<ITenantResolver> _tenantResolver = new();
     private readonly Mock<IOrderRepository> _orderRepo = new();
     private readonly Mock<IProductRepository> _productRepo = new();
     private readonly Mock<ITableRepository> _tableRepo = new();
@@ -30,6 +31,10 @@ public sealed class CreateOrderCommandHandlerTests
 
     public CreateOrderCommandHandlerTests()
     {
+        _tenantResolver.Setup(r => r.FindByTableAsync(It.IsAny<Guid>(), It.IsAny<CancellationToken>()))
+            .ReturnsAsync(TenantId);
+        _tenantService.Setup(s => s.TryUseTenant(It.IsAny<Guid>())).Returns(true);
+
         _verificationService
             .Setup(s => s.GenerateToken(It.IsAny<Guid>()))
             .Returns("test-tracking-token");
@@ -39,6 +44,7 @@ public sealed class CreateOrderCommandHandlerTests
             .ReturnsAsync(15);
 
         _handler = new CreateOrderCommandHandler(
+            _tenantResolver.Object,
             _orderRepo.Object,
             _productRepo.Object,
             _tableRepo.Object,
@@ -77,11 +83,11 @@ public sealed class CreateOrderCommandHandlerTests
     private void SetupHappyPath(Table? table = null, Restaurant? restaurant = null, Product? product = null)
     {
         _tenantService.Setup(s => s.TenantId).Returns(TenantId);
-        _tableRepo.Setup(r => r.GetByIdPublicAsync(TableId, It.IsAny<CancellationToken>()))
+        _tableRepo.Setup(r => r.GetByIdAsync(TableId, It.IsAny<CancellationToken>()))
             .ReturnsAsync(table ?? BuildTable());
-        _restaurantRepo.Setup(r => r.GetByIdPublicAsync(RestaurantId, It.IsAny<CancellationToken>()))
+        _restaurantRepo.Setup(r => r.GetByIdAsync(RestaurantId, It.IsAny<CancellationToken>()))
             .ReturnsAsync(restaurant ?? BuildRestaurant());
-        _productRepo.Setup(r => r.GetByIdPublicAsync(ProductId, It.IsAny<CancellationToken>()))
+        _productRepo.Setup(r => r.GetByIdAsync(ProductId, It.IsAny<CancellationToken>()))
             .ReturnsAsync(product ?? BuildProduct());
         _orderRepo.Setup(r => r.GetNextSequenceNumberAsync(RestaurantId, It.IsAny<CancellationToken>()))
             .ReturnsAsync(1);
@@ -143,7 +149,9 @@ public sealed class CreateOrderCommandHandlerTests
     public async Task Handle_TableFromAnotherTenant_ThrowsNotFoundException()
     {
         SetupHappyPath();
+        // The caller is bound to another tenant, so it cannot switch to the table's tenant.
         _tenantService.Setup(s => s.TenantId).Returns(Guid.NewGuid());
+        _tenantService.Setup(s => s.TryUseTenant(TenantId)).Returns(false);
 
         var act = () => _handler.Handle(BuildCommand(), CancellationToken.None);
 
@@ -192,7 +200,7 @@ public sealed class CreateOrderCommandHandlerTests
     public async Task Handle_TableNotFound_ThrowsNotFoundException()
     {
         _tenantService.Setup(s => s.TenantId).Returns(TenantId);
-        _tableRepo.Setup(r => r.GetByIdPublicAsync(TableId, It.IsAny<CancellationToken>()))
+        _tableRepo.Setup(r => r.GetByIdAsync(TableId, It.IsAny<CancellationToken>()))
             .ReturnsAsync((Table?)null);
 
         var act = () => _handler.Handle(BuildCommand(), CancellationToken.None);
@@ -207,7 +215,7 @@ public sealed class CreateOrderCommandHandlerTests
         _tenantService.Setup(s => s.TenantId).Returns(TenantId);
         var table = Table.Create(TenantId, RestaurantId, "Mesa 1", 4);
         table.MarkCleaning();
-        _tableRepo.Setup(r => r.GetByIdPublicAsync(TableId, It.IsAny<CancellationToken>()))
+        _tableRepo.Setup(r => r.GetByIdAsync(TableId, It.IsAny<CancellationToken>()))
             .ReturnsAsync(table);
 
         var act = () => _handler.Handle(BuildCommand(), CancellationToken.None);
@@ -220,9 +228,9 @@ public sealed class CreateOrderCommandHandlerTests
     public async Task Handle_RestaurantNotFound_ThrowsNotFoundException()
     {
         _tenantService.Setup(s => s.TenantId).Returns(TenantId);
-        _tableRepo.Setup(r => r.GetByIdPublicAsync(TableId, It.IsAny<CancellationToken>()))
+        _tableRepo.Setup(r => r.GetByIdAsync(TableId, It.IsAny<CancellationToken>()))
             .ReturnsAsync(BuildTable());
-        _restaurantRepo.Setup(r => r.GetByIdPublicAsync(RestaurantId, It.IsAny<CancellationToken>()))
+        _restaurantRepo.Setup(r => r.GetByIdAsync(RestaurantId, It.IsAny<CancellationToken>()))
             .ReturnsAsync((Restaurant?)null);
 
         var act = () => _handler.Handle(BuildCommand(), CancellationToken.None);
@@ -235,11 +243,11 @@ public sealed class CreateOrderCommandHandlerTests
     public async Task Handle_ProductNotFound_ThrowsNotFoundException()
     {
         _tenantService.Setup(s => s.TenantId).Returns(TenantId);
-        _tableRepo.Setup(r => r.GetByIdPublicAsync(TableId, It.IsAny<CancellationToken>()))
+        _tableRepo.Setup(r => r.GetByIdAsync(TableId, It.IsAny<CancellationToken>()))
             .ReturnsAsync(BuildTable());
-        _restaurantRepo.Setup(r => r.GetByIdPublicAsync(RestaurantId, It.IsAny<CancellationToken>()))
+        _restaurantRepo.Setup(r => r.GetByIdAsync(RestaurantId, It.IsAny<CancellationToken>()))
             .ReturnsAsync(BuildRestaurant());
-        _productRepo.Setup(r => r.GetByIdPublicAsync(ProductId, It.IsAny<CancellationToken>()))
+        _productRepo.Setup(r => r.GetByIdAsync(ProductId, It.IsAny<CancellationToken>()))
             .ReturnsAsync((Product?)null);
         _orderRepo.Setup(r => r.GetNextSequenceNumberAsync(RestaurantId, It.IsAny<CancellationToken>()))
             .ReturnsAsync(1);
@@ -254,11 +262,11 @@ public sealed class CreateOrderCommandHandlerTests
     public async Task Handle_UnavailableProduct_ThrowsBusinessRuleException()
     {
         _tenantService.Setup(s => s.TenantId).Returns(TenantId);
-        _tableRepo.Setup(r => r.GetByIdPublicAsync(TableId, It.IsAny<CancellationToken>()))
+        _tableRepo.Setup(r => r.GetByIdAsync(TableId, It.IsAny<CancellationToken>()))
             .ReturnsAsync(BuildTable());
-        _restaurantRepo.Setup(r => r.GetByIdPublicAsync(RestaurantId, It.IsAny<CancellationToken>()))
+        _restaurantRepo.Setup(r => r.GetByIdAsync(RestaurantId, It.IsAny<CancellationToken>()))
             .ReturnsAsync(BuildRestaurant());
-        _productRepo.Setup(r => r.GetByIdPublicAsync(ProductId, It.IsAny<CancellationToken>()))
+        _productRepo.Setup(r => r.GetByIdAsync(ProductId, It.IsAny<CancellationToken>()))
             .ReturnsAsync(BuildProduct(isAvailable: false));
         _orderRepo.Setup(r => r.GetNextSequenceNumberAsync(RestaurantId, It.IsAny<CancellationToken>()))
             .ReturnsAsync(1);
@@ -277,7 +285,7 @@ public sealed class CreateOrderCommandHandlerTests
             new Money(1.20m, "EUR"));
 
         SetupHappyPath();
-        _productRepo.Setup(r => r.GetByIdPublicAsync(productId2, It.IsAny<CancellationToken>()))
+        _productRepo.Setup(r => r.GetByIdAsync(productId2, It.IsAny<CancellationToken>()))
             .ReturnsAsync(product2);
 
         var command = new CreateOrderCommand(

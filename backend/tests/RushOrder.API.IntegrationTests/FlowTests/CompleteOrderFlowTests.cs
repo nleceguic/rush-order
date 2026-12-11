@@ -142,7 +142,7 @@ public sealed class CompleteOrderFlowTests : IntegrationTestBase
 
     private async Task<(Guid RestaurantId, Guid TableId, string QrCode, List<Guid> ProductIds)> GetSeededDataAsync()
     {
-        using var scope = Factory.Services.CreateScope();
+        using var scope = Factory.CreateSystemScope();
         var db = scope.ServiceProvider.GetRequiredService<AppDbContext>();
 
         var restaurant = await db.Restaurants.IgnoreQueryFilters().FirstAsync();

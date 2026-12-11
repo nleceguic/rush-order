@@ -20,7 +20,7 @@ public sealed class MultiTenancyTests : IntegrationTestBase
 
         // Tenant A's restaurant ID
         Guid tenantARestaurantId;
-        using (var scope = Factory.Services.CreateScope())
+        using (var scope = Factory.CreateSystemScope())
         {
             var db = scope.ServiceProvider.GetRequiredService<AppDbContext>();
             tenantARestaurantId = (await db.Restaurants.IgnoreQueryFilters()
@@ -52,7 +52,7 @@ public sealed class MultiTenancyTests : IntegrationTestBase
 
         Guid tenantARestaurantId;
         int tenantAOrderCount;
-        using (var scope = Factory.Services.CreateScope())
+        using (var scope = Factory.CreateSystemScope())
         {
             var db = scope.ServiceProvider.GetRequiredService<AppDbContext>();
             var restaurant = await db.Restaurants.IgnoreQueryFilters().FirstAsync();

@@ -1,4 +1,5 @@
 using Microsoft.EntityFrameworkCore;
+using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Hosting;
 using Microsoft.Extensions.Logging;
@@ -9,15 +10,18 @@ namespace RushOrder.Infrastructure.Persistence;
 public sealed class DatabaseInitializer : IHostedService
 {
     private readonly IServiceScopeFactory _scopeFactory;
+    private readonly IConfiguration _configuration;
     private readonly IHostEnvironment _environment;
     private readonly ILogger<DatabaseInitializer> _logger;
 
     public DatabaseInitializer(
         IServiceScopeFactory scopeFactory,
+        IConfiguration configuration,
         IHostEnvironment environment,
         ILogger<DatabaseInitializer> logger)
     {
         _scopeFactory = scopeFactory;
+        _configuration = configuration;
         _environment = environment;
         _logger = logger;
     }
@@ -26,7 +30,9 @@ public sealed class DatabaseInitializer : IHostedService
     {
         _logger.LogInformation("Database initialization starting (environment: {Env})", _environment.EnvironmentName);
 
-        await using var scope = _scopeFactory.CreateAsyncScope();
+        // Migrations and seeding run as the owner role: DDL needs it, and the seed
+        // spans several tenants.
+        await using var scope = _scopeFactory.CreateSystemScope();
         var ctx = scope.ServiceProvider.GetRequiredService<AppDbContext>();
 
         try
@@ -46,6 +52,15 @@ public sealed class DatabaseInitializer : IHostedService
             {
                 _logger.LogInformation("Database schema is up to date");
             }
+
+            var role = await AppRoleProvisioner.EnsureAsync(
+                DatabaseConnections.System(_configuration),
+                DatabaseConnections.Tenant(_configuration),
+                cancellationToken);
+            if (role.Enforced)
+                _logger.LogInformation("{Message}", role.Message);
+            else
+                _logger.LogWarning("{Message}", role.Message);
 
             // Seed based on environment
             var seeder = new DatabaseSeeder();

@@ -17,7 +17,7 @@ test.describe('Complete customer journey — QR to order confirmation', () => {
     }
   })
 
-  test('QR scan → menu loads → filter → add products → checkout → tracking shows Pendiente', async ({
+  test('QR scan → menu loads → filter → add products → checkout → tracking shows the order', async ({
     page,
     request,
   }) => {
@@ -82,8 +82,8 @@ test.describe('Complete customer journey — QR to order confirmation', () => {
     await menu.navigateToTracking()
     await expect(page).toHaveURL(/\/tracking\/[0-9a-f-]+/)
 
-    // ── 9. Tracking shows "Pendiente" (New/Pending status) ──────────────────
-    await tracking.waitForStatus('Pendiente', 15_000)
+    // ── 9. Tracking shows the first step (Pending status) ───────────────────
+    await tracking.waitForStatus('Pending', 15_000)
     expect(await tracking.isReadyBannerVisible()).toBe(false)
 
     // ── 10. Via API: advance order to Ready ──────────────────────────────────

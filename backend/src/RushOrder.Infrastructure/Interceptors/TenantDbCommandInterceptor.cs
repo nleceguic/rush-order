@@ -1,6 +1,7 @@
 using System.Data.Common;
 using Microsoft.EntityFrameworkCore.Diagnostics;
 using RushOrder.Application.Common.Interfaces;
+using RushOrder.Infrastructure.Persistence;
 
 namespace RushOrder.Infrastructure.Interceptors;
 
@@ -74,16 +75,15 @@ public sealed class TenantDbCommandInterceptor : DbCommandInterceptor
     // prepending text to a batched multi-statement modification command shifts Npgsql's
     // NextResult()/RecordsAffected alignment, corrupting EF's per-row concurrency check
     // (surfaces as spurious DbUpdateConcurrencyException on multi-row SaveChanges batches).
-    // Session-scoped SET (not SET LOCAL) is safe here because this runs before every
-    // command on the connection, so it's always refreshed before any tenant-sensitive query.
+    // Session-scoped (not transaction-local) is safe here because this runs before every
+    // command on the connection, so it's always refreshed before any tenant-sensitive query;
+    // it also follows TryUseTenant() binding a tenant mid-request.
     private void SetTenantContext(DbCommand command)
     {
         if (command.Connection is null) return;
 
-        var tenantId = _currentTenant.TenantId?.ToString() ?? Guid.Empty.ToString();
-        using var setCmd = command.Connection.CreateCommand();
-        setCmd.Transaction = command.Transaction;
-        setCmd.CommandText = $"SET app.current_tenant_id = '{tenantId}';";
+        using var setCmd = DatabaseConnections.CreateSetTenantCommand(
+            command.Connection, command.Transaction, _currentTenant.TenantId);
         setCmd.ExecuteNonQuery();
     }
 
@@ -91,10 +91,8 @@ public sealed class TenantDbCommandInterceptor : DbCommandInterceptor
     {
         if (command.Connection is null) return;
 
-        var tenantId = _currentTenant.TenantId?.ToString() ?? Guid.Empty.ToString();
-        await using var setCmd = command.Connection.CreateCommand();
-        setCmd.Transaction = command.Transaction;
-        setCmd.CommandText = $"SET app.current_tenant_id = '{tenantId}';";
+        await using var setCmd = DatabaseConnections.CreateSetTenantCommand(
+            command.Connection, command.Transaction, _currentTenant.TenantId);
         await setCmd.ExecuteNonQueryAsync(cancellationToken);
     }
 }

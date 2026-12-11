@@ -13,7 +13,7 @@ public sealed class PromotionRepository : Repository<Promotion>, IPromotionRepos
     {
         var now = DateTimeOffset.UtcNow;
 
-        return await DbSet.IgnoreQueryFilters()
+        return await DbSet
             .AsNoTracking()
             .Where(p => p.RestaurantId == restaurantId
                 && p.IsActive

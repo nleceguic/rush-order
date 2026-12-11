@@ -29,6 +29,7 @@ public static class DependencyInjection
         services.AddHttpContextAccessor();
         services.AddScoped<ICurrentTenantService, CurrentTenantService>();
         services.AddScoped<TenantDbCommandInterceptor>();
+        services.AddScoped<DatabaseRole>();
 
         services.AddDbContext<AppDbContext>((sp, options) =>
         {
@@ -39,19 +40,21 @@ public static class DependencyInjection
             // right before the host is built, which is *after* AddInfrastructure runs but
             // *before* AppDbContext is first constructed. An eager read here would silently
             // capture the pre-override value.
-            var connectionString = sp.GetRequiredService<IConfiguration>().GetSection("Database")["ConnectionString"]
-                ?? throw new InvalidOperationException("Database:ConnectionString is not configured.");
+            var configuration = sp.GetRequiredService<IConfiguration>();
+            var connectionString = sp.GetRequiredService<DatabaseRole>().IsSystem
+                ? DatabaseConnections.System(configuration)
+                : DatabaseConnections.Tenant(configuration);
 
-            options.UseNpgsql(connectionString, npgsql =>
-            {
-                npgsql.MigrationsAssembly(typeof(AppDbContext).Assembly.FullName);
-                npgsql.EnableRetryOnFailure(maxRetryCount: 3, maxRetryDelay: TimeSpan.FromSeconds(5), errorCodesToAdd: null);
-                npgsql.CommandTimeout(30);
-            });
+            AppDbContextOptions.UseNpgsql(options, connectionString);
             options.AddInterceptors(sp.GetRequiredService<TenantDbCommandInterceptor>());
         });
 
         services.AddScoped<IUnitOfWork>(sp => sp.GetRequiredService<AppDbContext>());
+
+        // The system (owner) connection bypasses RLS. It is only reachable through
+        // DbConnectionFactory.OpenSystemConnectionAsync and IServiceScopeFactory.CreateSystemScope.
+        services.AddSingleton<DbConnectionFactory>();
+        services.AddScoped<ITenantResolver, TenantResolver>();
 
         services.AddScoped<IOrderRepository, OrderRepository>();
         services.AddScoped<IProductRepository, ProductRepository>();

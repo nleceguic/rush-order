@@ -1,5 +1,4 @@
 using Dapper;
-using Microsoft.EntityFrameworkCore;
 using Npgsql;
 using RushOrder.Application.Common.Interfaces;
 
@@ -7,11 +6,11 @@ namespace RushOrder.Infrastructure.Persistence.Repositories;
 
 public sealed class PrepTimeRepository : IPrepTimeRepository
 {
-    private readonly string _connectionString;
+    private readonly DbConnectionFactory _connections;
 
-    public PrepTimeRepository(AppDbContext context)
+    public PrepTimeRepository(DbConnectionFactory connections)
     {
-        _connectionString = context.Database.GetConnectionString()!;
+        _connections = connections;
     }
 
     public async Task<IReadOnlyDictionary<Guid, decimal>> GetAveragePrepMinutesAsync(
@@ -20,8 +19,7 @@ public sealed class PrepTimeRepository : IPrepTimeRepository
     {
         if (productIds.Count == 0) return new Dictionary<Guid, decimal>();
 
-        await using var conn = new NpgsqlConnection(_connectionString);
-        await conn.OpenAsync(cancellationToken);
+        await using var conn = await _connections.OpenTenantConnectionAsync(tenantId, cancellationToken);
 
         const string sql = """
             WITH prep_times AS (
@@ -62,8 +60,7 @@ public sealed class PrepTimeRepository : IPrepTimeRepository
     public async Task<int> GetOrdersInPreparationCountAsync(
         Guid tenantId, Guid restaurantId, CancellationToken cancellationToken = default)
     {
-        await using var conn = new NpgsqlConnection(_connectionString);
-        await conn.OpenAsync(cancellationToken);
+        await using var conn = await _connections.OpenTenantConnectionAsync(tenantId, cancellationToken);
 
         const string sql = """
             SELECT COUNT(*)
@@ -79,8 +76,7 @@ public sealed class PrepTimeRepository : IPrepTimeRepository
     public async Task<decimal?> GetRecentAveragePrepMinutesAsync(
         Guid tenantId, Guid restaurantId, int take = 10, CancellationToken cancellationToken = default)
     {
-        await using var conn = new NpgsqlConnection(_connectionString);
-        await conn.OpenAsync(cancellationToken);
+        await using var conn = await _connections.OpenTenantConnectionAsync(tenantId, cancellationToken);
 
         const string sql = """
             WITH recent_prep AS (

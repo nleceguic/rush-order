@@ -19,6 +19,8 @@ public sealed class ResetPasswordCommandValidator : AbstractValidator<ResetPassw
 
 public sealed class ResetPasswordCommandHandler : IRequestHandler<ResetPasswordCommand, Unit>
 {
+    private readonly ITenantResolver _tenantResolver;
+    private readonly ICurrentTenantService _currentTenant;
     private readonly IUserRepository _userRepository;
     private readonly IRefreshTokenRepository _refreshTokenRepository;
     private readonly IPasswordHasher _passwordHasher;
@@ -26,12 +28,16 @@ public sealed class ResetPasswordCommandHandler : IRequestHandler<ResetPasswordC
     private readonly IUnitOfWork _unitOfWork;
 
     public ResetPasswordCommandHandler(
+        ITenantResolver tenantResolver,
+        ICurrentTenantService currentTenant,
         IUserRepository userRepository,
         IRefreshTokenRepository refreshTokenRepository,
         IPasswordHasher passwordHasher,
         IAuthCacheService authCacheService,
         IUnitOfWork unitOfWork)
     {
+        _tenantResolver = tenantResolver;
+        _currentTenant = currentTenant;
         _userRepository = userRepository;
         _refreshTokenRepository = refreshTokenRepository;
         _passwordHasher = passwordHasher;
@@ -44,7 +50,10 @@ public sealed class ResetPasswordCommandHandler : IRequestHandler<ResetPasswordC
         var userId = await _authCacheService.GetPasswordResetUserIdAsync(request.Token, cancellationToken)
             ?? throw new BusinessRuleException("Invalid or expired password reset token.");
 
-        var user = await _userRepository.GetByIdIgnoringTenantAsync(userId, cancellationToken)
+        if (!_currentTenant.TryBind(await _tenantResolver.FindByUserAsync(userId, cancellationToken)))
+            throw new NotFoundException(nameof(User), userId);
+
+        var user = await _userRepository.GetByIdAsync(userId, cancellationToken)
             ?? throw new NotFoundException(nameof(User), userId);
 
         var newHash = _passwordHasher.Hash(request.NewPassword);

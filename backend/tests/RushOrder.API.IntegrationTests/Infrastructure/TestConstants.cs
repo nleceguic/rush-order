@@ -2,6 +2,11 @@ namespace RushOrder.API.IntegrationTests.Infrastructure;
 
 public static class TestConstants
 {
+    // Login the API uses in tests. Deliberately not "rushorder_app" so the tests also
+    // cover granting the group role to a differently named login.
+    public const string AppDbUser     = "rushorder_app_test";
+    public const string AppDbPassword = "app_test_pass";
+
     // Raw webhook signing secret used in tests (no whsec_ prefix to avoid base64-decoding ambiguity)
     public const string StripeWebhookSecret = "test_webhook_signing_secret_for_integration";
 

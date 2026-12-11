@@ -1,5 +1,6 @@
 using Dapper;
 using Microsoft.EntityFrameworkCore;
+using Microsoft.Extensions.DependencyInjection;
 using Npgsql;
 using RushOrder.Application.Common.Interfaces;
 using RushOrder.Domain.Entities;
@@ -9,12 +10,14 @@ namespace RushOrder.Infrastructure.Persistence.Repositories;
 public sealed class DemandForecastRepository : IDemandForecastRepository
 {
     private readonly AppDbContext _context;
-    private readonly string _connectionString;
+    private readonly DbConnectionFactory _connections;
+    private readonly IServiceScopeFactory _scopes;
 
-    public DemandForecastRepository(AppDbContext context)
+    public DemandForecastRepository(AppDbContext context, DbConnectionFactory connections, IServiceScopeFactory scopes)
     {
         _context = context;
-        _connectionString = context.Database.GetConnectionString()!;
+        _connections = connections;
+        _scopes = scopes;
     }
 
     public async Task<IReadOnlyList<ActiveRestaurantRow>> GetActiveRestaurantsAsync(
@@ -22,8 +25,11 @@ public sealed class DemandForecastRepository : IDemandForecastRepository
     {
         // EF (not Dapper) here — Settings is a JSON-owned column (ToJson()),
         // and letting EF translate the property access avoids having to know
-        // its exact JSON column/path in raw SQL.
-        return await _context.Restaurants
+        // its exact JSON column/path in raw SQL. Cross-tenant by design (it feeds
+        // the background jobs), so it runs in a system scope.
+        await using var scope = _scopes.CreateSystemScope();
+        var systemContext = scope.ServiceProvider.GetRequiredService<AppDbContext>();
+        return await systemContext.Restaurants
             .IgnoreQueryFilters()
             .Where(r => r.IsActive)
             .Select(r => new ActiveRestaurantRow(
@@ -35,8 +41,7 @@ public sealed class DemandForecastRepository : IDemandForecastRepository
     public async Task<IReadOnlyList<ForecastProductRow>> GetActiveProductsAsync(
         Guid tenantId, Guid restaurantId, CancellationToken cancellationToken = default)
     {
-        await using var conn = new NpgsqlConnection(_connectionString);
-        await conn.OpenAsync(cancellationToken);
+        await using var conn = await _connections.OpenTenantConnectionAsync(tenantId, cancellationToken);
 
         const string sql = """
             SELECT "Id" AS ProductId, "Name" AS Name
@@ -53,8 +58,7 @@ public sealed class DemandForecastRepository : IDemandForecastRepository
     public async Task<IReadOnlyList<HistoricalSaleRow>> GetHistoricalSalesAsync(
         Guid tenantId, Guid restaurantId, DateTimeOffset since, string timezone, CancellationToken cancellationToken = default)
     {
-        await using var conn = new NpgsqlConnection(_connectionString);
-        await conn.OpenAsync(cancellationToken);
+        await using var conn = await _connections.OpenTenantConnectionAsync(tenantId, cancellationToken);
 
         const string sql = """
             SELECT
@@ -83,7 +87,6 @@ public sealed class DemandForecastRepository : IDemandForecastRepository
         IReadOnlyList<DemandForecast> forecasts, CancellationToken cancellationToken = default)
     {
         var existing = await _context.DemandForecasts
-            .IgnoreQueryFilters()
             .Where(f => f.TenantId == tenantId && f.RestaurantId == restaurantId
                      && f.ForecastDate >= fromDate && f.ForecastDate <= toDate)
             .ToListAsync(cancellationToken);
@@ -96,8 +99,7 @@ public sealed class DemandForecastRepository : IDemandForecastRepository
     public async Task<IReadOnlyList<ForecastReadRow>> GetForecastRowsAsync(
         Guid tenantId, Guid restaurantId, DateOnly date, Guid? productId, CancellationToken cancellationToken = default)
     {
-        await using var conn = new NpgsqlConnection(_connectionString);
-        await conn.OpenAsync(cancellationToken);
+        await using var conn = await _connections.OpenTenantConnectionAsync(tenantId, cancellationToken);
 
         const string sql = """
             SELECT

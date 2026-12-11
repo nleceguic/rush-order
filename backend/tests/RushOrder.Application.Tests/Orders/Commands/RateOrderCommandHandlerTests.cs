@@ -10,6 +10,7 @@ namespace RushOrder.Application.Tests.Orders.Commands;
 
 public sealed class RateOrderCommandHandlerTests
 {
+    private readonly Mock<ITenantResolver> _tenantResolver = new();
     private readonly Mock<IOrderRepository> _orderRepo = new();
     private readonly Mock<IOrderRatingRepository> _ratingRepo = new();
     private readonly Mock<IUnitOfWork> _unitOfWork = new();
@@ -24,7 +25,11 @@ public sealed class RateOrderCommandHandlerTests
 
     public RateOrderCommandHandlerTests()
     {
-        _handler = new RateOrderCommandHandler(_orderRepo.Object, _ratingRepo.Object, _unitOfWork.Object, _tenantService.Object);
+        _tenantResolver.Setup(r => r.FindByOrderAsync(It.IsAny<Guid>(), It.IsAny<CancellationToken>()))
+            .ReturnsAsync(TenantId);
+        _tenantService.Setup(s => s.TryUseTenant(It.IsAny<Guid>())).Returns(true);
+
+        _handler = new RateOrderCommandHandler(_tenantResolver.Object, _orderRepo.Object, _ratingRepo.Object, _unitOfWork.Object, _tenantService.Object);
     }
 
     private Order BuildOrder() => Order.Create(TenantId, RestaurantId, TableId, 1, OrderSource.QR);
@@ -34,7 +39,7 @@ public sealed class RateOrderCommandHandlerTests
     [Fact]
     public async Task Handle_OrderNotFound_ThrowsNotFoundException()
     {
-        _orderRepo.Setup(r => r.GetByIdPublicAsync(OrderId, It.IsAny<CancellationToken>())).ReturnsAsync((Order?)null);
+        _orderRepo.Setup(r => r.GetByIdAsync(OrderId, It.IsAny<CancellationToken>())).ReturnsAsync((Order?)null);
 
         var act = () => _handler.Handle(BuildCommand(), CancellationToken.None);
 
@@ -44,7 +49,7 @@ public sealed class RateOrderCommandHandlerTests
     [Fact]
     public async Task Handle_QrSessionMatchingTable_CreatesRating()
     {
-        _orderRepo.Setup(r => r.GetByIdPublicAsync(OrderId, It.IsAny<CancellationToken>())).ReturnsAsync(BuildOrder());
+        _orderRepo.Setup(r => r.GetByIdAsync(OrderId, It.IsAny<CancellationToken>())).ReturnsAsync(BuildOrder());
         _ratingRepo.Setup(r => r.GetByOrderIdAsync(OrderId, It.IsAny<CancellationToken>())).ReturnsAsync((OrderRating?)null);
         _tenantService.Setup(s => s.IsQrSession).Returns(true);
         _tenantService.Setup(s => s.QrSessionTableId).Returns(TableId);
@@ -57,7 +62,7 @@ public sealed class RateOrderCommandHandlerTests
     [Fact]
     public async Task Handle_QrSessionWrongTable_ThrowsUnauthorizedAccessException()
     {
-        _orderRepo.Setup(r => r.GetByIdPublicAsync(OrderId, It.IsAny<CancellationToken>())).ReturnsAsync(BuildOrder());
+        _orderRepo.Setup(r => r.GetByIdAsync(OrderId, It.IsAny<CancellationToken>())).ReturnsAsync(BuildOrder());
         _tenantService.Setup(s => s.IsQrSession).Returns(true);
         _tenantService.Setup(s => s.QrSessionTableId).Returns(Guid.NewGuid()); // different table
 
@@ -69,7 +74,7 @@ public sealed class RateOrderCommandHandlerTests
     [Fact]
     public async Task Handle_AlreadyRated_IsIdempotent()
     {
-        _orderRepo.Setup(r => r.GetByIdPublicAsync(OrderId, It.IsAny<CancellationToken>())).ReturnsAsync(BuildOrder());
+        _orderRepo.Setup(r => r.GetByIdAsync(OrderId, It.IsAny<CancellationToken>())).ReturnsAsync(BuildOrder());
         _ratingRepo.Setup(r => r.GetByOrderIdAsync(OrderId, It.IsAny<CancellationToken>()))
             .ReturnsAsync(OrderRating.Create(TenantId, OrderId, RestaurantId, 5, 5, 5, null));
         _tenantService.Setup(s => s.IsQrSession).Returns(true);

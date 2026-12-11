@@ -65,6 +65,21 @@ public sealed class OrdersController : ApiController
                 : OkData(result);
         });
 
+    // GET /api/v1/orders/{id}/tracking?token=...
+    // AllowAnonymous: the diner's PWA authorises with the tracking token from CreateOrder.
+    [HttpGet("{id:guid}/tracking")]
+    [AllowAnonymous]
+    [ProducesResponseType(typeof(ApiResponse<OrderTrackingDto>), StatusCodes.Status200OK)]
+    [ProducesResponseType(typeof(ApiResponse<object>), StatusCodes.Status404NotFound)]
+    public Task<IActionResult> GetTracking(Guid id, [FromQuery] string token, CancellationToken ct) =>
+        ExecuteAsync(async () =>
+        {
+            var result = await Mediator.Send(new GetOrderTrackingQuery(id, token), ct);
+            return result is null
+                ? NotFoundResponse($"Order {id} not found.")
+                : OkData(result);
+        });
+
     // PATCH /api/v1/orders/{id}/status
     [HttpPatch("{id:guid}/status")]
     [Authorize(Roles = "Admin,Owner,Manager,Waiter,Kitchen")]

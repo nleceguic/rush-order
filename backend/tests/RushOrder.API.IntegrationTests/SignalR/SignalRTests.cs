@@ -1,5 +1,6 @@
 using System.Net.Http.Json;
 using System.Text.Json;
+using Microsoft.AspNetCore.SignalR;
 using Microsoft.AspNetCore.SignalR.Client;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.DependencyInjection;
@@ -21,7 +22,7 @@ public sealed class SignalRTests : IntegrationTestBase
         Guid restaurantId;
         Guid tableId;
         Guid productId;
-        using (var scope = Factory.Services.CreateScope())
+        using (var scope = Factory.CreateSystemScope())
         {
             var db = scope.ServiceProvider.GetRequiredService<AppDbContext>();
             var restaurant = await db.Restaurants.IgnoreQueryFilters().FirstAsync();
@@ -79,5 +80,43 @@ public sealed class SignalRTests : IntegrationTestBase
         var eventPayload = await eventReceived.Task;
         eventPayload.ValueKind.Should().NotBe(JsonValueKind.Undefined,
             "the event payload must not be empty");
+    }
+
+    [Fact]
+    public async Task JoinRestaurant_OfAnotherTenant_IsRejected()
+    {
+        var (_, accessToken, _) = await Auth.LoginAsync(
+            TestConstants.OwnerEmail, TestConstants.DemoPassword);
+
+        Guid foreignRestaurantId;
+        await using (var scope = Factory.CreateSystemScope())
+        {
+            var db = scope.ServiceProvider.GetRequiredService<AppDbContext>();
+            var plan = await db.Plans.FirstAsync();
+            var otherTenant = Domain.Entities.Tenant.Create("Other", $"other-{Guid.NewGuid():N}", plan.Id);
+            db.Tenants.Add(otherTenant);
+            await db.SaveChangesAsync();
+
+            var restaurant = Domain.Entities.Restaurant.Create(
+                otherTenant.Id, "Ajeno", "Calle 1", "+34 600 000 000",
+                "ajeno@test.com", 0.10m, "Europe/Madrid", "EUR");
+            db.Restaurants.Add(restaurant);
+            await db.SaveChangesAsync();
+            foreignRestaurantId = restaurant.Id;
+        }
+
+        var handler = Factory.Server.CreateHandler();
+        await using var connection = new HubConnectionBuilder()
+            .WithUrl("http://localhost/ws/restaurant", options =>
+            {
+                options.HttpMessageHandlerFactory = _ => handler;
+                options.AccessTokenProvider = () => Task.FromResult<string?>(accessToken);
+            })
+            .Build();
+        await connection.StartAsync();
+
+        var act = () => connection.InvokeAsync("JoinRestaurantAsync", foreignRestaurantId.ToString());
+
+        await act.Should().ThrowAsync<HubException>().WithMessage("*Restaurant not found*");
     }
 }

@@ -1,7 +1,8 @@
 import { useEffect, useRef } from 'react'
-import { useParams, Link } from 'react-router-dom'
+import { useParams, useSearchParams, Link } from 'react-router-dom'
 import confetti from 'canvas-confetti'
 import { Spinner } from '@shared/components/Spinner'
+import { useCartStore } from '@shared/store/cartStore'
 import { useOrderTracking }     from './hooks/useOrderTracking'
 import { usePushNotifications } from './hooks/usePushNotifications'
 import { useRatingTimer }       from './hooks/useRatingTimer'
@@ -9,21 +10,6 @@ import { ProgressStepper }      from './components/ProgressStepper'
 import { ReadyBanner }          from './components/ReadyBanner'
 import { PushPermissionBanner } from './components/PushPermissionBanner'
 import { RatingSheet }          from './components/RatingSheet'
-import type { OrderStatus } from './hooks/useOrderTracking'
-
-const ITEM_STATUS_LABEL: Record<OrderStatus, string> = {
-  New:       'Pendiente',
-  Preparing: 'En preparación',
-  Ready:     'Listo',
-  Served:    'Servido',
-}
-
-const ITEM_STATUS_COLOR: Record<OrderStatus, string> = {
-  New:       'bg-gray-100 text-gray-500',
-  Preparing: 'bg-amber-100 text-amber-700',
-  Ready:     'bg-green-100 text-green-700',
-  Served:    'bg-blue-100 text-blue-700',
-}
 
 function formatElapsed(sec: number): string {
   const m = Math.floor(sec / 60)
@@ -33,11 +19,19 @@ function formatElapsed(sec: number): string {
 
 export default function TrackingPage() {
   const { orderId = '' } = useParams<{ orderId: string }>()
+  const [searchParams] = useSearchParams()
+
+  // The tracking token comes from the link (?token=) or from the order this
+  // device placed, which the cart store keeps.
+  const storedToken = useCartStore(
+    (s) => s.completedOrders.find((o) => o.id === orderId)?.trackingToken,
+  )
+  const trackingToken = searchParams.get('token') ?? storedToken ?? null
 
   const {
     initial, isLoading, isError,
-    status, estimatedMinutes, items, elapsedSec,
-  } = useOrderTracking(orderId)
+    status, cancelled, estimatedMinutes, items, elapsedSec,
+  } = useOrderTracking(orderId, trackingToken)
 
   const { permission, requestPermission } = usePushNotifications()
   const { show: showRating, dismiss: dismissRating } = useRatingTimer(status)
@@ -111,6 +105,14 @@ export default function TrackingPage() {
 
       <main className="max-w-md mx-auto px-4 py-6 space-y-6">
 
+        {/* Cancelled */}
+        {cancelled && (
+          <div className="rounded-2xl bg-red-50 border border-red-200 px-5 py-4 text-center">
+            <p className="font-bold text-rush-red">Pedido cancelado</p>
+            <p className="text-xs text-gray-500">Consulta con el personal del restaurante.</p>
+          </div>
+        )}
+
         {/* Ready banner */}
         <ReadyBanner visible={status === 'Ready'} />
 
@@ -156,9 +158,7 @@ export default function TrackingPage() {
                   className="flex items-center justify-between rounded-xl border border-gray-100 bg-white px-4 py-3"
                 >
                   <p className="text-sm font-medium text-rush-dark">{item.name}</p>
-                  <span className={`text-xs font-semibold px-2.5 py-1 rounded-full ${ITEM_STATUS_COLOR[item.status]}`}>
-                    {ITEM_STATUS_LABEL[item.status]}
-                  </span>
+                  <span className="text-xs font-semibold text-gray-500">×{item.quantity}</span>
                 </li>
               ))}
             </ul>

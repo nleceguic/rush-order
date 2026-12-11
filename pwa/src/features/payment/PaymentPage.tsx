@@ -12,7 +12,6 @@ import { Spinner } from '@shared/components/Spinner'
 import { TipSelector } from './components/TipSelector'
 import { SplitBillSheet } from './components/SplitBillSheet'
 import { usePaymentIntent } from './hooks/usePaymentIntent'
-import { usePaymentEvents } from './hooks/usePaymentEvents'
 import { formatCurrency } from '@shared/utils/format'
 
 const stripeKey = String(import.meta.env.VITE_STRIPE_PUBLISHABLE_KEY ?? '')
@@ -41,7 +40,6 @@ export default function PaymentPage() {
   const [splitOpen,      setSplitOpen]      = useState(false)
 
   const { data: pi, isLoading, error, updateIntent } = usePaymentIntent(orderId)
-  const paidCount = usePaymentEvents(orderId, splits > 1)
 
   const handleTipConfirmed = async (cents: number) => {
     setTipCents(cents)
@@ -148,7 +146,6 @@ export default function PaymentPage() {
         onClose={() => setSplitOpen(false)}
         totalCents={totalWithTip}
         splits={splits}
-        paidCount={paidCount}
         onApply={handleSplitsApplied}
       />
     </>

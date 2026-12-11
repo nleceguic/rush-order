@@ -1,14 +1,14 @@
 import { type Page } from '@playwright/test'
 
-/** Maps domain status values to the Spanish UI labels shown in TrackingPage. */
+/** Maps domain status values to the ProgressStepper labels shown in TrackingPage. */
 const STATUS_LABELS: Record<string, string> = {
-  New:       'Pendiente',
-  Pending:   'Pendiente',
-  Confirmed: 'Confirmado',
+  New:       'Pedido recibido',
+  Pending:   'Pedido recibido',
+  Confirmed: 'Pedido recibido',
   Preparing: 'En preparación',
-  Ready:     'Listo',
+  Ready:     '¡Listo!',
   Served:    'Servido',
-  Paid:      'Pagado',
+  Paid:      'Servido',
 }
 
 export class TrackingPage {
@@ -37,7 +37,7 @@ export class TrackingPage {
     // Fallback: look for a step styled as active (rush-red or green)
     const activeStep = this.page
       .locator('.text-rush-red, .text-green-600, .text-amber-600')
-      .filter({ hasText: /Pendiente|preparación|Listo|Servido|Pagado/ })
+      .filter({ hasText: /Pedido recibido|preparación|Listo|Servido/ })
       .first()
     return (await activeStep.textContent())?.trim() ?? ''
   }

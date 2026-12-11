@@ -10,22 +10,18 @@ namespace RushOrder.Infrastructure.Persistence.Repositories;
 public sealed class ExperimentRepository : IExperimentRepository
 {
     private readonly AppDbContext _context;
-    private readonly string _connectionString;
+    private readonly DbConnectionFactory _connections;
 
-    public ExperimentRepository(AppDbContext context)
+    public ExperimentRepository(AppDbContext context, DbConnectionFactory connections)
     {
         _context = context;
-        _connectionString = context.Database.GetConnectionString()!;
+        _connections = connections;
     }
 
-    // IgnoreQueryFilters: called from the fully anonymous assignment endpoint,
-    // where ICurrentTenantService.TenantId is null (no JWT yet) — the tenantId
-    // here has already been resolved from the public restaurantId, so it's the
-    // WHERE clause below (not the EF tenant filter) that scopes the read.
+    // The anonymous assignment endpoint binds the restaurant's tenant before calling this.
     public async Task<Experiment?> GetActiveByKeyAsync(
         Guid tenantId, Guid restaurantId, string key, CancellationToken cancellationToken = default)
         => await _context.Experiments
-            .IgnoreQueryFilters()
             .AsNoTracking()
             .Where(e => e.TenantId == tenantId
                      && e.RestaurantId == restaurantId
@@ -42,8 +38,7 @@ public sealed class ExperimentRepository : IExperimentRepository
     public async Task<ExperimentResultsDto> GetResultsAsync(
         Guid tenantId, Guid restaurantId, string key, CancellationToken cancellationToken = default)
     {
-        await using var conn = new NpgsqlConnection(_connectionString);
-        await conn.OpenAsync(cancellationToken);
+        await using var conn = await _connections.OpenTenantConnectionAsync(tenantId, cancellationToken);
 
         const string sql = """
             SELECT
