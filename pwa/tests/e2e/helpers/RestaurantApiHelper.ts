@@ -1,7 +1,8 @@
 import type { APIRequestContext } from '@playwright/test'
 
 export const OWNER_EMAIL   = 'owner@demo.com'
-export const DEMO_PASSWORD = 'Demo1234!'
+// Deployed environments seed the demo staff with their own password.
+export const DEMO_PASSWORD = process.env.DEMO_PASSWORD ?? 'Demo1234!'
 
 export interface DemoTable {
   id:     string
