@@ -28,7 +28,8 @@ export interface MenuProduct {
   name:             string
   description?:     string
   price:            number
-  imageUrl?:        string
+  /** A full address or a path on the API; read it through mediaUrl. */
+  imageUrl?:        string | null
   imagePlaceholder?: string
   isAvailable:      boolean
   tags?:            ProductTag[]
