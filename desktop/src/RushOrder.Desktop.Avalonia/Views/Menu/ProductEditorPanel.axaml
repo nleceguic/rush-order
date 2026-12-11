@@ -59,7 +59,7 @@
           <StackPanel Spacing="8">
             <TextBlock Text="Descripción" Classes="field-label" />
             <TextBox x:Name="DescriptionBox" Text="{Binding Description}" TextWrapping="Wrap" AcceptsReturn="True" MinHeight="88"
-                     MaxLength="{x:Static menu:ProductEditorViewModel.MaxDescription}" VerticalContentAlignment="Top"
+                     MaxLength="{x:Static menu:ProductEditorViewModel.MaxDescription}" VerticalContentAlignment="Top" Padding="14,10"
                      AutomationProperties.Name="Descripción" />
           </StackPanel>
 

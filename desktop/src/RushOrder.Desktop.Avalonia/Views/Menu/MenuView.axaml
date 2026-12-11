@@ -48,6 +48,11 @@
     <Style Selector="ToggleSwitch.available">
       <Setter Property="MinWidth" Value="0" />
       <Setter Property="MinHeight" Value="{StaticResource TouchMin}" />
+      <Setter Property="Background" Value="Transparent" />
+    </Style>
+    <!-- Fluent draws the switch 32 px high at the top of the 44 a finger needs. -->
+    <Style Selector="ToggleSwitch.available /template/ Grid > Grid">
+      <Setter Property="RenderTransform" Value="translateY(6px)" />
     </Style>
     <Style Selector="Button.tool">
       <Setter Property="HorizontalAlignment" Value="Stretch" />
