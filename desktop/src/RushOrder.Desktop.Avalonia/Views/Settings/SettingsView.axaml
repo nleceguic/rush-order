@@ -21,7 +21,7 @@
         <TextBlock Text="Este terminal, impresoras, datos fiscales y cocina" Classes="muted" />
       </StackPanel>
 
-      <controls:SectionCard Title="Este terminal" Padding="20">
+      <controls:SectionCard Title="Este terminal" Padding="20" State="Ready">
         <StackPanel Spacing="20">
           <Grid ColumnDefinitions="*,*" ColumnSpacing="24" RowDefinitions="Auto,Auto" RowSpacing="20">
             <StackPanel Spacing="8" DataContext="{Binding Terminal}" x:DataType="settings:TerminalSettingsViewModel">
@@ -86,7 +86,7 @@
         </StackPanel>
       </controls:SectionCard>
 
-      <controls:SectionCard Title="Impresoras de este terminal" Padding="20" DataContext="{Binding Printers}" x:DataType="settings:PrinterSettingsViewModel">
+      <controls:SectionCard Title="Impresoras de este terminal" Padding="20" State="Ready" DataContext="{Binding Printers}" x:DataType="settings:PrinterSettingsViewModel">
         <StackPanel Spacing="12">
           <TextBlock Text="Las comandas salen al pulsar «Enviar a cocina» en este terminal, y el ticket al cobrar." Classes="muted" TextWrapping="Wrap" />
           <ItemsControl x:Name="PrinterList" ItemsSource="{Binding Printers}">
@@ -104,15 +104,15 @@
                       <ComboBox Grid.Column="1" HorizontalAlignment="Stretch" ItemsSource="{x:Static settings:PrinterEditViewModel.Kinds}"
                                 SelectedItem="{Binding Kind}" AutomationProperties.Name="{Binding Title}" />
                     </Grid>
-                    <Grid ColumnDefinitions="*,120,Auto" ColumnSpacing="12" IsVisible="{Binding IsChosen}">
+                    <Grid ColumnDefinitions="*,140,Auto" ColumnSpacing="12" IsVisible="{Binding IsChosen}">
                       <ComboBox HorizontalAlignment="Stretch" ItemsSource="{Binding Installed}" SelectedItem="{Binding Name}"
                                 PlaceholderText="Elige la impresora" IsVisible="{Binding IsSystem}" AutomationProperties.Name="Impresora" />
-                      <Grid ColumnDefinitions="*,170" ColumnSpacing="12" IsVisible="{Binding IsNetwork}">
+                      <Grid ColumnDefinitions="*,110" ColumnSpacing="12" IsVisible="{Binding IsNetwork}">
                         <TextBox Text="{Binding Host}" PlaceholderText="192.168.1.50" AutomationProperties.Name="Dirección IP" />
-                        <NumericUpDown Grid.Column="1" Minimum="1" Maximum="65535" FormatString="0" ParsingNumberStyle="Integer"
+                        <NumericUpDown Grid.Column="1" MinWidth="0" ShowButtonSpinner="False" Minimum="1" Maximum="65535" FormatString="0" ParsingNumberStyle="Integer"
                                        Value="{Binding Port}" AutomationProperties.Name="Puerto" />
                       </Grid>
-                      <ComboBox Grid.Column="1" HorizontalAlignment="Stretch" ItemsSource="{x:Static settings:PrinterEditViewModel.Papers}"
+                      <ComboBox Grid.Column="1" MinWidth="0" HorizontalAlignment="Stretch" ItemsSource="{x:Static settings:PrinterEditViewModel.Papers}"
                                 SelectedItem="{Binding Paper}" AutomationProperties.Name="Ancho del papel" />
                       <Button Grid.Column="2" Content="Imprimir prueba" Command="{Binding TestCommand}" />
                     </Grid>

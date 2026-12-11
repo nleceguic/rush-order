@@ -1,8 +1,12 @@
 using System.Net;
+using Avalonia.Controls;
 using Avalonia.Headless.XUnit;
+using Avalonia.Threading;
+using Avalonia.VisualTree;
 using RushOrder.Desktop.Avalonia.Tests.Support;
 using RushOrder.Desktop.Avalonia.ViewModels;
 using RushOrder.Desktop.Avalonia.ViewModels.Settings;
+using RushOrder.Desktop.Avalonia.Views.Settings;
 using RushOrder.Desktop.Core.Printing;
 using Xunit;
 using static RushOrder.Desktop.Avalonia.Tests.ViewModels.Orders.OrdersScreenData;
@@ -140,6 +144,20 @@ public sealed class TerminalSettingsTests : IDisposable
 
         Assert.False(fiscal.CanEdit);
         Assert.False(fiscal.SaveCommand.CanExecute(null));
+    }
+
+    [AvaloniaFact]
+    public async Task Every_section_is_on_the_screen()
+    {
+        var view = new SettingsView { DataContext = await OpenAsync() };
+        var window = new Window { Width = 1280, Height = 4000, Content = view };
+        window.Show();
+        Dispatcher.UIThread.RunJobs();
+
+        string[] parts = ["VersionText", "PrinterList", "LegalNameBox"];
+        Assert.All(parts, name => Assert.True(
+            view.GetVisualDescendants().OfType<Control>().Any(c => c.Name == name && c.IsEffectivelyVisible), name));
+        window.Close();
     }
 
     public void Dispose() => _harness.Dispose();
