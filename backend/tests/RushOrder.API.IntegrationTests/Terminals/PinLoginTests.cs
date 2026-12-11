@@ -99,7 +99,7 @@ public sealed class PinLoginTests : RlsIntegrationTestBase
         var rightPinWhileLocked = await PinLoginAsync(token, waiterId, "1234");
         rightPinWhileLocked.StatusCode.Should().Be(HttpStatusCode.UnprocessableEntity);
         (await ErrorAsync(rightPinWhileLocked)).Should().Be(PinLoginCommandHandler.LockedOutMessage);
-        (await CodeAsync(rightPinWhileLocked)).Should().Be(PinLoginCommandHandler.LockedOutCode);
+        (await CodeAsync(await PinLoginAsync(token, waiterId, "1234"))).Should().Be(PinLoginCommandHandler.LockedOutCode);
 
         // The lockout is per user and terminal.
         (await PinLoginAsync(token, await UserIdAsync("kitchen@demo.com"), "1234")).StatusCode.Should().Be(HttpStatusCode.OK);
