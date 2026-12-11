@@ -133,7 +133,6 @@ public static class DependencyInjection
 
         // ── Analytics ─────────────────────────────────────────────────────────
         services.AddSingleton<IExcelExportService, ExcelExportService>();
-        services.AddHostedService<AlertMonitoringService>();
 
         // ── Stripe ────────────────────────────────────────────────────────────
         QuestPDF.Settings.License = LicenseType.Community;

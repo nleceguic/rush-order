@@ -14,8 +14,7 @@ namespace RushOrder.Infrastructure.Services;
 // The alert goes over SignalR rather than web push: there is no manager-facing
 // PWA with a push subscription (the customer PWA only handles ordering and
 // tracking). The desktop app is what managers actually run, and it's already wired to
-// RestaurantHub with a live toast/notification pipeline (see AlertsWidget /
-// AlertTriggered), so the alert lands where the manager will see it.
+// RestaurantHub with a live toast/notification pipeline, so the alert lands where the manager will see it.
 public sealed class MiseEnPlaceJob : BackgroundService
 {
     private const int RunHourUtc = 8;

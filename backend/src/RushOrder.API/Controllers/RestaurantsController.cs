@@ -81,7 +81,6 @@ public sealed class RestaurantsController : ApiController
                 req.AutoConfirmOrders,
                 req.PrintReceiptByDefault,
                 req.KitchenDisplayEnabled,
-                req.OrderAlertAfterMinutes,
                 req.KitchenOpeningTime,
                 req.KitchenClosingTime,
                 req.DinnerStartsAt), ct);
@@ -150,7 +149,6 @@ public sealed class RestaurantsController : ApiController
         bool AutoConfirmOrders,
         bool PrintReceiptByDefault,
         bool KitchenDisplayEnabled,
-        int OrderAlertAfterMinutes,
         string? KitchenOpeningTime = null,
         string? KitchenClosingTime = null,
         string? DinnerStartsAt = null);

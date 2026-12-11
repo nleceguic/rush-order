@@ -9,7 +9,7 @@ using RushOrder.Desktop.Core.Session;
 namespace RushOrder.Desktop.Avalonia.ViewModels.Home;
 
 /// <summary>"Requiere atención": tables calling the waiter or asking for the bill, orders the
-/// kitchen is late with, and dishes running out. Late orders come from "Pedidos en curso", so they
+/// kitchen is late with, dishes running out, and anything out of the ordinary. Late orders come from "Pedidos en curso", so they
 /// follow its refreshes and its clock.</summary>
 public sealed partial class AttentionViewModel : WidgetViewModelBase
 {
@@ -22,6 +22,7 @@ public sealed partial class AttentionViewModel : WidgetViewModelBase
 
     private IReadOnlyList<ServiceRequestDto> _openRequests = [];
     private IReadOnlyList<LowStockProduct> _lowStock = [];
+    private IReadOnlyList<HomeAlert> _alerts = [];
     private bool _loaded;
 
     [ObservableProperty]
@@ -54,10 +55,11 @@ public sealed partial class AttentionViewModel : WidgetViewModelBase
         var restaurantId = _session.CurrentRestaurant?.Id;
         var requests = _requests.GetOpenAsync(restaurantId);
         var lowStock = _analytics.GetLowStockAsync(restaurantId);
-        var (requestsResult, lowStockResult) = (await requests, await lowStock);
+        var alerts = _analytics.GetAlertsAsync(restaurantId);
+        var (requestsResult, lowStockResult, alertsResult) = (await requests, await lowStock, await alerts);
 
-        // Half the list would read as "nothing else to do", so either source failing fails the block.
-        var error = requestsResult.Error ?? lowStockResult.Error;
+        // Half the list would read as "nothing else to do", so any source failing fails the block.
+        var error = requestsResult.Error ?? lowStockResult.Error ?? alertsResult.Error;
         if (error is not null)
         {
             _loaded = false;
@@ -67,6 +69,7 @@ public sealed partial class AttentionViewModel : WidgetViewModelBase
 
         _openRequests = requestsResult.Value!;
         _lowStock = lowStockResult.Value!;
+        _alerts = alertsResult.Value!;
         _loaded = true;
         Rebuild();
     }
@@ -93,6 +96,9 @@ public sealed partial class AttentionViewModel : WidgetViewModelBase
 
         foreach (var p in _lowStock)
             entries.Add(($"stock:{p.ProductId}", AttentionKind.Stock, item => FillStock(item, p)));
+
+        foreach (var a in _alerts)
+            entries.Add(($"alert:{a.Type}:{a.Message}", AttentionKind.Anomaly, item => FillAlert(item, a)));
 
         CollectionSync.Sync(Items, entries, e => e.Key, i => i.Key,
             e => { var item = new AttentionItemViewModel(e.Key, e.Kind); e.Fill(item); return item; },
@@ -132,6 +138,17 @@ public sealed partial class AttentionViewModel : WidgetViewModelBase
             : ($"{p.Name}: agotado", p.IsAvailable ? "Sigue visible en la carta" : "Oculto en la carta");
         item.Update(title, detail, "", "Ver carta",
             () => { _nav.NavigateTo(Routes.Menu, p.ProductId); return Task.FromResult(true); });
+    }
+
+    private void FillAlert(AttentionItemViewModel item, HomeAlert a)
+    {
+        var (detail, action, route) = a.Type switch
+        {
+            "long_occupation" => ("Más de dos horas con pedidos sin cerrar", "Ver mesas", Routes.Tables),
+            "negative_ratings_burst" => ("Comida valorada por debajo de 2 en la última hora", "Ver carta", Routes.Menu),
+            _ => ("Frente a la semana anterior", "Ver carta", Routes.Menu),
+        };
+        item.Update(a.Message, detail, "", action, () => { _nav.NavigateTo(route); return Task.FromResult(true); });
     }
 
     /// <summary>Sends the answer, then reads the list again; the hub event that follows would too,

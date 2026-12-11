@@ -53,6 +53,12 @@ public sealed class AnalyticsController : ApiController
     public Task<IActionResult> GetLowStock([FromQuery] Guid restaurantId, CancellationToken ct = default) =>
         ExecuteAsync(async () => OkData(await Mediator.Send(new GetLowStockProductsQuery(restaurantId), ct)));
 
+    // GET /api/v1/analytics/home/alerts?restaurantId=...
+    [HttpGet("home/alerts")]
+    [ProducesResponseType(typeof(ApiResponse<IReadOnlyList<ActiveAlertDto>>), StatusCodes.Status200OK)]
+    public Task<IActionResult> GetAlerts([FromQuery] Guid restaurantId, CancellationToken ct = default) =>
+        ExecuteAsync(async () => OkData(await Mediator.Send(new GetHomeAlertsQuery(restaurantId), ct)));
+
     // GET /api/v1/analytics/home/forecast?restaurantId=...
     [HttpGet("home/forecast")]
     [ProducesResponseType(typeof(ApiResponse<HomeForecastDto>), StatusCodes.Status200OK)]

@@ -1,6 +1,7 @@
 using Dapper;
 using Microsoft.EntityFrameworkCore;
 using Npgsql;
+using RushOrder.Application.Analytics.DTOs;
 using RushOrder.Application.Common.Interfaces;
 
 namespace RushOrder.Infrastructure.Persistence.Repositories;
@@ -117,6 +118,13 @@ public sealed class HomeAnalyticsRepository : IHomeAnalyticsRepository
         var rows = await conn.QueryAsync<ActiveOrderItemRow>(new CommandDefinition(
             sql, new { tenantId = TenantId, orderIds = orderIds.ToArray() }, cancellationToken: cancellationToken));
         return rows.ToList();
+    }
+
+    public async Task<IReadOnlyList<ActiveAlertDto>> GetAlertsAsync(
+        Guid restaurantId, CancellationToken cancellationToken = default)
+    {
+        await using var conn = await OpenAsync(cancellationToken);
+        return await AnalyticsRepository.GetActiveAlertsForRestaurantAsync(conn, restaurantId, TenantId, cancellationToken);
     }
 
     public async Task<ReadyTimesRow> GetReadyTimesAsync(
