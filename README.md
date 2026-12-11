@@ -298,7 +298,7 @@ dotnet test rush-order.sln -c Release --filter "FullyQualifiedName!~IntegrationT
 dotnet test rush-order.sln -c Release
 ```
 
-On my machine `Domain.Tests` passes 84/84 and `Application.Tests` 84/84 (xUnit, FluentAssertions, Bogus fakers). `RushOrder.Desktop.Avalonia.Tests` passes 328 tests on Windows and skips one that checks Linux file permissions; CI runs it on Windows and Linux. With Docker running, `API.IntegrationTests` passes 62/62, including the anonymous QR order flow run as the restricted `rushorder_app` role so Row-Level Security applies.
+On my machine `Domain.Tests` passes 178/178 and `Application.Tests` 205/205 (xUnit, FluentAssertions, Bogus fakers). `RushOrder.Desktop.Avalonia.Tests` passes 328 tests on Windows and skips one that checks Linux file permissions; CI runs it on Windows and Linux. With Docker running, `API.IntegrationTests` passes 62/62, including the anonymous QR order flow run as the restricted `rushorder_app` role so Row-Level Security applies.
 
 ```bash
 # PWA — unit tests (Vitest + Testing Library)
