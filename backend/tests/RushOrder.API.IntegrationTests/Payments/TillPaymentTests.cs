@@ -41,6 +41,9 @@ public sealed class TillPaymentTests : IntegrationTestBase
             var payment = await db.Payments.IgnoreQueryFilters().SingleAsync(p => p.TableId == table.Id);
             payment.Amount.Amount.Should().Be(orders.Sum(o => o.Total.Amount), "the till matches the orders");
             payment.TipAmount.Amount.Should().Be(2.50m);
+            payment.TakenByUserId.Should().Be(
+                (await db.Users.IgnoreQueryFilters().SingleAsync(u => u.Email.Value == TestConstants.WaiterEmail)).Id,
+                "the till keeps who took the money");
             (payment.Method, payment.Status, payment.Provider).Should()
                 .Be((PaymentMethod.Cash, PaymentStatus.Completed, Payment.TillProvider));
             bill.GetProperty("taxAmount").GetDecimal().Should().Be(orders.Sum(o => o.TaxAmount.Amount));
@@ -48,6 +51,31 @@ public sealed class TillPaymentTests : IntegrationTestBase
             (await db.TableServiceRequests.IgnoreQueryFilters().SingleAsync(r => r.TableId == table.Id)).Status
                 .Should().Be(TableServiceRequestStatus.Resolved);
             (await db.Tables.IgnoreQueryFilters().SingleAsync(t => t.Id == table.Id)).Status.Should().Be(TableStatus.Cleaning);
+        });
+    }
+
+    [Fact]
+    public async Task ABillOfNothing_IsClosedWithoutRecordingAPayment()
+    {
+        var table = await FreshTableAsync();
+        var orderId = await PlaceOrderAsync(table.Id, 1);
+        await InDatabaseAsync(async db =>
+        {
+            var order = await db.Orders.IgnoreQueryFilters().SingleAsync(o => o.Id == orderId);
+            order.ApplyDiscount(order.Subtotal);
+            await db.SaveChangesAsync();
+        });
+        var waiter = await Auth.GetWaiterClientAsync();
+        var bill = await BillAsync(waiter, table.Id);
+        (bill.GetProperty("total").GetDecimal(), bill.GetProperty("isSettled").GetBoolean()).Should().Be((0m, false));
+
+        var closed = await ChargeAsync(waiter, table.Id, Full(0m));
+
+        closed.GetProperty("isSettled").GetBoolean().Should().BeTrue();
+        await InDatabaseAsync(async db =>
+        {
+            (await db.Orders.IgnoreQueryFilters().SingleAsync(o => o.Id == orderId)).PaidAt.Should().NotBeNull();
+            (await db.Payments.IgnoreQueryFilters().AnyAsync(p => p.TableId == table.Id)).Should().BeFalse();
         });
     }
 

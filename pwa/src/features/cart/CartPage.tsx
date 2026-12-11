@@ -1,4 +1,4 @@
-import { useMemo, useState } from 'react'
+import { useMemo, useRef, useState } from 'react'
 import { ChevronLeft } from 'lucide-react'
 import { useTranslation } from 'react-i18next'
 import { Link, useLocation, useNavigate } from 'react-router-dom'
@@ -39,8 +39,8 @@ export default function CartPage() {
   const location = useLocation()
   const menuPath = `/menu/${qrToken}/order`
 
-  const items           = useCartStore((s) => s.items)
-  const notes           = useCartStore((s) => s.notes)
+  const liveItems       = useCartStore((s) => s.items)
+  const liveNotes       = useCartStore((s) => s.notes)
   const roundsSent      = useCartStore((s) => s.completedOrders.length)
   const setNotes        = useCartStore((s) => s.setNotes)
   const addItem         = useCartStore((s) => s.addItem)
@@ -51,7 +51,10 @@ export default function CartPage() {
 
   const [payChoice, setPayChoice]   = useState<PayTiming>('later')
   const [pointsChoice, setPoints]   = useState(0)
-  const { submit, submitting, error } = useSubmitOrder()
+  const { submit, submitting, error, sent } = useSubmitOrder()
+  const shown = useRef({ items: liveItems, notes: liveNotes })
+  if (!sent.current) shown.current = { items: liveItems, notes: liveNotes }
+  const { items, notes } = shown.current
 
   const menu = useMenu(qr !== undefined ? qrToken : undefined, i18n.resolvedLanguage ?? 'es')
   useMenuAvailability(qrToken, menu.data !== undefined)

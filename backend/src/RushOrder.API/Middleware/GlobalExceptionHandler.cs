@@ -41,16 +41,18 @@ internal sealed class GlobalExceptionHandler(ILogger<GlobalExceptionHandler> log
 
         httpContext.Response.StatusCode = status;
 
-        await httpContext.Response.WriteAsJsonAsync(
-            new ProblemDetails
-            {
-                Title    = title,
-                Status   = status,
-                Detail   = exception.Message,
-                Instance = httpContext.Request.Path,
-                Extensions = { ["correlationId"] = correlationId }
-            },
-            cancellationToken);
+        var problem = new ProblemDetails
+        {
+            Title    = title,
+            Status   = status,
+            Detail   = exception.Message,
+            Instance = httpContext.Request.Path,
+            Extensions = { ["correlationId"] = correlationId }
+        };
+        if (exception is BusinessRuleException { Code: { } code })
+            problem.Extensions["code"] = code;
+
+        await httpContext.Response.WriteAsJsonAsync(problem, cancellationToken);
 
         return true;
     }

@@ -32,13 +32,16 @@ public sealed class CancelOrderCommandHandler : IRequestHandler<CancelOrderComma
     private readonly IUnitOfWork _unitOfWork;
     private readonly ICustomerRepository _customerRepository;
     private readonly IPaymentRepository _paymentRepository;
+    private readonly IProductRepository _products;
 
     public CancelOrderCommandHandler(
         IOrderRepository orderRepository,
         IUnitOfWork unitOfWork,
         ICustomerRepository customerRepository,
-        IPaymentRepository paymentRepository)
+        IPaymentRepository paymentRepository,
+        IProductRepository products)
     {
+        _products = products;
         _paymentRepository = paymentRepository;
         _orderRepository = orderRepository;
         _unitOfWork = unitOfWork;
@@ -58,6 +61,7 @@ public sealed class CancelOrderCommandHandler : IRequestHandler<CancelOrderComma
         await OrderPaymentGuard.EnsureNoPaymentsAsync(order, _paymentRepository, cancellationToken);
 
         order.Cancel(request.Reason);
+        await OrderStock.ReturnAsync(_products, order.Items, cancellationToken);
         await RedeemedPointsRefund.ReturnToCustomerAsync(order, _customerRepository, cancellationToken);
 
         await _orderRepository.UpdateAsync(order, cancellationToken);

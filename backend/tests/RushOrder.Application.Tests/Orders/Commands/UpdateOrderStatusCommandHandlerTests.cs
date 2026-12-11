@@ -27,7 +27,8 @@ public sealed class UpdateOrderStatusCommandHandlerTests
         _paymentRepo.Setup(p => p.GetForBillAsync(
                 It.IsAny<Guid>(), It.IsAny<Guid>(), It.IsAny<IReadOnlyCollection<Guid>>(), It.IsAny<CancellationToken>()))
             .ReturnsAsync([]);
-        _handler = new UpdateOrderStatusCommandHandler(_orderRepo.Object, _unitOfWork.Object, _customerRepo.Object, _paymentRepo.Object);
+        _handler = new UpdateOrderStatusCommandHandler(
+            _orderRepo.Object, _unitOfWork.Object, _customerRepo.Object, _paymentRepo.Object, Mock.Of<IProductRepository>());
     }
 
     // ── helpers ────────────────────────────────────────────────────────────────
@@ -182,5 +183,23 @@ public sealed class UpdateOrderStatusCommandHandlerTests
 
         (await act.Should().ThrowAsync<BusinessRuleException>()).Which.Code.Should().Be("order.pay_through_bill");
         order.IsPaid.Should().BeFalse();
+    }
+
+    [Fact]
+    public async Task Handle_CancelBeforeTheKitchenStarts_GivesTheDishesBackToStock()
+    {
+        var order = BuildPendingOrder();
+        var product = Product.Create(order.TenantId, order.RestaurantId, Guid.NewGuid(), "Pulpo", new Money(19.5m, "EUR"));
+        product.EnableStockTracking(4);
+        order.AddItem(product.Id, product.Name, product.Price, 2);
+        SetupRepo(order);
+        var products = new Mock<IProductRepository>();
+        products.Setup(p => p.GetByIdAsync(product.Id, It.IsAny<CancellationToken>())).ReturnsAsync(product);
+        var handler = new UpdateOrderStatusCommandHandler(
+            _orderRepo.Object, _unitOfWork.Object, _customerRepo.Object, _paymentRepo.Object, products.Object);
+
+        await handler.Handle(new UpdateOrderStatusCommand(order.Id, OrderStatus.Cancelled, "Se van"), CancellationToken.None);
+
+        product.StockQuantity.Should().Be(6);
     }
 }

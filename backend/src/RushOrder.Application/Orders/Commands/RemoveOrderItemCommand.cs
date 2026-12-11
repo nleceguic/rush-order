@@ -23,12 +23,15 @@ public sealed class RemoveOrderItemCommandHandler : IRequestHandler<RemoveOrderI
     private readonly IOrderRepository _orderRepository;
     private readonly IPaymentRepository _paymentRepository;
     private readonly IUnitOfWork _unitOfWork;
+    private readonly IProductRepository _products;
 
     public RemoveOrderItemCommandHandler(
         IOrderRepository orderRepository,
         IPaymentRepository paymentRepository,
-        IUnitOfWork unitOfWork)
+        IUnitOfWork unitOfWork,
+        IProductRepository products)
     {
+        _products = products;
         _orderRepository = orderRepository;
         _paymentRepository = paymentRepository;
         _unitOfWork = unitOfWork;
@@ -53,6 +56,8 @@ public sealed class RemoveOrderItemCommandHandler : IRequestHandler<RemoveOrderI
 
         await OrderPaymentGuard.EnsureNoPaymentsAsync(order, _paymentRepository, cancellationToken);
 
+        var removed = order.Items.Single(i => i.Id == request.ItemId);
+        await OrderStock.ReturnAsync(_products, [removed], cancellationToken);
         order.RemoveItem(request.ItemId);
 
         await _orderRepository.UpdateAsync(order, cancellationToken);

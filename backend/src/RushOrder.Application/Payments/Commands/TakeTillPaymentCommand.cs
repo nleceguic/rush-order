@@ -37,7 +37,7 @@ public sealed class TakeTillPaymentCommandValidator : AbstractValidator<TakeTill
         RuleFor(x => x.Mode).IsInEnum();
         RuleFor(x => x.TipAmount).InclusiveBetween(0, StartBillPaymentCommandValidator.MaxTip)
             .Must(t => decimal.Round(t, 2) == t).WithMessage("The tip is in whole cents.");
-        RuleFor(x => x.ExpectedAmount).GreaterThan(0);
+        RuleFor(x => x.ExpectedAmount).GreaterThanOrEqualTo(0);
         RuleFor(x => x.Method).Must(m => m is PaymentMethod.Cash or PaymentMethod.Card)
             .WithMessage("The till takes cash or card.");
         RuleFor(x => x.SplitParts).NotNull().InclusiveBetween(TableBill.MinParts, TableBill.MaxParts)
@@ -53,14 +53,17 @@ public sealed class TakeTillPaymentCommandHandler : IRequestHandler<TakeTillPaym
     private readonly IPaymentRepository _payments;
     private readonly IUnitOfWork _unitOfWork;
     private readonly IBillNotifier _notifier;
+    private readonly ICurrentUserService _currentUser;
 
     public TakeTillPaymentCommandHandler(
         ITableRepository tables,
         IOrderRepository orders,
         IPaymentRepository payments,
         IUnitOfWork unitOfWork,
-        IBillNotifier notifier)
+        IBillNotifier notifier,
+        ICurrentUserService currentUser)
     {
+        _currentUser = currentUser;
         _tables = tables;
         _orders = orders;
         _payments = payments;
@@ -91,6 +94,9 @@ public sealed class TakeTillPaymentCommandHandler : IRequestHandler<TakeTillPaym
             throw new BusinessRuleException(
                 $"The amount is now {quote.Amount:F2}, not {request.ExpectedAmount:F2}.", TableBill.Codes.AmountChanged);
 
+        if (quote.Amount == 0)
+            return await CloseWithoutPaymentAsync(table.Id, bill, request, cancellationToken);
+
         var payment = Payment.CreateForTableBill(
             table.TenantId,
             table.Id,
@@ -103,6 +109,7 @@ public sealed class TakeTillPaymentCommandHandler : IRequestHandler<TakeTillPaym
             quote.SplitParts,
             quote.OrderItemIds);
         payment.Complete(reference);
+        if (_currentUser.UserId is { } cashier) payment.RecordTakenBy(cashier);
         await _payments.AddAsync(payment, cancellationToken);
 
         var settled = bill.Paid + quote.Amount >= bill.Total;
@@ -116,6 +123,20 @@ public sealed class TakeTillPaymentCommandHandler : IRequestHandler<TakeTillPaym
         await _unitOfWork.SaveChangesAsync(cancellationToken);
 
         return ToDto(payment, settled ? 0 : bill.Remaining - quote.Amount, settled);
+    }
+
+    /// <summary>A bill of nothing moves no money, so no payment is recorded: its orders are just paid.</summary>
+    private async Task<TillPaymentDto> CloseWithoutPaymentAsync(
+        Guid tableId, TableBill bill, TakeTillPaymentCommand request, CancellationToken cancellationToken)
+    {
+        if (request.TipAmount > 0)
+            throw new BusinessRuleException("A bill of nothing takes no tip.", TableBill.Codes.AmountChanged);
+
+        foreach (var order in bill.Orders)
+            order.Pay();
+        _notifier.BillChanged(tableId);
+        await _unitOfWork.SaveChangesAsync(cancellationToken);
+        return new TillPaymentDto(Guid.Empty, request.Method.ToString(), 0, 0, 0, bill.Currency, 0, true);
     }
 
     private static TillPaymentDto ToDto(Payment payment, decimal remaining, bool settled) => new(

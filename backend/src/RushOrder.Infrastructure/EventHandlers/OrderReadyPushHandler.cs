@@ -9,9 +9,9 @@ using RushOrder.Infrastructure.Push;
 namespace RushOrder.Infrastructure.EventHandlers;
 
 /// <summary>
-/// Sends the "your order is ready" web push to every browser that asked for it, then forgets
-/// them: each subscription is for one order. An order that skips Ready (served straight away,
-/// cancelled) drops its subscriptions without notifying.
+/// Sends the "your order is ready" web push to every browser that asked for it. The kitchen can
+/// take a ready order back and mark it ready again, which notifies again, so the subscriptions are
+/// kept until the order is served, paid or cancelled: each one is for one order.
 /// </summary>
 public sealed class OrderReadyPushHandler : INotificationHandler<OrderStatusChangedEvent>
 {
@@ -43,10 +43,14 @@ public sealed class OrderReadyPushHandler : INotificationHandler<OrderStatusChan
             .ToListAsync(cancellationToken);
         if (subscriptions.Count == 0) return;
 
-        // Removed in the save that is already running, like the status history row.
-        _context.OrderPushSubscriptions.RemoveRange(subscriptions);
+        if (notification.NewStatus != OrderStatus.Ready)
+        {
+            // Removed in the save that is already running, like the status history row.
+            _context.OrderPushSubscriptions.RemoveRange(subscriptions);
+            return;
+        }
 
-        if (notification.NewStatus != OrderStatus.Ready || !_sender.IsConfigured) return;
+        if (!_sender.IsConfigured) return;
 
         var order = await _context.Orders.FindAsync([notification.OrderId], cancellationToken);
         if (order is null) return;

@@ -123,11 +123,13 @@ public abstract class ApiClientBase
             var body = await response.Content.ReadFromJsonAsync<JsonElement>(JsonOptions, ct);
             if (body.ValueKind != JsonValueKind.Object) return default;
 
-            // A refused business rule carries its code as the first error.
+            // A refused business rule carries its code as the first error, or as the problem's code.
             string? code = null;
             if (body.TryGetProperty("errors", out var errors) && errors.ValueKind == JsonValueKind.Array
                 && errors.GetArrayLength() > 0 && errors[0].ValueKind == JsonValueKind.String)
                 code = errors[0].GetString();
+            else if (body.TryGetProperty("code", out var problemCode) && problemCode.ValueKind == JsonValueKind.String)
+                code = problemCode.GetString();
 
             foreach (var name in (string[])["message", "detail"])
                 if (body.TryGetProperty(name, out var value) && value.ValueKind == JsonValueKind.String)

@@ -16,6 +16,8 @@ interface UseQRSessionOptions {
 const WARN_MS         = 25 * 60 * 1000
 const EXPIRE_MS       = 30 * 60 * 1000
 const RENEW_BEFORE_MS = 2 * 60 * 1000
+// However the times come out, a session is never renewed more often than this.
+const MIN_RENEW_DELAY_MS = 30 * 1000
 
 /**
  * Owns the guest's table session: stores the token the QR response carries (the API client
@@ -43,7 +45,7 @@ export function useQRSession({
 
   useEffect(() => {
     if (expiresAt === null) return
-    const delay = Math.max(0, new Date(expiresAt).getTime() - Date.now() - RENEW_BEFORE_MS)
+    const delay = Math.max(MIN_RENEW_DELAY_MS, new Date(expiresAt).getTime() - Date.now() - RENEW_BEFORE_MS)
     // A failed renewal is not lost: the next order request gets a 401 and renews again, and
     // a renewal that fails for good marks the session ended.
     const timer = setTimeout(() => { renewTableSession().catch(() => undefined) }, delay)

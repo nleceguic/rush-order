@@ -84,4 +84,38 @@ public sealed class ReservationFlowTests : IntegrationTestBase
         seatedTable.GetProperty("status").GetString().Should().Be(nameof(TableStatus.Occupied),
             "seating a reservation should mark the table as Occupied");
     }
+
+    [Fact]
+    public async Task AReservationBookedThroughTheApi_CanBeGivenATableThatSeatsTheParty()
+    {
+        var owner = await Auth.GetOwnerClientAsync();
+        Guid restaurantId, small, large;
+        using (var scope = Factory.Services.CreateScope())
+        {
+            var db = scope.ServiceProvider.GetRequiredService<AppDbContext>();
+            restaurantId = (await db.Restaurants.IgnoreQueryFilters().FirstAsync()).Id;
+            var tables = db.Tables.IgnoreQueryFilters().Where(t => t.RestaurantId == restaurantId);
+            small = (await tables.FirstAsync(t => t.Capacity == 2)).Id;
+            large = (await tables.FirstAsync(t => t.Capacity >= 6)).Id;
+        }
+
+        var created = await owner.PostAsJsonAsync("/api/v1/reservations", new
+        {
+            restaurantId, guestName = "Luis Pérez", guestPhone = "+34 666 000 002", partySize = 6,
+            reservedAt = DateTimeOffset.UtcNow.AddDays(1).ToString("o"), durationMinutes = 90,
+        });
+        created.StatusCode.Should().Be(HttpStatusCode.Created);
+        var reservationId = Guid.Parse((await created.Content.ReadFromJsonAsync<JsonElement>())
+            .GetProperty("data").GetProperty("reservationId").GetString()!);
+
+        var tooSmall = await owner.PutAsJsonAsync($"/api/v1/reservations/{reservationId}/table", new { tableId = small });
+        tooSmall.StatusCode.Should().Be(HttpStatusCode.UnprocessableEntity);
+        (await owner.PutAsJsonAsync($"/api/v1/reservations/{reservationId}/table", new { tableId = large }))
+            .StatusCode.Should().Be(HttpStatusCode.NoContent);
+
+        using var check = Factory.Services.CreateScope();
+        var reservation = await check.ServiceProvider.GetRequiredService<AppDbContext>().Reservations
+            .IgnoreQueryFilters().SingleAsync(r => r.Id == reservationId);
+        reservation.TableId.Should().Be(large);
+    }
 }

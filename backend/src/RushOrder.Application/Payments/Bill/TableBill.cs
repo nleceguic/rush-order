@@ -79,7 +79,8 @@ public sealed class TableBill
     public int? SplitParts { get; }
     public int EqualSharesTaken { get; }
     public IReadOnlyList<BillLine> Lines { get; }
-    public bool IsSettled => Orders.Count > 0 && Paid >= Total;
+    // A bill of nothing (a discount took it all) is not settled until staff close it.
+    public bool IsSettled => Orders.Count > 0 && Total > 0 && Paid >= Total;
 
     /// <param name="orders">The table's orders that are neither paid nor cancelled.</param>
     /// <param name="payments">Payments of the table; those for other bills are ignored.</param>
@@ -143,6 +144,9 @@ public sealed class TableBill
     {
         if (Orders.Count == 0 || IsSettled)
             throw new BusinessRuleException("The table has nothing left to pay.", Codes.Empty);
+
+        // Nothing to split: the bill only has to be closed.
+        if (Total == 0) return new BillQuote(0, null, []);
 
         switch (mode)
         {

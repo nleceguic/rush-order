@@ -115,7 +115,11 @@ try
     builder.Services.Configure<GzipCompressionProviderOptions>(
         opts => opts.Level = CompressionLevel.SmallestSize);
 
-    // ── 5. RATE LIMITING: 100 req/min por IP (política global) ───────────────
+    // ── 5. RATE LIMITING ──────────────────────────────────────────────────────
+    // A restaurant's terminals and its guests' phones usually share one public address, so a
+    // signed-in caller is counted on its own (a staff member, or a table session) and only
+    // anonymous traffic is counted per address. Health probes are never limited: a terminal that
+    // cannot reach them believes the API is down.
     var disableRateLimit = builder.Configuration["DisableRateLimit"] == "true";
     builder.Services.AddRateLimiter(options =>
     {
@@ -123,14 +127,15 @@ try
 
         options.GlobalLimiter = PartitionedRateLimiter.Create<HttpContext, string>(ctx =>
         {
-            if (disableRateLimit)
+            if (disableRateLimit || ctx.Request.Path.StartsWithSegments("/health"))
                 return RateLimitPartition.GetNoLimiter("no-limit");
 
+            var (key, permits) = GlobalRateLimit.PartitionFor(ctx);
             return RateLimitPartition.GetFixedWindowLimiter(
-                partitionKey: ctx.Connection.RemoteIpAddress?.ToString() ?? "anonymous",
+                partitionKey: key,
                 factory: _ => new FixedWindowRateLimiterOptions
                 {
-                    PermitLimit = 100,
+                    PermitLimit = permits,
                     Window = TimeSpan.FromMinutes(1),
                     QueueProcessingOrder = QueueProcessingOrder.OldestFirst,
                     QueueLimit = 0
