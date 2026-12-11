@@ -138,7 +138,7 @@ para poder leer `table_id`.
 
 - **RLS en toda la API.** Con `rushorder_app` siguen fallando el login de
   staff, las lecturas Dapper de analítica y administración, los jobs en
-  segundo plano (`AlertMonitoringService`, entre otros), el webhook de
+  segundo plano (`MiseEnPlaceJob`, entre otros), el webhook de
   Stripe, el onboarding y las reservas públicas: todos leen sin tenant. Por
   eso la configuración local por defecto sigue conectando como propietario.
 - **Seguimiento en tiempo real.** `OrderTrackingHub` sigue siendo anónimo, y

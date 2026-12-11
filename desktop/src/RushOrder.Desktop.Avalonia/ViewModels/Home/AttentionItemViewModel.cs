@@ -6,7 +6,7 @@ using CommunityToolkit.Mvvm.Input;
 namespace RushOrder.Desktop.Avalonia.ViewModels.Home;
 
 /// <summary>What kind of thing needs attention; it decides the colour of the row's dot.</summary>
-public enum AttentionKind { TableRequest, Delay, Stock }
+public enum AttentionKind { TableRequest, Delay, Stock, Anomaly }
 
 /// <summary>One row of "Requiere atención": what happened, how long ago, and the one thing to do about it.</summary>
 public sealed partial class AttentionItemViewModel : ObservableObject
