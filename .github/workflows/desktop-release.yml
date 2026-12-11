@@ -45,6 +45,11 @@ jobs:
       - name: Test
         run: dotnet test desktop/tests/RushOrder.Desktop.Avalonia.Tests -c Release
 
+      # vpk builds the AppImage with mksquashfs and compresses updates with zstd.
+      - name: Install the Linux packaging tools
+        if: runner.os == 'Linux'
+        run: sudo apt-get update -qq && sudo apt-get install -y -qq squashfs-tools zstd
+
       # With the previous version at hand, updating from it downloads only what changed. The
       # first release has none.
       - name: Download the previous version
