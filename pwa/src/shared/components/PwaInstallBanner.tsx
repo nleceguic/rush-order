@@ -1,18 +1,11 @@
 import { useTranslation } from 'react-i18next'
 import { usePwaInstall } from '@shared/hooks/usePwaInstall'
-import { useAnalytics } from '@shared/hooks/useAnalytics'
 
 export function PwaInstallBanner() {
   const { t }                         = useTranslation()
   const { canInstall, install, dismiss } = usePwaInstall()
-  const { track }                     = useAnalytics()
 
   if (!canInstall) return null
-
-  const handleInstall = async () => {
-    await install()
-    track('app_installed')
-  }
 
   // A labelled region rather than role="banner": the page header is already the banner landmark.
   return (
@@ -37,7 +30,7 @@ export function PwaInstallBanner() {
       <div className="flex flex-shrink-0 flex-col">
         <button
           type="button"
-          onClick={() => { void handleInstall() }}
+          onClick={() => { void install() }}
           className="min-h-touch rounded-lg bg-ember px-3 text-13 font-bold text-on-ember hover:brightness-95 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ember"
         >
           {t('pwa.install')}

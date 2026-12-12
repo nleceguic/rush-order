@@ -1,10 +1,10 @@
 #!/usr/bin/env bash
 # Post-deploy verification for Rush Order PWA on Azure Static Web Apps.
-# Usage: ./scripts/verify-pwa-deploy.sh https://app.rushorder.es
+# Usage: ./scripts/verify-pwa-deploy.sh https://app.<domain>
 
 set -euo pipefail
 
-BASE_URL="${1:-https://app.rushorder.es}"
+BASE_URL="${1:?Usage: $0 https://app.<domain>}"
 PASS=0
 FAIL=0
 

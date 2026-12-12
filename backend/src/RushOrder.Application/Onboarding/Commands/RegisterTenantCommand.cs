@@ -1,5 +1,6 @@
 using FluentValidation;
 using MediatR;
+using Microsoft.Extensions.Configuration;
 using RushOrder.Application.Common.Exceptions;
 using RushOrder.Application.Common.Interfaces;
 using RushOrder.Application.Onboarding.DTOs;
@@ -45,6 +46,8 @@ public sealed class RegisterTenantCommandHandler : IRequestHandler<RegisterTenan
     private readonly IJwtTokenService _jwtTokenService;
     private readonly INotificationService _notifications;
     private readonly IUnitOfWork _unitOfWork;
+    private readonly IQrCodeSettings _qrCodeSettings;
+    private readonly IConfiguration _configuration;
 
     public RegisterTenantCommandHandler(
         ITenantRepository tenantRepo,
@@ -58,7 +61,9 @@ public sealed class RegisterTenantCommandHandler : IRequestHandler<RegisterTenan
         IPasswordHasher passwordHasher,
         IJwtTokenService jwtTokenService,
         INotificationService notifications,
-        IUnitOfWork unitOfWork)
+        IUnitOfWork unitOfWork,
+        IQrCodeSettings qrCodeSettings,
+        IConfiguration configuration)
     {
         _tenantRepo = tenantRepo;
         _userRepo = userRepo;
@@ -72,6 +77,8 @@ public sealed class RegisterTenantCommandHandler : IRequestHandler<RegisterTenan
         _jwtTokenService = jwtTokenService;
         _notifications = notifications;
         _unitOfWork = unitOfWork;
+        _qrCodeSettings = qrCodeSettings;
+        _configuration = configuration;
     }
 
     public async Task<RegisterTenantResult> Handle(
@@ -127,7 +134,8 @@ public sealed class RegisterTenantCommandHandler : IRequestHandler<RegisterTenan
         // 5. Sample tables
         for (var i = 1; i <= 5; i++)
         {
-            var table = Table.Create(tenantId, restaurantId, $"Mesa {i}", capacity: i <= 3 ? 2 : 4);
+            var table = Table.Create(
+                tenantId, restaurantId, $"Mesa {i}", capacity: i <= 3 ? 2 : 4, baseUrl: _qrCodeSettings.BaseUrl);
             await _tableRepo.AddAsync(table, cancellationToken);
         }
 
@@ -168,7 +176,8 @@ public sealed class RegisterTenantCommandHandler : IRequestHandler<RegisterTenan
     {
         try
         {
-            await _notifications.SendWelcomeEmailAsync(email, name, "https://app.rushorder.io/login", ct);
+            var frontendUrl = _configuration["Frontend:BaseUrl"] ?? "http://localhost:3000";
+            await _notifications.SendWelcomeEmailAsync(email, name, $"{frontendUrl.TrimEnd('/')}/login", ct);
         }
         catch { /* best-effort */ }
     }

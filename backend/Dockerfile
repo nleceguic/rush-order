@@ -62,11 +62,15 @@ RUN dotnet publish src/RushOrder.API/RushOrder.API.csproj \
 # ─── Stage: final (producción) ───────────────────────────────────────────────
 FROM base AS final
 
+ARG VERSION=dev
+LABEL org.opencontainers.image.title="rush-order-api" \
+      org.opencontainers.image.version="$VERSION"
+
 COPY --from=build --chown=app:app /app/publish .
 
 # Pre-crear con dueño "app" — si un volumen se monta aquí, Docker copia este
 # directorio (vacío, con estos permisos) al volumen en su primera creación.
-RUN mkdir -p keys logs media && chown app:app keys logs media
+RUN mkdir -p keys logs media dataprotection && chown app:app keys logs media dataprotection
 
 USER app
 

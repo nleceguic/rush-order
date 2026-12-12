@@ -7,8 +7,9 @@ namespace RushOrder.API.IntegrationTests.Infrastructure;
 
 /// <summary>
 /// Factory variant where the API connects as <c>rushorder_app</c>, the non-superuser role created by
-/// the AddRowLevelSecurity migration. The default factory connects as the database owner, which
-/// PostgreSQL exempts from Row-Level Security, so only this variant exercises the tenant policies.
+/// the AddRowLevelSecurity migration and left without a login by DisableAppRoleLogin. The default
+/// factory connects as the database owner, which PostgreSQL exempts from Row-Level Security, so only
+/// this variant exercises the tenant policies.
 /// Migrations, seeding and test setup still run as the owner.
 /// </summary>
 public sealed class RlsApiFactory : ApiFactory
@@ -34,7 +35,8 @@ public sealed class RlsApiFactory : ApiFactory
     protected override async Task OnDatabaseMigratedAsync(NpgsqlConnection ownerConnection)
     {
         await using var cmd = ownerConnection.CreateCommand();
-        cmd.CommandText = $"ALTER ROLE {AppRole} PASSWORD '{AppRolePassword}';";
+        // The migrations leave the role unable to sign in; this test server lets it, with its own password.
+        cmd.CommandText = $"ALTER ROLE {AppRole} LOGIN PASSWORD '{AppRolePassword}';";
         await cmd.ExecuteNonQueryAsync();
     }
 }

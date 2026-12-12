@@ -273,13 +273,15 @@ JWT_KEY= JWT_ISSUER= JWT_AUDIENCE= JWT_EXPIRY_MINUTES=
 ```
 
 ```bash
-# .env.production.example (prod — copied to .env.production)
-POSTGRES_DB= POSTGRES_USER= POSTGRES_PASSWORD=
-API_PORT= JWT_ISSUER= JWT_AUDIENCE=
-PWA_PORT= PWA_ORIGIN= VITE_API_URL= VITE_RESTAURANT_ID=
+# .env.production.example (prod — copied outside the checkout, chmod 600)
+RUSH_DOMAIN= ACME_EMAIL=                                   # required — every public address derives from RUSH_DOMAIN
+RUSH_VERSION= RUSH_IMAGE_PREFIX= RUSH_SECRETS_DIR=         # image tag, registry prefix, JWT key folder
+POSTGRES_DB= POSTGRES_USER= POSTGRES_PASSWORD= REDIS_PASSWORD=
+JWT_ISSUER= JWT_AUDIENCE=
 STRIPE_SECRET_KEY= STRIPE_PUBLISHABLE_KEY= STRIPE_WEBHOOK_SECRET=   # required — see note below
-VAPID_SUBJECT= VAPID_PUBLIC_KEY= VAPID_PRIVATE_KEY=   # optional — npx web-push generate-vapid-keys
-SMTP_HOST= SMTP_PORT= SMTP_FROM_NAME= SMTP_FROM_ADDRESS= SMTP_USE_SSL= SMTP_ADMIN_EMAIL=  # optional
+SEED_DEMO_TENANT= SEED_DEMO_STAFF_PASSWORD=                # optional demo restaurant
+VAPID_SUBJECT= VAPID_PUBLIC_KEY= VAPID_PRIVATE_KEY=        # optional — npx web-push generate-vapid-keys
+SMTP_HOST= SMTP_PORT= SMTP_USE_SSL= SMTP_USERNAME= SMTP_PASSWORD= SMTP_FROM_NAME= SMTP_FROM_ADDRESS= SMTP_ADMIN_EMAIL=  # optional
 APPINSIGHTS_CONNECTION_STRING=   # optional
 ```
 
@@ -321,12 +323,7 @@ CI (`.github/workflows/ci.yml`) enforces a hard **≥70% line-coverage** gate on
 
 Two deployment paths exist in the repo; neither is currently live.
 
-**Self-hosted (single VM).** `docker-compose.prod.yml` (root) builds and runs PostgreSQL, Redis, the API, and an nginx-served PWA build as four containers on one Docker host:
-
-```bash
-cp .env.production.example .env.production   # fill in real values
-docker compose -f docker-compose.prod.yml --env-file .env.production up -d --build
-```
+**Self-hosted (single VM).** `docker-compose.prod.yml` (root) runs Caddy, the API, the nginx-served PWA, PostgreSQL and Redis on one Docker host. Caddy is the only container that publishes ports and gets the Let's Encrypt certificates for `app.<domain>` and `api.<domain>`; everything else stays on internal networks, with memory and CPU limits. The PWA image reads the domain when it starts, so one image serves any domain. [`docs/deployment.md`](docs/deployment.md) walks through a deployment from scratch, and [`docs/runbooks/disaster-recovery.md`](docs/runbooks/disaster-recovery.md) covers backups and restores.
 
 **Cloud (Azure, via IaC + CI/CD).** `infrastructure/terraform/` provisions Azure App Service, managed PostgreSQL, Redis, Key Vault, Service Bus, Static Web Apps, Storage and Monitor across `dev`/`staging`/`prod` environments. Two GitHub Actions workflows drive deploys on top of that: `cd-staging.yml` deploys to staging (build → push image → deploy API + PWA → run migrations → Playwright smoke tests → k6 load test → auto-rollback on failure); it is triggered manually and, with no staging environment provisioned yet, has never run — and `cd-production.yml` is a manually-triggered, tag-gated blue/green App Service slot swap with the same rollback safety net. Neither workflow has a live target URL committed to the repo — staging/production endpoints are injected at deploy time via GitHub Actions `vars`/`secrets`, configured outside of source control.
 

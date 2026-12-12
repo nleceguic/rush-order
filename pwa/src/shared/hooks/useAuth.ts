@@ -1,6 +1,7 @@
 import { useAuthStore, type AuthUser } from '@shared/store/authStore'
 import { useCartStore } from '@shared/store/cartStore'
 import { apiClient } from '@shared/api/axios'
+import { apiOrigin } from '@shared/api/baseUrl'
 import { ENDPOINTS } from '@shared/api/endpoints'
 import { getDeviceFingerprint } from '@shared/utils/deviceFingerprint'
 
@@ -41,9 +42,7 @@ export function useAuth() {
   }
 
   const loginWithGoogle = (): void => {
-    const apiBase = String(import.meta.env.VITE_API_URL ?? 'http://localhost:5143/api')
-    const base    = apiBase.replace(/\/api$/, '')
-    window.location.href = `${base}/auth/customer/google?return=${encodeURIComponent(window.location.href)}`
+    window.location.href = `${apiOrigin()}/auth/customer/google?return=${encodeURIComponent(window.location.href)}`
   }
 
   const continueAsGuest = (): void => {

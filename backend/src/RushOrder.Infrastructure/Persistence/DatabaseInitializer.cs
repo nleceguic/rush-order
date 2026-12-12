@@ -1,7 +1,9 @@
 using Microsoft.EntityFrameworkCore;
+using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Hosting;
 using Microsoft.Extensions.Logging;
+using RushOrder.Application.Common.Interfaces;
 using RushOrder.Application.Terminals;
 using RushOrder.Infrastructure.Persistence.Seeders;
 
@@ -11,15 +13,25 @@ public sealed class DatabaseInitializer : IHostedService
 {
     private readonly IServiceScopeFactory _scopeFactory;
     private readonly IHostEnvironment _environment;
+    private readonly IConfiguration _configuration;
+    private readonly IQrCodeSettings _qrCodeSettings;
     private readonly ILogger<DatabaseInitializer> _logger;
+
+    // The demo staff share one password and the restaurant is meant to be shown to strangers, so a
+    // guessable one would hand anyone the owner's screens.
+    private const int MinDemoPasswordLength = 12;
 
     public DatabaseInitializer(
         IServiceScopeFactory scopeFactory,
         IHostEnvironment environment,
+        IConfiguration configuration,
+        IQrCodeSettings qrCodeSettings,
         ILogger<DatabaseInitializer> logger)
     {
         _scopeFactory = scopeFactory;
         _environment = environment;
+        _configuration = configuration;
+        _qrCodeSettings = qrCodeSettings;
         _logger = logger;
     }
 
@@ -49,7 +61,7 @@ public sealed class DatabaseInitializer : IHostedService
             }
 
             // Seed based on environment
-            var seeder = new DatabaseSeeder();
+            var seeder = new DatabaseSeeder(_qrCodeSettings.BaseUrl);
 
             if (_environment.IsDevelopment())
             {
@@ -68,6 +80,17 @@ public sealed class DatabaseInitializer : IHostedService
                 _logger.LogInformation("Seeding production baseline data");
                 await seeder.SeedProductionDataAsync(ctx, cancellationToken);
                 _logger.LogInformation("Production seed complete");
+
+                if (_configuration.GetValue<bool>("Seed:DemoTenant"))
+                {
+                    var password = _configuration["Seed:DemoStaffPassword"];
+                    if (string.IsNullOrWhiteSpace(password) || password.Length < MinDemoPasswordLength)
+                        throw new InvalidOperationException(
+                            $"Seed:DemoTenant is on, so Seed:DemoStaffPassword needs at least {MinDemoPasswordLength} characters.");
+
+                    await seeder.SeedDemoTenantAsync(ctx, password, cancellationToken);
+                    _logger.LogInformation("Demo tenant seed complete");
+                }
             }
         }
         catch (Exception ex)

@@ -54,13 +54,16 @@ public sealed class Table : TenantEntity
         QrUrl = $"{baseUrl.TrimEnd('/')}/{QrCode}";
     }
 
+    /// <summary>Used when no deployment address is given, as in unit tests.</summary>
+    public const string DefaultQrBaseUrl = "https://menu.rushorder.app/t";
+
     public static Table Create(
         Guid tenantId,
         Guid restaurantId,
         string name,
         int capacity,
         string? zone = null,
-        string baseUrl = "https://menu.rushorder.app/t")
+        string baseUrl = DefaultQrBaseUrl)
         => new(tenantId, restaurantId, name, capacity, zone, baseUrl);
 
     public void SetPosition(double x, double y)

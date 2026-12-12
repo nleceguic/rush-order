@@ -22,8 +22,22 @@ public sealed class DatabaseSeeder
     public const string DemoTerminalName = "Sala 1";
     public const string DemoStaffPin = "1234";
 
+    /// <summary>QR code of Mesa 1, fixed so the web app's demo shortcut keeps pointing at it.</summary>
+    public const string DemoTableQrCode = "DEMOTABLE001";
+
+    /// <summary>Password of the demo staff in development. Production sets its own.</summary>
+    public const string DevelopmentStaffPassword = "Demo1234!";
+
     private static readonly string[] DemoStaffEmails =
         ["owner@demo.com", "manager@demo.com", "waiter@demo.com", "kitchen@demo.com"];
+
+    private readonly string _qrBaseUrl;
+
+    /// <param name="qrBaseUrl">
+    /// Where the guests' web app opens a table's menu. The seeded tables print it in their QR codes,
+    /// so it has to be the deployment's own address.
+    /// </param>
+    public DatabaseSeeder(string qrBaseUrl = Table.DefaultQrBaseUrl) => _qrBaseUrl = qrBaseUrl;
 
     public async Task SeedPlansAsync(AppDbContext ctx, CancellationToken ct = default)
     {
@@ -49,15 +63,29 @@ public sealed class DatabaseSeeder
 
     public async Task SeedDevelopmentDataAsync(AppDbContext ctx, CancellationToken ct = default)
     {
+        await SeedDemoTenantAsync(ctx, DevelopmentStaffPassword, ct);
+        await EnsureDevelopmentAdminAsync(ctx, ct);
+        await EnsureDemoTerminalAsync(ctx, ct);
+    }
+
+    /// <summary>
+    /// The demo restaurant: tables, staff, menu and a service in progress. Safe to run on every
+    /// start; it only creates what is missing.
+    /// </summary>
+    public async Task SeedDemoTenantAsync(AppDbContext ctx, string staffPassword, CancellationToken ct = default)
+    {
+        ArgumentException.ThrowIfNullOrWhiteSpace(staffPassword);
         await SeedPlansAsync(ctx, ct);
 
-        // Idempotent guard — Tenant has no query filter (BaseEntity)
-        if (await ctx.Tenants.AnyAsync(t => t.Slug == "rincon-chef", ct))
-        {
-            await EnsureDemoTerminalAsync(ctx, ct);
-            return;
-        }
+        // Tenant has no query filter (BaseEntity)
+        if (!await ctx.Tenants.AnyAsync(t => t.Slug == "rincon-chef", ct))
+            await CreateDemoTenantAsync(ctx, staffPassword, ct);
 
+        await EnsureDemoPinsAsync(ctx, ct);
+    }
+
+    private async Task CreateDemoTenantAsync(AppDbContext ctx, string staffPassword, CancellationToken ct)
+    {
         var demoPlan = await ctx.Plans.FirstAsync(p => p.Name == "Pro", ct);
 
         // ── 1. Tenant ────────────────────────────────────────────────────────
@@ -132,13 +160,13 @@ public sealed class DatabaseSeeder
 
         foreach (var t in layout)
         {
-            var table = Table.Create(tenantId, restaurantId, t.Name, t.Capacity, t.Zone);
+            var table = Table.Create(tenantId, restaurantId, t.Name, t.Capacity, t.Zone, _qrBaseUrl);
             table.SetLayout(t.X, t.Y, t.W, t.H, t.Shape);
 
             // Mesa 1 keeps a stable QR code so the PWA's demo/no-scan fallback
             // route (VITE_RESTAURANT_ID) doesn't go stale across reseeds.
             if (t.Name == "Mesa 1")
-                table.SetQrCode("DEMOTABLE001", "https://menu.rushorder.app/t/DEMOTABLE001");
+                table.SetQrCode(DemoTableQrCode, $"{_qrBaseUrl.TrimEnd('/')}/{DemoTableQrCode}");
 
             tables.Add(table);
         }
@@ -147,38 +175,15 @@ public sealed class DatabaseSeeder
         await ctx.SaveChangesAsync(ct);
 
         // ── 4. Users ─────────────────────────────────────────────────────────
-        string Hash(string pwd) => BCrypt.Net.BCrypt.HashPassword(pwd, workFactor: 12);
+        string Hash() => BCrypt.Net.BCrypt.HashPassword(staffPassword, workFactor: 12);
 
         User[] users =
         [
-            User.Create(tenantId, "owner@demo.com",   Hash("Demo1234!"), "Carlos",  "García",   UserRole.Owner),
-            User.Create(tenantId, "manager@demo.com", Hash("Demo1234!"), "Sofía",   "Martínez", UserRole.Manager),
-            User.Create(tenantId, "waiter@demo.com",  Hash("Demo1234!"), "Miguel",  "López",    UserRole.Waiter),
-            User.Create(tenantId, "kitchen@demo.com", Hash("Demo1234!"), "Lucía",   "Sánchez",  UserRole.Kitchen),
+            User.Create(tenantId, "owner@demo.com",   Hash(), "Carlos",  "García",   UserRole.Owner),
+            User.Create(tenantId, "manager@demo.com", Hash(), "Sofía",   "Martínez", UserRole.Manager),
+            User.Create(tenantId, "waiter@demo.com",  Hash(), "Miguel",  "López",    UserRole.Waiter),
+            User.Create(tenantId, "kitchen@demo.com", Hash(), "Lucía",   "Sánchez",  UserRole.Kitchen),
         ];
-
-        // ── 4b. System Admin (for integration tests / admin panel) ────────────
-        var systemTenant = await ctx.Tenants.FirstOrDefaultAsync(t => t.Slug == "rushorder-system", ct);
-        if (systemTenant is null)
-        {
-            var enterprisePlan = await ctx.Plans.FirstAsync(p => p.Name == "Enterprise", ct);
-            systemTenant = Tenant.Create("Rush Order System", "rushorder-system", enterprisePlan.Id);
-            await ctx.Tenants.AddAsync(systemTenant, ct);
-            await ctx.SaveChangesAsync(ct);
-        }
-
-        if (!await ctx.Users.IgnoreQueryFilters()
-                .AnyAsync(u => u.Email.Value == "admin@rushorder.app", ct))
-        {
-            var adminUser = User.Create(
-                systemTenant.Id,
-                "admin@rushorder.app",
-                Hash("Admin1234!"),
-                "System", "Admin",
-                UserRole.Admin);
-            await ctx.Users.AddAsync(adminUser, ct);
-            await ctx.SaveChangesAsync(ct);
-        }
 
         foreach (var u in users)
             u.AddRestaurant(restaurantId);
@@ -260,8 +265,31 @@ public sealed class DatabaseSeeder
 
         await ctx.SaveChangesAsync(ct);
         await SpreadSampleOrdersAsync(ctx, sampleOrders, ct);
+    }
 
-        await EnsureDemoTerminalAsync(ctx, ct);
+    // A platform admin with a known password: integration tests and the admin panel sign in with it.
+    // Development only; production creates its admin with a random password.
+    private static async Task EnsureDevelopmentAdminAsync(AppDbContext ctx, CancellationToken ct)
+    {
+        var systemTenant = await ctx.Tenants.FirstOrDefaultAsync(t => t.Slug == "rushorder-system", ct);
+        if (systemTenant is null)
+        {
+            var enterprisePlan = await ctx.Plans.FirstAsync(p => p.Name == "Enterprise", ct);
+            systemTenant = Tenant.Create("Rush Order System", "rushorder-system", enterprisePlan.Id);
+            await ctx.Tenants.AddAsync(systemTenant, ct);
+            await ctx.SaveChangesAsync(ct);
+        }
+
+        if (await ctx.Users.IgnoreQueryFilters().AnyAsync(u => u.Email.Value == "admin@rushorder.app", ct))
+            return;
+
+        await ctx.Users.AddAsync(User.Create(
+            systemTenant.Id,
+            "admin@rushorder.app",
+            BCrypt.Net.BCrypt.HashPassword("Admin1234!", workFactor: 12),
+            "System", "Admin",
+            UserRole.Admin), ct);
+        await ctx.SaveChangesAsync(ct);
     }
 
     // The sample orders are saved in one go, so they would all look placed and cooked in the same
@@ -297,28 +325,38 @@ public sealed class DatabaseSeeder
         }
     }
 
-    // Kept apart from the one-off demo tenant seeding so databases seeded before terminals existed
-    // get the demo terminal and PINs on their next start too.
-    private static async Task EnsureDemoTerminalAsync(AppDbContext ctx, CancellationToken ct)
+    // Kept apart from the one-off demo tenant seeding so databases seeded before PINs existed get
+    // them on their next start too. A PIN only signs in on a terminal the owner has paired.
+    private static async Task EnsureDemoPinsAsync(AppDbContext ctx, CancellationToken ct)
     {
         var tenant = await ctx.Tenants.FirstAsync(t => t.Slug == "rincon-chef", ct);
-        var demoUsers = await ctx.Users.IgnoreQueryFilters()
+        var withoutPin = await ctx.Users.IgnoreQueryFilters()
             .Where(u => u.TenantId == tenant.Id && DemoStaffEmails.Contains(u.Email.Value))
             .ToListAsync(ct);
+        withoutPin.RemoveAll(u => u.HasPin);
+        if (withoutPin.Count == 0) return;
 
         var pinHash = BCrypt.Net.BCrypt.HashPassword(DemoStaffPin, workFactor: 12);
-        foreach (var user in demoUsers.Where(u => !u.HasPin))
+        foreach (var user in withoutPin)
             user.SetPinHash(pinHash);
 
-        var tokenHash = Terminal.HashToken(DemoTerminalToken);
-        if (!await ctx.Terminals.IgnoreQueryFilters().AnyAsync(t => t.TokenHash == tokenHash, ct))
-        {
-            var restaurant = await ctx.Restaurants.IgnoreQueryFilters().FirstAsync(r => r.TenantId == tenant.Id, ct);
-            var owner = demoUsers.First(u => u.Role == UserRole.Owner);
-            await ctx.Terminals.AddAsync(
-                Terminal.Pair(tenant.Id, restaurant.Id, DemoTerminalName, tokenHash, owner.Id), ct);
-        }
+        await ctx.SaveChangesAsync(ct);
+    }
 
+    // The terminal token is written in this file, so anyone who reads the repository could pair as
+    // this terminal: development only.
+    private static async Task EnsureDemoTerminalAsync(AppDbContext ctx, CancellationToken ct)
+    {
+        var tokenHash = Terminal.HashToken(DemoTerminalToken);
+        if (await ctx.Terminals.IgnoreQueryFilters().AnyAsync(t => t.TokenHash == tokenHash, ct))
+            return;
+
+        var tenant = await ctx.Tenants.FirstAsync(t => t.Slug == "rincon-chef", ct);
+        var restaurant = await ctx.Restaurants.IgnoreQueryFilters().FirstAsync(r => r.TenantId == tenant.Id, ct);
+        var owner = await ctx.Users.IgnoreQueryFilters()
+            .FirstAsync(u => u.TenantId == tenant.Id && u.Role == UserRole.Owner, ct);
+        await ctx.Terminals.AddAsync(
+            Terminal.Pair(tenant.Id, restaurant.Id, DemoTerminalName, tokenHash, owner.Id), ct);
         await ctx.SaveChangesAsync(ct);
     }
 
