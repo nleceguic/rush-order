@@ -3,6 +3,7 @@ using System.Security.Claims;
 using System.Text.Json;
 using System.Threading.RateLimiting;
 using FluentValidation;
+using Microsoft.AspNetCore.DataProtection;
 using Microsoft.AspNetCore.Diagnostics.HealthChecks;
 using Microsoft.AspNetCore.RateLimiting;
 using Microsoft.AspNetCore.ResponseCompression;
@@ -209,6 +210,15 @@ try
 
     // ── 7. INFRASTRUCTURE (EF Core, repositories, tenant service) ───────────
     builder.Services.AddInfrastructure(builder.Configuration);
+
+    // ── 7a. DATA PROTECTION ───────────────────────────────────────────────────
+    // In a container the default key folder lives in the container's own layer and is lost when it
+    // is recreated, and with it anything the framework protected. Deployments mount a volume and
+    // name it in DataProtection:KeysPath; without it, the framework default applies.
+    var dataProtection = builder.Services.AddDataProtection().SetApplicationName("RushOrder.API");
+    var dataProtectionKeysPath = builder.Configuration["DataProtection:KeysPath"];
+    if (!string.IsNullOrWhiteSpace(dataProtectionKeysPath))
+        dataProtection.PersistKeysToFileSystem(new DirectoryInfo(dataProtectionKeysPath));
 
     // ── 7b. OBSERVABILITY (OTel + Azure Monitor + Business Metrics) ──────────
     builder.Services.AddObservability(builder.Configuration, builder.Environment);

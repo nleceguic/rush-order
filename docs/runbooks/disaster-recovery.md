@@ -34,6 +34,8 @@ No se copian en `<backups>`:
 - `<dir>/.env.production` y `<dir>/secrets/`: contienen secretos. Guárdalos aparte (gestor de
   contraseñas o copia cifrada). Sin las claves JWT basta con generar otras: solo cierra sesiones.
 - Los certificados de Caddy: se vuelven a pedir solos.
+- Las claves de Data Protection de la API (volumen `rush-prod_api_dataprotection`): sobreviven a
+  recrear el contenedor; si se pierden, la API crea otras al arrancar.
 - Redis: caché, tokens revocados y bloqueos de PIN que caducan solos.
 
 Las copias están en el mismo disco que producción. Protegen de errores, borrados y corrupción, no

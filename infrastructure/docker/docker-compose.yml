@@ -70,6 +70,7 @@ services:
       Jwt__Issuer: "${JWT_ISSUER:-rush-order-api}"
       Jwt__Audience: "${JWT_AUDIENCE:-rush-order-clients}"
       Cors__AllowedOrigins__0: "http://localhost:5173"
+      DataProtection__KeysPath: /app/dataprotection
     volumes:
       - ../../backend/src:/app/src
       - /app/src/RushOrder.API/obj
@@ -80,6 +81,7 @@ services:
       - /app/src/RushOrder.Domain/bin
       - /app/src/RushOrder.Infrastructure/obj
       - /app/src/RushOrder.Infrastructure/bin
+      - api_dataprotection:/app/dataprotection
     depends_on:
       postgres:
         condition: service_healthy
@@ -89,4 +91,5 @@ services:
 
 volumes:
   postgres_data:
+  api_dataprotection:
   pgadmin_data:

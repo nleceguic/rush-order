@@ -104,6 +104,7 @@ services:
       # Caddy is the only way in, so the forwarded client address and scheme can be trusted. The
       # rate limits count per client address and HSTS needs the original scheme.
       ASPNETCORE_FORWARDEDHEADERS_ENABLED: "true"
+      DataProtection__KeysPath: /app/dataprotection
       Database__ConnectionString: "Host=postgres;Port=5432;Database=${POSTGRES_DB:?set POSTGRES_DB};Username=${POSTGRES_USER:?set POSTGRES_USER};Password=${POSTGRES_PASSWORD:?set POSTGRES_PASSWORD}"
       Redis__ConnectionString: "redis:6379,password=${REDIS_PASSWORD:?set REDIS_PASSWORD}"
       Jwt__Issuer: "${JWT_ISSUER:-rush-order-api}"
@@ -133,6 +134,9 @@ services:
       - api_logs:/app/logs
       # Dish photos the staff upload: they only exist here, so the backups copy this volume.
       - api_media:/app/media
+      # Keys of ASP.NET Core Data Protection: kept so a recreated container can still read what an
+      # earlier one protected.
+      - api_dataprotection:/app/dataprotection
     depends_on:
       api-keys:
         condition: service_completed_successfully
@@ -229,3 +233,4 @@ volumes:
   api_keys:
   api_logs:
   api_media:
+  api_dataprotection:
