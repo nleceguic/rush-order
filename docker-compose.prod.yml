@@ -1,109 +1,236 @@
-# Despliegue de producción para Ubuntu Server.
-# No confundir con infrastructure/docker/docker-compose.yml, que es el
-# entorno de desarrollo local (hot-reload, pgAdmin, MailHog).
+# Production stack for a single Docker host. Not to be confused with
+# infrastructure/docker/docker-compose.yml, the local development environment.
 #
-# Uso:
-#   cp .env.production.example .env.production   # y completar los valores
-#   docker compose -f docker-compose.prod.yml --env-file .env.production up -d --build
+# Only Caddy publishes ports (80 and 443). Docker-published ports skip host firewalls such as ufw,
+# so nothing else here has a `ports:` entry: the API and the web app are reached through Caddy,
+# and PostgreSQL and Redis sit on a network with no way out.
+#
+# Every public address derives from RUSH_DOMAIN. See docs/deployment.md.
+#
+#   docker compose -f docker-compose.prod.yml --env-file <env file> build
+#   docker compose -f docker-compose.prod.yml --env-file <env file> up -d
+
+name: rush-prod
+
+x-logging: &logging
+  driver: json-file
+  options:
+    max-size: "10m"
+    max-file: "3"
+
+x-api-image: &api-image "${RUSH_IMAGE_PREFIX:-rush-order}-api:${RUSH_VERSION:?set RUSH_VERSION}"
+
 services:
-  postgres:
-    image: postgres:16-alpine
+  caddy:
+    image: caddy:2.11-alpine
     environment:
-      POSTGRES_DB: ${POSTGRES_DB}
-      POSTGRES_USER: ${POSTGRES_USER}
-      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD}
-    volumes:
-      - postgres_data:/var/lib/postgresql/data
-    healthcheck:
-      test: ["CMD-SHELL", "pg_isready -U ${POSTGRES_USER} -d ${POSTGRES_DB}"]
-      interval: 10s
-      timeout: 5s
-      retries: 5
-      start_period: 10s
-    restart: unless-stopped
-    networks: [rushorder]
-
-  redis:
-    image: redis:7-alpine
-    command: redis-server --appendonly yes
-    volumes:
-      - redis_data:/data
-    healthcheck:
-      test: ["CMD", "redis-cli", "ping"]
-      interval: 10s
-      timeout: 5s
-      retries: 5
-    restart: unless-stopped
-    networks: [rushorder]
-
-  api:
-    build:
-      context: .
-      dockerfile: backend/Dockerfile
-      target: final
-    image: rushorder-api:latest
-    environment:
-      ASPNETCORE_ENVIRONMENT: Production
-      Database__ConnectionString: "Host=postgres;Port=5432;Database=${POSTGRES_DB};Username=${POSTGRES_USER};Password=${POSTGRES_PASSWORD}"
-      Redis__ConnectionString: "redis:6379"
-      Jwt__Issuer: "${JWT_ISSUER}"
-      Jwt__Audience: "${JWT_AUDIENCE}"
-      Cors__AllowedOrigins__0: "${PWA_ORIGIN}"
-      Stripe__SecretKey: "${STRIPE_SECRET_KEY}"
-      Stripe__PublishableKey: "${STRIPE_PUBLISHABLE_KEY}"
-      Stripe__WebhookSecret: "${STRIPE_WEBHOOK_SECRET}"
-      WebPush__Subject: "${VAPID_SUBJECT:-}"
-      WebPush__PublicKey: "${VAPID_PUBLIC_KEY:-}"
-      WebPush__PrivateKey: "${VAPID_PRIVATE_KEY:-}"
-      Smtp__Host: "${SMTP_HOST:-localhost}"
-      Smtp__Port: "${SMTP_PORT:-587}"
-      Smtp__FromName: "${SMTP_FROM_NAME:-Rush Order}"
-      Smtp__FromAddress: "${SMTP_FROM_ADDRESS:-noreply@rushorder.local}"
-      Smtp__UseSsl: "${SMTP_USE_SSL:-true}"
-      Smtp__AdminEmail: "${SMTP_ADMIN_EMAIL:-admin@rushorder.local}"
-      Frontend__BaseUrl: "${PWA_ORIGIN}"
-      QrCode__BaseUrl: "${PWA_ORIGIN}/menu"
-      ApplicationInsights__ConnectionString: "${APPINSIGHTS_CONNECTION_STRING:-}"
-    volumes:
-      # Claves RSA del JWT: se autogeneran en el primer arranque si no existen.
-      # Deben persistir o los refresh tokens se invalidan en cada restart.
-      - api_keys:/app/keys
-      - api_logs:/app/logs
-      # Fotos de los platos que sube el personal: solo existen aquí.
-      - api_media:/app/media
+      RUSH_DOMAIN: ${RUSH_DOMAIN:?set RUSH_DOMAIN}
+      ACME_EMAIL: ${ACME_EMAIL:?set ACME_EMAIL}
     ports:
-      - "${API_PORT:-5143}:8080"
+      - "80:80"
+      - "443:443"
+      - "443:443/udp"
+    volumes:
+      - ./infrastructure/caddy/Caddyfile:/etc/caddy/Caddyfile:ro
+      - caddy_data:/data
+      - caddy_config:/config
     depends_on:
-      postgres:
+      api:
         condition: service_healthy
-      redis:
+      pwa:
         condition: service_healthy
+    healthcheck:
+      test: ["CMD", "wget", "-qO-", "http://127.0.0.1:2019/config/"]
+      interval: 30s
+      timeout: 5s
+      retries: 3
+    deploy:
+      resources:
+        limits: { cpus: "0.5", memory: 128M }
+    logging: *logging
     restart: unless-stopped
-    networks: [rushorder]
+    networks: [edge]
 
   pwa:
     build:
       context: ./pwa
       dockerfile: Dockerfile
       args:
-        VITE_API_URL: "${VITE_API_URL}"
-        VITE_RESTAURANT_ID: "${VITE_RESTAURANT_ID}"
-        VITE_STRIPE_PUBLISHABLE_KEY: "${STRIPE_PUBLISHABLE_KEY}"
-    image: rushorder-pwa:latest
-    ports:
-      - "${PWA_PORT:-3000}:80"
-    depends_on:
-      - api
+        VERSION: ${RUSH_VERSION:?set RUSH_VERSION}
+    image: "${RUSH_IMAGE_PREFIX:-rush-order}-web:${RUSH_VERSION:?set RUSH_VERSION}"
+    environment:
+      RUSH_DOMAIN: ${RUSH_DOMAIN:?set RUSH_DOMAIN}
+    healthcheck:
+      test: ["CMD", "wget", "-qO-", "http://127.0.0.1/healthz"]
+      interval: 30s
+      timeout: 5s
+      retries: 3
+      start_period: 10s
+    deploy:
+      resources:
+        limits: { cpus: "0.5", memory: 128M }
+    logging: *logging
     restart: unless-stopped
-    networks: [rushorder]
+    networks: [edge]
+
+  # Copies the JWT key pair from the secrets folder on the host into the API's volume, owned by the
+  # API's user. The files on the host stay readable by their owner only, which the API's user is
+  # not. The API refuses to start if this fails, rather than making up keys of its own.
+  api-keys:
+    image: *api-image
+    user: "0:0"
+    entrypoint: ["/bin/sh", "-c"]
+    command:
+      - >-
+        install -o app -g app -m 600 /secrets/jwt-private.pem /app/keys/private.pem &&
+        install -o app -g app -m 644 /secrets/jwt-public.pem /app/keys/public.pem
+    volumes:
+      - ${RUSH_SECRETS_DIR:?set RUSH_SECRETS_DIR}:/secrets:ro
+      - api_keys:/app/keys
+    network_mode: none
+    restart: "no"
+    logging: *logging
+
+  api:
+    build:
+      context: .
+      dockerfile: backend/Dockerfile
+      target: final
+      args:
+        VERSION: ${RUSH_VERSION:?set RUSH_VERSION}
+    image: *api-image
+    environment:
+      ASPNETCORE_ENVIRONMENT: Production
+      # Caddy is the only way in, so the forwarded client address and scheme can be trusted. The
+      # rate limits count per client address and HSTS needs the original scheme.
+      ASPNETCORE_FORWARDEDHEADERS_ENABLED: "true"
+      DataProtection__KeysPath: /app/dataprotection
+      Database__ConnectionString: "Host=postgres;Port=5432;Database=${POSTGRES_DB:?set POSTGRES_DB};Username=${POSTGRES_USER:?set POSTGRES_USER};Password=${POSTGRES_PASSWORD:?set POSTGRES_PASSWORD}"
+      Redis__ConnectionString: "redis:6379,password=${REDIS_PASSWORD:?set REDIS_PASSWORD}"
+      Jwt__Issuer: "${JWT_ISSUER:-rush-order-api}"
+      Jwt__Audience: "${JWT_AUDIENCE:-rush-order-clients}"
+      Cors__AllowedOrigins__0: "https://app.${RUSH_DOMAIN:?set RUSH_DOMAIN}"
+      Frontend__BaseUrl: "https://app.${RUSH_DOMAIN:?set RUSH_DOMAIN}"
+      QrCode__BaseUrl: "https://app.${RUSH_DOMAIN:?set RUSH_DOMAIN}/menu"
+      Stripe__SecretKey: "${STRIPE_SECRET_KEY:?set STRIPE_SECRET_KEY}"
+      Stripe__PublishableKey: "${STRIPE_PUBLISHABLE_KEY:?set STRIPE_PUBLISHABLE_KEY}"
+      Stripe__WebhookSecret: "${STRIPE_WEBHOOK_SECRET:?set STRIPE_WEBHOOK_SECRET}"
+      Seed__DemoTenant: "${SEED_DEMO_TENANT:-false}"
+      Seed__DemoStaffPassword: "${SEED_DEMO_STAFF_PASSWORD:-}"
+      WebPush__Subject: "${VAPID_SUBJECT:-}"
+      WebPush__PublicKey: "${VAPID_PUBLIC_KEY:-}"
+      WebPush__PrivateKey: "${VAPID_PRIVATE_KEY:-}"
+      Smtp__Host: "${SMTP_HOST:-localhost}"
+      Smtp__Port: "${SMTP_PORT:-465}"
+      Smtp__Username: "${SMTP_USERNAME:-}"
+      Smtp__Password: "${SMTP_PASSWORD:-}"
+      Smtp__FromName: "${SMTP_FROM_NAME:-Rush Order}"
+      Smtp__FromAddress: "${SMTP_FROM_ADDRESS:-noreply@${RUSH_DOMAIN}}"
+      Smtp__UseSsl: "${SMTP_USE_SSL:-true}"
+      Smtp__AdminEmail: "${SMTP_ADMIN_EMAIL:-admin@${RUSH_DOMAIN}}"
+      ApplicationInsights__ConnectionString: "${APPINSIGHTS_CONNECTION_STRING:-}"
+    volumes:
+      - api_keys:/app/keys
+      - api_logs:/app/logs
+      # Dish photos the staff upload: they only exist here, so the backups copy this volume.
+      - api_media:/app/media
+      # Keys of ASP.NET Core Data Protection: kept so a recreated container can still read what an
+      # earlier one protected.
+      - api_dataprotection:/app/dataprotection
+    depends_on:
+      api-keys:
+        condition: service_completed_successfully
+      postgres:
+        condition: service_healthy
+      redis:
+        condition: service_healthy
+    healthcheck:
+      test: ["CMD", "curl", "-fsS", "http://127.0.0.1:8080/health"]
+      interval: 30s
+      timeout: 10s
+      retries: 3
+      # The first start applies the migrations and seeds the database before it listens.
+      start_period: 90s
+    deploy:
+      resources:
+        limits: { cpus: "1.5", memory: 1G }
+    logging: *logging
+    restart: unless-stopped
+    networks: [edge, backend]
+
+  postgres:
+    image: postgres:16-alpine
+    environment:
+      POSTGRES_DB: ${POSTGRES_DB:?set POSTGRES_DB}
+      POSTGRES_USER: ${POSTGRES_USER:?set POSTGRES_USER}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?set POSTGRES_PASSWORD}
+    # Sized for the 1 GiB limit below: a quarter for shared buffers, the rest left to the
+    # page cache and to the connections' work memory.
+    command:
+      - postgres
+      - -c
+      - shared_buffers=256MB
+      - -c
+      - effective_cache_size=640MB
+      - -c
+      - work_mem=4MB
+      - -c
+      - maintenance_work_mem=64MB
+      - -c
+      - max_connections=100
+    volumes:
+      - postgres_data:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U \"$${POSTGRES_USER}\" -d \"$${POSTGRES_DB}\""]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+      start_period: 20s
+    shm_size: 128m
+    deploy:
+      resources:
+        limits: { cpus: "1.0", memory: 1G }
+    logging: *logging
+    restart: unless-stopped
+    networks: [backend]
+
+  redis:
+    image: redis:7-alpine
+    # noeviction: Redis also holds revoked tokens and PIN lockouts, and silently evicting those
+    # would undo them. The data set is a few megabytes; a full Redis shows up as errors instead.
+    command:
+      - sh
+      - -c
+      - exec redis-server --appendonly yes --maxmemory 200mb --maxmemory-policy noeviction --requirepass "$$REDIS_PASSWORD"
+    environment:
+      REDIS_PASSWORD: ${REDIS_PASSWORD:?set REDIS_PASSWORD}
+    volumes:
+      - redis_data:/data
+    healthcheck:
+      test: ["CMD-SHELL", "REDISCLI_AUTH=\"$$REDIS_PASSWORD\" redis-cli ping | grep -q PONG"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+    deploy:
+      resources:
+        limits: { cpus: "0.5", memory: 256M }
+    logging: *logging
+    restart: unless-stopped
+    networks: [backend]
 
 networks:
-  rushorder:
-    driver: bridge
+  # Caddy, the web app and the API. Not internal: the API calls Stripe and the mail server.
+  edge: {}
+  # PostgreSQL and Redis: reachable only from the API, with no route out.
+  backend:
+    internal: true
 
 volumes:
+  caddy_data:
+  caddy_config:
   postgres_data:
   redis_data:
   api_keys:
   api_logs:
   api_media:
+  api_dataprotection:
