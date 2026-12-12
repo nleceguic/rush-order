@@ -5,9 +5,8 @@
 #   api.${RUSH_DOMAIN}       REST calls, dish photos, SignalR (https for negotiate, wss for the socket)
 #   *.stripe.com, js.stripe  Stripe.js and the Payment Element frames; hooks.stripe.com for 3-D Secure
 #   link.com                 Stripe Link, which the Payment Element can offer
-#   plausible.io             the analytics script in index.html
 #   img-src https:           dish photos can be any address the restaurant saved
-add_header Content-Security-Policy "default-src 'self'; script-src 'self' https://js.stripe.com https://*.js.stripe.com https://plausible.io; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob: https:; font-src 'self' data:; connect-src 'self' https://api.${RUSH_DOMAIN} wss://api.${RUSH_DOMAIN} https://api.stripe.com https://link.com https://*.link.com https://plausible.io; frame-src https://js.stripe.com https://*.js.stripe.com https://hooks.stripe.com https://link.com https://*.link.com; worker-src 'self'; manifest-src 'self'; object-src 'none'; base-uri 'self'; form-action 'self'; frame-ancestors 'none'; upgrade-insecure-requests" always;
+add_header Content-Security-Policy "default-src 'self'; script-src 'self' https://js.stripe.com https://*.js.stripe.com; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob: https:; font-src 'self' data:; connect-src 'self' https://api.${RUSH_DOMAIN} wss://api.${RUSH_DOMAIN} https://api.stripe.com https://link.com https://*.link.com; frame-src https://js.stripe.com https://*.js.stripe.com https://hooks.stripe.com https://link.com https://*.link.com; worker-src 'self'; manifest-src 'self'; object-src 'none'; base-uri 'self'; form-action 'self'; frame-ancestors 'none'; upgrade-insecure-requests" always;
 add_header X-Content-Type-Options "nosniff" always;
 add_header Referrer-Policy "strict-origin-when-cross-origin" always;
 add_header Permissions-Policy "camera=(), microphone=(), geolocation=(), usb=(), payment=(self \"https://js.stripe.com\")" always;
