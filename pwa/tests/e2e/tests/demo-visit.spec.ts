@@ -10,8 +10,10 @@
  *
  * Every run uses the same table, so the browsers must run one after the other (--workers=1).
  * The demo takes five guest orders per table every fifteen minutes and a run sends two: two
- * browsers fit in one window, a second pass needs the next one. What a run leaves behind
- * (orders, payments, a free table) is what the nightly reset clears.
+ * browsers fit in one window, a second pass needs the next one. It also takes sixty requests a
+ * minute from a table, and two phones walking the whole visit in under a minute come close, so
+ * a run ends by letting that minute pass before the next browser sits down. What a run leaves
+ * behind (orders, payments, a free table) is what the nightly reset clears.
  */
 import { test, expect, type Browser, type Page } from '@playwright/test'
 import { DemoStaff } from '../helpers/DemoStaff'
@@ -24,6 +26,7 @@ const NOTE          = 'Sin cebolla, por favor'
 const SECOND_CARD   = '5555555555554444'
 const terminalToken = process.env.DEMO_TERMINAL_TOKEN ?? ''
 const apiBaseUrl    = process.env.API_BASE_URL ?? ''
+const TABLE_MINUTE_MS = 65_000
 
 test.skip(terminalToken === '' || apiBaseUrl === '', 'Runs only against the public demo: set DEMO_TERMINAL_TOKEN and API_BASE_URL')
 
@@ -63,7 +66,7 @@ async function secondPhone(browser: Browser, page: Page): Promise<Page> {
 }
 
 test('Mesa 4: two rounds, live tracking and a bill split between two cards', async ({ page, browser, request }) => {
-  test.setTimeout(240_000)
+  test.setTimeout(240_000 + TABLE_MINUTE_MS)
   const staff    = new DemoStaff(request, apiBaseUrl, terminalToken)
   const menu     = new MenuPage(page)
   const tracking = new TrackingPage(page)
@@ -165,5 +168,9 @@ test('Mesa 4: two rounds, live tracking and a bill split between two cards', asy
   await test.step('the staff clear the table for the next visitor', async () => {
     await staff.makeReady(await staff.table(TABLE))
     expect((await staff.table(TABLE)).status).toBe('Free')
+  })
+
+  await test.step("the table's minute of requests runs out", async () => {
+    await new Promise((resolve) => setTimeout(resolve, TABLE_MINUTE_MS))
   })
 })
