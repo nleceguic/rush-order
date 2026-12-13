@@ -197,7 +197,9 @@ cp .env.example .env
 bash infrastructure/docker/start-dev.sh
 ```
 
-Starts PostgreSQL 16, Redis 7, pgAdmin and MailHog.
+Starts PostgreSQL 16, Redis 7, pgAdmin and MailHog, and prints where each one listens.
+
+The ports are in `.env`, and a value such as `127.0.0.1:15432` also binds them to one address. The API's development settings expect PostgreSQL on 5432, Redis on 6379 and SMTP on 1025: if I move them, I start the API with `Database__ConnectionString`, `Redis__ConnectionString` and `Smtp__Port` pointing at the new ones. The containers have fixed names (`rushorder_*`), so a second copy of the stack on the same machine needs those renamed in a compose override.
 
 ### 2. Backend API
 
