@@ -35,14 +35,9 @@ cp .env.example .env
 bash infrastructure/docker/start-dev.sh
 ```
 
-Esto levanta **todos** los servicios definidos en `infrastructure/docker/docker-compose.yml`,
-incluido un contenedor `api` dockerizado. Para desarrollo normal es más cómodo correr el
-backend directamente con `dotnet run` (hot reload, debugging) en vez del contenedor — si
-haces eso, para el contenedor `api` para evitar que ambos compitan por el puerto 5143:
-
-```bash
-docker stop rushorder_api
-```
+Esto levanta PostgreSQL, Redis, pgAdmin y MailHog. El backend se arranca aparte con
+`dotnet run` (sección 2). El compose define también un servicio `api` en contenedor; no lo
+arranca el script porque escucharía en el mismo puerto 5143.
 
 Verifica que están arriba:
 
@@ -50,7 +45,7 @@ Verifica que están arriba:
 |---|---|
 | PostgreSQL | `localhost:5432` (`rushorder` / `rushorder_dev_pass`) |
 | Redis | `localhost:6379` |
-| pgAdmin | http://localhost:5050 (`admin@rushorder.local` / `admin`) |
+| pgAdmin | http://localhost:5050 (`admin@rushorder.dev` / `admin`) |
 | MailHog (UI de correos capturados) | http://localhost:8025 |
 
 Para reiniciar todo desde cero (borra volúmenes):

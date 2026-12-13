@@ -167,7 +167,8 @@ Desde *Actions → Deploy → Run workflow* se puede desplegar otra vez una etiq
 ### La puerta del servidor
 
 La clave del workflow solo puede ejecutar `infrastructure/deploy/deploy-gate.sh`: lo fuerza
-`authorized_keys`, sin reenvío de puertos, agente, X11 ni terminal. El script acepta exactamente
+`authorized_keys` con `restrict`: sin reenvío de ningún tipo, sin terminal y sin `~/.ssh/rc`, y
+lo mismo con cualquier opción que traiga una versión futura de OpenSSH. El script acepta exactamente
 `deploy vX.Y.Z` (con sufijo opcional, `-rc1`) o `rollback` y rechaza cualquier otra cosa antes de
 tocar nada. Al desplegar:
 
@@ -214,7 +215,7 @@ ssh-keygen -t ed25519 -N "" -C "rush-order deploy" -f ./rush-deploy
 En el servidor, como `<usuario>`, la clave pública con sus restricciones en una sola línea:
 
 ```bash
-printf 'command="<dir>/bin/deploy-gate.sh",no-port-forwarding,no-agent-forwarding,no-X11-forwarding,no-pty %s\n' \
+printf 'command="<dir>/bin/deploy-gate.sh",restrict %s\n' \
   "$(cat rush-deploy.pub)" >> ~/.ssh/authorized_keys
 chmod 600 ~/.ssh/authorized_keys
 ```
@@ -293,6 +294,12 @@ Con `DEMO_MODE=true` en `.env.production` el despliegue es la demo pública:
 - `https://app.<dominio>/demo` enseña los QR de las tres mesas e instrucciones para el móvil.
 - El personal y las mesas del tenant demo tienen límites más estrictos: 60 peticiones por minuto
   por persona o mesa (300 en el resto) y 5 pedidos por mesa cada 15 minutos (10 en el resto).
+- Nadie atiende la demo: si un visitante paga en una mesa, el pedido del siguiente la deja limpia
+  en lugar de rechazarse hasta el reinicio. Fuera de la demo, una mesa por limpiar sigue sin
+  aceptar pedidos.
+- Cualquiera con un instalador entra como propietario, así que en la demo no se revocan terminales
+  (el token del terminal demo se cambia desde la configuración, ver abajo) ni se suben fotos, que
+  sobrevivirían al reinicio y llenarían el disco.
 - El tenant demo no caduca (su prueba de 30 días pasa a cuenta activa) y su cocina no cierra: la
   webapp no deja pedir fuera del horario de cocina, y la demo se prueba a cualquier hora.
 
