@@ -12,4 +12,8 @@ public static class RateLimitPolicies
     // Staff list and PIN sign-in from terminals. Per-user lockouts stop guessing one PIN; this
     // stops one address from walking through every user.
     public const string TerminalAuth = "terminal-auth";
+
+    // Self-serve sign-up of a restaurant. Anonymous, it creates a tenant that stays, hashes a
+    // password and may send an email, so one address gets a handful an hour.
+    public const string Onboarding = "onboarding";
 }
