@@ -1,4 +1,5 @@
 using Microsoft.EntityFrameworkCore;
+using RushOrder.Application.Demo;
 using RushOrder.Domain.Entities;
 using RushOrder.Domain.Enums;
 using RushOrder.Domain.ValueObjects;
@@ -24,6 +25,11 @@ public sealed class DatabaseSeeder
 
     /// <summary>QR code of Mesa 1, fixed so the web app's demo shortcut keeps pointing at it.</summary>
     public const string DemoTableQrCode = "DEMOTABLE001";
+
+    /// <summary>Name of the terminal the public demo's desktop installers sign in as.</summary>
+    public const string PublicDemoTerminalName = "Terminal demo";
+
+    private const string DemoTenantSlug = "rincon-chef";
 
     /// <summary>Password of the demo staff in development. Production sets its own.</summary>
     public const string DevelopmentStaffPassword = "Demo1234!";
@@ -78,10 +84,111 @@ public sealed class DatabaseSeeder
         await SeedPlansAsync(ctx, ct);
 
         // Tenant has no query filter (BaseEntity)
-        if (!await ctx.Tenants.AnyAsync(t => t.Slug == "rincon-chef", ct))
+        if (!await ctx.Tenants.AnyAsync(t => t.Slug == DemoTenantSlug, ct))
             await CreateDemoTenantAsync(ctx, staffPassword, ct);
 
         await EnsureDemoPinsAsync(ctx, ct);
+    }
+
+    /// <summary>The demo restaurant's tenant, or null before it is seeded.</summary>
+    public static async Task<Guid?> FindDemoTenantIdAsync(AppDbContext ctx, CancellationToken ct = default) =>
+        await ctx.Tenants.Where(t => t.Slug == DemoTenantSlug).Select(t => (Guid?)t.Id).FirstOrDefaultAsync(ct);
+
+    /// <summary>
+    /// What a public demo needs on top of the seed. It runs for months, so its trial must never
+    /// expire, or the plan limits would start refusing every staff screen. And visitors come at any
+    /// hour, so its kitchen never closes: the web app refuses orders outside kitchen hours.
+    /// </summary>
+    public static async Task PreparePublicDemoAsync(AppDbContext ctx, CancellationToken ct = default)
+    {
+        var tenant = await ctx.Tenants.FirstAsync(t => t.Slug == DemoTenantSlug, ct);
+        if (tenant.Status != TenantStatus.Active) tenant.Activate();
+
+        var restaurant = await ctx.Restaurants.IgnoreQueryFilters().FirstAsync(r => r.TenantId == tenant.Id, ct);
+        if (restaurant.Settings.KitchenOpeningTime != AlwaysOpen || restaurant.Settings.KitchenClosingTime != AlwaysOpen)
+            restaurant.UpdateSettings(restaurant.Settings with { KitchenOpeningTime = AlwaysOpen, KitchenClosingTime = AlwaysOpen });
+
+        await ctx.SaveChangesAsync(ct);
+    }
+
+    // Equal opening and closing times mean the kitchen never closes.
+    private const string AlwaysOpen = "00:00";
+
+    /// <summary>
+    /// Puts the demo restaurant back as it was first seeded: every order, payment, request, booking,
+    /// guest, dish, table and staff member visitors touched is deleted and seeded again. The tenant,
+    /// the restaurant and the terminals named in <paramref name="keepTerminalTokens"/> stay, with
+    /// their ids, so installed desktop apps and printed QR codes keep working. Everything happens
+    /// in one transaction: a failure leaves yesterday's data rather than half of it.
+    /// </summary>
+    public async Task ResetDemoTenantAsync(
+        AppDbContext ctx, string staffPassword, IReadOnlyCollection<string> keepTerminalTokens, CancellationToken ct = default)
+    {
+        ArgumentException.ThrowIfNullOrWhiteSpace(staffPassword);
+        var keepHashes = keepTerminalTokens.Select(Terminal.HashToken).ToList();
+
+        // Npgsql retries failed commands, so a transaction has to run inside its execution strategy,
+        // which runs the whole block again on a retry.
+        var strategy = ctx.Database.CreateExecutionStrategy();
+        await strategy.ExecuteAsync(async () =>
+        {
+            ctx.ChangeTracker.Clear();
+            await using var transaction = await ctx.Database.BeginTransactionAsync(ct);
+
+            var tenant = await ctx.Tenants.FirstOrDefaultAsync(t => t.Slug == DemoTenantSlug, ct);
+            if (tenant is null)
+            {
+                await CreateDemoTenantAsync(ctx, staffPassword, ct);
+            }
+            else
+            {
+                await DeleteDemoContentAsync(ctx, tenant.Id, keepHashes, ct);
+
+                var restaurant = await ctx.Restaurants.IgnoreQueryFilters().FirstAsync(r => r.TenantId == tenant.Id, ct);
+                ApplyDemoProfile(restaurant);
+                restaurant.Activate();
+                await ctx.SaveChangesAsync(ct);
+
+                await SeedDemoRestaurantAsync(ctx, tenant.Id, restaurant.Id, staffPassword, ct);
+            }
+
+            await EnsureDemoPinsAsync(ctx, ct);
+            await PreparePublicDemoAsync(ctx, ct);
+            await transaction.CommitAsync(ct);
+        });
+        ctx.ChangeTracker.Clear();
+    }
+
+    // The tables have no foreign keys between them beyond a few cascades, so the order only
+    // matters for readability: what hangs off an order first, then the orders, then the floor and
+    // the menu, then the people.
+    private static async Task DeleteDemoContentAsync(
+        AppDbContext ctx, Guid tenantId, IReadOnlyCollection<string> keepTerminalHashes, CancellationToken ct)
+    {
+        await ctx.OrderPushSubscriptions.IgnoreQueryFilters().Where(x => x.TenantId == tenantId).ExecuteDeleteAsync(ct);
+        await ctx.OrderRatings.IgnoreQueryFilters().Where(x => x.TenantId == tenantId).ExecuteDeleteAsync(ct);
+        await ctx.OrderStatusHistories.IgnoreQueryFilters().Where(x => x.TenantId == tenantId).ExecuteDeleteAsync(ct);
+        await ctx.ExperimentResults.IgnoreQueryFilters().Where(x => x.TenantId == tenantId).ExecuteDeleteAsync(ct);
+        await ctx.Payments.IgnoreQueryFilters().Where(x => x.TenantId == tenantId).ExecuteDeleteAsync(ct);
+        await ctx.Orders.IgnoreQueryFilters().Where(x => x.TenantId == tenantId).ExecuteDeleteAsync(ct);
+        await ctx.TableServiceRequests.IgnoreQueryFilters().Where(x => x.TenantId == tenantId).ExecuteDeleteAsync(ct);
+        await ctx.Reservations.IgnoreQueryFilters().Where(x => x.TenantId == tenantId).ExecuteDeleteAsync(ct);
+        await ctx.Customers.IgnoreQueryFilters().Where(x => x.TenantId == tenantId).ExecuteDeleteAsync(ct);
+        await ctx.DemandForecasts.IgnoreQueryFilters().Where(x => x.TenantId == tenantId).ExecuteDeleteAsync(ct);
+        await ctx.ProductPairingRules.IgnoreQueryFilters().Where(x => x.TenantId == tenantId).ExecuteDeleteAsync(ct);
+        await ctx.Promotions.IgnoreQueryFilters().Where(x => x.TenantId == tenantId).ExecuteDeleteAsync(ct);
+        await ctx.Experiments.IgnoreQueryFilters().Where(x => x.TenantId == tenantId).ExecuteDeleteAsync(ct);
+        await ctx.KitchenStations.IgnoreQueryFilters().Where(x => x.TenantId == tenantId).ExecuteDeleteAsync(ct);
+        await ctx.Products.IgnoreQueryFilters().Where(x => x.TenantId == tenantId).ExecuteDeleteAsync(ct);
+        await ctx.Categories.IgnoreQueryFilters().Where(x => x.TenantId == tenantId).ExecuteDeleteAsync(ct);
+        await ctx.Tables.IgnoreQueryFilters().Where(x => x.TenantId == tenantId).ExecuteDeleteAsync(ct);
+        await ctx.Terminals.IgnoreQueryFilters()
+            .Where(x => x.TenantId == tenantId && !keepTerminalHashes.Contains(x.TokenHash))
+            .ExecuteDeleteAsync(ct);
+
+        var userIds = ctx.Users.IgnoreQueryFilters().Where(u => u.TenantId == tenantId).Select(u => u.Id);
+        await ctx.RefreshTokens.IgnoreQueryFilters().Where(r => userIds.Contains(r.UserId)).ExecuteDeleteAsync(ct);
+        await ctx.Users.IgnoreQueryFilters().Where(u => u.TenantId == tenantId).ExecuteDeleteAsync(ct);
     }
 
     private async Task CreateDemoTenantAsync(AppDbContext ctx, string staffPassword, CancellationToken ct)
@@ -114,20 +221,33 @@ public sealed class DatabaseSeeder
             taxRate:  0.10m,
             timezone: "Europe/Madrid",
             currency: "EUR");
+        ApplyDemoProfile(restaurant);
+        await ctx.Restaurants.AddAsync(restaurant, ct);
+        await ctx.SaveChangesAsync(ct);
+
+        await SeedDemoRestaurantAsync(ctx, tenantId, restaurant.Id, staffPassword, ct);
+    }
+
+    private static void ApplyDemoProfile(Restaurant restaurant)
+    {
+        restaurant.UpdateProfile("El Rincón del Chef", "Calle Mayor 42, 28013 Madrid", "+34 91 555 0100", "info@rinconchef.es");
         restaurant.SetImages(null, null);
         restaurant.SetDescription("Cocina de mercado y tapas");
         // A made-up company: the digits are a placeholder with a valid control character.
         restaurant.SetFiscalData("El Rincón del Chef, S.L.", "B12345674", "Calle Mayor 42, 28013 Madrid");
-        restaurant.UpdateSettings(restaurant.Settings with
+        restaurant.UpdateSettings(new RestaurantSettings
         {
             OpeningTime        = "12:30",
             ClosingTime        = "00:00",
             KitchenOpeningTime = "13:00",
             KitchenClosingTime = "23:30",
         });
-        await ctx.Restaurants.AddAsync(restaurant, ct);
-        await ctx.SaveChangesAsync(ct);
-        var restaurantId = restaurant.Id;
+    }
+
+    /// <summary>Tables, staff, menu and a service in progress for an existing restaurant.</summary>
+    private async Task SeedDemoRestaurantAsync(
+        AppDbContext ctx, Guid tenantId, Guid restaurantId, string staffPassword, CancellationToken ct)
+    {
 
         // ── 3. Tables — Salón as drawn in the floor plan design, Terraza, Barra ──
         // Positions and sizes are floor plan units: pixels at 100 % zoom.
@@ -163,10 +283,11 @@ public sealed class DatabaseSeeder
             var table = Table.Create(tenantId, restaurantId, t.Name, t.Capacity, t.Zone, _qrBaseUrl);
             table.SetLayout(t.X, t.Y, t.W, t.H, t.Shape);
 
-            // Mesa 1 keeps a stable QR code so the PWA's demo/no-scan fallback
-            // route (VITE_RESTAURANT_ID) doesn't go stale across reseeds.
-            if (t.Name == "Mesa 1")
-                table.SetQrCode(DemoTableQrCode, $"{_qrBaseUrl.TrimEnd('/')}/{DemoTableQrCode}");
+            // The tables offered on the demo page keep their QR codes across reseeds, and Mesa 1
+            // is also where the web app's root leads.
+            var fixedCode = DemoTables.Public.FirstOrDefault(d => d.Name == t.Name).QrCode;
+            if (fixedCode is not null)
+                table.SetQrCode(fixedCode, $"{_qrBaseUrl.TrimEnd('/')}/{fixedCode}");
 
             tables.Add(table);
         }
@@ -329,7 +450,7 @@ public sealed class DatabaseSeeder
     // them on their next start too. A PIN only signs in on a terminal the owner has paired.
     private static async Task EnsureDemoPinsAsync(AppDbContext ctx, CancellationToken ct)
     {
-        var tenant = await ctx.Tenants.FirstAsync(t => t.Slug == "rincon-chef", ct);
+        var tenant = await ctx.Tenants.FirstAsync(t => t.Slug == DemoTenantSlug, ct);
         var withoutPin = await ctx.Users.IgnoreQueryFilters()
             .Where(u => u.TenantId == tenant.Id && DemoStaffEmails.Contains(u.Email.Value))
             .ToListAsync(ct);
@@ -345,18 +466,46 @@ public sealed class DatabaseSeeder
 
     // The terminal token is written in this file, so anyone who reads the repository could pair as
     // this terminal: development only.
-    private static async Task EnsureDemoTerminalAsync(AppDbContext ctx, CancellationToken ct)
-    {
-        var tokenHash = Terminal.HashToken(DemoTerminalToken);
-        if (await ctx.Terminals.IgnoreQueryFilters().AnyAsync(t => t.TokenHash == tokenHash, ct))
-            return;
+    private static Task EnsureDemoTerminalAsync(AppDbContext ctx, CancellationToken ct) =>
+        EnsureTerminalAsync(ctx, DemoTerminalName, DemoTerminalToken, revokeOthers: false, ct);
 
-        var tenant = await ctx.Tenants.FirstAsync(t => t.Slug == "rincon-chef", ct);
-        var restaurant = await ctx.Restaurants.IgnoreQueryFilters().FirstAsync(r => r.TenantId == tenant.Id, ct);
+    /// <summary>
+    /// The public demo's terminal, with the token the deployment sets. A previous token stops
+    /// working: the terminal that had it is revoked, so changing the setting is how it is revoked.
+    /// </summary>
+    public static Task EnsurePublicDemoTerminalAsync(AppDbContext ctx, string token, CancellationToken ct = default) =>
+        EnsureTerminalAsync(ctx, PublicDemoTerminalName, token, revokeOthers: true, ct);
+
+    private static async Task EnsureTerminalAsync(
+        AppDbContext ctx, string name, string token, bool revokeOthers, CancellationToken ct)
+    {
+        var tokenHash = Terminal.HashToken(token);
+        var tenant = await ctx.Tenants.FirstAsync(t => t.Slug == DemoTenantSlug, ct);
         var owner = await ctx.Users.IgnoreQueryFilters()
             .FirstAsync(u => u.TenantId == tenant.Id && u.Role == UserRole.Owner, ct);
-        await ctx.Terminals.AddAsync(
-            Terminal.Pair(tenant.Id, restaurant.Id, DemoTerminalName, tokenHash, owner.Id), ct);
+
+        if (revokeOthers)
+        {
+            var previous = await ctx.Terminals.IgnoreQueryFilters()
+                .Where(t => t.TenantId == tenant.Id && t.Name == name && t.TokenHash != tokenHash && t.RevokedAt == null)
+                .ToListAsync(ct);
+            foreach (var terminal in previous)
+                terminal.Revoke(owner.Id);
+        }
+
+        var existing = await ctx.Terminals.IgnoreQueryFilters().FirstOrDefaultAsync(t => t.TokenHash == tokenHash, ct);
+        if (existing is { IsRevoked: true })
+            throw new InvalidOperationException(
+                $"The token set for terminal {name} belonged to a terminal that was revoked. Set a new one.");
+        if (existing is not null && existing.TenantId != tenant.Id)
+            throw new InvalidOperationException($"The token set for terminal {name} belongs to another business.");
+
+        if (existing is null)
+        {
+            var restaurant = await ctx.Restaurants.IgnoreQueryFilters().FirstAsync(r => r.TenantId == tenant.Id, ct);
+            await ctx.Terminals.AddAsync(Terminal.Pair(tenant.Id, restaurant.Id, name, tokenHash, owner.Id), ct);
+        }
+
         await ctx.SaveChangesAsync(ct);
     }
 
