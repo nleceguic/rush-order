@@ -71,26 +71,31 @@ export default function () {
   });
   if (!check(tablesRes, { 'tables 200': (r) => r.status === 200 })) return abort();
 
-  const tables = tablesRes.json('data') || [];
+  // Reserved tables and those waiting to be cleaned refuse orders, as a waiter would see.
+  const tables = (tablesRes.json('data') || []).filter((t) => t.status === 'Free' || t.status === 'Occupied');
   if (tables.length === 0) return abort();
   const table = tables[Math.floor(Math.random() * tables.length)];
 
-  // 3. GET /menu/products
+  // 3. GET /menu/products/details: the menu as the waiter's screen loads it, options included
   const productsRes = http.get(
-    `${BASE_URL}/api/v1/menu/products?restaurantId=${session.restaurantId}&onlyAvailable=true&pageSize=50`,
+    `${BASE_URL}/api/v1/menu/products/details?restaurantId=${session.restaurantId}`,
     { headers: authHeaders, tags: { name: 'get_products' } },
   );
   if (!check(productsRes, { 'products 200': (r) => r.status === 200 })) return abort();
 
-  const products = productsRes.json('data') || [];
+  const products = (productsRes.json('data') || []).filter((p) => p.isAvailable);
   if (products.length === 0) return abort();
 
-  // 3-5 random items
+  // 3-5 random items; a dish with a required choice takes its first available option.
   const itemCount = 3 + Math.floor(Math.random() * 3);
   const items = [];
   for (let i = 0; i < itemCount; i++) {
     const product = products[Math.floor(Math.random() * products.length)];
-    items.push({ productId: product.id, quantity: 1 + Math.floor(Math.random() * 3) });
+    const optionIds = (product.optionGroups || [])
+      .filter((g) => g.required)
+      .map((g) => (g.options.find((o) => o.isAvailable) || {}).id)
+      .filter((id) => id !== undefined);
+    items.push({ productId: product.id, quantity: 1 + Math.floor(Math.random() * 3), optionIds });
   }
 
   // 4. POST /orders
