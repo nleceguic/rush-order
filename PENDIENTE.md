@@ -17,6 +17,7 @@ Revisado el 2026-12-11. Lo resuelto se ha quitado de la lista.
 - [ ] Comparación con la maqueta píxel a píxel.
 - [ ] Cancelar un pedido y dividir a partes iguales en la app real.
 - [ ] Teclado bump físico.
+- [ ] Reinicio nocturno de la demo en producción: el 2026-12-14 después de las 04:00, `bin/rush logs api --since 12h | grep -i "demo reset"` debe mostrar «Demo reset complete» y, en la webapp, solo los pedidos de ejemplo.
 
 ## Para otra tarea
 
