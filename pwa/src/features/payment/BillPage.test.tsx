@@ -258,6 +258,22 @@ describe('BillPage', () => {
     expect(screen.getByText('La cuenta de la mesa está pagada. ¡Gracias!')).toBeInTheDocument()
   })
 
+  it('reads the bill again once the payment completes, even if BillUpdated never arrives', async () => {
+    currentPayment = payment('Pending')
+    renderBill(bill(), '/menu/QR1/bill?payment=p1')
+    expect(await screen.findByRole('heading', { name: 'Confirmando el pago…' })).toBeInTheDocument()
+    await waitFor(() => expect(get).toHaveBeenCalledWith('/v1/tables/t1/bill'))
+    await waitFor(() => expect(get).toHaveBeenCalledWith('/v1/payments/bill/p1'))
+
+    // The last share is paid: the API says so, but this phone's live connection stays silent.
+    currentPayment = payment('Completed')
+    currentBill = bill({ rounds: 0, total: 0, remaining: 0, lines: [] })
+
+    expect(await screen.findByRole('heading', { name: 'Pago completado' }, { timeout: 5_000 })).toBeInTheDocument()
+    expect(screen.queryByText(/^En la mesa quedan/)).not.toBeInTheDocument()
+    expect(await screen.findByText('La cuenta de la mesa está pagada. ¡Gracias!')).toBeInTheDocument()
+  })
+
   it('emails the receipt once the payment is complete', async () => {
     const user = userEvent.setup()
     currentPayment = payment('Completed')

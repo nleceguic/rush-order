@@ -1,5 +1,6 @@
 import { useEffect, useMemo, useRef, useState, type ReactNode } from 'react'
 import { Elements } from '@stripe/react-stripe-js'
+import { useQueryClient } from '@tanstack/react-query'
 import type { Appearance, StripeElementLocale } from '@stripe/stripe-js'
 import { useTranslation } from 'react-i18next'
 import { useLocation, useNavigate, useSearchParams } from 'react-router-dom'
@@ -11,7 +12,7 @@ import { SegmentedControl } from '@shared/components/SegmentedControl'
 import { toast } from '@shared/components/Toast'
 import { colorValues } from '@shared/styles/tokens.values'
 import { formatCurrency } from '@shared/utils/format'
-import type { SplitMode, StartPaymentRequest } from './api'
+import { billKey, type SplitMode, type StartPaymentRequest } from './api'
 import { BillHeader } from './components/BillHeader'
 import { DishPicker } from './components/DishPicker'
 import { PayActions } from './components/PayActions'
@@ -57,6 +58,16 @@ export default function BillPage() {
   const bill = useTableBill(tableId)
   const stripe = useStripeLoader()
   const outcome = usePaymentOutcome(paymentId)
+  const queryClient = useQueryClient()
+
+  // A payment's outcome is saved with the orders it pays, so a bill read before the outcome may
+  // predate it, and BillUpdated can miss a phone that has just joined. Read it again, and until
+  // then say nothing about what is left.
+  const outcomeKnown = outcome.data !== undefined && outcome.data.status !== 'Pending'
+  useEffect(() => {
+    if (outcomeKnown) void queryClient.invalidateQueries({ queryKey: billKey(tableId) })
+  }, [outcomeKnown, queryClient, tableId])
+  const billAfterOutcome = outcomeKnown && bill.dataUpdatedAt > outcome.dataUpdatedAt ? bill.data : undefined
 
   const [mode, setMode] = useState<SplitMode>('Full')
   const [people, setPeople] = useState(MIN_PEOPLE)
@@ -105,7 +116,7 @@ export default function BillPage() {
     return (
       <PaymentOutcome
         payment={outcome.data}
-        bill={bill.data}
+        bill={billAfterOutcome}
         lost={outcome.isError}
         onRecheck={() => { void outcome.refetch() }}
         onRetry={() => setParams({}, { replace: true })}
