@@ -73,6 +73,10 @@ export default function BillPage() {
   const [people, setPeople] = useState(MIN_PEOPLE)
   const [picked, setPicked] = useState<Set<string>>(new Set())
   const [tip, setTip] = useState<TipChoice>({ kind: 'none' })
+  // What the guest is paying stays put until Stripe answers. Their own reservation reaches the
+  // bill first, and on the last share it leaves nothing to pay, which would take the card form,
+  // and the payment with it, off the page.
+  const [payingAmount, setPayingAmount] = useState<number | null>(null)
 
   // Once someone at the table splits equally or by dish, open the screen the same way.
   const lockedMode = bill.data?.splitMode ?? null
@@ -148,6 +152,7 @@ export default function BillPage() {
 
   const tipAmount = share.blocked === null ? tipFor(share.amount, tip) : 0
   const charged = addEuros(share.amount, tipAmount)
+  const footerAmount = payingAmount ?? charged
   const tipValid = tip.kind !== 'custom' || Number.isFinite(tip.amount)
   const request: Omit<StartPaymentRequest, 'method'> | null = share.blocked === null && share.amount > 0 && tipValid
     ? {
@@ -234,18 +239,25 @@ export default function BillPage() {
       </main>
 
       <footer className="sticky bottom-0 border-t border-light-border bg-light-bg px-4 pb-[max(1.375rem,env(safe-area-inset-bottom))] pt-3.5">
-        {stripe.data !== undefined && charged > 0 ? (
+        {stripe.data !== undefined && footerAmount > 0 ? (
           <Elements
             stripe={stripe.data}
             options={{
               mode:       'payment',
-              amount:     toStripeAmount(charged),
+              amount:     toStripeAmount(footerAmount),
               currency:   data.currency.toLowerCase(),
               appearance: APPEARANCE,
               locale:     (i18n.resolvedLanguage ?? 'es') as StripeElementLocale,
             }}
           >
-            <PayActions tableId={data.tableId} request={request} charged={charged} returnUrl={returnUrl} onResult={onResult} />
+            <PayActions
+              tableId={data.tableId}
+              request={request}
+              charged={footerAmount}
+              returnUrl={returnUrl}
+              onResult={onResult}
+              onPaying={(paying) => setPayingAmount(paying ? charged : null)}
+            />
           </Elements>
         ) : stripe.isError ? (
           <div className="flex flex-col gap-2">

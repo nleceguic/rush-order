@@ -13,13 +13,15 @@ interface PayActionsProps {
   charged:   number
   returnUrl: (paymentId: string) => string
   onResult:  (result: PayResult) => void
+  /** True from the moment the guest pays until Stripe has answered. */
+  onPaying:  (paying: boolean) => void
 }
 
 /**
  * Apple Pay or Google Pay, whichever the phone offers (Stripe decides and hides it otherwise),
  * and the card form in a sheet. Both pay the same part through the same Stripe Elements.
  */
-export function PayActions({ tableId, request, charged, returnUrl, onResult }: PayActionsProps) {
+export function PayActions({ tableId, request, charged, returnUrl, onResult, onPaying }: PayActionsProps) {
   const { t } = useTranslation()
   const { pay, paying, ready } = usePay(tableId, returnUrl)
   const [walletShown, setWalletShown] = useState(false)
@@ -33,21 +35,31 @@ export function PayActions({ tableId, request, charged, returnUrl, onResult }: P
       return
     }
     const method = event.expressPaymentType === 'apple_pay' ? 'ApplePay' : 'GooglePay'
-    const result = await pay(request, method)
-    if (result.kind !== 'started') event.paymentFailed({ reason: 'fail' })
-    onResult(result)
+    onPaying(true)
+    try {
+      const result = await pay(request, method)
+      if (result.kind !== 'started') event.paymentFailed({ reason: 'fail' })
+      onResult(result)
+    } finally {
+      onPaying(false)
+    }
   }
 
   const onCardPay = async () => {
     if (request === null) return
     setCardError(null)
-    const result = await pay(request, 'Card')
-    if (result.kind === 'stopped') {
-      setCardError(result.message ?? t('bill.refused.generic'))
-      return
+    onPaying(true)
+    try {
+      const result = await pay(request, 'Card')
+      if (result.kind === 'stopped') {
+        setCardError(result.message ?? t('bill.refused.generic'))
+        return
+      }
+      setSheetOpen(false)
+      onResult(result)
+    } finally {
+      onPaying(false)
     }
-    setSheetOpen(false)
-    onResult(result)
   }
 
   return (
