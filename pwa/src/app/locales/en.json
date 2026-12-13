@@ -142,7 +142,8 @@
       "callWaiter": "Call the waiter",
       "waiterCalled": "Waiter called",
       "waiterComing": "Waiter on the way",
-      "bill": "Ask for the bill"
+      "bill": "Ask for the bill",
+      "billRequestFailed": "We could not tell the staff you want the bill. You can pay here or call the waiter."
     },
     "error": {
       "title": "We couldn't load your order.",

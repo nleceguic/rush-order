@@ -142,7 +142,8 @@
       "callWaiter": "Cridar el cambrer",
       "waiterCalled": "Cambrer avisat",
       "waiterComing": "Cambrer en camí",
-      "bill": "Demanar el compte"
+      "bill": "Demanar el compte",
+      "billRequestFailed": "No hem pogut avisar que voleu el compte. Podeu pagar des d'aquí o cridar el cambrer."
     },
     "error": {
       "title": "No hem pogut carregar la teva comanda.",

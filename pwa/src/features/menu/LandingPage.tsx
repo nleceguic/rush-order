@@ -3,7 +3,7 @@ import { useTranslation } from 'react-i18next'
 import { useNavigate } from 'react-router-dom'
 import { Check } from 'lucide-react'
 import { useTableContext } from './TableLayout'
-import { useCallWaiter } from './hooks/useCallWaiter'
+import { useAskStaff } from './hooks/useAskStaff'
 import { kitchenStatus, type KitchenStatus } from './utils/kitchenHours'
 import { LanguageSwitcher } from './components/LanguageSwitcher'
 import { Button } from '@shared/components/Button'
@@ -41,7 +41,7 @@ export default function LandingPage() {
   const navigate = useNavigate()
   const { qr } = useTableContext()
   const kitchen = useKitchenStatus(qr)
-  const callWaiter = useCallWaiter(qr?.tableId)
+  const callWaiter = useAskStaff(qr?.tableId, 'CallWaiter')
 
   // Load the menu's code while the guest reads this screen.
   useEffect(() => {

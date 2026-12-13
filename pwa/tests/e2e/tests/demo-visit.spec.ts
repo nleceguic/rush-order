@@ -128,6 +128,7 @@ test('Mesa 4: two rounds, live tracking and a bill split between two cards', asy
   await test.step('asking for the bill shows every round', async () => {
     await page.getByRole('button', { name: 'Pedir la cuenta' }).click()
     await bill.waitForBill()
+    await expect.poll(() => staff.billRequested(table.id)).toBe(true)
     const { rounds } = await staff.bill(table.id)
     expect(rounds).toBeGreaterThanOrEqual(2)
     await expect(page.getByText(new RegExp(`^${TABLE} · ${rounds} rondas · total`))).toBeVisible()

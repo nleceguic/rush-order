@@ -142,7 +142,8 @@
       "callWaiter": "Appeler le serveur",
       "waiterCalled": "Serveur prévenu",
       "waiterComing": "Serveur en route",
-      "bill": "Demander l'addition"
+      "bill": "Demander l'addition",
+      "billRequestFailed": "Nous n'avons pas pu prévenir le personnel que vous voulez l'addition. Vous pouvez payer ici ou appeler le serveur."
     },
     "error": {
       "title": "Impossible de charger votre commande.",

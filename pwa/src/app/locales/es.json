@@ -142,7 +142,8 @@
       "callWaiter": "Llamar al camarero",
       "waiterCalled": "Camarero avisado",
       "waiterComing": "Camarero en camino",
-      "bill": "Pedir la cuenta"
+      "bill": "Pedir la cuenta",
+      "billRequestFailed": "No hemos podido avisar de que queréis la cuenta. Puedes pagar desde aquí o llamar al camarero."
     },
     "error": {
       "title": "No hemos podido cargar tu pedido.",

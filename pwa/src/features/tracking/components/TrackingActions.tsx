@@ -4,7 +4,7 @@ import { Link, useNavigate } from 'react-router-dom'
 import { Button } from '@shared/components/Button'
 import { focusVisible } from '@shared/components/focus'
 import { toast } from '@shared/components/Toast'
-import { useCallWaiter } from '@features/menu/hooks/useCallWaiter'
+import { useAskStaff } from '@features/menu/hooks/useAskStaff'
 import { useTableServiceRequests } from '@features/menu/hooks/useServiceRequests'
 
 interface TrackingActionsProps {
@@ -16,7 +16,8 @@ interface TrackingActionsProps {
 export function TrackingActions({ qrToken, tableId }: TrackingActionsProps) {
   const { t } = useTranslation()
   const navigate = useNavigate()
-  const callWaiter = useCallWaiter(tableId)
+  const callWaiter = useAskStaff(tableId, 'CallWaiter')
+  const askForBill = useAskStaff(tableId, 'RequestBill')
   const requests = useTableServiceRequests(tableId)
 
   // The waiter's state comes from the server, so a reload or another guest's call shows too.
@@ -31,6 +32,13 @@ export function TrackingActions({ qrToken, tableId }: TrackingActionsProps) {
     callWaiter.mutate(undefined, {
       onError: () => toast.error(t('landing.callWaiterFailed')),
     })
+  }
+
+  // The staff see the table asking for the bill; paying from the phone must not wait on that.
+  // The promise, unlike mutate's callbacks, still settles once this screen has gone.
+  const onBill = () => {
+    askForBill.mutateAsync().catch(() => toast.error(t('tracking.actions.billRequestFailed')))
+    void navigate(`/menu/${qrToken}/bill`)
   }
 
   return (
@@ -59,7 +67,7 @@ export function TrackingActions({ qrToken, tableId }: TrackingActionsProps) {
           {waiterLabel}
         </Button>
       </div>
-      <Button size={56} onClick={() => { void navigate(`/menu/${qrToken}/bill`) }} className="w-full">
+      <Button size={56} onClick={onBill} className="w-full">
         {t('tracking.actions.bill')}
       </Button>
     </div>
