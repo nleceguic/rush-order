@@ -8,11 +8,12 @@ using RushOrder.Desktop.Core.Terminals;
 
 namespace RushOrder.Desktop.Avalonia.ViewModels.Access;
 
-public enum PairingStep { Credentials, Terminal }
+public enum PairingStep { Credentials, Terminal, Demo }
 
 /// <summary>First run of a terminal: an owner or manager signs in, names the terminal and picks
 /// the restaurant, and the token the API returns is stored encrypted. The sign-in used here is
-/// only for pairing; it is closed once the terminal is paired.</summary>
+/// only for pairing; it is closed once the terminal is paired. A demo build already carries the
+/// demo terminal's token: it only asks the API whose terminal that is.</summary>
 public sealed partial class PairingViewModel : ObservableObject
 {
     public const int MaxNameLength = 60;
@@ -22,6 +23,7 @@ public sealed partial class PairingViewModel : ObservableObject
     private readonly ITerminalCredentialStore _store;
     private readonly IAccessFlow _flow;
     private readonly ILogger<PairingViewModel> _logger;
+    private readonly string? _demoToken;
     private LoginResponse? _pairingSession;
 
     public CredentialsFormViewModel Credentials { get; }
@@ -36,17 +38,74 @@ public sealed partial class PairingViewModel : ObservableObject
 
     public bool ChoosesRestaurant => Restaurants.Count > 1;
     public string PairLabel => IsBusy ? "Emparejando…" : "Emparejar terminal";
+    public string ConnectDemoLabel => IsBusy ? "Conectando…" : "Reintentar";
 
     public PairingViewModel(
         AuthApiClient auth, TerminalApiClient terminals, ITerminalCredentialStore store, IAccessFlow flow,
-        ILogger<PairingViewModel> logger)
+        ILogger<PairingViewModel> logger, string? demoToken = null)
     {
         _auth = auth;
         _terminals = terminals;
         _store = store;
         _flow = flow;
         _logger = logger;
+        _demoToken = string.IsNullOrWhiteSpace(demoToken) ? null : demoToken;
         Credentials = new CredentialsFormViewModel(auth) { Authenticated = OnAuthenticatedAsync, ActionLabel = "Continuar" };
+        if (_demoToken is not null) Step = PairingStep.Demo;
+    }
+
+    partial void OnIsBusyChanged(bool value) => OnPropertyChanged(nameof(ConnectDemoLabel));
+
+    /// <summary>Connects a demo build to the demo terminal; on any other build, does nothing.</summary>
+    public Task StartAsync() => _demoToken is null ? Task.CompletedTask : ConnectDemoAsync();
+
+    private bool CanConnectDemo() => !IsBusy && _demoToken is not null;
+
+    [RelayCommand(CanExecute = nameof(CanConnectDemo))]
+    private async Task ConnectDemoAsync()
+    {
+        IsBusy = true;
+        ConnectDemoCommand.NotifyCanExecuteChanged();
+        Error = null;
+        try
+        {
+            var result = await _terminals.DescribeAsync(_demoToken!);
+            if (!result.IsSuccess)
+            {
+                _logger.LogWarning("The demo terminal could not be reached: {Kind}", result.Error!.Kind);
+                Error = result.Error!.Kind switch
+                {
+                    ApiErrorKind.Offline => AccessMessages.Offline,
+                    ApiErrorKind.Unauthorized => "La demo ya no acepta este terminal. Descarga la última versión de la aplicación.",
+                    _ => AccessMessages.Unexpected,
+                };
+                return;
+            }
+
+            var info = result.Value!;
+            var credential = new TerminalCredential(_demoToken!, info.TerminalId, info.TerminalName, info.RestaurantId, info.RestaurantName);
+            if (TrySave(credential)) _flow.CompletePairing(credential);
+        }
+        finally
+        {
+            IsBusy = false;
+            ConnectDemoCommand.NotifyCanExecuteChanged();
+        }
+    }
+
+    private bool TrySave(TerminalCredential credential)
+    {
+        try
+        {
+            _store.Save(credential);
+            return true;
+        }
+        catch (Exception ex) when (ex is IOException or UnauthorizedAccessException or System.Security.Cryptography.CryptographicException)
+        {
+            _logger.LogError(ex, "The terminal credential could not be stored");
+            Error = "El terminal se ha emparejado pero no se ha podido guardar en este equipo. Revisa los permisos de la carpeta de datos.";
+            return false;
+        }
     }
 
     partial void OnRestaurantsChanged(IReadOnlyList<RestaurantDto> value) => OnPropertyChanged(nameof(ChoosesRestaurant));
@@ -108,16 +167,7 @@ public sealed partial class PairingViewModel : ObservableObject
 
             var paired = result.Value!;
             var credential = new TerminalCredential(paired.Token, paired.Terminal.Id, paired.Terminal.Name, restaurant.Id, restaurant.Name);
-            try
-            {
-                _store.Save(credential);
-            }
-            catch (Exception ex) when (ex is IOException or UnauthorizedAccessException or System.Security.Cryptography.CryptographicException)
-            {
-                _logger.LogError(ex, "The terminal credential could not be stored");
-                Error = "El terminal se ha emparejado pero no se ha podido guardar en este equipo. Revisa los permisos de la carpeta de datos.";
-                return;
-            }
+            if (!TrySave(credential)) return;
 
             await CloseSessionAsync(_pairingSession);
             _pairingSession = null;

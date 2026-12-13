@@ -14,9 +14,26 @@
             <Image Source="/Assets/logo-256.png" Width="40" Height="40" />
             <TextBlock Text="Rush Order" FontSize="20" FontWeight="Bold" VerticalAlignment="Center" />
           </StackPanel>
-          <TextBlock Text="Emparejar este terminal" Classes="display" />
+          <StackPanel Spacing="12" IsVisible="{Binding Step, Converter={x:Static vm:PairingStepConverters.IsNotDemo}}">
+            <TextBlock Text="Emparejar este terminal" Classes="display" />
+            <TextBlock Classes="muted" TextWrapping="Wrap"
+                       Text="Un propietario o un encargado entra una vez para dar de alta el terminal. Después, el personal empieza su turno con su PIN." />
+          </StackPanel>
+        </StackPanel>
+
+        <!-- A demo build: it already has the demo terminal's token. -->
+        <StackPanel x:Name="DemoStep" Spacing="16"
+                    IsVisible="{Binding Step, Converter={x:Static vm:PairingStepConverters.IsDemo}}">
+          <TextBlock Text="Conectando con la demo" Classes="display" />
           <TextBlock Classes="muted" TextWrapping="Wrap"
-                     Text="Un propietario o un encargado entra una vez para dar de alta el terminal. Después, el personal empieza su turno con su PIN." />
+                     Text="Este terminal se conecta al restaurante de demostración. Después podrás entrar con cualquiera de sus perfiles y el PIN 1234." />
+          <TextBlock x:Name="DemoError" Text="{Binding Error}"
+                     IsVisible="{Binding Error, Converter={x:Static ObjectConverters.IsNotNull}}"
+                     Foreground="{DynamicResource StateLateFgBrush}" FontWeight="Medium" TextWrapping="Wrap"
+                     AutomationProperties.LiveSetting="Assertive" />
+          <Button x:Name="ConnectDemoButton" Classes="primary large" HorizontalAlignment="Stretch" IsDefault="True"
+                  Content="{Binding ConnectDemoLabel}" Command="{Binding ConnectDemoCommand}"
+                  IsVisible="{Binding Error, Converter={x:Static ObjectConverters.IsNotNull}}" />
         </StackPanel>
 
         <!-- Step 1: who pairs it. -->

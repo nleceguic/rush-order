@@ -24,5 +24,12 @@
       <shellview:WorkspaceView />
     </DataTemplate>
   </Window.DataTemplates>
-  <ContentControl Content="{Binding Current}" />
+  <DockPanel>
+    <Border x:Name="DemoBanner" DockPanel.Dock="Top" IsVisible="{Binding IsDemo}"
+            Background="{DynamicResource DarkSurfaceBrush}" Padding="12,6">
+      <TextBlock Text="Demo · los datos se reinician cada noche" HorizontalAlignment="Center"
+                 FontSize="12" Foreground="{DynamicResource DarkTextSecondaryBrush}" />
+    </Border>
+    <ContentControl Content="{Binding Current}" />
+  </DockPanel>
 </Window>

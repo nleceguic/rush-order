@@ -41,6 +41,8 @@ public static class ServiceCollectionExtensions
             .ValidateOnStart();
         services.AddOptions<ConnectivityOptions>()
             .Bind(configuration.GetSection(ConnectivityOptions.SectionName));
+        services.AddOptions<DemoOptions>()
+            .Bind(configuration.GetSection(DemoOptions.SectionName));
 
         services.AddSingleton<SessionState>();
         services.AddSingleton<ITerminalCredentialStore, TerminalCredentialStore>();
