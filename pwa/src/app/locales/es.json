@@ -334,6 +334,7 @@
     "viewMenu": "Ver la carta y pedir",
     "callWaiter": "Llamar al camarero",
     "waiterCalled": "Camarero avisado",
+    "viewBill": "Ver la cuenta de la mesa",
     "callWaiterFailed": "No hemos podido avisar al camarero. Inténtalo de nuevo.",
     "allergyNote": "Sin registro. Si tienes alergias, avísanos al pedir o pregunta al personal.",
     "poweredBy": "Funciona con Rush Order",

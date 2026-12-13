@@ -334,6 +334,7 @@
     "viewMenu": "Veure la carta i demanar",
     "callWaiter": "Cridar el cambrer",
     "waiterCalled": "Cambrer avisat",
+    "viewBill": "Veure el compte de la taula",
     "callWaiterFailed": "No hem pogut avisar el cambrer. Torna-ho a provar.",
     "allergyNote": "Sense registre. Si tens al·lèrgies, avisa'ns en demanar o pregunta al personal.",
     "poweredBy": "Funciona amb Rush Order",

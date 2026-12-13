@@ -334,6 +334,7 @@
     "viewMenu": "See the menu and order",
     "callWaiter": "Call the waiter",
     "waiterCalled": "Waiter notified",
+    "viewBill": "See the table's bill",
     "callWaiterFailed": "We couldn't reach the waiter. Please try again.",
     "allergyNote": "No sign-up needed. If you have allergies, tell us when you order or ask a member of staff.",
     "poweredBy": "Powered by Rush Order",

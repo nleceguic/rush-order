@@ -4,6 +4,7 @@ import { useNavigate } from 'react-router-dom'
 import { Check } from 'lucide-react'
 import { useTableContext } from './TableLayout'
 import { useAskStaff } from './hooks/useAskStaff'
+import { useTableBill } from '@features/payment/hooks/useTableBill'
 import { kitchenStatus, type KitchenStatus } from './utils/kitchenHours'
 import { LanguageSwitcher } from './components/LanguageSwitcher'
 import { Button } from '@shared/components/Button'
@@ -42,6 +43,9 @@ export default function LandingPage() {
   const { qr } = useTableContext()
   const kitchen = useKitchenStatus(qr)
   const callWaiter = useAskStaff(qr?.tableId, 'CallWaiter')
+  // Whoever pays a share may not have ordered from this phone, so the table's bill opens from here too.
+  const bill = useTableBill(qr?.tableId)
+  const billOpen = bill.data !== undefined && bill.data.rounds > 0 && !bill.data.isSettled
 
   // Load the menu's code while the guest reads this screen.
   useEffect(() => {
@@ -145,6 +149,11 @@ export default function LandingPage() {
             {callWaiter.isSuccess && <Check aria-hidden="true" className="h-5 w-5 text-state-ok-dot" />}
             {callWaiter.isSuccess ? t('landing.waiterCalled') : t('landing.callWaiter')}
           </Button>
+          {billOpen && (
+            <Button variant="secondary" size={56} onClick={() => { void navigate('bill') }} className="w-full">
+              {t('landing.viewBill')}
+            </Button>
+          )}
           <p className="text-center text-13 leading-[1.4] text-light-text-muted">{t('landing.allergyNote')}</p>
         </div>
 
