@@ -1,5 +1,7 @@
 using Microsoft.Extensions.Configuration;
+using Microsoft.Extensions.Configuration.Json;
 using Microsoft.Extensions.DependencyInjection;
+using Microsoft.Extensions.FileProviders;
 using Microsoft.Extensions.Hosting;
 using Microsoft.Extensions.Logging;
 using Microsoft.Extensions.Options;
@@ -27,9 +29,10 @@ internal static class AppHost
     private const long LogFileSizeLimitBytes = 10 * 1024 * 1024;
     private const int RetainedLogFiles = 14;
 
-    /// <summary>Configuration comes from appsettings.json, appsettings.{Environment}.json, then
-    /// environment variables (plain or with the <c>RUSHORDER_</c> prefix), then the command line;
-    /// later sources win. The environment is read from <c>DOTNET_ENVIRONMENT</c>.</summary>
+    /// <summary>Configuration comes from appsettings.json, appsettings.{Environment}.json,
+    /// appsettings.Demo.json, then environment variables (plain or with the <c>RUSHORDER_</c>
+    /// prefix), then the command line; later sources win. The environment is read from
+    /// <c>DOTNET_ENVIRONMENT</c>.</summary>
     public static IHost Build(string[] args)
     {
         var builder = Host.CreateApplicationBuilder(new HostApplicationBuilderSettings
@@ -38,6 +41,7 @@ internal static class AppHost
             // The app can be started from any folder; its settings ship next to the executable.
             ContentRootPath = AppContext.BaseDirectory,
         });
+        AddDemoSettings(builder.Configuration, AppContext.BaseDirectory);
         builder.Configuration.AddEnvironmentVariables(EnvironmentVariablePrefix);
         builder.Configuration.AddCommandLine(args);
 
@@ -60,6 +64,26 @@ internal static class AppHost
         builder.Services.AddRushOrderCore(builder.Configuration, paths);
         builder.Services.AddDesktopUi(builder.Configuration);
         return builder.Build();
+    }
+
+    public const string DemoSettingsFile = "appsettings.Demo.json";
+
+    /// <summary>The demo installers ship appsettings.Demo.json next to the executable. It is read
+    /// whatever the environment, since nobody sets one on an installed copy, and right after the
+    /// other JSON files, so an environment variable or the command line still overrides it.</summary>
+    internal static void AddDemoSettings(IConfigurationBuilder configuration, string directory)
+    {
+        var sources = configuration.Sources;
+        var afterJson = sources.Select((source, index) => (source, index))
+            .Where(s => s.source is JsonConfigurationSource)
+            .Select(s => s.index + 1)
+            .LastOrDefault();
+        sources.Insert(afterJson, new JsonConfigurationSource
+        {
+            FileProvider = new PhysicalFileProvider(directory),
+            Path = DemoSettingsFile,
+            Optional = true,
+        });
     }
 
     /// <summary>Stops and disposes the host once the UI loop has ended. The calling thread still

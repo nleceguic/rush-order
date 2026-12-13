@@ -9,8 +9,9 @@ WORKDIR /app
 # curl para HEALTHCHECK; icu-libs para culturas (es-ES) — la imagen alpine
 # base viene en modo "globalization-invariant" y sin ICU por defecto, lo que
 # rompe CultureInfo.GetCultureInfo("es-ES") usado en WeeklyInsightsJob.
-# apk upgrade picks up Alpine security fixes the base image has not shipped yet.
-RUN apk upgrade --no-cache && apk add --no-cache curl icu-libs
+# tzdata: the image has no time zone database, and without it a restaurant's Europe/Madrid falls
+# back to UTC. apk upgrade picks up Alpine security fixes the base image has not shipped yet.
+RUN apk upgrade --no-cache && apk add --no-cache curl icu-libs tzdata
 ENV DOTNET_SYSTEM_GLOBALIZATION_INVARIANT=false
 
 # La imagen base aspnet:10.0-alpine ya trae un usuario no-root "app" preconfigurado

@@ -243,7 +243,7 @@ The desktop app runs on Windows 10 and 11 and on 64-bit Linux desktops. From sou
 dotnet run --project desktop/src/RushOrder.Desktop.Avalonia
 ```
 
-It talks to the API at `ApiBaseUrl` in `appsettings.json`, next to the executable (`http://localhost:5143` by default). An environment variable (`RUSHORDER_ApiBaseUrl`) or the command line (`--ApiBaseUrl https://…`) overrides it.
+It talks to the API at `ApiBaseUrl` in `appsettings.json`, next to the executable (`http://localhost:5143` by default). An environment variable (`RUSHORDER_ApiBaseUrl`) or the command line (`--ApiBaseUrl https://…`) overrides it. The release installers also carry an `appsettings.Demo.json`, written by the release workflow, with the demo's address and its terminal token: with it the app connects to the public demo as its terminal without pairing.
 
 On first start the app asks to pair the machine as a terminal: sign in with the owner or manager account above and give the terminal a name. After that each person starts their shift with their PIN; every seeded staff member uses `1234`. The pairing, the offline queue and the logs live in `%LOCALAPPDATA%\RushOrder` on Windows and `~/.local/share/RushOrder` on Linux.
 
@@ -321,15 +321,15 @@ CI (`.github/workflows/ci.yml`) enforces a hard **≥70% line-coverage** gate on
 
 ## Deployment
 
-Two deployment paths exist in the repo; neither is currently live.
+**Self-hosted (single VM), the one in use.** `docker-compose.prod.yml` (root) runs Caddy, the API, the nginx-served PWA, PostgreSQL and Redis on one Docker host. Caddy is the only container that publishes ports and gets the Let's Encrypt certificates for `app.<domain>` and `api.<domain>`; everything else stays on internal networks, with memory and CPU limits. The PWA image reads the domain when it starts, so one image serves any domain.
 
-**Self-hosted (single VM).** `docker-compose.prod.yml` (root) runs Caddy, the API, the nginx-served PWA, PostgreSQL and Redis on one Docker host. Caddy is the only container that publishes ports and gets the Let's Encrypt certificates for `app.<domain>` and `api.<domain>`; everything else stays on internal networks, with memory and CPU limits. The PWA image reads the domain when it starts, so one image serves any domain. [`docs/deployment.md`](docs/deployment.md) walks through a deployment from scratch, and [`docs/runbooks/disaster-recovery.md`](docs/runbooks/disaster-recovery.md) covers backups and restores.
+Pushing a `v*` tag deploys it: `.github/workflows/deploy.yml` publishes both images to GHCR and asks the server's deploy gate (`infrastructure/deploy/deploy-gate.sh`) to run them. The workflow's SSH key can run nothing else, the server's host key is pinned, and the gate backs up the database, waits for `/health` through Caddy and goes back to the previous version on its own if the new one does not come up. The same tag also builds the desktop installers into a draft release (`desktop-release.yml`). A cron job on the server checks `/health` every five minutes and writes to Telegram after two failures in a row, and again when it recovers. [`docs/deployment.md`](docs/deployment.md) walks through all of it, and [`docs/runbooks/disaster-recovery.md`](docs/runbooks/disaster-recovery.md) covers backups and restores.
 
-**Cloud (Azure, via IaC + CI/CD).** `infrastructure/terraform/` provisions Azure App Service, managed PostgreSQL, Redis, Key Vault, Service Bus, Static Web Apps, Storage and Monitor across `dev`/`staging`/`prod` environments. Two GitHub Actions workflows drive deploys on top of that: `cd-staging.yml` deploys to staging (build → push image → deploy API + PWA → run migrations → Playwright smoke tests → k6 load test → auto-rollback on failure); it is triggered manually and, with no staging environment provisioned yet, has never run — and `cd-production.yml` is a manually-triggered, tag-gated blue/green App Service slot swap with the same rollback safety net. Neither workflow has a live target URL committed to the repo — staging/production endpoints are injected at deploy time via GitHub Actions `vars`/`secrets`, configured outside of source control.
+**Cloud (Azure).** `infrastructure/terraform/` still provisions Azure App Service, managed PostgreSQL, Redis, Key Vault, Service Bus, Static Web Apps, Storage and Monitor across `dev`/`staging`/`prod`. I removed its deploy workflows once the server took over, since they never ran; [`infrastructure/terraform/README.md`](infrastructure/terraform/README.md) says where to find them.
 
 ## Demo
 
-No public demo is currently deployed. Given the pipelines above already exist, the lowest-effort path to one would be provisioning an Azure subscription, configuring `cd-staging.yml`'s required secrets/vars (App Service name, PostgreSQL/Redis connection info, Stripe test keys), and triggering `cd-staging.yml` from the Actions tab — no architectural change needed, just infrastructure to point it at.
+The deployment runs as a public demo (`DEMO_MODE=true`): the demo restaurant is reset every night at 04:00 Madrid time, both apps say so in a banner, payments only take Stripe test cards, and `/demo` on the web app shows the QR codes of three tables with instructions for trying it from a phone. The desktop installers of each release connect to the demo as its terminal; staff sign in with PIN 1234.
 
 ## Roadmap
 

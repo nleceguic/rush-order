@@ -9,4 +9,10 @@ public static class PairingStepConverters
 
     public static readonly IValueConverter IsTerminal =
         new FuncValueConverter<PairingStep, bool>(s => s == PairingStep.Terminal);
+
+    public static readonly IValueConverter IsDemo =
+        new FuncValueConverter<PairingStep, bool>(s => s == PairingStep.Demo);
+
+    public static readonly IValueConverter IsNotDemo =
+        new FuncValueConverter<PairingStep, bool>(s => s != PairingStep.Demo);
 }

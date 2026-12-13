@@ -130,6 +130,26 @@ public sealed class PinLoginTests : RlsIntegrationTestBase
     }
 
     [Fact]
+    public async Task TerminalInfo_DescribesTheTokensTerminal_AndRejectsUnknownTokens()
+    {
+        var client = Factory.CreateClient();
+        client.DefaultRequestHeaders.Add(TerminalToken.HeaderName, DatabaseSeeder.DemoTerminalToken);
+
+        var response = await client.GetAsync("/api/v1/auth/terminal");
+
+        response.StatusCode.Should().Be(HttpStatusCode.OK);
+        var info = await DataAsync(response);
+        info.GetProperty("terminalName").GetString().Should().Be(DatabaseSeeder.DemoTerminalName);
+        info.GetProperty("restaurantName").GetString().Should().Be("El Rincón del Chef");
+        info.GetProperty("restaurantId").GetGuid().Should().Be(await DemoRestaurantIdAsync());
+
+        var unknown = Factory.CreateClient();
+        unknown.DefaultRequestHeaders.Add(TerminalToken.HeaderName, "not-a-terminal");
+        (await unknown.GetAsync("/api/v1/auth/terminal")).StatusCode.Should().Be(HttpStatusCode.Unauthorized);
+        (await Factory.CreateClient().GetAsync("/api/v1/auth/terminal")).StatusCode.Should().Be(HttpStatusCode.Unauthorized);
+    }
+
+    [Fact]
     public async Task TerminalToken_IsNotABearerToken_AndUnknownTokensAreRejected()
     {
         var asBearer = ClientWithToken(DatabaseSeeder.DemoTerminalToken);

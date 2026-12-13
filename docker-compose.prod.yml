@@ -7,8 +7,10 @@
 #
 # Every public address derives from RUSH_DOMAIN. See docs/deployment.md.
 #
-#   docker compose -f docker-compose.prod.yml --env-file <env file> build
-#   docker compose -f docker-compose.prod.yml --env-file <env file> up -d
+# The images come from GHCR, published by .github/workflows/deploy.yml, and the server's deploy
+# gate (infrastructure/deploy/deploy-gate.sh) sets RUSH_VERSION. By hand:
+#
+#   RUSH_VERSION=<version> docker compose -f docker-compose.prod.yml --env-file <env file> up -d
 
 name: rush-prod
 
@@ -60,6 +62,7 @@ services:
     image: "${RUSH_IMAGE_PREFIX:-rush-order}-web:${RUSH_VERSION:?set RUSH_VERSION}"
     environment:
       RUSH_DOMAIN: ${RUSH_DOMAIN:?set RUSH_DOMAIN}
+      RUSH_DEMO_MODE: "${DEMO_MODE:-false}"
     healthcheck:
       test: ["CMD", "wget", "-qO-", "http://127.0.0.1/healthz"]
       interval: 30s
@@ -117,6 +120,8 @@ services:
       Stripe__WebhookSecret: "${STRIPE_WEBHOOK_SECRET:?set STRIPE_WEBHOOK_SECRET}"
       Seed__DemoTenant: "${SEED_DEMO_TENANT:-false}"
       Seed__DemoStaffPassword: "${SEED_DEMO_STAFF_PASSWORD:-}"
+      Demo__Enabled: "${DEMO_MODE:-false}"
+      Demo__TerminalToken: "${DEMO_TERMINAL_TOKEN:-}"
       WebPush__Subject: "${VAPID_SUBJECT:-}"
       WebPush__PublicKey: "${VAPID_PUBLIC_KEY:-}"
       WebPush__PrivateKey: "${VAPID_PRIVATE_KEY:-}"

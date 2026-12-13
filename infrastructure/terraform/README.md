@@ -1,5 +1,12 @@
 # Rush Order — Azure Infrastructure (Terraform)
 
+The live deployment is a single server (`docs/deployment.md`); this is the alternative path, and
+nothing deploys to it. Its GitHub Actions workflows, `cd-staging.yml` (build, deploy, migrations,
+smoke and k6 load tests) and `cd-production.yml` (tag-gated blue/green slot swap), plus
+`rotate-secrets.yml` (JWT keys into Key Vault every quarter), were removed because they had no
+target and the scheduled one would have failed. They are in the history of the commit that
+removed them: `git log --diff-filter=D -- .github/workflows/cd-production.yml`.
+
 ## Structure
 
 ```

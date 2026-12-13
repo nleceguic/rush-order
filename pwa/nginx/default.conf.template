@@ -10,8 +10,10 @@ server {
     gzip on;
     gzip_types text/plain text/css application/javascript application/json image/svg+xml;
 
-    # The app reads the API address from this meta tag; the build leaves a marker in it.
+    # The app reads the API address and whether this is the public demo from meta tags; the build
+    # leaves a marker in each.
     sub_filter '__RUSH_API_BASE_URL__' 'https://api.${RUSH_DOMAIN}/api';
+    sub_filter '__RUSH_DEMO_MODE__' '${RUSH_DEMO_MODE}';
     sub_filter_once on;
 
     include /etc/nginx/conf.d/security-headers.inc;

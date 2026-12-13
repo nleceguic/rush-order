@@ -1,4 +1,6 @@
 export const ENDPOINTS = {
+  // The public demo's tables and reset time; 404 on any other deployment.
+  demo: '/v1/demo',
   auth: {
     login:        '/v1/auth/customer/login',
     register:     '/v1/auth/customer/register',

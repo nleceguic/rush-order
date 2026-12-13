@@ -3,9 +3,12 @@ using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Hosting;
 using Microsoft.Extensions.Logging;
+using Microsoft.Extensions.Options;
 using RushOrder.Application.Common.Interfaces;
 using RushOrder.Application.Terminals;
 using RushOrder.Infrastructure.Persistence.Seeders;
+using RushOrder.Infrastructure.Services;
+using RushOrder.Infrastructure.Settings;
 
 namespace RushOrder.Infrastructure.Persistence;
 
@@ -15,6 +18,8 @@ public sealed class DatabaseInitializer : IHostedService
     private readonly IHostEnvironment _environment;
     private readonly IConfiguration _configuration;
     private readonly IQrCodeSettings _qrCodeSettings;
+    private readonly DemoOptions _demo;
+    private readonly DemoMode _demoMode;
     private readonly ILogger<DatabaseInitializer> _logger;
 
     // The demo staff share one password and the restaurant is meant to be shown to strangers, so a
@@ -26,13 +31,31 @@ public sealed class DatabaseInitializer : IHostedService
         IHostEnvironment environment,
         IConfiguration configuration,
         IQrCodeSettings qrCodeSettings,
+        IOptions<DemoOptions> demo,
+        DemoMode demoMode,
         ILogger<DatabaseInitializer> logger)
     {
         _scopeFactory = scopeFactory;
         _environment = environment;
         _configuration = configuration;
         _qrCodeSettings = qrCodeSettings;
+        _demo = demo.Value;
+        _demoMode = demoMode;
         _logger = logger;
+    }
+
+    /// <summary>
+    /// The demo staff's password: a known one in development, the deployment's own elsewhere.
+    /// </summary>
+    internal static string DemoStaffPassword(IHostEnvironment environment, IConfiguration configuration)
+    {
+        if (environment.IsDevelopment()) return DatabaseSeeder.DevelopmentStaffPassword;
+
+        var password = configuration["Seed:DemoStaffPassword"];
+        if (string.IsNullOrWhiteSpace(password) || password.Length < MinDemoPasswordLength)
+            throw new InvalidOperationException(
+                $"The demo restaurant is seeded, so Seed:DemoStaffPassword needs at least {MinDemoPasswordLength} characters.");
+        return password;
     }
 
     public async Task StartAsync(CancellationToken cancellationToken)
@@ -81,16 +104,23 @@ public sealed class DatabaseInitializer : IHostedService
                 await seeder.SeedProductionDataAsync(ctx, cancellationToken);
                 _logger.LogInformation("Production seed complete");
 
-                if (_configuration.GetValue<bool>("Seed:DemoTenant"))
+                if (_demo.Enabled || _configuration.GetValue<bool>("Seed:DemoTenant"))
                 {
-                    var password = _configuration["Seed:DemoStaffPassword"];
-                    if (string.IsNullOrWhiteSpace(password) || password.Length < MinDemoPasswordLength)
-                        throw new InvalidOperationException(
-                            $"Seed:DemoTenant is on, so Seed:DemoStaffPassword needs at least {MinDemoPasswordLength} characters.");
-
-                    await seeder.SeedDemoTenantAsync(ctx, password, cancellationToken);
+                    await seeder.SeedDemoTenantAsync(ctx, DemoStaffPassword(_environment, _configuration), cancellationToken);
                     _logger.LogInformation("Demo tenant seed complete");
                 }
+            }
+
+            if (_demo.Enabled)
+            {
+                await DatabaseSeeder.PreparePublicDemoAsync(ctx, cancellationToken);
+                await DatabaseSeeder.EnsurePublicDemoTerminalAsync(ctx, _demo.TerminalToken!, cancellationToken);
+                var demoTenant = await DatabaseSeeder.FindDemoTenantIdAsync(ctx, cancellationToken)
+                    ?? throw new InvalidOperationException("Demo:Enabled is on but the demo restaurant was not seeded.");
+                _demoMode.SetTenant(demoTenant);
+                // Warning so it survives the production log filter: it is how the logs say this is the demo.
+                _logger.LogWarning("Demo mode on: tenant {TenantId}, terminal {Terminal}",
+                    demoTenant, DatabaseSeeder.PublicDemoTerminalName);
             }
         }
         catch (Exception ex)

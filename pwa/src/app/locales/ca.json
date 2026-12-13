@@ -519,5 +519,21 @@
       "title": "No s'ha pogut carregar el compte",
       "body": "Comprova la connexió i torna-ho a provar."
     }
+  },
+  "demo": {
+    "banner": "Demo · les dades es reinicien cada nit",
+    "page": {
+      "title": "Prova Rush Order des del mòbil",
+      "intro": "Això és un restaurant de demostració, El Rincón del Chef. Demana com ho faria un client i mira com arriba a la cuina.",
+      "step1": "Escaneja amb la càmera del mòbil el codi d'una de les taules.",
+      "step2": "Tria plats, envia la comanda i segueix-ne l'estat en directe.",
+      "step3": "Si vols, paga el compte: és un pagament de prova i no es cobra res.",
+      "qrAlt": "Codi QR de {{table}}",
+      "open": "Obre {{table}} en aquest dispositiu",
+      "payment": "Per pagar fes servir la targeta de prova 4242 4242 4242 4242, amb qualsevol data futura i qualsevol CVC.",
+      "reset": "Les comandes, els pagaments i els avisos s'esborren cada nit a les {{time}} (hora de Madrid).",
+      "error": "No s'han pogut carregar les taules de la demo.",
+      "retry": "Torna-ho a provar"
+    }
   }
 }

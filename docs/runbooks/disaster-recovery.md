@@ -12,7 +12,8 @@ Producción corre en un único servidor con Docker Compose, proyecto `rush-prod`
 Todo se hace como `<usuario>` salvo lo marcado como root. En los ejemplos:
 
 ```bash
-alias rush='docker compose -f <dir>/app/docker-compose.prod.yml --env-file <dir>/.env.production'
+# docker compose del stack, con la versión que la puerta de despliegue dejó en <dir>/current-version
+alias rush='<dir>/bin/rush'
 ```
 
 ## Qué se copia y dónde
@@ -84,9 +85,11 @@ curl -fsS https://api.<dominio>/health
 ```
 
 - `unhealthy` con `postgres` o `redis` en error en `/health`: ver escenario 2.
-- La API se reinicia en bucle tras una actualización: volver a la versión anterior (etiqueta del
-  repositorio y `RUSH_VERSION` previas) con `rush up -d`. Si la nueva versión aplicó migraciones,
-  restaurar la copia anterior a la actualización (escenario 3).
+- La API se reinicia en bucle tras una actualización: la puerta ya vuelve sola a la versión
+  anterior si la nueva no responde al desplegar. Si el problema aparece después, *Actions → Deploy
+  → Run workflow → rollback*, o en el servidor `SSH_ORIGINAL_COMMAND=rollback <dir>/bin/deploy-gate.sh`.
+  Si la nueva versión aplicó migraciones, restaurar la copia que la puerta hizo justo antes de
+  desplegar (escenario 3).
 - Sin memoria (`OOMKilled` en `docker inspect`): revisar el límite en `docker-compose.prod.yml`.
 
 `rush restart api` reinicia solo la API; nada de esto afecta a otros proyectos del servidor.

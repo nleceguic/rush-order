@@ -17,6 +17,7 @@ const TrackingRedirect  = lazy(() => import('@features/tracking/TrackingRedirect
 const LoyaltyPage       = lazy(() => import('@features/loyalty/LoyaltyPage'))
 const ProfilePage       = lazy(() => import('@features/profile/ProfilePage'))
 const OrderHistoryPage  = lazy(() => import('@features/profile/OrderHistoryPage'))
+const DemoPage          = lazy(() => import('@features/demo/DemoPage'))
 
 // eslint-disable-next-line react-refresh/only-export-components -- route module, not hot-reloaded as a component
 function PageFallback() {
@@ -52,4 +53,6 @@ export const router = createBrowserRouter([
   { path: '/loyalty',         element: wrap(<LoyaltyPage />) },
   { path: '/profile',         element: wrap(<ProfilePage />) },
   { path: '/profile/orders',  element: wrap(<OrderHistoryPage />) },
+  // How to try the public demo from a phone: its tables' QR codes.
+  { path: '/demo',            element: wrap(<DemoPage />) },
 ])

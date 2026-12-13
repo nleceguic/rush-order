@@ -28,3 +28,6 @@ public sealed record TerminalStaffMemberDto(Guid UserId, string DisplayName, str
     private static string Initial(string name)
         => string.IsNullOrWhiteSpace(name) ? string.Empty : char.ToUpperInvariant(name.Trim()[0]).ToString();
 }
+
+/// <summary>What a terminal shows before anyone signs in on it.</summary>
+public sealed record TerminalInfoDto(Guid TerminalId, string TerminalName, Guid RestaurantId, string RestaurantName);

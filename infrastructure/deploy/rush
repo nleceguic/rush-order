@@ -1,0 +1,14 @@
+#!/usr/bin/env bash
+# docker compose for the production stack, at the version the deploy gate recorded:
+#
+#   /opt/rush-order/bin/rush ps
+#   /opt/rush-order/bin/rush logs -f api
+#
+# Use it instead of calling docker compose by hand, which would start whatever RUSH_VERSION
+# .env.production still names.
+set -euo pipefail
+
+RUSH_HOME=${RUSH_HOME:-/opt/rush-order}
+read -r version _ < "$RUSH_HOME/current-version"
+RUSH_VERSION=$version exec docker compose -f "$RUSH_HOME/app/docker-compose.prod.yml" \
+  --env-file "$RUSH_HOME/.env.production" "$@"
