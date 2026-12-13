@@ -32,7 +32,40 @@ const orderFlowFailures = new Counter('order_flow_failures');
 
 let session = null; // cached per-VU across iterations, see header comment
 
+// On a deployment whose staff sign in at a terminal, as the public demo's do, TERMINAL_TOKEN
+// and TERMINAL_PIN sign each VU in as one of the terminal's staff who can take orders, in turn.
+const TERMINAL_TOKEN = __ENV.TERMINAL_TOKEN || '';
+const TERMINAL_PIN = __ENV.TERMINAL_PIN || '';
+const ORDER_TAKERS = ['Waiter', 'Manager', 'Owner'];
+
+function terminalLogin() {
+  const headers = { 'Content-Type': 'application/json', 'X-Terminal-Token': TERMINAL_TOKEN };
+  const staffRes = http.get(`${BASE_URL}/api/v1/auth/terminal/staff`, { headers, tags: { name: 'terminal_staff' } });
+  if (!check(staffRes, { 'terminal staff listed': (r) => r.status === 200 })) return null;
+
+  const staff = (staffRes.json('data') || []).filter((m) => ORDER_TAKERS.includes(m.role));
+  if (staff.length === 0) return null;
+  const member = staff[__VU % staff.length];
+
+  const res = http.post(
+    `${BASE_URL}/api/v1/auth/pin-login`,
+    JSON.stringify({ userId: member.userId, pin: TERMINAL_PIN }),
+    { headers, tags: { name: 'login' } },
+  );
+  if (!check(res, { 'login succeeded': (r) => r.status === 200 })) return null;
+  const token = res.json('data.accessToken');
+
+  const restaurants = http.get(`${BASE_URL}/api/v1/restaurants`, {
+    headers: { Authorization: `Bearer ${token}` },
+    tags: { name: 'get_restaurants' },
+  });
+  if (!check(restaurants, { 'restaurant found': (r) => r.status === 200 })) return null;
+  return { token, restaurantId: restaurants.json('data.0.id') };
+}
+
 function login(waiter) {
+  if (TERMINAL_TOKEN) return terminalLogin();
+
   const res = http.post(
     `${BASE_URL}/api/v1/auth/login`,
     JSON.stringify({ email: waiter.email, password: waiter.password }),

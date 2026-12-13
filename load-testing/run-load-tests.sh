@@ -12,6 +12,7 @@
 #   RESTAURANT_ID / E2E_RESTAURANT_ID
 #   LOAD_TEST_EMAIL / E2E_TEST_EMAIL, LOAD_TEST_PASSWORD / E2E_TEST_PASSWORD
 #   LOAD_TEST_WAITERS_JSON, LOAD_TEST_OWNERS_JSON   real multi-tenant pools (optional)
+#   TERMINAL_TOKEN, TERMINAL_PIN   order-flow signs staff in at a terminal instead (the public demo)
 #   MEASURE_SIGNALR=true   opt in to the best-effort SignalR latency check (order-flow only)
 #
 # IMPORTANT — rate limiting: the API enforces 100 req/min per IP globally
