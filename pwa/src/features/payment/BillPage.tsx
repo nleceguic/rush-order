@@ -62,12 +62,18 @@ export default function BillPage() {
 
   // A payment's outcome is saved with the orders it pays, so a bill read before the outcome may
   // predate it, and BillUpdated can miss a phone that has just joined. Read it again, and until
-  // then say nothing about what is left.
+  // then say nothing about what is left. The mark is when the outcome first arrived: BillUpdated
+  // reads the payment again too, and a later answer must not hide a bill that is already fresh.
   const outcomeKnown = outcome.data !== undefined && outcome.data.status !== 'Pending'
+  const [knownAt, setKnownAt] = useState<{ paymentId: string; at: number } | null>(null)
+  if (outcomeKnown && paymentId !== undefined && knownAt?.paymentId !== paymentId) {
+    setKnownAt({ paymentId, at: outcome.dataUpdatedAt })
+  }
+  const knownSince = knownAt !== null && knownAt.paymentId === paymentId ? knownAt.at : null
   useEffect(() => {
-    if (outcomeKnown) void queryClient.invalidateQueries({ queryKey: billKey(tableId) })
-  }, [outcomeKnown, queryClient, tableId])
-  const billAfterOutcome = outcomeKnown && bill.dataUpdatedAt > outcome.dataUpdatedAt ? bill.data : undefined
+    if (knownSince !== null) void queryClient.invalidateQueries({ queryKey: billKey(tableId) })
+  }, [knownSince, queryClient, tableId])
+  const billAfterOutcome = knownSince !== null && bill.dataUpdatedAt > knownSince ? bill.data : undefined
 
   const [mode, setMode] = useState<SplitMode>('Full')
   const [people, setPeople] = useState(MIN_PEOPLE)

@@ -293,6 +293,24 @@ describe('BillPage', () => {
     expect(post).not.toHaveBeenCalledWith('/v1/payments/bill/p1/cancel')
   })
 
+  it('still says the table is paid when BillUpdated reads the payment again after the bill', async () => {
+    currentPayment = payment('Completed')
+    currentBill = bill({ rounds: 0, total: 0, remaining: 0, lines: [] })
+    renderBill(currentBill, '/menu/QR1/bill?payment=p1')
+    expect(await screen.findByText('La cuenta de la mesa está pagada. ¡Gracias!')).toBeInTheDocument()
+
+    // Another phone's payment: both are read again, and the payment answers last.
+    const answer = get.getMockImplementation()
+    get.mockImplementation((url: string) => url === '/v1/payments/bill/p1'
+      ? new Promise((resolve) => setTimeout(() => resolve(answer?.(url)), 50))
+      : answer?.(url))
+    act(() => { hub.handlers.get('BillUpdated')?.('t1') })
+    await waitFor(() => expect(get.mock.calls.filter(([url]) => url === '/v1/payments/bill/p1').length).toBeGreaterThan(1))
+    await new Promise((resolve) => setTimeout(resolve, 100))
+
+    expect(screen.getByText('La cuenta de la mesa está pagada. ¡Gracias!')).toBeInTheDocument()
+  })
+
   it('reads the bill again once the payment completes, even if BillUpdated never arrives', async () => {
     currentPayment = payment('Pending')
     renderBill(bill(), '/menu/QR1/bill?payment=p1')
