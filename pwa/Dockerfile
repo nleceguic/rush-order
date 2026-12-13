@@ -4,7 +4,7 @@
 # rebuilding it.
 #
 # Build:  docker build -t rush-order-web:<version> .
-# Run:    docker run -e RUSH_DOMAIN=example.org rush-order-web:<version>
+# Run:    docker run -e RUSH_DOMAIN=example.org [-e RUSH_DEMO_MODE=true] rush-order-web:<version>
 
 # ─── Stage: build ─────────────────────────────────────────────────────────────
 FROM node:20-alpine AS build
@@ -17,8 +17,9 @@ COPY . .
 
 # Mesa 1 of the demo restaurant, which the site's root opens.
 ARG VITE_RESTAURANT_ID=DEMOTABLE001
-# A marker nginx replaces when it serves index.html.
+# Markers nginx replaces when it serves index.html.
 ENV VITE_API_URL=__RUSH_API_BASE_URL__ \
+    VITE_DEMO_MODE=__RUSH_DEMO_MODE__ \
     VITE_RESTAURANT_ID=$VITE_RESTAURANT_ID
 
 RUN npm run build
@@ -33,7 +34,7 @@ LABEL org.opencontainers.image.title="rush-order-web" \
 COPY --from=build /app/dist /usr/share/nginx/html
 RUN rm /etc/nginx/conf.d/default.conf
 COPY nginx/default.conf.template nginx/security-headers.inc.template /etc/nginx/templates/
-COPY nginx/05-require-domain.sh /docker-entrypoint.d/
+COPY nginx/05-require-domain.sh nginx/06-demo-mode.envsh /docker-entrypoint.d/
 
 HEALTHCHECK --interval=30s --timeout=5s --start-period=10s --retries=3 \
   CMD wget -qO- http://127.0.0.1/healthz || exit 1

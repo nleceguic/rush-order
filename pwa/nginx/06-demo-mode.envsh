@@ -1,0 +1,8 @@
+#!/bin/sh
+# Sourced by the nginx entrypoint before it renders the templates. Anything but "true" is not the
+# demo; an unset variable would otherwise reach nginx as an unknown $RUSH_DEMO_MODE and stop it.
+case "${RUSH_DEMO_MODE:-}" in
+    true) ;;
+    *) RUSH_DEMO_MODE=false ;;
+esac
+export RUSH_DEMO_MODE

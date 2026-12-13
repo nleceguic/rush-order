@@ -519,5 +519,21 @@
       "title": "Impossible de charger l'addition",
       "body": "Vérifiez votre connexion et réessayez."
     }
+  },
+  "demo": {
+    "banner": "Démo · les données sont réinitialisées chaque nuit",
+    "page": {
+      "title": "Essayez Rush Order depuis votre téléphone",
+      "intro": "Voici un restaurant de démonstration, El Rincón del Chef. Commandez comme un client et voyez la commande arriver en cuisine.",
+      "step1": "Scannez le code d'une des tables avec l'appareil photo de votre téléphone.",
+      "step2": "Choisissez des plats, envoyez la commande et suivez son état en direct.",
+      "step3": "Payez l'addition si vous le souhaitez : c'est un paiement de test, rien n'est débité.",
+      "qrAlt": "Code QR de {{table}}",
+      "open": "Ouvrir {{table}} sur cet appareil",
+      "payment": "Pour payer, utilisez la carte de test 4242 4242 4242 4242, avec n'importe quelle date future et n'importe quel CVC.",
+      "reset": "Les commandes, paiements et demandes sont effacés chaque nuit à {{time}} (heure de Madrid).",
+      "error": "Impossible de charger les tables de la démo.",
+      "retry": "Réessayer"
+    }
   }
 }

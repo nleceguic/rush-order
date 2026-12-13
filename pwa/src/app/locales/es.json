@@ -519,5 +519,21 @@
       "title": "No se ha podido cargar la cuenta",
       "body": "Comprueba la conexión e inténtalo de nuevo."
     }
+  },
+  "demo": {
+    "banner": "Demo · los datos se reinician cada noche",
+    "page": {
+      "title": "Prueba Rush Order desde tu móvil",
+      "intro": "Esto es un restaurante de demostración, El Rincón del Chef. Pide como lo haría un cliente y mira cómo llega a la cocina.",
+      "step1": "Escanea con la cámara del móvil el código de una de las mesas.",
+      "step2": "Elige platos, envía el pedido y sigue su estado en directo.",
+      "step3": "Si quieres, paga la cuenta: es un pago de prueba y no se cobra nada.",
+      "qrAlt": "Código QR de {{table}}",
+      "open": "Abrir {{table}} en este dispositivo",
+      "payment": "Para pagar usa la tarjeta de prueba 4242 4242 4242 4242, con cualquier fecha futura y cualquier CVC.",
+      "reset": "Los pedidos, pagos y avisos se borran cada noche a las {{time}} (hora de Madrid).",
+      "error": "No se han podido cargar las mesas de la demo.",
+      "retry": "Reintentar"
+    }
   }
 }
