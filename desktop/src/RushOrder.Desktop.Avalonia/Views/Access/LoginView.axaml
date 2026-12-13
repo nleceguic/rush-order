@@ -5,6 +5,11 @@
              xmlns:controls="using:RushOrder.Desktop.Avalonia.Controls"
              x:Class="RushOrder.Desktop.Avalonia.Views.Access.LoginView"
              x:DataType="vm:LoginViewModel">
+  <UserControl.Styles>
+    <Style Selector="ListBox#StaffList > ListBoxItem" x:DataType="vm:StaffMemberViewModel">
+      <Setter Property="AutomationProperties.Name" Value="{Binding AccessibleName}" />
+    </Style>
+  </UserControl.Styles>
   <UserControl.Resources>
     <!-- A staff profile: avatar, name and role in a 112 px card; the chosen one is outlined in ember. -->
     <ControlTheme x:Key="StaffCard" TargetType="ListBoxItem">

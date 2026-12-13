@@ -437,19 +437,16 @@ public sealed class AnalyticsRepository : IAnalyticsRepository
             $"Stock bajo: {s.Name} ({s.StockQuantity} unidades)",
             "critical")));
 
+        // From when the current guests sat down: an earlier party's order the kitchen never
+        // finished can still be open at the same table.
         const string occupationQuery = """
-            SELECT t."Name"                                                               AS TableName,
-                   EXTRACT(EPOCH FROM (NOW() - MIN(o."CreatedAt"))) / 60                AS Minutes
+            SELECT t."Name"                                              AS TableName,
+                   EXTRACT(EPOCH FROM (NOW() - t."OccupiedSince")) / 60 AS Minutes
             FROM tables t
-            INNER JOIN orders o
-                    ON o."TableId"  = t."Id"
-                   AND o."TenantId" = @tenantId
-                   AND o."Status" NOT IN ('Cancelled','Paid')
-            WHERE t."TenantId"     = @tenantId
-              AND t."RestaurantId" = @restaurantId
-              AND t."Status"       = 'Occupied'
-            GROUP BY t."Id", t."Name"
-            HAVING EXTRACT(EPOCH FROM (NOW() - MIN(o."CreatedAt"))) / 60 > 120
+            WHERE t."TenantId"      = @tenantId
+              AND t."RestaurantId"  = @restaurantId
+              AND t."Status"        = 'Occupied'
+              AND t."OccupiedSince" < NOW() - INTERVAL '120 minutes'
             """;
         var longOccupied = await conn.QueryAsync<(string TableName, double Minutes)>(
             new CommandDefinition(occupationQuery, new { tenantId, restaurantId }, cancellationToken: ct));

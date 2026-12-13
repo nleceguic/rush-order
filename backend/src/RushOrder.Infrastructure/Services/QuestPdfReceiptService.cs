@@ -1,4 +1,3 @@
-using System.Globalization;
 using QuestPDF.Fluent;
 using QuestPDF.Helpers;
 using QuestPDF.Infrastructure;
@@ -8,8 +7,6 @@ namespace RushOrder.Infrastructure.Services;
 
 public sealed class QuestPdfReceiptService : IPdfReceiptService
 {
-    private static readonly CultureInfo SpanishCulture = CultureInfo.GetCultureInfo("es-ES");
-
     public byte[] GenerateReceipt(ReceiptData data)
         => Document.Create(container =>
         {
@@ -84,8 +81,8 @@ public sealed class QuestPdfReceiptService : IPdfReceiptService
                         {
                             table.Cell().PaddingVertical(4).Text(item.Name);
                             table.Cell().PaddingVertical(4).AlignCenter().Text(item.Quantity.ToString());
-                            table.Cell().PaddingVertical(4).AlignRight().Text($"{item.UnitPrice:F2} {item.Currency}");
-                            table.Cell().PaddingVertical(4).AlignRight().Text($"{item.LineTotal:F2} {item.Currency}");
+                            table.Cell().PaddingVertical(4).AlignRight().Text(ReceiptText.Money(item.UnitPrice, item.Currency));
+                            table.Cell().PaddingVertical(4).AlignRight().Text(ReceiptText.Money(item.LineTotal, item.Currency));
                         }
                     });
 
@@ -111,7 +108,7 @@ public sealed class QuestPdfReceiptService : IPdfReceiptService
                     col.Item().PaddingTop(12).AlignRight().Column(vat =>
                     {
                         TotalRow(vat, "Base imponible:", data.TaxableBase, data.Currency, false);
-                        TotalRow(vat, $"IVA ({FormatVatRate(data.TaxRate)}):", data.TaxAmount, data.Currency, false);
+                        TotalRow(vat, $"IVA ({ReceiptText.VatRate(data.TaxRate)}):", data.TaxAmount, data.Currency, false);
                     });
 
                     col.Item().PaddingTop(24).AlignCenter()
@@ -121,10 +118,6 @@ public sealed class QuestPdfReceiptService : IPdfReceiptService
             });
         }).GeneratePdf();
 
-    // 0.10 → "10 %", 0.055 → "5,5 %": Spanish style, with a non-breaking space before the sign.
-    private static string FormatVatRate(decimal rate)
-        => (rate * 100).ToString("0.##", SpanishCulture) + "\u00A0%";
-
     private static void TotalRow(ColumnDescriptor col, string label, decimal amount, string currency, bool bold)
     {
         col.Item().Row(r =>
@@ -132,12 +125,12 @@ public sealed class QuestPdfReceiptService : IPdfReceiptService
             if (bold)
             {
                 r.ConstantItem(160).Text(label).Bold();
-                r.ConstantItem(100).AlignRight().Text($"{amount:F2} {currency}").Bold();
+                r.ConstantItem(100).AlignRight().Text(ReceiptText.Money(amount, currency)).Bold();
             }
             else
             {
                 r.ConstantItem(160).Text(label);
-                r.ConstantItem(100).AlignRight().Text($"{amount:F2} {currency}");
+                r.ConstantItem(100).AlignRight().Text(ReceiptText.Money(amount, currency));
             }
         });
     }

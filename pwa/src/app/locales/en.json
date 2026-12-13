@@ -142,7 +142,8 @@
       "callWaiter": "Call the waiter",
       "waiterCalled": "Waiter called",
       "waiterComing": "Waiter on the way",
-      "bill": "Ask for the bill"
+      "bill": "Ask for the bill",
+      "billRequestFailed": "We could not tell the staff you want the bill. You can pay here or call the waiter."
     },
     "error": {
       "title": "We couldn't load your order.",
@@ -333,6 +334,7 @@
     "viewMenu": "See the menu and order",
     "callWaiter": "Call the waiter",
     "waiterCalled": "Waiter notified",
+    "viewBill": "See the table's bill",
     "callWaiterFailed": "We couldn't reach the waiter. Please try again.",
     "allergyNote": "No sign-up needed. If you have allergies, tell us when you order or ask a member of staff.",
     "poweredBy": "Powered by Rush Order",

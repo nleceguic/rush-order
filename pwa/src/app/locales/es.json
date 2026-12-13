@@ -142,7 +142,8 @@
       "callWaiter": "Llamar al camarero",
       "waiterCalled": "Camarero avisado",
       "waiterComing": "Camarero en camino",
-      "bill": "Pedir la cuenta"
+      "bill": "Pedir la cuenta",
+      "billRequestFailed": "No hemos podido avisar de que queréis la cuenta. Puedes pagar desde aquí o llamar al camarero."
     },
     "error": {
       "title": "No hemos podido cargar tu pedido.",
@@ -333,6 +334,7 @@
     "viewMenu": "Ver la carta y pedir",
     "callWaiter": "Llamar al camarero",
     "waiterCalled": "Camarero avisado",
+    "viewBill": "Ver la cuenta de la mesa",
     "callWaiterFailed": "No hemos podido avisar al camarero. Inténtalo de nuevo.",
     "allergyNote": "Sin registro. Si tienes alergias, avísanos al pedir o pregunta al personal.",
     "poweredBy": "Funciona con Rush Order",

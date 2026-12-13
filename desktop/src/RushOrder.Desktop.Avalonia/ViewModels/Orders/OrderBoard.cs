@@ -50,7 +50,9 @@ public sealed partial class OrderCardViewModel : ObservableObject
     public bool IsPaid => _order.IsPaid;
 
     public string ActionLabel => OrderColumnViewModel.ActionFor(_order.Status);
-    public string AccessibleName => $"{TableName}, pedido {_order.OrderNumber}{(IsUnsent ? " sin enviar" : "")}, {TimeText}{(IsLate ? ", con retraso" : "")}, {TotalText}";
+    // An order placed without the network has no number until the server gives it one.
+    public string AccessibleName =>
+        $"{TableName}, pedido {(string.IsNullOrEmpty(_order.OrderNumber) ? "nuevo" : _order.OrderNumber)}{(IsUnsent ? " sin enviar" : "")}, {TimeText}{(IsLate ? ", con retraso" : "")}, {TotalText}";
 
     public void Update(BoardOrderDto order, DateTimeOffset now, int targetMinutes)
     {

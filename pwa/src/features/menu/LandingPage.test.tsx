@@ -1,5 +1,5 @@
 import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest'
-import { render, screen } from '@testing-library/react'
+import { render, screen, waitFor } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
 import { RouterProvider, createMemoryRouter } from 'react-router-dom'
@@ -42,6 +42,7 @@ function renderLanding() {
       children: [
         { index: true, element: <LandingPage /> },
         { path: 'order', element: <p>carta</p> },
+        { path: 'bill', element: <p>cuenta</p> },
       ],
     }],
     { initialEntries: ['/menu/QR1'] },
@@ -108,6 +109,28 @@ describe('LandingPage', () => {
     const called = await screen.findByRole('button', { name: 'Camarero avisado' })
     expect(called).toBeDisabled()
     expect(post).toHaveBeenCalledWith('/v1/service-requests', { tableId: 't1', type: 'CallWaiter' })
+  })
+
+  // Whoever pays a share may not have ordered from their own phone.
+  it('leads a guest who has not ordered to the open bill of the table', async () => {
+    get.mockImplementation((url: string) => Promise.resolve({
+      data: url === '/v1/tables/t1/bill' ? { rounds: 2, isSettled: false } : QR,
+    }))
+    const router = renderLanding()
+
+    await userEvent.click(await screen.findByRole('button', { name: 'Ver la cuenta de la mesa' }))
+    expect(router.state.location.pathname).toBe('/menu/QR1/bill')
+  })
+
+  it('offers no bill while the table has not ordered anything', async () => {
+    get.mockImplementation((url: string) => Promise.resolve({
+      data: url === '/v1/tables/t1/bill' ? { rounds: 0, isSettled: false } : QR,
+    }))
+    renderLanding()
+
+    expect(await screen.findByRole('heading', { name: 'El Rincón del Chef' })).toBeInTheDocument()
+    await waitFor(() => { expect(get).toHaveBeenCalledWith('/v1/tables/t1/bill') })
+    expect(screen.queryByRole('button', { name: 'Ver la cuenta de la mesa' })).not.toBeInTheDocument()
   })
 
   it('switches the language and keeps the choice', async () => {
