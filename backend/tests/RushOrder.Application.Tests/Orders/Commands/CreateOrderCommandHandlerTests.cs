@@ -22,6 +22,7 @@ public sealed class CreateOrderCommandHandlerTests
     private readonly Mock<ICustomerRepository> _customerRepo = new();
     private readonly Mock<IQrSessionContext> _session = new();
     private readonly Mock<ICategoryRepository> _categoryRepo = new();
+    private readonly Mock<IDemoMode> _demo = new();
 
     private readonly CreateOrderCommandHandler _handler;
 
@@ -56,7 +57,8 @@ public sealed class CreateOrderCommandHandlerTests
             _prepTimeService.Object,
             _customerRepo.Object,
             _session.Object,
-            _categoryRepo.Object);
+            _categoryRepo.Object,
+            _demo.Object);
     }
 
     // --- helpers ---
@@ -354,6 +356,56 @@ public sealed class CreateOrderCommandHandlerTests
 
         await act.Should().ThrowAsync<BusinessRuleException>()
             .WithMessage("*not available*");
+    }
+
+    [Fact]
+    public async Task Handle_DemoGuestAtATableWaitingForCleaning_ClearsItAndOrders()
+    {
+        var table = BuildTable();
+        table.MarkCleaning();
+        SetupHappyPath(table);
+        SetupDemoGuest(demoTenant: TenantId);
+
+        await _handler.Handle(BuildCommand(), CancellationToken.None);
+
+        table.Status.Should().Be(TableStatus.Occupied);
+        _orderRepo.Verify(r => r.AddAsync(It.IsAny<Order>(), It.IsAny<CancellationToken>()), Times.Once);
+    }
+
+    [Fact]
+    public async Task Handle_GuestAtATableWaitingForCleaningOutsideTheDemo_IsRefused()
+    {
+        var table = BuildTable();
+        table.MarkCleaning();
+        SetupHappyPath(table);
+        SetupDemoGuest(demoTenant: Guid.NewGuid());
+
+        var act = () => _handler.Handle(BuildCommand(), CancellationToken.None);
+
+        await act.Should().ThrowAsync<BusinessRuleException>().WithMessage("*not available*");
+        table.Status.Should().Be(TableStatus.Cleaning);
+    }
+
+    [Fact]
+    public async Task Handle_DemoStaffAtATableWaitingForCleaning_IsRefused()
+    {
+        var table = BuildTable();
+        table.MarkCleaning();
+        SetupHappyPath(table);
+        _demo.SetupGet(d => d.Enabled).Returns(true);
+        _demo.SetupGet(d => d.TenantId).Returns(TenantId);
+
+        var act = () => _handler.Handle(BuildCommand(), CancellationToken.None);
+
+        await act.Should().ThrowAsync<BusinessRuleException>().WithMessage("*not available*");
+    }
+
+    private void SetupDemoGuest(Guid demoTenant)
+    {
+        _demo.SetupGet(d => d.Enabled).Returns(true);
+        _demo.SetupGet(d => d.TenantId).Returns(demoTenant);
+        _session.SetupGet(s => s.IsGuest).Returns(true);
+        _session.SetupGet(s => s.TableId).Returns(TableId);
     }
 
     [Fact]

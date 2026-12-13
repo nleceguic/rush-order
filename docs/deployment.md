@@ -293,6 +293,9 @@ Con `DEMO_MODE=true` en `.env.production` el despliegue es la demo pública:
 - `https://app.<dominio>/demo` enseña los QR de las tres mesas e instrucciones para el móvil.
 - El personal y las mesas del tenant demo tienen límites más estrictos: 60 peticiones por minuto
   por persona o mesa (300 en el resto) y 5 pedidos por mesa cada 15 minutos (10 en el resto).
+- Nadie atiende la demo: si un visitante paga en una mesa, el pedido del siguiente la deja limpia
+  en lugar de rechazarse hasta el reinicio. Fuera de la demo, una mesa por limpiar sigue sin
+  aceptar pedidos.
 - El tenant demo no caduca (su prueba de 30 días pasa a cuenta activa) y su cocina no cierra: la
   webapp no deja pedir fuera del horario de cocina, y la demo se prueba a cualquier hora.
 
