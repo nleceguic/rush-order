@@ -7,7 +7,7 @@
 // other k6 script dependency). It's pinned to a tag, not `main`, so a
 // report-library update can't silently change CI output — bump the tag
 // deliberately if you want a newer version.
-import { htmlReport } from 'https://raw.githubusercontent.com/benc-uk/k6-reporter/v2.4.0/dist/bundle.js';
+import { htmlReport } from 'https://raw.githubusercontent.com/benc-uk/k6-reporter/2.4.0/dist/bundle.js';
 import { textSummary } from 'https://jslib.k6.io/k6-summary/0.0.2/index.js';
 
 export function buildSummary(data, scenarioName) {
