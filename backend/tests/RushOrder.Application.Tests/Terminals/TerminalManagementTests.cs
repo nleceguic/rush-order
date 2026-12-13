@@ -20,6 +20,7 @@ public sealed class TerminalManagementTests
     private readonly Mock<IUserRepository> _users = new();
     private readonly Mock<IPasswordHasher> _hasher = new();
     private readonly Mock<IUnitOfWork> _unitOfWork = new();
+    private readonly Mock<IDemoMode> _demo = new();
     private readonly Guid _managerId = Guid.NewGuid();
 
     public TerminalManagementTests()
@@ -67,7 +68,7 @@ public sealed class TerminalManagementTests
     {
         var terminal = Terminal.Pair(TenantDefaults.TenantId, TenantDefaults.RestaurantId, "Sala", "hash", Guid.NewGuid());
         _terminals.Setup(t => t.GetByIdAsync(terminal.Id, It.IsAny<CancellationToken>())).ReturnsAsync(terminal);
-        var handler = new RevokeTerminalCommandHandler(_currentUser.Object, _terminals.Object, _unitOfWork.Object);
+        var handler = new RevokeTerminalCommandHandler(_currentUser.Object, _terminals.Object, _unitOfWork.Object, _demo.Object);
 
         var revoked = await handler.Handle(new RevokeTerminalCommand(terminal.Id), CancellationToken.None);
 
@@ -75,6 +76,22 @@ public sealed class TerminalManagementTests
         terminal.RevokedByUserId.Should().Be(_managerId);
         var again = () => handler.Handle(new RevokeTerminalCommand(terminal.Id), CancellationToken.None);
         await again.Should().ThrowAsync<BusinessRuleException>();
+    }
+
+    [Fact]
+    public async Task Revoke_InThePublicDemo_IsRefusedAndLeavesTheTerminalWorking()
+    {
+        var terminal = Terminal.Pair(TenantDefaults.TenantId, TenantDefaults.RestaurantId, "Terminal demo", "hash", Guid.NewGuid());
+        _terminals.Setup(t => t.GetByIdAsync(terminal.Id, It.IsAny<CancellationToken>())).ReturnsAsync(terminal);
+        _demo.SetupGet(d => d.Enabled).Returns(true);
+        _demo.SetupGet(d => d.TenantId).Returns(TenantDefaults.TenantId);
+        var handler = new RevokeTerminalCommandHandler(_currentUser.Object, _terminals.Object, _unitOfWork.Object, _demo.Object);
+
+        var act = () => handler.Handle(new RevokeTerminalCommand(terminal.Id), CancellationToken.None);
+
+        await act.Should().ThrowAsync<ForbiddenAccessException>();
+        terminal.IsRevoked.Should().BeFalse();
+        _unitOfWork.Verify(u => u.SaveChangesAsync(It.IsAny<CancellationToken>()), Times.Never);
     }
 
     [Fact]

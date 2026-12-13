@@ -12,17 +12,24 @@ public sealed class UploadMenuImageCommandHandler : IRequestHandler<UploadMenuIm
 
     private readonly IImageStorage _storage;
     private readonly ICurrentTenantService _tenant;
+    private readonly IDemoMode _demo;
 
-    public UploadMenuImageCommandHandler(IImageStorage storage, ICurrentTenantService tenant)
+    public UploadMenuImageCommandHandler(IImageStorage storage, ICurrentTenantService tenant, IDemoMode demo)
     {
         _storage = storage;
         _tenant = tenant;
+        _demo = demo;
     }
 
     public async Task<string> Handle(UploadMenuImageCommand request, CancellationToken cancellationToken)
     {
         var tenantId = _tenant.TenantId
             ?? throw new UnauthorizedAccessException("Tenant context is required.");
+
+        // Anyone can sign in to the demo as its owner, and photos outlive the nightly reset: they
+        // would pile up on the server's disk.
+        if (_demo.Enabled && tenantId == _demo.TenantId)
+            throw new ForbiddenAccessException("Photos cannot be uploaded in the public demo.");
 
         if (request.Content.Length > MaxBytes)
             throw new BusinessRuleException("The image is larger than 5 MB.", "image.too_large");

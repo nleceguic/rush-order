@@ -296,6 +296,9 @@ Con `DEMO_MODE=true` en `.env.production` el despliegue es la demo pública:
 - Nadie atiende la demo: si un visitante paga en una mesa, el pedido del siguiente la deja limpia
   en lugar de rechazarse hasta el reinicio. Fuera de la demo, una mesa por limpiar sigue sin
   aceptar pedidos.
+- Cualquiera con un instalador entra como propietario, así que en la demo no se revocan terminales
+  (el token del terminal demo se cambia desde la configuración, ver abajo) ni se suben fotos, que
+  sobrevivirían al reinicio y llenarían el disco.
 - El tenant demo no caduca (su prueba de 30 días pasa a cuenta activa) y su cocina no cierra: la
   webapp no deja pedir fuera del horario de cocina, y la demo se prueba a cualquier hora.
 
