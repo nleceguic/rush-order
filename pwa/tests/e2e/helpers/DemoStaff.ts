@@ -87,6 +87,11 @@ export class DemoStaff {
     return this.send('Waiter', 'GET', `/tables/${tableId}/bill`)
   }
 
+  /** Whether the staff's floor plan shows the table asking for the bill. */
+  async billRequested(tableId: string): Promise<boolean> {
+    return (await this.send<{ billRequested: boolean }>('Waiter', 'GET', `/tables/${tableId}/summary`)).billRequested
+  }
+
   order(orderId: string): Promise<{ status: string; notes: string | null }> {
     return this.send('Kitchen', 'GET', `/orders/${orderId}`)
   }

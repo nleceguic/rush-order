@@ -222,12 +222,24 @@ describe('TrackingPage', () => {
     expect(screen.queryByRole('switch')).not.toBeInTheDocument()
   })
 
-  it('leads to the bill', async () => {
+  it('tells the staff the table wants the bill and leads to it', async () => {
     const user = userEvent.setup()
+    post.mockResolvedValue({ data: { id: 'r2', tableId: 't1', type: 'RequestBill', status: 'Pending', createdAt: '' } })
+    const router = renderTracking(tracking())
+
+    await user.click(await screen.findByRole('button', { name: 'Pedir la cuenta' }))
+    expect(post).toHaveBeenCalledWith('/v1/service-requests', { tableId: 't1', type: 'RequestBill' })
+    expect(router.state.location.pathname).toBe('/menu/QR1/bill')
+  })
+
+  it('still leads to the bill when the staff cannot be told, and says so', async () => {
+    const user = userEvent.setup()
+    post.mockRejectedValue(new Error('offline'))
     const router = renderTracking(tracking())
 
     await user.click(await screen.findByRole('button', { name: 'Pedir la cuenta' }))
     expect(router.state.location.pathname).toBe('/menu/QR1/bill')
+    expect(await screen.findByText('No hemos podido avisar de que queréis la cuenta. Puedes pagar desde aquí o llamar al camarero.')).toBeInTheDocument()
   })
 })
 

@@ -42,9 +42,8 @@ public sealed class HomeAnalyticsTests : IntegrationTestBase
         using (var scope = Factory.Services.CreateScope())
         {
             await using var db = Factory.CreateOwnerDbContext(scope);
-            var table = await db.Tables.IgnoreQueryFilters().SingleAsync(t => t.Name == "Mesa 4");
-            await db.Orders.IgnoreQueryFilters().Where(o => o.TableId == table.Id)
-                .ExecuteUpdateAsync(o => o.SetProperty(x => x.CreatedAt, DateTimeOffset.UtcNow.AddMinutes(-135)));
+            await db.Tables.IgnoreQueryFilters().Where(t => t.Name == "Mesa 4")
+                .ExecuteUpdateAsync(t => t.SetProperty(x => x.OccupiedSince, DateTimeOffset.UtcNow.AddMinutes(-135)));
             await db.Orders.IgnoreQueryFilters().Where(o => o.Status == OrderStatus.Pending)
                 .ExecuteUpdateAsync(o => o.SetProperty(x => x.CreatedAt, DateTimeOffset.UtcNow.AddMinutes(-30)));
         }
@@ -54,6 +53,28 @@ public sealed class HomeAnalyticsTests : IntegrationTestBase
         alerts.Should().ContainSingle();
         alerts[0].GetProperty("type").GetString().Should().Be("long_occupation");
         alerts[0].GetProperty("message").GetString().Should().StartWith("Mesa 4 lleva 13");
+    }
+
+    // A table that was cleared and taken again can still hold an earlier party's order the
+    // kitchen never finished; the time counts from when the current guests sat down.
+    [Fact]
+    public async Task Alerts_CountATablesTimeFromItsCurrentGuests_NotFromAnEarlierPartysOrder()
+    {
+        var owner = await Auth.GetOwnerClientAsync();
+        var restaurantId = await RestaurantIdAsync();
+        using (var scope = Factory.Services.CreateScope())
+        {
+            await using var db = Factory.CreateOwnerDbContext(scope);
+            var table = await db.Tables.IgnoreQueryFilters().SingleAsync(t => t.Name == "Mesa 4");
+            await db.Orders.IgnoreQueryFilters().Where(o => o.TableId == table.Id)
+                .ExecuteUpdateAsync(o => o.SetProperty(x => x.CreatedAt, DateTimeOffset.UtcNow.AddMinutes(-600)));
+            await db.Tables.IgnoreQueryFilters().Where(t => t.Id == table.Id)
+                .ExecuteUpdateAsync(t => t.SetProperty(x => x.OccupiedSince, DateTimeOffset.UtcNow.AddMinutes(-10)));
+        }
+
+        var alerts = (await DataAsync(owner, "alerts", restaurantId)).EnumerateArray().ToList();
+
+        alerts.Select(a => a.GetProperty("type").GetString()).Should().NotContain("long_occupation");
     }
 
     [Fact]

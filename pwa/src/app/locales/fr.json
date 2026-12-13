@@ -142,7 +142,8 @@
       "callWaiter": "Appeler le serveur",
       "waiterCalled": "Serveur prévenu",
       "waiterComing": "Serveur en route",
-      "bill": "Demander l'addition"
+      "bill": "Demander l'addition",
+      "billRequestFailed": "Nous n'avons pas pu prévenir le personnel que vous voulez l'addition. Vous pouvez payer ici ou appeler le serveur."
     },
     "error": {
       "title": "Impossible de charger votre commande.",
@@ -333,6 +334,7 @@
     "viewMenu": "Voir la carte et commander",
     "callWaiter": "Appeler le serveur",
     "waiterCalled": "Serveur prévenu",
+    "viewBill": "Voir l'addition de la table",
     "callWaiterFailed": "Impossible de prévenir le serveur. Réessayez.",
     "allergyNote": "Sans inscription. En cas d’allergie, signalez-le en commandant ou demandez au personnel.",
     "poweredBy": "Fonctionne avec Rush Order",

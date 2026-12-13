@@ -128,6 +128,7 @@ test('Mesa 4: two rounds, live tracking and a bill split between two cards', asy
   await test.step('asking for the bill shows every round', async () => {
     await page.getByRole('button', { name: 'Pedir la cuenta' }).click()
     await bill.waitForBill()
+    await expect.poll(() => staff.billRequested(table.id)).toBe(true)
     const { rounds } = await staff.bill(table.id)
     expect(rounds).toBeGreaterThanOrEqual(2)
     await expect(page.getByText(new RegExp(`^${TABLE} · ${rounds} rondas · total`))).toBeVisible()
@@ -146,7 +147,8 @@ test('Mesa 4: two rounds, live tracking and a bill split between two cards', asy
     try {
       const otherBill = new BillPage(other)
       await new MenuPage(other).scan(table.qrCode)
-      await otherBill.goto(table.qrCode)
+      await other.getByRole('button', { name: 'Ver la cuenta de la mesa' }).click()
+      await otherBill.waitForBill()
       await expect(other.getByText('Tu parte (2 de 2)')).toBeVisible()
       await otherBill.payByCard(SECOND_CARD, TEST_CARDS.expiry, TEST_CARDS.cvc)
       await expect(other.getByRole('heading', { name: 'Pago completado' })).toBeVisible({ timeout: 60_000 })
