@@ -20,6 +20,7 @@ public sealed partial class StaffMemberViewModel : ObservableObject
     public string DisplayName => Member.DisplayName;
     public string Initials => Member.Initials;
     public string RoleLabel { get; }
+    public string AccessibleName => $"{DisplayName}, {RoleLabel}";
 
     public StaffMemberViewModel(TerminalStaffMemberDto member)
     {

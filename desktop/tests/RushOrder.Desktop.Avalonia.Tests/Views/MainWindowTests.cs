@@ -30,8 +30,13 @@ public class MainWindowTests
         Dispatcher.UIThread.RunJobs();
 
         var view = window.GetVisualDescendants().OfType<LoginView>().Single();
-        Assert.Equal(4, view.FindControl<ListBox>("StaffList")!.ItemCount);
+        var staffList = view.FindControl<ListBox>("StaffList")!;
+        Assert.Equal(4, staffList.ItemCount);
         Assert.False(view.FindControl<Button>("StartShiftButton")!.IsEffectivelyEnabled);
+        // A screen reader names each person, not the type behind the card.
+        var first = staffList.ContainerFromIndex(0)!;
+        Assert.Equal($"{app.Login.Staff[0].DisplayName}, {app.Login.Staff[0].RoleLabel}",
+            global::Avalonia.Automation.AutomationProperties.GetName(first));
 
         app.Login.SelectedStaff = app.Login.Staff[0];
         foreach (var d in "1234") app.Login.PressDigitCommand.Execute(d.ToString());
