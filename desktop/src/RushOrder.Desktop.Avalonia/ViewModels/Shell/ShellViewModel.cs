@@ -3,9 +3,11 @@ using Avalonia.Threading;
 using CommunityToolkit.Mvvm.ComponentModel;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Logging;
+using Microsoft.Extensions.Options;
 using RushOrder.Desktop.Avalonia.Updates;
 using RushOrder.Desktop.Avalonia.ViewModels.Access;
 using RushOrder.Desktop.Core.Auth;
+using RushOrder.Desktop.Core.Configuration;
 using RushOrder.Desktop.Core.Connectivity;
 using RushOrder.Desktop.Core.Session;
 using RushOrder.Desktop.Core.Terminals;
@@ -31,12 +33,17 @@ public sealed partial class ShellViewModel : ObservableObject, IAccessFlow, IDis
     private readonly TimeProvider _time;
     private readonly ILoggerFactory _loggerFactory;
     private readonly ILogger<ShellViewModel> _logger;
+    private readonly string? _demoToken;
     private TerminalCredential? _terminal;
     private IServiceScope? _shiftScope;
 
     /// <summary>A <see cref="PairingViewModel"/>, <see cref="LoginViewModel"/>,
     /// <see cref="EmailLoginViewModel"/> or <see cref="WorkspaceViewModel"/>.</summary>
     [ObservableProperty] private object? _current;
+
+    /// <summary>A demo build, connected to the public demo: every screen says its data is reset
+    /// every night.</summary>
+    public bool IsDemo => _demoToken is not null;
 
     /// <summary>The kitchen screen takes the whole monitor.</summary>
     [ObservableProperty] private bool _isFullScreen;
@@ -50,8 +57,10 @@ public sealed partial class ShellViewModel : ObservableObject, IAccessFlow, IDis
         ConnectivityService connectivity,
         UpdateService updates,
         TimeProvider time,
-        ILoggerFactory loggerFactory)
+        ILoggerFactory loggerFactory,
+        IOptions<DemoOptions> demo)
     {
+        _demoToken = demo.Value.IsDemo ? demo.Value.TerminalToken : null;
         _store = store;
         _session = session;
         _scopes = scopes;
@@ -68,7 +77,8 @@ public sealed partial class ShellViewModel : ObservableObject, IAccessFlow, IDis
     public void Start()
     {
         _terminal = _store.Load();
-        if (_terminal is null) ShowPairingScreen();
+        // A demo build signs in as the demo terminal, whatever this machine was paired as before.
+        if (_terminal is null || (_demoToken is not null && _terminal.Token != _demoToken)) ShowPairingScreen();
         else ShowPinLogin();
     }
 
@@ -123,8 +133,13 @@ public sealed partial class ShellViewModel : ObservableObject, IAccessFlow, IDis
         ShowPinLogin();
     }
 
-    private void ShowPairingScreen() =>
-        Show(new PairingViewModel(_auth, _terminals, _store, this, _loggerFactory.CreateLogger<PairingViewModel>()));
+    private void ShowPairingScreen()
+    {
+        var pairing = new PairingViewModel(
+            _auth, _terminals, _store, this, _loggerFactory.CreateLogger<PairingViewModel>(), _demoToken);
+        Show(pairing);
+        _ = pairing.StartAsync();
+    }
 
     internal void EndShift(ShiftEndReason reason)
     {

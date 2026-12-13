@@ -133,7 +133,8 @@ try
             if (disableRateLimit || ctx.Request.Path.StartsWithSegments("/health"))
                 return RateLimitPartition.GetNoLimiter("no-limit");
 
-            var (key, permits) = GlobalRateLimit.PartitionFor(ctx);
+            var demoTenant = ctx.RequestServices.GetRequiredService<IDemoMode>().TenantId;
+            var (key, permits) = GlobalRateLimit.PartitionFor(ctx, demoTenant);
             return RateLimitPartition.GetFixedWindowLimiter(
                 partitionKey: key,
                 factory: _ => new FixedWindowRateLimiterOptions
@@ -172,17 +173,19 @@ try
         // Counted per table rather than per token, so renewing the session does not reset it.
         var tableOrderLimit  = builder.Configuration.GetValue("QrSession:OrderPermitLimit", 10);
         var tableOrderWindow = TimeSpan.FromMinutes(builder.Configuration.GetValue("QrSession:OrderWindowMinutes", 15));
+        var demoTableOrderLimit = builder.Configuration.GetValue("Demo:TableOrderPermitLimit", 5);
         options.AddPolicy(RateLimitPolicies.TableSessionOrders, ctx =>
         {
             var tableId = ctx.User.FindFirstValue(QrSessionClaims.TableId);
             if (ctx.User.FindFirstValue(QrSessionClaims.TokenUse) != QrSessionClaims.TokenUseValue || tableId is null)
                 return RateLimitPartition.GetNoLimiter("staff");
 
+            var isDemo = GlobalRateLimit.IsDemo(ctx.User, ctx.RequestServices.GetRequiredService<IDemoMode>().TenantId);
             return RateLimitPartition.GetFixedWindowLimiter(
                 partitionKey: $"table:{tableId}",
                 factory: _ => new FixedWindowRateLimiterOptions
                 {
-                    PermitLimit = tableOrderLimit,
+                    PermitLimit = isDemo ? demoTableOrderLimit : tableOrderLimit,
                     Window      = tableOrderWindow,
                     QueueLimit  = 0
                 });
@@ -255,6 +258,10 @@ try
 
     // ── 12. DATABASE INITIALIZER (migrations + seeding on startup) ────────────
     builder.Services.AddHostedService<DatabaseInitializer>();
+
+    // After the initializer, which seeds the demo restaurant this resets.
+    if (builder.Configuration.GetValue<bool>("Demo:Enabled"))
+        builder.Services.AddHostedService<DemoResetService>();
 
     // ── 13. OPENAPI / SWAGGER ────────────────────────────────────────────────
     builder.Services.AddEndpointsApiExplorer();

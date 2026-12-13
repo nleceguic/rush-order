@@ -9,6 +9,9 @@ public sealed record TerminalStaffMemberDto(Guid UserId, string DisplayName, str
 
 public sealed record TerminalDto(Guid Id, Guid RestaurantId, string Name);
 
+/// <summary>Who a terminal token belongs to, for a terminal given its token rather than paired.</summary>
+public sealed record TerminalInfoDto(Guid TerminalId, string TerminalName, Guid RestaurantId, string RestaurantName);
+
 /// <summary>Body of <c>POST terminals</c>. The token is returned this once; the API keeps only its hash.</summary>
 public sealed record PairedTerminalDto(TerminalDto Terminal, string Token);
 
@@ -24,6 +27,10 @@ public sealed class TerminalApiClient : ApiClientBase
     public Task<Result<IReadOnlyList<TerminalStaffMemberDto>>> GetStaffAsync(string terminalToken, CancellationToken ct = default) =>
         SendAsync<IReadOnlyList<TerminalStaffMemberDto>>(
             HttpMethod.Get, "api/v1/auth/terminal/staff", null, ct, headers: [(TerminalTokenHeader, terminalToken)]);
+
+    public Task<Result<TerminalInfoDto>> DescribeAsync(string terminalToken, CancellationToken ct = default) =>
+        SendAsync<TerminalInfoDto>(
+            HttpMethod.Get, "api/v1/auth/terminal", null, ct, headers: [(TerminalTokenHeader, terminalToken)]);
 
     public Task<Result<LoginResponse>> PinLoginAsync(string terminalToken, Guid userId, string pin, CancellationToken ct = default) =>
         SendAsync<LoginResponse>(

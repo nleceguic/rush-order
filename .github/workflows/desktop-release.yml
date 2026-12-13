@@ -61,6 +61,23 @@ jobs:
           dotnet vpk download github --repoUrl "$GITHUB_SERVER_URL/$GITHUB_REPOSITORY" \
             --channel ${{ matrix.channel }} --outputDir releases
 
+      # The published installers are the public demo's: they connect to its API as its terminal.
+      # The token is the server's DEMO_TERMINAL_TOKEN; without the secret and the RUSH_DOMAIN
+      # variable the installers are built without it and point at a local API.
+      - name: Point the installers at the demo
+        env:
+          DEMO_TERMINAL_TOKEN: ${{ secrets.DEMO_TERMINAL_TOKEN }}
+          RUSH_DOMAIN: ${{ vars.RUSH_DOMAIN }}
+        run: |
+          if [[ -z "$DEMO_TERMINAL_TOKEN" || -z "$RUSH_DOMAIN" ]]; then
+            echo "::warning::DEMO_TERMINAL_TOKEN or RUSH_DOMAIN is not set: the installers will not connect to the demo"
+            exit 0
+          fi
+          [[ "$DEMO_TERMINAL_TOKEN" =~ ^[A-Za-z0-9_-]{32,}$ ]] || { echo "::error::DEMO_TERMINAL_TOKEN must be 32 or more letters, digits, - or _"; exit 1; }
+          [[ "$RUSH_DOMAIN" =~ ^[A-Za-z0-9.-]+$ ]] || { echo "::error::RUSH_DOMAIN is not a host name"; exit 1; }
+          printf '{\n  "ApiBaseUrl": "https://api.%s",\n  "Demo": { "TerminalToken": "%s" }\n}\n' "$RUSH_DOMAIN" "$DEMO_TERMINAL_TOKEN" \
+            > desktop/src/RushOrder.Desktop.Avalonia/appsettings.Demo.json
+
       - name: Package
         run: bash desktop/pack.sh "$VERSION" releases
 

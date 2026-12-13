@@ -519,5 +519,21 @@
       "title": "The bill couldn't load",
       "body": "Check your connection and try again."
     }
+  },
+  "demo": {
+    "banner": "Demo · data is reset every night",
+    "page": {
+      "title": "Try Rush Order from your phone",
+      "intro": "This is a demo restaurant, El Rincón del Chef. Order as a guest would and watch it reach the kitchen.",
+      "step1": "Scan one of the tables' codes with your phone's camera.",
+      "step2": "Pick dishes, send the order and follow its status live.",
+      "step3": "Pay the bill if you like: it is a test payment and nothing is charged.",
+      "qrAlt": "QR code of {{table}}",
+      "open": "Open {{table}} on this device",
+      "payment": "To pay, use the test card 4242 4242 4242 4242 with any future date and any CVC.",
+      "reset": "Orders, payments and requests are deleted every night at {{time}} (Madrid time).",
+      "error": "The demo tables could not be loaded.",
+      "retry": "Try again"
+    }
   }
 }

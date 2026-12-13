@@ -62,6 +62,19 @@ public sealed class AuthController : ControllerBase
         CancellationToken ct)
         => OkData(await _mediator.Send(new GetTerminalStaffQuery(terminalToken ?? string.Empty), ct));
 
+    [HttpGet("terminal")]
+    [EnableRateLimiting(RateLimitPolicies.TerminalAuth)]
+    [EndpointSummary("Describe the terminal a token belongs to")]
+    [EndpointDescription(
+        "The terminal's and its restaurant's ids and names, for a device given its token in advance " +
+        "instead of pairing. Authenticated only by the X-Terminal-Token header; 401 when it is unknown or revoked.")]
+    [ProducesResponseType(typeof(ApiResponse<TerminalInfoDto>), StatusCodes.Status200OK)]
+    [ProducesResponseType(typeof(ApiResponse<object>), StatusCodes.Status401Unauthorized)]
+    public async Task<IActionResult> TerminalInfo(
+        [FromHeader(Name = TerminalToken.HeaderName)] string? terminalToken,
+        CancellationToken ct)
+        => OkData(await _mediator.Send(new GetTerminalInfoQuery(terminalToken ?? string.Empty), ct));
+
     [HttpPost("pin-login")]
     [EnableRateLimiting(RateLimitPolicies.TerminalAuth)]
     [EndpointSummary("Sign in with a PIN on a paired terminal")]

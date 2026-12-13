@@ -449,3 +449,14 @@ jobs:
           # Gate on what ships to users. Dev tooling (Vite, Vitest, Tailwind, LHCI)
           # carries advisories without non-major fixes; review those via Dependabot.
           npm audit --omit=dev --audit-level=high
+
+  # ─── Deploy gate and health watcher (bash, run on the server) ─────────────
+  deploy-scripts:
+    name: Deploy scripts
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+      - name: ShellCheck
+        run: shellcheck -x infrastructure/deploy/deploy-gate.sh infrastructure/deploy/healthwatch.sh infrastructure/deploy/rush infrastructure/deploy/tests/deploy-gate.test.sh
+      - name: Gate and watcher against stand-ins for docker, git and curl
+        run: infrastructure/deploy/tests/deploy-gate.test.sh

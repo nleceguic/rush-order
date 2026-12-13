@@ -28,8 +28,12 @@ Caddy delante, la API, la webapp, PostgreSQL y Redis. Los valores entre `<…>` 
 ```
 <dir>/
   app/              copia del repositorio en la etiqueta que se despliega
+  bin/              deploy-gate.sh, healthwatch.sh y rush, copiados del repositorio
+  logs/             salida del aviso de caídas
   .env.production   configuración y contraseñas (600)
   secrets/          claves JWT (700; ficheros 600)
+  current-version   versión y commit que corren (lo escribe la puerta)
+  previous-version  los de antes
 <backups>/          copias de seguridad (700)
 ```
 
@@ -56,7 +60,8 @@ publicar en un registro y no deben llevar el dominio dentro.
 
 Copio `.env.production.example` a `<dir>/.env.production` y lo relleno; cada variable está
 explicada allí. Las obligatorias: `RUSH_DOMAIN`, `ACME_EMAIL`, `RUSH_VERSION`,
-`RUSH_SECRETS_DIR`, `POSTGRES_PASSWORD`, `REDIS_PASSWORD` y las tres de Stripe.
+`RUSH_SECRETS_DIR`, `POSTGRES_PASSWORD`, `REDIS_PASSWORD` y las tres de Stripe; con
+`DEMO_MODE=true`, también `DEMO_TERMINAL_TOKEN` y `SEED_DEMO_STAFF_PASSWORD`.
 
 ## Seguridad HTTP
 
@@ -144,20 +149,188 @@ En el panel de Stripe (modo test), *Developers → Webhooks → Add endpoint*:
 El secreto de firma (`whsec_…`) va en `STRIPE_WEBHOOK_SECRET`; la API rechaza con 400 cualquier
 llamada cuya firma no valide. Tras cambiarlo: `rush up -d api`.
 
-## Actualizar
+## Despliegue automático
+
+Cada etiqueta `v*` (por ejemplo `v0.9.0-rc1`) dispara `.github/workflows/deploy.yml`, que:
+
+1. Construye y publica en GHCR `ghcr.io/<propietario>/rush-order-api:<versión>` y
+   `ghcr.io/<propietario>/rush-order-web:<versión>`.
+2. Entra al servidor por SSH como `<usuario>` y pide `deploy v<versión>`.
+
+La misma etiqueta dispara `desktop-release.yml`, que deja los instaladores en un borrador de
+release. Los dos flujos no comparten nada: uno solo publica imágenes y despliega, el otro solo
+crea el borrador, y cada uno tiene su grupo de concurrencia.
+
+Desde *Actions → Deploy → Run workflow* se puede desplegar otra vez una etiqueta o pedir
+`rollback`, que vuelve a la versión que corría antes de la actual.
+
+### La puerta del servidor
+
+La clave del workflow solo puede ejecutar `infrastructure/deploy/deploy-gate.sh`: lo fuerza
+`authorized_keys`, sin reenvío de puertos, agente, X11 ni terminal. El script acepta exactamente
+`deploy vX.Y.Z` (con sufijo opcional, `-rc1`) o `rollback` y rechaza cualquier otra cosa antes de
+tocar nada. Al desplegar:
+
+1. Trae la etiqueta al checkout de `<dir>/app`.
+2. Hace una copia de seguridad (`scripts/backup-postgresql.sh`): una versión nueva puede migrar
+   la base de datos, y volver al código anterior no deshace una migración.
+3. Cambia el checkout a la etiqueta, descarga las imágenes y arranca con `up -d --wait`.
+4. Comprueba `https://api.<dominio>/health` y `https://app.<dominio>/healthz` a través de Caddy.
+5. Si algo falla, enseña el estado y los logs de la API, y vuelve a arrancar la versión anterior.
+
+Lo que corre queda en `<dir>/current-version` (`<versión> <commit>`), y lo anterior en
+`<dir>/previous-version`. Para manejar el stack a mano uso `<dir>/bin/rush`, que pasa a Compose
+la versión de `current-version`; desde el primer despliegue por la puerta, el alias `rush` del
+resto de esta guía es `alias rush='<dir>/bin/rush'`:
 
 ```bash
-cd <dir>/app && git fetch --tags && git checkout <etiqueta nueva>
-# subir RUSH_VERSION en <dir>/.env.production
-rush build && rush up -d
+<dir>/bin/rush ps
+<dir>/bin/rush logs -f api
 ```
 
-Las migraciones nuevas se aplican al arrancar la API. Para volver atrás, la etiqueta y la
-`RUSH_VERSION` anteriores; si la versión nueva migró la base de datos, restaurar la copia de antes
-(ver `docs/runbooks/disaster-recovery.md`).
+La puerta se instala a mano y no se ejecuta desde el checkout, para que una etiqueta no pueda
+cambiar la puerta por la que pasa. Cuando cambie en el repositorio, la reinstalo (como `<usuario>`):
 
-Con las imágenes publicadas en un registro, en lugar de `build`: `RUSH_IMAGE_PREFIX=ghcr.io/<propietario>/rush-order`
-en `.env.production` y `rush pull && rush up -d`.
+```bash
+install -m 755 <dir>/app/infrastructure/deploy/deploy-gate.sh <dir>/bin/deploy-gate.sh
+```
+
+### Preparación (una vez)
+
+Como `<usuario>`, en el servidor:
+
+```bash
+install -d -m 750 <dir>/bin <dir>/logs
+install -m 755 <dir>/app/infrastructure/deploy/deploy-gate.sh <dir>/app/infrastructure/deploy/healthwatch.sh \
+  <dir>/app/infrastructure/deploy/rush <dir>/bin/
+```
+
+En mi máquina, una clave solo para esto, sin frase de paso porque la usa un robot:
+
+```bash
+ssh-keygen -t ed25519 -N "" -C "rush-order deploy" -f ./rush-deploy
+```
+
+En el servidor, como `<usuario>`, la clave pública con sus restricciones en una sola línea:
+
+```bash
+printf 'command="<dir>/bin/deploy-gate.sh",no-port-forwarding,no-agent-forwarding,no-X11-forwarding,no-pty %s\n' \
+  "$(cat rush-deploy.pub)" >> ~/.ssh/authorized_keys
+chmod 600 ~/.ssh/authorized_keys
+```
+
+La clave del servidor, leída por la IP pública y comprobada contra la huella que da el propio
+servidor (`ssh-keygen -lf /etc/ssh/ssh_host_ed25519_key.pub`):
+
+```bash
+ssh-keyscan -t ed25519 <ip-pública> > known_hosts
+ssh-keygen -lf known_hosts
+```
+
+Los secretos del repositorio, con `gh`:
+
+```bash
+gh secret set DEPLOY_SSH_KEY < rush-deploy
+gh secret set DEPLOY_HOST --body "<ip-pública>"
+gh secret set DEPLOY_KNOWN_HOSTS < known_hosts
+shred -u rush-deploy
+```
+
+Y una prueba de que la puerta rechaza lo demás:
+
+```bash
+ssh -i rush-deploy -o IdentitiesOnly=yes <usuario>@<ip-pública> id   # "refused", código 2
+```
+
+### Imágenes de GHCR
+
+Un paquete nuevo de GHCR en una cuenta personal nace **privado**, aunque el repositorio sea
+público. Lo más simple es hacer públicos los dos paquetes tras el primer despliegue:
+*GitHub → Packages → rush-order-api → Package settings → Change visibility → Public*, y lo mismo
+con `rush-order-web`. Las imágenes no llevan secretos ni el dominio. Así el servidor no necesita
+credenciales.
+
+Si prefiero que sigan privados, el servidor necesita un token de solo lectura: un *personal access
+token (classic)* con únicamente el permiso `read:packages` (los tokens de grano fino no sirven
+para GHCR). Como `<usuario>`:
+
+```bash
+docker login ghcr.io -u <propietario> --password-stdin    # pegar el token y Ctrl-D
+```
+
+Queda en `~/.docker/config.json` de `<usuario>` (600). Caduca cuando lo diga el token; al
+renovarlo, se repite el `docker login`.
+
+### De un despliegue construido en el servidor a GHCR
+
+Si lo que corre se construyó en el servidor (`rush-order-api:<versión>`), en `.env.production`
+pongo `RUSH_IMAGE_PREFIX=ghcr.io/<propietario>/rush-order` y dejo `RUSH_VERSION` con la versión
+que corre: la puerta la lee la primera vez para saber a qué volver. Para que esa vuelta funcione
+sin registro, retiqueto las imágenes locales:
+
+```bash
+docker tag rush-order-api:<versión> ghcr.io/<propietario>/rush-order-api:<versión>
+docker tag rush-order-web:<versión> ghcr.io/<propietario>/rush-order-web:<versión>
+```
+
+### Migraciones y vuelta atrás
+
+Las migraciones se aplican al arrancar la API. Si una versión nueva migra y luego falla, la
+anterior arranca sobre el esquema nuevo; funciona mientras las migraciones solo añadan. Si no,
+restauro la copia que la puerta hizo antes de desplegar (`docs/runbooks/disaster-recovery.md`).
+
+## Modo demo
+
+Con `DEMO_MODE=true` en `.env.production` el despliegue es la demo pública:
+
+- Cada noche a las 04:00 (hora de Madrid), un servicio de la API borra pedidos, pagos, avisos,
+  reservas y clientes del restaurante de demostración y vuelve a sembrar carta, mesas, personal
+  con PIN 1234 y unos pedidos de ejemplo. Si la API estaba parada a esa hora, lo hace al arrancar.
+  El tenant, el restaurante y el terminal de la demo conservan sus identificadores, y las mesas 1,
+  10 y 13 sus códigos QR, para que los instaladores y los QR impresos sigan funcionando.
+- La webapp y el escritorio muestran "Demo · los datos se reinician cada noche".
+- La API no arranca si las claves de Stripe no son de test (`sk_test_`/`rk_test_` y `pk_test_`).
+- `https://app.<dominio>/demo` enseña los QR de las tres mesas e instrucciones para el móvil.
+- El personal y las mesas del tenant demo tienen límites más estrictos: 60 peticiones por minuto
+  por persona o mesa (300 en el resto) y 5 pedidos por mesa cada 15 minutos (10 en el resto).
+- El tenant demo no caduca (su prueba de 30 días pasa a cuenta activa) y su cocina no cierra: la
+  webapp no deja pedir fuera del horario de cocina, y la demo se prueba a cualquier hora.
+
+### El terminal de la demo
+
+`DEMO_TERMINAL_TOKEN` (al menos 32 caracteres) es el token del terminal "Terminal demo". La API
+guarda solo su hash y el reinicio nocturno no lo cambia. Lo genero una vez:
+
+```bash
+openssl rand -base64 48 | tr -d '/+=' | cut -c1-48
+```
+
+y pongo el mismo valor en `.env.production` y en GitHub, junto con el dominio que usan los
+instaladores:
+
+```bash
+gh secret set DEMO_TERMINAL_TOKEN --body "<token>"
+gh variable set RUSH_DOMAIN --body "<dominio>"
+```
+
+`desktop-release.yml` escribe con ellos un `appsettings.Demo.json` junto al ejecutable, y la app
+se conecta sola a la demo como ese terminal. El token viaja dentro de los instaladores, que son
+públicos: da acceso al restaurante de demostración y a nada más. Para revocarlo cambio
+`DEMO_TERMINAL_TOKEN` en el servidor y en GitHub, reinicio la API (`<dir>/bin/rush up -d api`) y
+publico una release nueva: los instaladores anteriores dejan de conectarse.
+
+## Aviso de caídas
+
+`healthwatch.sh` comprueba `https://api.<dominio>/health` y, tras dos fallos seguidos, escribe por
+Telegram; un solo aviso por caída y otro cuando vuelve. Lee `TELEGRAM_BOT_TOKEN` y
+`TELEGRAM_CHAT_ID` de `.env.production`. Lo programo en el cron de `<usuario>`:
+
+```bash
+(crontab -l 2>/dev/null; echo '*/5 * * * * <dir>/bin/healthwatch.sh >> <dir>/logs/healthwatch.log 2>&1') | crontab -
+```
+
+Para probarlo sin tirar nada, apunto `RUSH_DOMAIN` de una copia del fichero a un nombre que no
+existe y lo ejecuto dos veces con `RUSH_ENV_FILE=<copia> RUSH_HEALTHWATCH_STATE=/tmp/hw.state`.
 
 ## Parar y retirar
 

@@ -10,18 +10,22 @@ import { resolve } from 'path'
 const apiTarget = process.env.API_PROXY_TARGET ?? 'http://localhost:5143'
 
 // public/early-menu.js asks for the menu before the app has loaded, so it reads the API
-// address from index.html; it has to be the same one the app's client uses.
-function apiBaseUrlInHtml(apiBaseUrl: string): Plugin {
+// address from index.html; it has to be the same one the app's client uses. Whether this is the
+// public demo travels the same way.
+function runtimeSettingsInHtml(apiBaseUrl: string, demoMode: string): Plugin {
   return {
-    name:               'api-base-url-in-html',
-    transformIndexHtml: (html) => html.replace('%API_BASE_URL%', apiBaseUrl),
+    name:               'runtime-settings-in-html',
+    transformIndexHtml: (html) => html.replace('%API_BASE_URL%', apiBaseUrl).replace('%DEMO_MODE%', demoMode),
   }
 }
 
 export default defineConfig(({ mode }) => ({
   plugins: [
     react(),
-    apiBaseUrlInHtml(loadEnv(mode, process.cwd()).VITE_API_URL ?? '/api'),
+    runtimeSettingsInHtml(
+      loadEnv(mode, process.cwd()).VITE_API_URL ?? '/api',
+      loadEnv(mode, process.cwd()).VITE_DEMO_MODE ?? 'false',
+    ),
     tailwindcss(),
 
     VitePWA({

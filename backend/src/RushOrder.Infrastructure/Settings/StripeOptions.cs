@@ -16,4 +16,8 @@ public sealed class StripeOptions
     public string WebhookSecret { get; set; } = string.Empty;
 
     public double ApplicationFeePercent { get; set; } = 0.005;
+
+    public bool UsesTestMode =>
+        (SecretKey.StartsWith("sk_test_", StringComparison.Ordinal) || SecretKey.StartsWith("rk_test_", StringComparison.Ordinal))
+        && PublishableKey.StartsWith("pk_test_", StringComparison.Ordinal);
 }

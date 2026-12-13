@@ -1,0 +1,128 @@
+name: Deploy
+
+# A version tag publishes the API and web app images to GHCR and deploys them to the server; by
+# hand it deploys a tag again or rolls back. The server side is infrastructure/deploy/deploy-gate.sh,
+# the only command the deployment key can run there: it waits for /health and goes back to the
+# previous version on its own when the new one does not come up.
+#
+# Runs beside desktop-release.yml, which the same tags start: that one only builds installers into
+# a draft release, this one only touches GHCR and the server, and each has its own concurrency group.
+on:
+  push:
+    tags: ['v*']
+  workflow_dispatch:
+    inputs:
+      action:
+        description: 'deploy a tag, or roll back to the version that ran before'
+        type: choice
+        options: [deploy, rollback]
+        default: deploy
+      tag:
+        description: 'Tag to deploy, such as v1.2.3 (ignored for rollback)'
+        type: string
+        required: false
+
+permissions:
+  contents: read
+
+# One deployment at a time, in order; a running one is never cancelled halfway.
+concurrency:
+  group: deploy-production
+  cancel-in-progress: false
+
+env:
+  REGISTRY: ghcr.io
+
+jobs:
+  images:
+    name: Publish images
+    if: github.event_name == 'push' || inputs.action == 'deploy'
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      packages: write
+    outputs:
+      version: ${{ steps.version.outputs.version }}
+    steps:
+      - name: Read the version from the tag
+        id: version
+        env:
+          TAG: ${{ github.event_name == 'push' && github.ref_name || inputs.tag }}
+        run: |
+          if [[ ! "$TAG" =~ ^v(0|[1-9][0-9]*)\.(0|[1-9][0-9]*)\.(0|[1-9][0-9]*)(-[0-9A-Za-z]+(\.[0-9A-Za-z]+)*)?$ ]]; then
+            echo "::error::$TAG is not a version tag such as v1.2.3 or v1.2.3-rc1"
+            exit 1
+          fi
+          echo "tag=$TAG" >> "$GITHUB_OUTPUT"
+          echo "version=${TAG#v}" >> "$GITHUB_OUTPUT"
+          echo "owner=${GITHUB_REPOSITORY_OWNER,,}" >> "$GITHUB_OUTPUT"
+
+      - uses: actions/checkout@v7
+        with:
+          ref: refs/tags/${{ steps.version.outputs.tag }}
+
+      - uses: docker/setup-buildx-action@v4
+
+      - uses: docker/login-action@v4
+        with:
+          registry: ${{ env.REGISTRY }}
+          username: ${{ github.actor }}
+          password: ${{ secrets.GITHUB_TOKEN }}
+
+      - name: API image
+        uses: docker/build-push-action@v7
+        with:
+          context: .
+          file: backend/Dockerfile
+          target: final
+          build-args: VERSION=${{ steps.version.outputs.version }}
+          push: true
+          tags: ${{ env.REGISTRY }}/${{ steps.version.outputs.owner }}/rush-order-api:${{ steps.version.outputs.version }}
+          labels: |
+            org.opencontainers.image.source=${{ github.server_url }}/${{ github.repository }}
+            org.opencontainers.image.revision=${{ github.sha }}
+            org.opencontainers.image.version=${{ steps.version.outputs.version }}
+          cache-from: type=gha,scope=api
+          cache-to: type=gha,scope=api,mode=max
+
+      - name: Web app image
+        uses: docker/build-push-action@v7
+        with:
+          context: pwa
+          build-args: VERSION=${{ steps.version.outputs.version }}
+          push: true
+          tags: ${{ env.REGISTRY }}/${{ steps.version.outputs.owner }}/rush-order-web:${{ steps.version.outputs.version }}
+          labels: |
+            org.opencontainers.image.source=${{ github.server_url }}/${{ github.repository }}
+            org.opencontainers.image.revision=${{ github.sha }}
+            org.opencontainers.image.version=${{ steps.version.outputs.version }}
+          cache-from: type=gha,scope=web
+          cache-to: type=gha,scope=web,mode=max
+
+  deploy:
+    name: Deploy to the server
+    needs: images
+    # Runs after the images, or on its own for a rollback, which publishes nothing.
+    if: always() && (needs.images.result == 'success' || (needs.images.result == 'skipped' && inputs.action == 'rollback'))
+    runs-on: ubuntu-latest
+    steps:
+      - name: Ask the server's deploy gate
+        env:
+          DEPLOY_SSH_KEY: ${{ secrets.DEPLOY_SSH_KEY }}
+          DEPLOY_HOST: ${{ secrets.DEPLOY_HOST }}
+          DEPLOY_KNOWN_HOSTS: ${{ secrets.DEPLOY_KNOWN_HOSTS }}
+          REQUEST: ${{ needs.images.result == 'success' && format('deploy v{0}', needs.images.outputs.version) || 'rollback' }}
+        run: |
+          for name in DEPLOY_SSH_KEY DEPLOY_HOST DEPLOY_KNOWN_HOSTS; do
+            [[ -n "${!name}" ]] || { echo "::error::The $name secret is not set"; exit 1; }
+          done
+          ssh_dir=$(mktemp -d)
+          trap 'rm -rf "$ssh_dir"' EXIT
+          printf '%s\n' "$DEPLOY_SSH_KEY" > "$ssh_dir/key"
+          printf '%s\n' "$DEPLOY_KNOWN_HOSTS" > "$ssh_dir/known_hosts"
+          chmod 600 "$ssh_dir/key" "$ssh_dir/known_hosts"
+          # The server's key is pinned: an unknown or changed key stops the deployment.
+          ssh -i "$ssh_dir/key" -o IdentitiesOnly=yes -o BatchMode=yes \
+            -o StrictHostKeyChecking=yes -o UserKnownHostsFile="$ssh_dir/known_hosts" \
+            -o ConnectTimeout=20 -o ServerAliveInterval=30 \
+            "deploy@$DEPLOY_HOST" "$REQUEST"

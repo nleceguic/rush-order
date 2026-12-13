@@ -8,6 +8,7 @@ using Microsoft.AspNetCore.Mvc;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
+using Microsoft.Extensions.Options;
 using Microsoft.IdentityModel.Tokens;
 using QuestPDF.Infrastructure;
 using RushOrder.Application.Common.Interfaces;
@@ -145,7 +146,20 @@ public static class DependencyInjection
         services.Configure<WebPushOptions>(configuration.GetSection(WebPushOptions.Section));
         services.AddHttpClient<IWebPushSender, WebPushSender>(client => client.Timeout = TimeSpan.FromSeconds(10));
 
-        services.Configure<StripeOptions>(configuration.GetSection(StripeOptions.Section));
+        services.AddOptions<DemoOptions>()
+            .Bind(configuration.GetSection(DemoOptions.Section))
+            .ValidateOnStart();
+        services.AddSingleton<IValidateOptions<DemoOptions>, DemoOptionsValidator>();
+        services.AddSingleton<DemoMode>();
+        services.AddSingleton<IDemoMode>(sp => sp.GetRequiredService<DemoMode>());
+
+        // A demo is open to anyone, so it must never be able to take a real payment.
+        services.AddOptions<StripeOptions>()
+            .Bind(configuration.GetSection(StripeOptions.Section))
+            .Validate<IOptions<DemoOptions>>(
+                (stripe, demo) => !demo.Value.Enabled || stripe.UsesTestMode,
+                "Demo:Enabled is on, so the Stripe keys must be test mode keys (sk_test_ or rk_test_, and pk_test_).")
+            .ValidateOnStart();
         var stripeSecretKey = configuration[$"{StripeOptions.Section}:SecretKey"];
         if (!string.IsNullOrEmpty(stripeSecretKey))
             StripeConfiguration.ApiKey = stripeSecretKey;
