@@ -13,15 +13,18 @@ public sealed class RevokeTerminalCommandHandler : IRequestHandler<RevokeTermina
     private readonly ICurrentUserService _currentUser;
     private readonly ITerminalRepository _terminals;
     private readonly IUnitOfWork _unitOfWork;
+    private readonly IDemoMode _demo;
 
     public RevokeTerminalCommandHandler(
         ICurrentUserService currentUser,
         ITerminalRepository terminals,
-        IUnitOfWork unitOfWork)
+        IUnitOfWork unitOfWork,
+        IDemoMode demo)
     {
         _currentUser = currentUser;
         _terminals = terminals;
         _unitOfWork = unitOfWork;
+        _demo = demo;
     }
 
     public async Task<TerminalDto> Handle(RevokeTerminalCommand request, CancellationToken cancellationToken)
@@ -31,6 +34,12 @@ public sealed class RevokeTerminalCommandHandler : IRequestHandler<RevokeTermina
 
         var terminal = await _terminals.GetByIdAsync(request.TerminalId, cancellationToken)
             ?? throw new NotFoundException(nameof(Terminal), request.TerminalId);
+
+        // Anyone with a release installer signs in to the demo as its owner. Revoking the terminal
+        // those installers use would lock every copy out, and the API refuses to start on a revoked
+        // demo token; the maintainer replaces it through the configuration instead.
+        if (_demo.Enabled && terminal.TenantId == _demo.TenantId)
+            throw new ForbiddenAccessException("Terminals cannot be revoked in the public demo.");
 
         if (terminal.IsRevoked)
             throw new BusinessRuleException("The terminal is already revoked.");

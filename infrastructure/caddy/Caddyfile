@@ -9,9 +9,17 @@
 	# Deferred (">") so it also replaces what the upstream sent.
 	header >Strict-Transport-Security "max-age=31536000; includeSubDomains"
 	header -Server
+	# Caddy hides Authorization by itself. The terminal token is a credential that never expires,
+	# and SignalR's WebSockets carry the access token in the query string, so neither reaches the log.
 	log {
 		output stdout
-		format json
+		format filter {
+			request>headers>X-Terminal-Token replace REDACTED
+			request>uri query {
+				replace access_token REDACTED
+			}
+			wrap json
+		}
 	}
 }
 

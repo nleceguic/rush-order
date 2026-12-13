@@ -32,7 +32,40 @@ const orderFlowFailures = new Counter('order_flow_failures');
 
 let session = null; // cached per-VU across iterations, see header comment
 
+// On a deployment whose staff sign in at a terminal, as the public demo's do, TERMINAL_TOKEN
+// and TERMINAL_PIN sign each VU in as one of the terminal's staff who can take orders, in turn.
+const TERMINAL_TOKEN = __ENV.TERMINAL_TOKEN || '';
+const TERMINAL_PIN = __ENV.TERMINAL_PIN || '';
+const ORDER_TAKERS = ['Waiter', 'Manager', 'Owner'];
+
+function terminalLogin() {
+  const headers = { 'Content-Type': 'application/json', 'X-Terminal-Token': TERMINAL_TOKEN };
+  const staffRes = http.get(`${BASE_URL}/api/v1/auth/terminal/staff`, { headers, tags: { name: 'terminal_staff' } });
+  if (!check(staffRes, { 'terminal staff listed': (r) => r.status === 200 })) return null;
+
+  const staff = (staffRes.json('data') || []).filter((m) => ORDER_TAKERS.includes(m.role));
+  if (staff.length === 0) return null;
+  const member = staff[__VU % staff.length];
+
+  const res = http.post(
+    `${BASE_URL}/api/v1/auth/pin-login`,
+    JSON.stringify({ userId: member.userId, pin: TERMINAL_PIN }),
+    { headers, tags: { name: 'login' } },
+  );
+  if (!check(res, { 'login succeeded': (r) => r.status === 200 })) return null;
+  const token = res.json('data.accessToken');
+
+  const restaurants = http.get(`${BASE_URL}/api/v1/restaurants`, {
+    headers: { Authorization: `Bearer ${token}` },
+    tags: { name: 'get_restaurants' },
+  });
+  if (!check(restaurants, { 'restaurant found': (r) => r.status === 200 })) return null;
+  return { token, restaurantId: restaurants.json('data.0.id') };
+}
+
 function login(waiter) {
+  if (TERMINAL_TOKEN) return terminalLogin();
+
   const res = http.post(
     `${BASE_URL}/api/v1/auth/login`,
     JSON.stringify({ email: waiter.email, password: waiter.password }),
@@ -71,26 +104,31 @@ export default function () {
   });
   if (!check(tablesRes, { 'tables 200': (r) => r.status === 200 })) return abort();
 
-  const tables = tablesRes.json('data') || [];
+  // Reserved tables and those waiting to be cleaned refuse orders, as a waiter would see.
+  const tables = (tablesRes.json('data') || []).filter((t) => t.status === 'Free' || t.status === 'Occupied');
   if (tables.length === 0) return abort();
   const table = tables[Math.floor(Math.random() * tables.length)];
 
-  // 3. GET /menu/products
+  // 3. GET /menu/products/details: the menu as the waiter's screen loads it, options included
   const productsRes = http.get(
-    `${BASE_URL}/api/v1/menu/products?restaurantId=${session.restaurantId}&onlyAvailable=true&pageSize=50`,
+    `${BASE_URL}/api/v1/menu/products/details?restaurantId=${session.restaurantId}`,
     { headers: authHeaders, tags: { name: 'get_products' } },
   );
   if (!check(productsRes, { 'products 200': (r) => r.status === 200 })) return abort();
 
-  const products = productsRes.json('data') || [];
+  const products = (productsRes.json('data') || []).filter((p) => p.isAvailable);
   if (products.length === 0) return abort();
 
-  // 3-5 random items
+  // 3-5 random items; a dish with a required choice takes its first available option.
   const itemCount = 3 + Math.floor(Math.random() * 3);
   const items = [];
   for (let i = 0; i < itemCount; i++) {
     const product = products[Math.floor(Math.random() * products.length)];
-    items.push({ productId: product.id, quantity: 1 + Math.floor(Math.random() * 3) });
+    const optionIds = (product.optionGroups || [])
+      .filter((g) => g.required)
+      .map((g) => (g.options.find((o) => o.isAvailable) || {}).id)
+      .filter((id) => id !== undefined);
+    items.push({ productId: product.id, quantity: 1 + Math.floor(Math.random() * 3), optionIds });
   }
 
   // 4. POST /orders

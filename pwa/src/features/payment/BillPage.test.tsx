@@ -19,6 +19,8 @@ const { get, post, hub, stripe } = vi.hoisted(() => ({
   stripe: {
     submit:         vi.fn(() => Promise.resolve({})),
     confirmPayment: vi.fn(() => Promise.resolve({})),
+    // Real Stripe Elements cannot confirm once their <Elements> has gone from the page.
+    mounted:        0,
   },
 }))
 
@@ -44,15 +46,24 @@ vi.mock('@microsoft/signalr', () => {
 })
 vi.mock('@stripe/stripe-js', () => ({ loadStripe: () => Promise.resolve({}) }))
 // Stripe's elements live in iframes; stand-ins keep the page's own logic under test.
-vi.mock('@stripe/react-stripe-js', () => ({
-  Elements:               ({ children }: { children: ReactNode }) => <>{children}</>,
+vi.mock('@stripe/react-stripe-js', async () => {
+  const { useEffect } = await vi.importActual<typeof import('react')>('react')
+  return {
+  Elements: ({ children }: { children: ReactNode }) => {
+    useEffect(() => {
+      stripe.mounted += 1
+      return () => { stripe.mounted -= 1 }
+    }, [])
+    return <>{children}</>
+  },
   useStripe:              () => ({ confirmPayment: stripe.confirmPayment }),
   useElements:            () => ({ submit: stripe.submit }),
   ExpressCheckoutElement: () => null,
   PaymentElement:         ({ onChange }: { onChange: (e: { complete: boolean }) => void }) => (
     <button type="button" onClick={() => onChange({ complete: true })}>Tarjeta de prueba</button>
   ),
-}))
+  }
+})
 
 // vaul drags with pointer capture and CSS transforms jsdom lacks; the sheet itself has its own tests.
 vi.mock('@shared/components/Sheet', () => ({
@@ -136,7 +147,8 @@ beforeEach(() => {
   get.mockReset()
   post.mockReset()
   stripe.submit.mockClear()
-  stripe.confirmPayment.mockReset().mockResolvedValue({})
+  stripe.confirmPayment.mockReset().mockImplementation(() => Promise.resolve(
+    stripe.mounted > 0 ? {} : { error: { type: 'invalid_request_error', message: 'Elements were removed' } }))
   hub.handlers.clear()
   sessionStorage.clear()
   useTableSessionStore.setState({ qrCode: null, token: null, expiresAt: null, endedBy: null })
@@ -256,6 +268,45 @@ describe('BillPage', () => {
     expect(await screen.findByRole('heading', { name: 'Pago completado' })).toBeInTheDocument()
     expect(screen.getByText(/Has pagado 36,23/)).toBeInTheDocument()
     expect(screen.getByText('La cuenta de la mesa está pagada. ¡Gracias!')).toBeInTheDocument()
+  })
+
+  it('pays the last share even when its own reservation reaches the bill before Stripe confirms', async () => {
+    const user = userEvent.setup()
+    currentPayment = payment('Pending')
+    const half = { splitMode: 'Equal' as const, splitParts: 2, total: 34.5 }
+    post.mockImplementation(async () => {
+      // The API tells the table at once; the phone reads its own reservation before Stripe answers.
+      currentBill = bill({ ...half, equalSharesTaken: 2, paid: 17.25, reserved: 17.25, remaining: 0 })
+      act(() => { hub.handlers.get('BillUpdated')?.('t1') })
+      await waitFor(() => expect(screen.getByText('Todas las partes están pagadas o pagándose.')).toBeInTheDocument())
+      return { data: { paymentId: 'p1', clientSecret: 'pi_1_secret', amount: 17.25, tipAmount: 0, chargedAmount: 17.25, currency: 'EUR' } }
+    })
+    const router = renderBill(bill({ ...half, equalSharesTaken: 1, paid: 17.25, remaining: 17.25 }))
+
+    expect(await screen.findByText('Tu parte (2 de 2)')).toBeInTheDocument()
+    await user.click(await screen.findByRole('button', { name: 'Pagar con tarjeta' }))
+    await user.click(await screen.findByRole('button', { name: 'Tarjeta de prueba' }))
+    await user.click(screen.getByRole('button', { name: /Pagar 17,25/ }))
+
+    await waitFor(() => expect(stripe.confirmPayment).toHaveBeenCalled())
+    await waitFor(() => expect(router.state.location.search).toBe('?payment=p1'))
+    expect(post).not.toHaveBeenCalledWith('/v1/payments/bill/p1/cancel')
+  })
+
+  it('reads the bill again once the payment completes, even if BillUpdated never arrives', async () => {
+    currentPayment = payment('Pending')
+    renderBill(bill(), '/menu/QR1/bill?payment=p1')
+    expect(await screen.findByRole('heading', { name: 'Confirmando el pago…' })).toBeInTheDocument()
+    await waitFor(() => expect(get).toHaveBeenCalledWith('/v1/tables/t1/bill'))
+    await waitFor(() => expect(get).toHaveBeenCalledWith('/v1/payments/bill/p1'))
+
+    // The last share is paid: the API says so, but this phone's live connection stays silent.
+    currentPayment = payment('Completed')
+    currentBill = bill({ rounds: 0, total: 0, remaining: 0, lines: [] })
+
+    expect(await screen.findByRole('heading', { name: 'Pago completado' }, { timeout: 5_000 })).toBeInTheDocument()
+    expect(screen.queryByText(/^En la mesa quedan/)).not.toBeInTheDocument()
+    expect(await screen.findByText('La cuenta de la mesa está pagada. ¡Gracias!')).toBeInTheDocument()
   })
 
   it('emails the receipt once the payment is complete', async () => {

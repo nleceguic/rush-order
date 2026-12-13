@@ -80,6 +80,7 @@ public sealed class CreateOrderCommandHandler : IRequestHandler<CreateOrderComma
     private readonly ICustomerRepository _customerRepository;
     private readonly IQrSessionContext _session;
     private readonly ICategoryRepository _categoryRepository;
+    private readonly IDemoMode _demo;
 
     public CreateOrderCommandHandler(
         IOrderRepository orderRepository,
@@ -92,7 +93,8 @@ public sealed class CreateOrderCommandHandler : IRequestHandler<CreateOrderComma
         IPrepTimeService prepTimeService,
         ICustomerRepository customerRepository,
         IQrSessionContext session,
-        ICategoryRepository categoryRepository)
+        ICategoryRepository categoryRepository,
+        IDemoMode demo)
     {
         _orderRepository = orderRepository;
         _productRepository = productRepository;
@@ -105,6 +107,7 @@ public sealed class CreateOrderCommandHandler : IRequestHandler<CreateOrderComma
         _customerRepository = customerRepository;
         _session = session;
         _categoryRepository = categoryRepository;
+        _demo = demo;
     }
 
     public async Task<CreateOrderResult> Handle(CreateOrderCommand request, CancellationToken cancellationToken)
@@ -129,7 +132,12 @@ public sealed class CreateOrderCommandHandler : IRequestHandler<CreateOrderComma
 
         var tenantId = table.TenantId;
 
-        if (table.Status != TableStatus.Free && table.Status != TableStatus.Occupied)
+        // Nobody staffs the public demo: a table its last visitor paid at would wait for cleaning
+        // until the nightly reset, so there the next guest's order clears it.
+        var demoGuestAtUncleanedTable = table.Status == TableStatus.Cleaning
+            && _session.IsGuest && _demo.Enabled && _demo.TenantId == tenantId;
+
+        if (table.Status != TableStatus.Free && table.Status != TableStatus.Occupied && !demoGuestAtUncleanedTable)
             throw new BusinessRuleException($"Table is not available for orders. Current status: {table.Status}.");
 
         var restaurant = await _restaurantRepository.GetByIdPublicAsync(table.RestaurantId, cancellationToken)
@@ -191,6 +199,8 @@ public sealed class CreateOrderCommandHandler : IRequestHandler<CreateOrderComma
 
         var etaMinutes = await _prepTimeService.GetEtaMinutesAsync(restaurant.Id, prepTimeItems, cancellationToken);
         order.SetEstimatedReadyAt(DateTimeOffset.UtcNow.AddMinutes(etaMinutes));
+
+        if (demoGuestAtUncleanedTable) table.MarkClean();
 
         // Guests ordering from the QR at a free table have sat down without anyone opening it.
         if (table.Status == TableStatus.Free)

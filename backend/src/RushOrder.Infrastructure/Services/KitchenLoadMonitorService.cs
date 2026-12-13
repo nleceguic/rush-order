@@ -42,7 +42,7 @@ public sealed class KitchenLoadMonitorService : BackgroundService
         {
             try
             {
-                await RunAsync(stoppingToken);
+                await RecomputeEtasAsync(stoppingToken);
             }
             catch (OperationCanceledException) when (stoppingToken.IsCancellationRequested)
             {
@@ -57,7 +57,8 @@ public sealed class KitchenLoadMonitorService : BackgroundService
         }
     }
 
-    private async Task RunAsync(CancellationToken ct)
+    /// <summary>One pass over the in-flight orders; the service runs it every two minutes.</summary>
+    public async Task RecomputeEtasAsync(CancellationToken ct)
     {
         using var scope = _scopeFactory.CreateScope();
         var context = scope.ServiceProvider.GetRequiredService<AppDbContext>();
@@ -88,7 +89,9 @@ public sealed class KitchenLoadMonitorService : BackgroundService
                     .ToList();
 
                 var newEtaMinutes = await prepTimeService.GetEtaMinutesAsync(order.RestaurantId, items, ct);
-                var newEstimatedReadyAt = DateTimeOffset.UtcNow.AddMinutes(newEtaMinutes);
+                // Counted from when the order was placed, as the first estimate was: counted from
+                // now, every pass would push the time forward and it would never arrive.
+                var newEstimatedReadyAt = order.CreatedAt.AddMinutes(newEtaMinutes);
 
                 var previous = order.EstimatedReadyAt;
                 var changedMaterially = previous is null

@@ -1,6 +1,8 @@
 using MediatR;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
+using Microsoft.AspNetCore.RateLimiting;
+using RushOrder.API.RateLimiting;
 using RushOrder.Application.Onboarding.Commands;
 using RushOrder.Application.Onboarding.DTOs;
 
@@ -16,6 +18,7 @@ public sealed class OnboardingController : ControllerBase
 
     [HttpPost("register")]
     [AllowAnonymous]
+    [EnableRateLimiting(RateLimitPolicies.Onboarding)]
     public async Task<ActionResult<RegisterTenantResult>> Register(
         [FromBody] RegisterTenantRequest request, CancellationToken ct)
     {

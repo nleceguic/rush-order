@@ -2,12 +2,12 @@ using System.Text.RegularExpressions;
 
 namespace RushOrder.Domain.ValueObjects;
 
-public sealed record Email
+public sealed partial record Email
 {
-    private static readonly Regex Pattern = new(
-        @"^[a-zA-Z0-9._%+-]+@[a-zA-Z0-9.-]+\.[a-zA-Z]{2,}$",
-        RegexOptions.Compiled | RegexOptions.IgnoreCase,
-        TimeSpan.FromMilliseconds(100));
+    // Generated at build time: a regex compiled at run time spends its first match compiling,
+    // and on a busy, freshly started API that alone could run past the timeout.
+    [GeneratedRegex(@"^[a-zA-Z0-9._%+-]+@[a-zA-Z0-9.-]+\.[a-zA-Z]{2,}$", RegexOptions.IgnoreCase, matchTimeoutMilliseconds: 100)]
+    private static partial Regex Pattern();
 
     public string Value { get; }
 
@@ -17,7 +17,7 @@ public sealed record Email
     {
         ArgumentException.ThrowIfNullOrWhiteSpace(value);
         var normalised = value.Trim().ToLowerInvariant();
-        if (!Pattern.IsMatch(normalised))
+        if (!Pattern().IsMatch(normalised))
             throw new ArgumentException($"'{value}' is not a valid email address.", nameof(value));
         Value = normalised;
     }

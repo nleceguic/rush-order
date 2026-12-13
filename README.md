@@ -197,7 +197,9 @@ cp .env.example .env
 bash infrastructure/docker/start-dev.sh
 ```
 
-Starts PostgreSQL 16, Redis 7, pgAdmin and MailHog.
+Starts PostgreSQL 16, Redis 7, pgAdmin and MailHog, and prints where each one listens.
+
+The ports are in `.env`, and a value such as `127.0.0.1:15432` also binds them to one address. The API's development settings expect PostgreSQL on 5432, Redis on 6379 and SMTP on 1025: if I move them, I start the API with `Database__ConnectionString`, `Redis__ConnectionString` and `Smtp__Port` pointing at the new ones. The containers have fixed names (`rushorder_*`), so a second copy of the stack on the same machine needs those renamed in a compose override.
 
 ### 2. Backend API
 
@@ -300,7 +302,7 @@ dotnet test rush-order.sln -c Release --filter "FullyQualifiedName!~IntegrationT
 dotnet test rush-order.sln -c Release
 ```
 
-On my machine `Domain.Tests` passes 178/178 and `Application.Tests` 205/205 (xUnit, FluentAssertions, Bogus fakers). `RushOrder.Desktop.Avalonia.Tests` passes 328 tests on Windows and skips one that checks Linux file permissions; CI runs it on Windows and Linux. With Docker running, `API.IntegrationTests` passes 62/62, including the anonymous QR order flow run as the restricted `rushorder_app` role so Row-Level Security applies.
+On my machine `Domain.Tests` passes 178/178 and `Application.Tests` 205/205 (xUnit, FluentAssertions, Bogus fakers). `RushOrder.Desktop.Avalonia.Tests` passes 333 tests on Linux and skips one that only applies to Windows (on Windows it is the Linux file-permissions test that is skipped); CI runs it on Windows and Linux. With Docker running, `API.IntegrationTests` passes 62/62, including the anonymous QR order flow run as the restricted `rushorder_app` role so Row-Level Security applies.
 
 ```bash
 # PWA — unit tests (Vitest + Testing Library)

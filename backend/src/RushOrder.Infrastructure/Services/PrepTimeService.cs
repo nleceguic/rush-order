@@ -21,7 +21,9 @@ public sealed class PrepTimeService : IPrepTimeService
     {
         if (items.Count == 0) return MinimumEtaMinutes;
 
-        var restaurant = await _restaurants.GetByIdAsync(restaurantId, cancellationToken);
+        // Also called by the kitchen load monitor, which runs outside any request and so without a
+        // tenant; the caller already holds the restaurant's id, and every query below names its tenant.
+        var restaurant = await _restaurants.GetByIdPublicAsync(restaurantId, cancellationToken);
         if (restaurant is null) return MinimumEtaMinutes;
 
         var since = DateTimeOffset.UtcNow.AddDays(-HistoryDays);
