@@ -28,6 +28,7 @@ public sealed class AuthController : ControllerBase
     private IActionResult OkData<T>(T data) => Ok(ApiResponse<T>.Ok(data));
 
     [HttpPost("login")]
+    [EnableRateLimiting(RateLimitPolicies.StaffAuth)]
     public async Task<IActionResult> Login([FromBody] LoginRequest request, CancellationToken ct)
     {
         var result = await _mediator.Send(new LoginCommand(
@@ -133,6 +134,7 @@ public sealed class AuthController : ControllerBase
     }
 
     [HttpPost("mfa/verify")]
+    [EnableRateLimiting(RateLimitPolicies.StaffAuth)]
     public async Task<IActionResult> MfaVerify([FromBody] MfaVerifyRequest request, CancellationToken ct)
     {
         var result = await _mediator.Send(new MfaVerifyCommand(
@@ -177,6 +179,7 @@ public sealed class AuthController : ControllerBase
     }
 
     [HttpPost("forgot-password")]
+    [EnableRateLimiting(RateLimitPolicies.StaffAuth)]
     public async Task<IActionResult> ForgotPassword([FromBody] ForgotPasswordRequest request, CancellationToken ct)
     {
         await _mediator.Send(new ForgotPasswordCommand(request.Email), ct);
@@ -184,6 +187,7 @@ public sealed class AuthController : ControllerBase
     }
 
     [HttpPost("reset-password")]
+    [EnableRateLimiting(RateLimitPolicies.StaffAuth)]
     public async Task<IActionResult> ResetPassword([FromBody] ResetPasswordRequest request, CancellationToken ct)
     {
         await _mediator.Send(new ResetPasswordCommand(request.Token, request.NewPassword), ct);

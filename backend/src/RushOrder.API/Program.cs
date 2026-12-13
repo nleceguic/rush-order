@@ -158,6 +158,18 @@ try
                         QueueLimit = 0
                     }));
 
+        options.AddPolicy(RateLimitPolicies.StaffAuth, ctx =>
+            disableRateLimit
+                ? RateLimitPartition.GetNoLimiter("no-limit")
+                : RateLimitPartition.GetFixedWindowLimiter(
+                    partitionKey: ctx.Connection.RemoteIpAddress?.ToString() ?? "anonymous",
+                    factory: _ => new FixedWindowRateLimiterOptions
+                    {
+                        PermitLimit = 10,
+                        Window = TimeSpan.FromMinutes(1),
+                        QueueLimit = 0
+                    }));
+
         options.AddPolicy(RateLimitPolicies.TerminalAuth, ctx =>
             disableRateLimit
                 ? RateLimitPartition.GetNoLimiter("no-limit")
