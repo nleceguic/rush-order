@@ -157,3 +157,6 @@ backend/src/RushOrder.API/media/
 
 # Desktop installers built by desktop/pack.sh
 desktop/releases/
+
+# Written by the desktop release workflow: it carries the demo terminal's token.
+desktop/src/RushOrder.Desktop.Avalonia/appsettings.Demo.json
