@@ -289,6 +289,10 @@ Con `DEMO_MODE=true` en `.env.production` el despliegue es la demo pública:
   con PIN 1234 y unos pedidos de ejemplo. Si la API estaba parada a esa hora, lo hace al arrancar.
   El tenant, el restaurante y el terminal de la demo conservan sus identificadores, y las mesas 1,
   10 y 13 sus códigos QR, para que los instaladores y los QR impresos sigan funcionando.
+- Cada hora a y media, otro servicio da por servidos y pagados los pedidos abiertos de más de una
+  hora, libera las mesas que se quedan sin nada abierto y crea dos o tres pedidos de hace unos
+  minutos (uno nuevo, uno en cocina y, a veces, uno listo), sin pasar nunca de ocho pedidos
+  activos. Así la demo no amanece con pedidos de ocho horas de retraso a media tarde.
 - La webapp y el escritorio muestran "Demo · los datos se reinician cada noche".
 - La API no arranca si las claves de Stripe no son de test (`sk_test_`/`rk_test_` y `pk_test_`).
 - `https://app.<dominio>/demo` enseña los QR de las tres mesas e instrucciones para el móvil.

@@ -14,6 +14,13 @@ public sealed class DemoScheduleTests
     private static readonly TimeOnly FourAm = new(4, 0);
 
     [Theory]
+    [InlineData("2026-12-14T11:10:00Z", "2026-12-14T11:30:00Z")]
+    [InlineData("2026-12-14T11:30:00Z", "2026-12-14T12:30:00Z")]
+    [InlineData("2026-12-14T23:45:00Z", "2026-12-15T00:30:00Z")]
+    public void DemoActivity_RunsAtHalfPastEveryHour(string now, string next) =>
+        DemoActivityService.NextRun(DateTimeOffset.Parse(now)).Should().Be(DateTimeOffset.Parse(next));
+
+    [Theory]
     // Winter (UTC+1): 04:00 in Madrid is 03:00 UTC.
     [InlineData("2026-12-13T02:59:00Z", "2026-12-13T03:00:00Z", "2026-12-12T03:00:00Z")]
     [InlineData("2026-12-13T03:00:00Z", "2026-12-14T03:00:00Z", "2026-12-13T03:00:00Z")]
