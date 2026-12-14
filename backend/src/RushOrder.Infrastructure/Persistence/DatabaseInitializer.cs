@@ -63,7 +63,10 @@ public sealed class DatabaseInitializer : IHostedService
         _logger.LogInformation("Database initialization starting (environment: {Env})", _environment.EnvironmentName);
 
         await using var scope = _scopeFactory.CreateAsyncScope();
-        var ctx = scope.ServiceProvider.GetRequiredService<AppDbContext>();
+        // As the owner: the application role may not change the schema, and seeding writes the rows
+        // of several tenants.
+        var owner = scope.ServiceProvider.GetRequiredService<OwnerDatabase>();
+        await using var ctx = owner.CreateContext(scope.ServiceProvider);
 
         try
         {
@@ -82,6 +85,8 @@ public sealed class DatabaseInitializer : IHostedService
             {
                 _logger.LogInformation("Database schema is up to date");
             }
+
+            await owner.SetAppRolePasswordAsync(ctx, cancellationToken);
 
             // Seed based on environment
             var seeder = new DatabaseSeeder(_qrCodeSettings.BaseUrl);
@@ -127,6 +132,12 @@ public sealed class DatabaseInitializer : IHostedService
         {
             _logger.LogError(ex, "Database initialization failed");
             throw;  // Prevent the app from starting with a broken database
+        }
+        finally
+        {
+            // The owner is done until the next start: its pooled connections should not idle on.
+            if (ctx.Database.GetDbConnection() is Npgsql.NpgsqlConnection ownerConnection)
+                Npgsql.NpgsqlConnection.ClearPool(ownerConnection);
         }
     }
 

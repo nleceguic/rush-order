@@ -22,8 +22,7 @@ public sealed class AnalyticsRepository : IAnalyticsRepository
 
     public async Task<DashboardDto> GetDashboardAsync(Guid restaurantId, DateOnly date, CancellationToken ct = default)
     {
-        await using var conn = new NpgsqlConnection(_connectionString);
-        await conn.OpenAsync(ct);
+        await using var conn = await TenantConnection.OpenAsync(_connectionString, _tenantId, ct);
 
         const string statsQuery = """
             WITH order_stats AS (
@@ -152,8 +151,7 @@ public sealed class AnalyticsRepository : IAnalyticsRepository
             _       => "day"
         };
 
-        await using var conn = new NpgsqlConnection(_connectionString);
-        await conn.OpenAsync(ct);
+        await using var conn = await TenantConnection.OpenAsync(_connectionString, _tenantId, ct);
 
         var seriesQuery = $"""
             SELECT
@@ -198,8 +196,7 @@ public sealed class AnalyticsRepository : IAnalyticsRepository
         DateTimeOffset to,
         CancellationToken ct = default)
     {
-        await using var conn = new NpgsqlConnection(_connectionString);
-        await conn.OpenAsync(ct);
+        await using var conn = await TenantConnection.OpenAsync(_connectionString, _tenantId, ct);
 
         var prevFrom = from - (to - from);
 
@@ -282,8 +279,7 @@ public sealed class AnalyticsRepository : IAnalyticsRepository
         DateTimeOffset to,
         CancellationToken ct = default)
     {
-        await using var conn = new NpgsqlConnection(_connectionString);
-        await conn.OpenAsync(ct);
+        await using var conn = await TenantConnection.OpenAsync(_connectionString, _tenantId, ct);
 
         var totalHours = (to - from).TotalHours;
 
@@ -348,8 +344,7 @@ public sealed class AnalyticsRepository : IAnalyticsRepository
         DateTimeOffset to,
         CancellationToken ct = default)
     {
-        await using var conn = new NpgsqlConnection(_connectionString);
-        await conn.OpenAsync(ct);
+        await using var conn = await TenantConnection.OpenAsync(_connectionString, _tenantId, ct);
 
         const string sql = """
             SELECT

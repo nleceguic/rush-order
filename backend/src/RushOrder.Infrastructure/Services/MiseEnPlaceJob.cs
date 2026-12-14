@@ -62,10 +62,12 @@ public sealed class MiseEnPlaceJob : BackgroundService
         }
     }
 
-    private async Task RunAsync(DateOnly today, CancellationToken ct)
+    private Task RunAsync(DateOnly today, CancellationToken ct) =>
+        TenantRuns.ForEachTenantAsync(_scopeFactory, (services, token) => RunForTenantAsync(services, today, token), _logger, ct);
+
+    private async Task RunForTenantAsync(IServiceProvider services, DateOnly today, CancellationToken ct)
     {
-        using var scope = _scopeFactory.CreateScope();
-        var repository = scope.ServiceProvider.GetRequiredService<IDemandForecastRepository>();
+        var repository = services.GetRequiredService<IDemandForecastRepository>();
 
         var restaurants = await repository.GetActiveRestaurantsAsync(ct);
 

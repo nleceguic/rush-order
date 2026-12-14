@@ -128,7 +128,9 @@ public sealed class DemoResetService : BackgroundService
         try
         {
             await using var scope = _scopes.CreateAsyncScope();
-            var ctx = scope.ServiceProvider.GetRequiredService<AppDbContext>();
+            // As the owner, like the seed it repeats: it deletes and writes the demo tenant's rows in
+            // one transaction, including the tables Row-Level Security guards.
+            await using var ctx = scope.ServiceProvider.GetRequiredService<OwnerDatabase>().CreateContext(scope.ServiceProvider);
             var qrBaseUrl = scope.ServiceProvider.GetRequiredService<IQrCodeSettings>().BaseUrl;
             var seeder = new DatabaseSeeder(qrBaseUrl);
 
