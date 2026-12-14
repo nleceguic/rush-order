@@ -1,6 +1,7 @@
 using System.Security.Claims;
 using Microsoft.AspNetCore.Http;
 using RushOrder.API.RateLimiting;
+using RushOrder.Application.Common.Security;
 using RushOrder.Infrastructure.Services;
 using RushOrder.Infrastructure.Settings;
 
@@ -57,13 +58,52 @@ public sealed class DemoScheduleTests
     {
         var demo = Guid.NewGuid();
 
-        GlobalRateLimit.PartitionFor(Signed(demo), demo).Permits.Should().Be(GlobalRateLimit.DemoSignedInPermitsPerMinute);
+        GlobalRateLimit.PartitionFor(Signed(demo), demo).Permits.Should().Be(GlobalRateLimit.DemoStaffPermitsPerMinute);
         GlobalRateLimit.PartitionFor(Signed(Guid.NewGuid()), demo).Permits.Should().Be(GlobalRateLimit.SignedInPermitsPerMinute);
         GlobalRateLimit.PartitionFor(Signed(demo), null).Permits.Should().Be(GlobalRateLimit.SignedInPermitsPerMinute);
     }
 
-    private static HttpContext Signed(Guid tenantId) => new DefaultHttpContext
+    // Every visitor signs in to the demo as the same seeded staff, so counting by user alone would
+    // let one of them throttle everybody else.
+    [Fact]
+    public void DemoStaff_AreCountedPerAddress_OthersPerUser()
     {
-        User = new ClaimsPrincipal(new ClaimsIdentity([new Claim("sub", Guid.NewGuid().ToString()), new Claim("tid", tenantId.ToString())], "test")),
-    };
+        var demo = Guid.NewGuid();
+        var user = Guid.NewGuid();
+
+        GlobalRateLimit.PartitionFor(Signed(demo, user, "203.0.113.1"), demo).Key
+            .Should().NotBe(GlobalRateLimit.PartitionFor(Signed(demo, user, "203.0.113.2"), demo).Key);
+
+        var tenant = Guid.NewGuid();
+        GlobalRateLimit.PartitionFor(Signed(tenant, user, "203.0.113.1"), demo).Key
+            .Should().Be(GlobalRateLimit.PartitionFor(Signed(tenant, user, "203.0.113.2"), demo).Key);
+    }
+
+    [Fact]
+    public void ADemoTable_KeepsItsOwnLimit()
+    {
+        var demo = Guid.NewGuid();
+        var table = new DefaultHttpContext
+        {
+            User = new ClaimsPrincipal(new ClaimsIdentity(
+            [
+                new Claim("tid", demo.ToString()),
+                new Claim(QrSessionClaims.TokenUse, QrSessionClaims.TokenUseValue),
+                new Claim(QrSessionClaims.TableId, Guid.NewGuid().ToString()),
+            ], "test")),
+        };
+
+        GlobalRateLimit.PartitionFor(table, demo).Permits.Should().Be(GlobalRateLimit.DemoTablePermitsPerMinute);
+    }
+
+    private static HttpContext Signed(Guid tenantId, Guid? userId = null, string? address = null)
+    {
+        var ctx = new DefaultHttpContext
+        {
+            User = new ClaimsPrincipal(new ClaimsIdentity(
+                [new Claim("sub", (userId ?? Guid.NewGuid()).ToString()), new Claim("tid", tenantId.ToString())], "test")),
+        };
+        if (address is not null) ctx.Connection.RemoteIpAddress = System.Net.IPAddress.Parse(address);
+        return ctx;
+    }
 }
