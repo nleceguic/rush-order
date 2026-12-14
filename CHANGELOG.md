@@ -1,0 +1,56 @@
+# Changelog
+
+## [1.0.0] - 2026-12-14
+
+First stable version. It runs as a public demo at https://app.rushorder-noah.duckdns.org.
+
+### Guest web app
+
+- Table QR codes open a welcome screen and the menu with categories, allergens, diet filters and live availability.
+- Dish sheet with options priced by the server, a note for the kitchen and a live total.
+- One-screen cart with rounds on the table's bill, VAT-inclusive prices with the VAT breakdown, suggested dishes and loyalty points to redeem.
+- Live order tracking over SignalR, with a web push notification when the order is ready.
+- Calling the waiter and asking for the bill from the phone.
+- Bill paid by card through Stripe, including Apple Pay and Google Pay, in full, in equal shares or by dish, with a tip; a rating after paying.
+- Customer accounts with order history and "order again".
+- Spanish, Catalan, English and French; installable as a PWA, with the visited menu readable offline.
+- React 19, Tailwind CSS 4 and components built on the shared design tokens; AA contrast on every screen.
+
+### Desktop app
+
+- Built on Avalonia 12 for Windows and Linux.
+- Terminal pairing and four-digit PIN sign-in, with screens by role.
+- Home: today's sales, active orders, occupancy, average ticket, orders in progress, forecast against actual sales, alerts and upcoming reservations.
+- Tables: live floor plan by zone, editable by owners and managers, with each table's bill.
+- Orders: real-time board, new orders from the floor, cancelling with a reason, and charging a table in cash or by card, whole, in equal shares or by dish, with a tip.
+- Kitchen: full-screen display by station with waiting colours, dishes struck off, recall of the last ticket, a sound for new orders and bump-bar keys.
+- Menu: categories, availability and stock during service, and a dish editor with the 14 EU allergens, a photo and options.
+- Offline queue in SQLite with conflict resolution; ESC/POS kitchen tickets and simplified invoices to a system, CUPS or network printer, or to PDF.
+- Settings per terminal, including the new-order sound on every screen.
+- Installers for Windows (Setup.exe) and Linux (AppImage) that update themselves between shifts.
+
+### API and data
+
+- Backend moved to .NET 10 and EF Core 10.
+- Signed table sessions for guest ordering, revoked when a table's QR code is regenerated and rate-limited per table.
+- Table bills paid in full, in equal shares or by dish, safe against two guests paying the same dish.
+- Product option groups, waiter calls and bill requests, customer accounts and loyalty points.
+- Home analytics endpoints, low stock alerts and late order alerts.
+- Row-Level Security policies that guest ordering runs under in the integration tests.
+
+### Deployment and operations
+
+- Production on a single server with Docker Compose behind Caddy, with automatic certificates.
+- A version tag publishes the images to GHCR and deploys them through a deploy gate that backs up the database, checks health and rolls back on its own.
+- Health watch that reports outages on Telegram.
+- Demo mode: nightly reset, a banner in both apps, test-only payments, a `/demo` page with table QR codes and per-user limits for demo staff.
+
+### Design
+
+- Design tokens in `design/tokens.json`, generated for the web app and the desktop app; ember brand colour, Inter and JetBrains Mono.
+
+### Tests and CI
+
+- End-to-end suite on Playwright against the real API on a phone profile, in Chromium and WebKit, with accessibility checks and an offline run; Lighthouse CI on the menu.
+- Desktop tests with Avalonia Headless on Windows and Linux.
+- Patched vulnerable dependencies and base images.
