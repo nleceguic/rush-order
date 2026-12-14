@@ -110,12 +110,12 @@ public sealed class RestaurantGateway
         if (PendingOverlay.On(plan, Queue.Pending).FirstOrDefault(t => t.Id == tableId) is not { } table) return null;
 
         var rounds = PendingOverlay.On(board, Queue.Pending).Orders
-            .Where(o => o.TableId == tableId && !o.IsPaid)
-            .Select(o => new TableOrderDto(o.Id, o.OrderNumber, o.Status.ToString(), o.Total, o.Currency, o.PlacedAt, o.Items))
+            .Where(o => o.TableId == tableId && o.Status is not (OrderStatus.Paid or OrderStatus.Cancelled))
+            .Select(o => new TableOrderDto(o.Id, o.OrderNumber, o.Status.ToString(), o.Total, o.Currency, o.PlacedAt, o.Items, o.IsPaid))
             .ToList();
         return new TableSummaryDto(
             table.Id, table.Name, table.Capacity, table.Zone, table.Status, table.GuestCount, table.OccupiedSince, null,
-            table.BillRequested, rounds, rounds.Sum(r => r.Total), rounds.FirstOrDefault()?.Currency ?? "EUR");
+            table.BillRequested, rounds, rounds.Where(r => !r.IsPaid).Sum(r => r.Total), rounds.FirstOrDefault()?.Currency ?? "EUR");
     }
 
     /// <summary>Reads everything a shift may need, so that the network can go at any time.</summary>

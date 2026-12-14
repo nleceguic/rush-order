@@ -43,9 +43,8 @@ public sealed class GetTableSummaryQueryHandler : IRequestHandler<GetTableSummar
         var table = await _tables.GetByIdAsync(request.TableId, cancellationToken)
             ?? throw new NotFoundException(nameof(Table), request.TableId);
 
-        var orders = (await _orders.GetActiveByTableAsync(table.Id, cancellationToken))
-            .OrderBy(o => o.CreatedAt)
-            .ToList();
+        // Paid orders the kitchen still owes stay on the table until they are served.
+        var orders = (await _orders.GetOpenByTableAsync(table.Id, cancellationToken)).ToList();
 
         // The waiter who opened the table, or else whoever took its latest round.
         var waiterId = table.WaiterId ?? orders.LastOrDefault(o => o.WaiterId.HasValue)?.WaiterId;
@@ -69,7 +68,7 @@ public sealed class GetTableSummaryQueryHandler : IRequestHandler<GetTableSummar
             waiter?.FullName,
             billRequest is not null,
             orders.Select(GetActiveOrdersByTableQueryHandler.ToDto).ToList(),
-            orders.Sum(o => o.Total.Amount),
+            orders.Where(o => !o.IsPaid).Sum(o => o.Total.Amount),
             currency);
     }
 }

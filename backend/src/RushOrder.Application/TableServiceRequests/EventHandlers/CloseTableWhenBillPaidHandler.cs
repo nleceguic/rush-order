@@ -6,12 +6,16 @@ using RushOrder.Domain.Events;
 namespace RushOrder.Application.TableServiceRequests.EventHandlers;
 
 /// <summary>
-/// Once the last unpaid order of a table is paid, the guests have settled up: close the open bill
-/// request so it leaves the staff's attention list, and mark the table for cleaning. Runs inside
-/// the save that pays the order, so everything commits together, whichever path took the payment
-/// (the guests' phones through the Stripe webhook or staff at the till).
+/// Closes a table once its guests are done. Paying the last unpaid order settles the bill, so the
+/// open bill request leaves the staff's attention list. The table itself waits until every order
+/// is closed as well: guests who pay as they order are still waiting for their food, and an order
+/// paid before it is served only closes when it is served. Runs inside the save that pays or
+/// serves the order, so everything commits together, whichever path took the payment (the guests'
+/// phones through the Stripe webhook or staff at the till).
 /// </summary>
-public sealed class CloseTableWhenBillPaidHandler : INotificationHandler<OrderPaidEvent>
+public sealed class CloseTableWhenBillPaidHandler :
+    INotificationHandler<OrderPaidEvent>,
+    INotificationHandler<OrderStatusChangedEvent>
 {
     private readonly ITableServiceRequestRepository _requests;
     private readonly IOrderRepository _orders;
@@ -37,6 +41,13 @@ public sealed class CloseTableWhenBillPaidHandler : INotificationHandler<OrderPa
             notification.TenantId, notification.TableId, TableServiceRequestType.RequestBill, cancellationToken);
         if (billRequest is not null && billRequest.Status != TableServiceRequestStatus.Resolved)
             billRequest.Resolve(staffUserId: null);
+    }
+
+    public async Task Handle(OrderStatusChangedEvent notification, CancellationToken cancellationToken)
+    {
+        if (notification.NewStatus != OrderStatus.Paid) return;
+        if (await _orders.HasOpenOrdersOnTableAsync(notification.TenantId, notification.TableId, cancellationToken))
+            return;
 
         var table = await _tables.GetByIdAsync(notification.TableId, cancellationToken);
         table?.MarkCleaning();

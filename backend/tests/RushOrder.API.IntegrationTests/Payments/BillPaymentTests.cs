@@ -23,6 +23,7 @@ public sealed class BillPaymentTests : IntegrationTestBase
         var table = await FreshTableAsync();
         var first = await PlaceOrderAsync(table.Id, quantity: 2);
         var second = await PlaceOrderAsync(table.Id, quantity: 1);
+        await ServeAsync(first, second);
         var guest = await Auth.GetTableSessionClientAsync(table.QrCode);
         (await guest.PostAsJsonAsync("/api/v1/service-requests", new { tableId = table.Id, type = "RequestBill" }))
             .EnsureSuccessStatusCode();
@@ -240,9 +241,17 @@ public sealed class BillPaymentTests : IntegrationTestBase
         await SucceedAsync(paymentId, total);
 
         (await OrderStatusAsync(owner, orderId)).Should().Be("Preparing");
+        (await TableStatusAsync(table.Id)).Should().Be(TableStatus.Occupied, "the guests are still waiting for their food");
+        var summary = (await owner.GetFromJsonAsync<JsonElement>($"/api/v1/tables/{table.Id}/summary")).GetProperty("data");
+        summary.GetProperty("orders").EnumerateArray()
+            .Select(o => (o.GetProperty("id").GetGuid(), o.GetProperty("isPaid").GetBoolean()))
+            .Should().Equal([(orderId, true)], "staff see the paid round until it is served");
+        summary.GetProperty("total").GetDecimal().Should().Be(0m, "nothing is left to charge");
+
         await PatchStatusAsync(owner, orderId, OrderStatus.Ready);
         await PatchStatusAsync(owner, orderId, OrderStatus.Served);
         (await OrderStatusAsync(owner, orderId)).Should().Be("Paid");
+        (await TableStatusAsync(table.Id)).Should().Be(TableStatus.Cleaning);
     }
 
     [Fact]
@@ -341,6 +350,21 @@ public sealed class BillPaymentTests : IntegrationTestBase
         var response = await guest.GetAsync($"/api/v1/payments/bill/{paymentId}");
         response.StatusCode.Should().Be(HttpStatusCode.OK);
         return (await response.Content.ReadFromJsonAsync<JsonElement>()).GetProperty("data").GetProperty("status").GetString()!;
+    }
+
+    private async Task ServeAsync(params Guid[] orderIds)
+    {
+        var owner = await Auth.GetOwnerClientAsync();
+        foreach (var orderId in orderIds)
+            foreach (var status in new[] { OrderStatus.Confirmed, OrderStatus.Preparing, OrderStatus.Ready, OrderStatus.Served })
+                await PatchStatusAsync(owner, orderId, status);
+    }
+
+    private async Task<TableStatus> TableStatusAsync(Guid tableId)
+    {
+        using var scope = Factory.Services.CreateScope();
+        var db = scope.ServiceProvider.GetRequiredService<AppDbContext>();
+        return (await db.Tables.IgnoreQueryFilters().SingleAsync(t => t.Id == tableId)).Status;
     }
 
     private static async Task<string> OrderStatusAsync(HttpClient staff, Guid orderId)

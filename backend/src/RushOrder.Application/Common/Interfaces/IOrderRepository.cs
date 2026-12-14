@@ -36,6 +36,21 @@ public interface IOrderRepository : IRepository<Order>
     Task<IReadOnlyList<Order>> GetActiveByTableAsync(Guid tableId, CancellationToken cancellationToken = default);
 
     /// <summary>
+    /// The table's orders that are not closed yet: unpaid ones, and paid ones the kitchen has not
+    /// served. Oldest first, not tracked.
+    /// </summary>
+    Task<IReadOnlyList<Order>> GetOpenByTableAsync(Guid tableId, CancellationToken cancellationToken = default);
+
+    /// <summary>
+    /// Whether the table has an order that is not closed yet, paid or not, counting the changes
+    /// about to be saved. Filters by tenant explicitly, like <see cref="HasUnpaidOrdersOnTableAsync"/>.
+    /// </summary>
+    Task<bool> HasOpenOrdersOnTableAsync(
+        Guid tenantId,
+        Guid tableId,
+        CancellationToken cancellationToken = default);
+
+    /// <summary>
     /// Whether the table has an order that is neither paid nor cancelled, counting the changes
     /// about to be saved. Filters by tenant explicitly, so it also answers where no tenant is bound
     /// to the request.
