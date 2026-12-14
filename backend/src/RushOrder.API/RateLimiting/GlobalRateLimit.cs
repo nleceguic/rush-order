@@ -10,27 +10,35 @@ public static class GlobalRateLimit
     public const int AnonymousPermitsPerMinute = 100;
     public const int SignedInPermitsPerMinute = 300;
 
-    // The public demo is open to anyone: a busy restaurant's terminal stays well under this, a
-    // script hammering the demo does not.
-    public const int DemoSignedInPermitsPerMinute = 60;
+    // The public demo is open to anyone: a guest's phone stays well under this, a script hammering
+    // a table does not.
+    public const int DemoTablePermitsPerMinute = 60;
 
-    /// <param name="demoTenantId">The public demo's tenant, whose callers get the tighter limit.</param>
+    // A terminal switching screens quickly passes sixty calls a minute. Every visitor signs
+    // in as the same seeded staff, so the demo counts them per address as well as per user.
+    public const int DemoStaffPermitsPerMinute = 120;
+
+    /// <param name="demoTenantId">The public demo's tenant, whose callers get the tighter limits.</param>
     public static (string Key, int Permits) PartitionFor(HttpContext ctx, Guid? demoTenantId = null)
     {
         var user = ctx.User;
+        var address = ctx.Connection.RemoteIpAddress?.ToString() ?? "unknown";
         if (user.Identity?.IsAuthenticated == true)
         {
-            var permits = IsDemo(user, demoTenantId) ? DemoSignedInPermitsPerMinute : SignedInPermitsPerMinute;
+            var demo = IsDemo(user, demoTenantId);
 
             if (user.FindFirstValue(QrSessionClaims.TokenUse) == QrSessionClaims.TokenUseValue
                 && user.FindFirstValue(QrSessionClaims.TableId) is { } tableId)
-                return ($"table:{tableId}", permits);
+                return ($"table:{tableId}", demo ? DemoTablePermitsPerMinute : SignedInPermitsPerMinute);
 
             var subject = user.FindFirstValue(JwtRegisteredClaimNames.Sub) ?? user.FindFirstValue(ClaimTypes.NameIdentifier);
-            if (subject is not null) return ($"user:{subject}", permits);
+            if (subject is not null)
+                return demo
+                    ? ($"user:{subject}:ip:{address}", DemoStaffPermitsPerMinute)
+                    : ($"user:{subject}", SignedInPermitsPerMinute);
         }
 
-        return ($"ip:{ctx.Connection.RemoteIpAddress?.ToString() ?? "unknown"}", AnonymousPermitsPerMinute);
+        return ($"ip:{address}", AnonymousPermitsPerMinute);
     }
 
     public static bool IsDemo(ClaimsPrincipal user, Guid? demoTenantId) =>
