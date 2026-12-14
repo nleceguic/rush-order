@@ -60,7 +60,7 @@ publicar en un registro y no deben llevar el dominio dentro.
 
 Copio `.env.production.example` a `<dir>/.env.production` y lo relleno; cada variable está
 explicada allí. Las obligatorias: `RUSH_DOMAIN`, `ACME_EMAIL`, `RUSH_VERSION`,
-`RUSH_SECRETS_DIR`, `POSTGRES_PASSWORD`, `REDIS_PASSWORD` y las tres de Stripe; con
+`RUSH_SECRETS_DIR`, `POSTGRES_PASSWORD`, `POSTGRES_APP_PASSWORD`, `REDIS_PASSWORD` y las tres de Stripe; con
 `DEMO_MODE=true`, también `DEMO_TERMINAL_TOKEN` y `SEED_DEMO_STAFF_PASSWORD`.
 
 ## Seguridad HTTP
@@ -279,6 +279,50 @@ docker tag rush-order-web:<versión> ghcr.io/<propietario>/rush-order-web:<versi
 Las migraciones se aplican al arrancar la API. Si una versión nueva migra y luego falla, la
 anterior arranca sobre el esquema nuevo; funciona mientras las migraciones solo añadan. Si no,
 restauro la copia que la puerta hizo antes de desplegar (`docs/runbooks/disaster-recovery.md`).
+
+### Row-Level Security: la API como `rushorder_app`
+
+PostgreSQL no aplica Row-Level Security al dueño de las tablas, y `POSTGRES_USER` lo es (en la
+imagen oficial, además, es superusuario). Por eso la API usa dos conexiones:
+
+- `POSTGRES_USER` solo al arrancar: aplica las migraciones, siembra y, en modo demo, reinicia el
+  restaurante de demostración. También lo usa el panel de administración de la plataforma, que lee
+  todos los tenants a propósito.
+- `rushorder_app` para todo lo demás: cada petición y cada trabajo en segundo plano fija su tenant
+  antes de cada consulta, y las políticas `tenant_isolation` ocultan las filas de los demás aunque
+  una consulta se salte los filtros de EF Core. Lo que llega sin tenant (iniciar sesión, el webhook
+  de Stripe, un cliente que se registra) lo averigua con funciones `resolve_tenant_by_*`, que solo
+  devuelven el tenant de una fila.
+
+La contraseña de `rushorder_app` está en `POSTGRES_APP_PASSWORD`; la API se la pone al rol al
+arrancar, así que cambiarla es editar `.env.production` y reiniciar.
+
+**Pasar un servidor ya desplegado**, sin tocar los datos:
+
+1. Genero la contraseña y la añado a `<dir>/.env.production`:
+
+   ```bash
+   echo "POSTGRES_APP_PASSWORD=$(openssl rand -base64 32 | tr -d '/+=' | cut -c1-32)" >> <dir>/.env.production
+   ```
+
+2. Despliego la versión que lo trae, como cualquier otra (un tag `v*`). La puerta hace la copia de
+   seguridad; al arrancar, la API aplica la migración `GrantAppRoleLogin` (devuelve el LOGIN al rol,
+   que ya tenía sus permisos y políticas, y crea las funciones de resolución), pone la contraseña y
+   empieza a atender como `rushorder_app`. No se mueve ni se reescribe ninguna fila.
+
+3. Compruebo que las conexiones de la API son del rol nuevo y que todo responde:
+
+   ```bash
+   <dir>/bin/rush exec postgres sh -c 'psql -U "$POSTGRES_USER" -d "$POSTGRES_DB" \
+     -c "SELECT usename, count(*) FROM pg_stat_activity WHERE datname = current_database() GROUP BY usename;"'
+   curl -fsS https://api.<dominio>/health
+   ```
+
+   Después pruebo a mano un inicio de sesión del personal, un pedido desde un QR y, en la demo, un
+   pago de prueba.
+
+4. Si algo falla, la vuelta atrás de la puerta (`rollback`) arranca la versión anterior, que se
+   conecta como `POSTGRES_USER`: la migración solo añade, así que no hace falta restaurar nada.
 
 ## Modo demo
 
