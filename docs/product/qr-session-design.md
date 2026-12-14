@@ -136,11 +136,12 @@ para poder leer `table_id`.
 
 ## 8. Fuera de alcance
 
-- **RLS en toda la API.** Con `rushorder_app` siguen fallando el login de
-  staff, las lecturas Dapper de analítica y administración, los jobs en
-  segundo plano (`MiseEnPlaceJob`, entre otros), el webhook de
-  Stripe, el onboarding y las reservas públicas: todos leen sin tenant. Por
-  eso la configuración local por defecto sigue conectando como propietario.
+- **RLS en toda la API.** Ya no queda fuera: la API entera se conecta como
+  `rushorder_app` y toda la suite de integración corre así. Cómo se resolvió
+  cada caso que leía sin tenant está en `docs/deployment.md` («Row-Level
+  Security: la API como `rushorder_app`»). En local, sin
+  `Database:MigrationConnectionString`, la API sigue conectando como
+  propietario.
 - **Seguimiento en tiempo real.** `OrderTrackingHub` sigue siendo anónimo, y
   el seguimiento, la valoración y el pago de la PWA llaman a rutas y estados
   que no coinciden con la API.

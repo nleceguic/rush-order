@@ -10,11 +10,16 @@ public sealed class DemandForecastRepository : IDemandForecastRepository
 {
     private readonly AppDbContext _context;
     private readonly string _connectionString;
+    private readonly ICurrentTenantService _tenant;
 
-    public DemandForecastRepository(AppDbContext context)
+    // Row-Level Security reads the tenant from the session: requests bind it, jobs bind one per run.
+    private Guid CurrentTenant => _tenant.TenantId ?? Guid.Empty;
+
+    public DemandForecastRepository(AppDbContext context, ICurrentTenantService tenant)
     {
         _context = context;
         _connectionString = context.Database.GetConnectionString()!;
+        _tenant = tenant;
     }
 
     public async Task<IReadOnlyList<ActiveRestaurantRow>> GetActiveRestaurantsAsync(
@@ -35,8 +40,7 @@ public sealed class DemandForecastRepository : IDemandForecastRepository
     public async Task<IReadOnlyList<ForecastProductRow>> GetActiveProductsAsync(
         Guid tenantId, Guid restaurantId, CancellationToken cancellationToken = default)
     {
-        await using var conn = new NpgsqlConnection(_connectionString);
-        await conn.OpenAsync(cancellationToken);
+        await using var conn = await TenantConnection.OpenAsync(_connectionString, CurrentTenant, cancellationToken);
 
         const string sql = """
             SELECT "Id" AS ProductId, "Name" AS Name
@@ -53,8 +57,7 @@ public sealed class DemandForecastRepository : IDemandForecastRepository
     public async Task<IReadOnlyList<HistoricalSaleRow>> GetHistoricalSalesAsync(
         Guid tenantId, Guid restaurantId, DateTimeOffset since, string timezone, CancellationToken cancellationToken = default)
     {
-        await using var conn = new NpgsqlConnection(_connectionString);
-        await conn.OpenAsync(cancellationToken);
+        await using var conn = await TenantConnection.OpenAsync(_connectionString, CurrentTenant, cancellationToken);
 
         const string sql = """
             SELECT
@@ -96,8 +99,7 @@ public sealed class DemandForecastRepository : IDemandForecastRepository
     public async Task<IReadOnlyList<ForecastReadRow>> GetForecastRowsAsync(
         Guid tenantId, Guid restaurantId, DateOnly date, Guid? productId, CancellationToken cancellationToken = default)
     {
-        await using var conn = new NpgsqlConnection(_connectionString);
-        await conn.OpenAsync(cancellationToken);
+        await using var conn = await TenantConnection.OpenAsync(_connectionString, CurrentTenant, cancellationToken);
 
         const string sql = """
             SELECT

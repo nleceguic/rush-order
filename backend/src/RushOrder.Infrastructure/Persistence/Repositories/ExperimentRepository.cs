@@ -11,11 +11,16 @@ public sealed class ExperimentRepository : IExperimentRepository
 {
     private readonly AppDbContext _context;
     private readonly string _connectionString;
+    private readonly ICurrentTenantService _tenant;
 
-    public ExperimentRepository(AppDbContext context)
+    // Row-Level Security reads the tenant from the session: requests bind it, jobs bind one per run.
+    private Guid CurrentTenant => _tenant.TenantId ?? Guid.Empty;
+
+    public ExperimentRepository(AppDbContext context, ICurrentTenantService tenant)
     {
         _context = context;
         _connectionString = context.Database.GetConnectionString()!;
+        _tenant = tenant;
     }
 
     // IgnoreQueryFilters: called from the fully anonymous assignment endpoint,
@@ -42,8 +47,7 @@ public sealed class ExperimentRepository : IExperimentRepository
     public async Task<ExperimentResultsDto> GetResultsAsync(
         Guid tenantId, Guid restaurantId, string key, CancellationToken cancellationToken = default)
     {
-        await using var conn = new NpgsqlConnection(_connectionString);
-        await conn.OpenAsync(cancellationToken);
+        await using var conn = await TenantConnection.OpenAsync(_connectionString, CurrentTenant, cancellationToken);
 
         const string sql = """
             SELECT

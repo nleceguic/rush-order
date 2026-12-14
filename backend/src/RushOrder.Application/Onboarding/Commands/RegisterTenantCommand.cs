@@ -48,6 +48,7 @@ public sealed class RegisterTenantCommandHandler : IRequestHandler<RegisterTenan
     private readonly IUnitOfWork _unitOfWork;
     private readonly IQrCodeSettings _qrCodeSettings;
     private readonly IConfiguration _configuration;
+    private readonly ICurrentTenantService _currentTenant;
 
     public RegisterTenantCommandHandler(
         ITenantRepository tenantRepo,
@@ -63,7 +64,8 @@ public sealed class RegisterTenantCommandHandler : IRequestHandler<RegisterTenan
         INotificationService notifications,
         IUnitOfWork unitOfWork,
         IQrCodeSettings qrCodeSettings,
-        IConfiguration configuration)
+        IConfiguration configuration,
+        ICurrentTenantService currentTenant)
     {
         _tenantRepo = tenantRepo;
         _userRepo = userRepo;
@@ -79,6 +81,7 @@ public sealed class RegisterTenantCommandHandler : IRequestHandler<RegisterTenan
         _unitOfWork = unitOfWork;
         _qrCodeSettings = qrCodeSettings;
         _configuration = configuration;
+        _currentTenant = currentTenant;
     }
 
     public async Task<RegisterTenantResult> Handle(
@@ -101,6 +104,8 @@ public sealed class RegisterTenantCommandHandler : IRequestHandler<RegisterTenan
         await _tenantRepo.AddAsync(tenant, cancellationToken);
         await _unitOfWork.SaveChangesAsync(cancellationToken);
         var tenantId = tenant.Id;
+        // Row-Level Security only accepts rows of the request's tenant: everything below is the new one's.
+        _currentTenant.BindTenant(tenantId);
 
         // 2. Subscription (trial)
         var subscription = Subscription.CreateTrial(tenantId, starterPlan.Id, trialEnd);

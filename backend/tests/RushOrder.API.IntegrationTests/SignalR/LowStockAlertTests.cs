@@ -23,7 +23,7 @@ public sealed class LowStockAlertTests : IntegrationTestBase
         string productName;
         using (var scope = Factory.Services.CreateScope())
         {
-            var db = scope.ServiceProvider.GetRequiredService<AppDbContext>();
+            var db = Factory.CreateOwnerDbContext(scope);
             var product = await db.Products.IgnoreQueryFilters().OrderBy(p => p.Name).FirstAsync();
             product.EnableStockTracking(20);
             await db.SaveChangesAsync();
@@ -66,7 +66,7 @@ public sealed class LowStockAlertTests : IntegrationTestBase
         Guid restaurantId, productId;
         using (var scope = Factory.Services.CreateScope())
         {
-            var db = scope.ServiceProvider.GetRequiredService<AppDbContext>();
+            var db = Factory.CreateOwnerDbContext(scope);
             var product = await db.Products.IgnoreQueryFilters().OrderBy(p => p.Name).FirstAsync();
             product.EnableStockTracking(20);
             await db.SaveChangesAsync();

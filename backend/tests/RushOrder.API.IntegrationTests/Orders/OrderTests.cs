@@ -65,7 +65,7 @@ public sealed class OrderTests : IntegrationTestBase
         Guid unavailableProductId;
         using (var scope = Factory.Services.CreateScope())
         {
-            var db = scope.ServiceProvider.GetRequiredService<AppDbContext>();
+            var db = Factory.CreateOwnerDbContext(scope);
             var product = await db.Products.IgnoreQueryFilters()
                 .FirstAsync(p => p.RestaurantId == restaurantId && p.OptionGroups.Count == 0);
             product.SetAvailability(false);
@@ -180,7 +180,7 @@ public sealed class OrderTests : IntegrationTestBase
     private async Task<(Guid RestaurantId, Guid TableId, Guid ProductId)> GetSeededIdsAsync()
     {
         using var scope = Factory.Services.CreateScope();
-        var db = scope.ServiceProvider.GetRequiredService<AppDbContext>();
+        var db = Factory.CreateOwnerDbContext(scope);
 
         var restaurant = await db.Restaurants.IgnoreQueryFilters().FirstAsync();
 

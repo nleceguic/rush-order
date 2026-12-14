@@ -127,7 +127,7 @@ public sealed class CustomerAccountTests : IntegrationTestBase
 
         using (var scope = Factory.Services.CreateScope())
         {
-            var db = scope.ServiceProvider.GetRequiredService<AppDbContext>();
+            var db = Factory.CreateOwnerDbContext(scope);
             var order = await db.Orders.IgnoreQueryFilters().FirstAsync(o => o.Id == orderId);
             var customer = await db.Customers.IgnoreQueryFilters().FirstAsync(c => c.Id == session.CustomerId);
 
@@ -145,7 +145,7 @@ public sealed class CustomerAccountTests : IntegrationTestBase
 
         using (var scope = Factory.Services.CreateScope())
         {
-            var db = scope.ServiceProvider.GetRequiredService<AppDbContext>();
+            var db = Factory.CreateOwnerDbContext(scope);
             var customer = await db.Customers.IgnoreQueryFilters().FirstAsync(c => c.Id == session.CustomerId);
             customer.LoyaltyPoints.Should().Be(1000);
         }
@@ -187,7 +187,7 @@ public sealed class CustomerAccountTests : IntegrationTestBase
 
         response.StatusCode.Should().Be(HttpStatusCode.UnprocessableEntity);
         using var scope = Factory.Services.CreateScope();
-        var db = scope.ServiceProvider.GetRequiredService<AppDbContext>();
+        var db = Factory.CreateOwnerDbContext(scope);
         (await db.Customers.IgnoreQueryFilters().FirstAsync(c => c.Id == session.CustomerId))
             .LoyaltyPoints.Should().Be(100_000);
     }
@@ -199,7 +199,7 @@ public sealed class CustomerAccountTests : IntegrationTestBase
         Guid croquetasId, fullPortion;
         using (var scope = Factory.Services.CreateScope())
         {
-            var db = scope.ServiceProvider.GetRequiredService<AppDbContext>();
+            var db = Factory.CreateOwnerDbContext(scope);
             var croquetas = await db.Products.IgnoreQueryFilters().SingleAsync(p => p.Name == "Croquetas de jamón ibérico");
             croquetasId = croquetas.Id;
             fullPortion = croquetas.OptionGroups[0].Options[1].Id;
@@ -273,7 +273,7 @@ public sealed class CustomerAccountTests : IntegrationTestBase
     private async Task GrantPointsAsync(Guid customerId, int points)
     {
         using var scope = Factory.Services.CreateScope();
-        var db = scope.ServiceProvider.GetRequiredService<AppDbContext>();
+        var db = Factory.CreateOwnerDbContext(scope);
         var customer = await db.Customers.IgnoreQueryFilters().FirstAsync(c => c.Id == customerId);
         customer.AddLoyaltyPoints(points);
         await db.SaveChangesAsync();
@@ -285,7 +285,7 @@ public sealed class CustomerAccountTests : IntegrationTestBase
         string qrCode;
         using (var scope = Factory.Services.CreateScope())
         {
-            var db = scope.ServiceProvider.GetRequiredService<AppDbContext>();
+            var db = Factory.CreateOwnerDbContext(scope);
             qrCode = (await db.Tables.IgnoreQueryFilters().FirstAsync(t => t.Id == tableId)).QrCode;
         }
 
@@ -298,7 +298,7 @@ public sealed class CustomerAccountTests : IntegrationTestBase
     private async Task<(Guid RestaurantId, Guid TableId, Guid ProductId)> GetSeededIdsAsync()
     {
         using var scope = Factory.Services.CreateScope();
-        var db = scope.ServiceProvider.GetRequiredService<AppDbContext>();
+        var db = Factory.CreateOwnerDbContext(scope);
 
         var restaurant = await db.Restaurants.IgnoreQueryFilters().FirstAsync();
         var table = await db.Tables.IgnoreQueryFilters()

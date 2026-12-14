@@ -21,7 +21,7 @@ public sealed class MultiTenancyExtendedTests : IntegrationTestBase
         Guid tenantBProductId;
         using (var scope = Factory.Services.CreateScope())
         {
-            var db = scope.ServiceProvider.GetRequiredService<AppDbContext>();
+            var db = Factory.CreateOwnerDbContext(scope);
             var product = await db.Products.IgnoreQueryFilters()
                 .FirstAsync(p => p.RestaurantId == tenantBRestaurantId && p.OptionGroups.Count == 0);
             tenantBProductId = product.Id;
@@ -46,7 +46,7 @@ public sealed class MultiTenancyExtendedTests : IntegrationTestBase
         Guid tenantBTableId;
         using (var scope = Factory.Services.CreateScope())
         {
-            var db = scope.ServiceProvider.GetRequiredService<AppDbContext>();
+            var db = Factory.CreateOwnerDbContext(scope);
             var table = await db.Tables.IgnoreQueryFilters()
                 .FirstAsync(t => t.RestaurantId == tenantBRestaurantId);
             tenantBTableId = table.Id;

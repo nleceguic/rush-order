@@ -62,11 +62,12 @@ public sealed class DemandForecastJob : BackgroundService
         }
     }
 
-    private async Task RunAsync(CancellationToken ct)
+    private Task RunAsync(CancellationToken ct) => TenantRuns.ForEachTenantAsync(_scopeFactory, RunForTenantAsync, _logger, ct);
+
+    private async Task RunForTenantAsync(IServiceProvider services, CancellationToken ct)
     {
-        using var scope = _scopeFactory.CreateScope();
-        var repository = scope.ServiceProvider.GetRequiredService<IDemandForecastRepository>();
-        var engine = scope.ServiceProvider.GetRequiredService<DemandForecastEngine>();
+        var repository = services.GetRequiredService<IDemandForecastRepository>();
+        var engine = services.GetRequiredService<DemandForecastEngine>();
 
         var restaurants = await repository.GetActiveRestaurantsAsync(ct);
         _logger.LogInformation("Running demand forecast for {Count} active restaurants", restaurants.Count);
