@@ -98,8 +98,11 @@ public sealed class HomeAnalyticsTests : IntegrationTestBase
         summary.GetProperty("avgTicketToday").GetDecimal()
             .Should().Be(Math.Round(today.Sum(o => o.Total.Amount) / today.Count, 2, MidpointRounding.AwayFromZero));
         summary.GetProperty("activeOrders").GetInt32().Should().Be(orders.Count(o => ActiveStatuses.Contains(o.Status)));
+        // A confirmed order has not been sent to the kitchen yet, as on the orders board.
+        summary.GetProperty("newOrders").GetInt32()
+            .Should().Be(orders.Count(o => o.Status is OrderStatus.Pending or OrderStatus.Confirmed));
         summary.GetProperty("inKitchenOrders").GetInt32()
-            .Should().Be(orders.Count(o => o.Status is OrderStatus.Confirmed or OrderStatus.Preparing));
+            .Should().Be(orders.Count(o => o.Status == OrderStatus.Preparing));
         summary.GetProperty("readyOrders").GetInt32().Should().Be(orders.Count(o => o.Status == OrderStatus.Ready));
         summary.GetProperty("tablesTotal").GetInt32().Should().Be(tables.Count);
         summary.GetProperty("tablesOccupied").GetInt32().Should().Be(tables.Count(t => t.Status == TableStatus.Occupied));

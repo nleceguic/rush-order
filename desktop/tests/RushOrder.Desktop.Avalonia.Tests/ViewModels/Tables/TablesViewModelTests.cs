@@ -57,9 +57,12 @@ public class TablesViewModelTests
         waiterName = waiter, billRequested, orders, total, currency = "EUR",
     };
 
-    private static object Round(Guid id, params (int Qty, string Name, decimal Line)[] items) => new
+    private static object Round(Guid id, params (int Qty, string Name, decimal Line)[] items) =>
+        Round(id, "Served", isPaid: false, items);
+
+    private static object Round(Guid id, string status, bool isPaid, params (int Qty, string Name, decimal Line)[] items) => new
     {
-        id, orderNumber = "#2026-0007", status = "Served", total = items.Sum(i => i.Line), currency = "EUR",
+        id, orderNumber = "#2026-0007", status, isPaid, total = items.Sum(i => i.Line), currency = "EUR",
         createdAt = Now.AddMinutes(-30),
         items = items.Select(i => new
         {
@@ -118,6 +121,25 @@ public class TablesViewModelTests
         Assert.Equal(StatusKind.BillRequested, Table(tables, Mesa7).Kind);
         Assert.True(Table(tables, Mesa10).IsRound);
         Assert.Equal("Mesa 7, Pide la cuenta, 1 h 04", Table(tables, Mesa7).AccessibleName);
+    }
+
+    [AvaloniaFact]
+    public async Task A_table_that_paid_before_its_food_came_shows_the_round_and_has_nothing_to_charge()
+    {
+        var services = Room();
+        services.Api.OnData($"api/v1/tables/{Mesa7}/summary", Summary(Mesa7, "Mesa 7", "Occupied", billRequested: true,
+            total: 0m, guests: 2, since: Now.AddMinutes(-20),
+            orders: Round(Guid.NewGuid(), "Confirmed", isPaid: true, (2, "Croquetas de jamón ibérico", 17m))));
+        using var tables = await LoadedAsync(services);
+
+        tables.SelectCommand.Execute(Table(tables, Mesa7));
+        await Eventually.UntilAsync(() => tables.Detail.State == WidgetLoadState.Ready);
+
+        var detail = tables.Detail;
+        Assert.True(detail.HasOrder);
+        Assert.Equal(["Croquetas de jamón ibérico"], detail.Lines.Select(l => l.Name));
+        Assert.Equal("Pagado", detail.TotalText);
+        Assert.Equal(TablePrimaryAction.ViewOrder, detail.PrimaryAction);
     }
 
     [AvaloniaFact]

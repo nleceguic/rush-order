@@ -34,12 +34,19 @@ public sealed class CloseTableWhenBillPaidHandlerTests
     private OrderPaidEvent Paid() =>
         new(Guid.NewGuid(), TenantDefaults.TenantId, TenantDefaults.RestaurantId, _table.Id);
 
+    private OrderStatusChangedEvent Closed(OrderStatus status = OrderStatus.Paid) =>
+        new(Guid.NewGuid(), TenantDefaults.TenantId, TenantDefaults.RestaurantId, OrderStatus.Served, status, _table.Id);
+
+    private void OpenLeft(bool open) =>
+        _orders.Setup(o => o.HasOpenOrdersOnTableAsync(TenantDefaults.TenantId, _table.Id, It.IsAny<CancellationToken>()))
+            .ReturnsAsync(open);
+
     private void UnpaidLeft(bool unpaid) =>
         _orders.Setup(o => o.HasUnpaidOrdersOnTableAsync(TenantDefaults.TenantId, _table.Id, It.IsAny<CancellationToken>()))
             .ReturnsAsync(unpaid);
 
     [Fact]
-    public async Task LastOrderPaid_ResolvesTheBillRequestAndMarksTheTableForCleaning()
+    public async Task LastOrderPaid_ResolvesTheBillRequest()
     {
         UnpaidLeft(false);
 
@@ -47,11 +54,20 @@ public sealed class CloseTableWhenBillPaidHandlerTests
 
         _billRequest.Status.Should().Be(TableServiceRequestStatus.Resolved);
         _billRequest.ResolvedByUserId.Should().BeNull();
-        _table.Status.Should().Be(TableStatus.Cleaning);
     }
 
     [Fact]
-    public async Task OrderPaidWhileOthersAreUnpaid_LeavesTheTableAsItIs()
+    public async Task PayingAlone_LeavesTheTableToTheGuestsStillWaitingForTheirFood()
+    {
+        UnpaidLeft(false);
+
+        await _handler.Handle(Paid(), CancellationToken.None);
+
+        _table.Status.Should().Be(TableStatus.Occupied);
+    }
+
+    [Fact]
+    public async Task OrderPaidWhileOthersAreUnpaid_LeavesTheRequestOpen()
     {
         UnpaidLeft(true);
 
@@ -74,15 +90,36 @@ public sealed class CloseTableWhenBillPaidHandlerTests
     }
 
     [Fact]
-    public async Task NoOpenBillRequest_StillMarksTheTableForCleaning()
+    public async Task LastOrderClosed_MarksTheTableForCleaning()
     {
-        UnpaidLeft(false);
-        _requests.Setup(r => r.GetOpenByTableAsync(
-                TenantDefaults.TenantId, _table.Id, TableServiceRequestType.RequestBill, It.IsAny<CancellationToken>()))
-            .ReturnsAsync((TableServiceRequest?)null);
+        OpenLeft(false);
 
-        await _handler.Handle(Paid(), CancellationToken.None);
+        await _handler.Handle(Closed(), CancellationToken.None);
 
         _table.Status.Should().Be(TableStatus.Cleaning);
+    }
+
+    [Fact]
+    public async Task OrderClosedWhileAnotherIsStillOpen_LeavesTheTableAsItIs()
+    {
+        OpenLeft(true);
+
+        await _handler.Handle(Closed(), CancellationToken.None);
+
+        _table.Status.Should().Be(TableStatus.Occupied);
+    }
+
+    [Theory]
+    [InlineData(OrderStatus.Served)]
+    [InlineData(OrderStatus.Ready)]
+    [InlineData(OrderStatus.Cancelled)]
+    public async Task AnyOtherStatusChange_LeavesTheTableAsItIs(OrderStatus status)
+    {
+        OpenLeft(false);
+
+        await _handler.Handle(Closed(status), CancellationToken.None);
+
+        _table.Status.Should().Be(TableStatus.Occupied);
+        _orders.Verify(o => o.HasOpenOrdersOnTableAsync(It.IsAny<Guid>(), It.IsAny<Guid>(), It.IsAny<CancellationToken>()), Times.Never);
     }
 }

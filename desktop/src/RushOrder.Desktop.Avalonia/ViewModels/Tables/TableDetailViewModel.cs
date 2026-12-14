@@ -102,15 +102,17 @@ public sealed partial class TableDetailViewModel : WidgetViewModelBase
         foreach (var line in lines) Lines.Add(line);
 
         HasOrder = summary.Orders.Count > 0;
+        var owes = summary.Orders.Any(o => !o.IsPaid);
         CurrentOrderId = summary.Orders.LastOrDefault()?.Id;
-        TotalText = TableFormat.Money(summary.Total);
+        // Guests who paid as they ordered are still waiting for their food: nothing left to charge.
+        TotalText = HasOrder && !owes ? "Pagado" : TableFormat.Money(summary.Total);
         (EmptyTitle, EmptyText) = EmptyFor(Kind);
 
         PrimaryAction = Kind switch
         {
             StatusKind.Free or StatusKind.Booked => TablePrimaryAction.Open,
             StatusKind.Cleaning => TablePrimaryAction.MarkClean,
-            StatusKind.BillRequested when HasOrder => TablePrimaryAction.Charge,
+            StatusKind.BillRequested when owes => TablePrimaryAction.Charge,
             StatusKind.Occupied or StatusKind.BillRequested when HasOrder => TablePrimaryAction.ViewOrder,
             StatusKind.Occupied or StatusKind.BillRequested => TablePrimaryAction.AddDishes,
             _ => TablePrimaryAction.None,

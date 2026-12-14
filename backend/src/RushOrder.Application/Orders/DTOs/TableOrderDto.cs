@@ -13,4 +13,5 @@ public record TableOrderDto(
     string Currency,
     DateTimeOffset? EstimatedReadyAt,
     DateTimeOffset CreatedAt,
-    IReadOnlyList<OrderItemDto> Items);
+    IReadOnlyList<OrderItemDto> Items,
+    bool IsPaid);

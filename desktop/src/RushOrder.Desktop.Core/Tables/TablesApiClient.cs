@@ -42,7 +42,7 @@ public sealed record FloorPlanTableDto(
     bool BillRequested,
     DateTimeOffset? NextReservationAt);
 
-/// <summary>One unpaid round of a table.</summary>
+/// <summary>One round of a table not closed yet: unpaid, or paid and still to be served.</summary>
 public sealed record TableOrderDto(
     Guid Id,
     string OrderNumber,
@@ -50,7 +50,8 @@ public sealed record TableOrderDto(
     decimal Total,
     string Currency,
     DateTimeOffset CreatedAt,
-    IReadOnlyList<OrderItemDto> Items);
+    IReadOnlyList<OrderItemDto> Items,
+    bool IsPaid = false);
 
 /// <summary>Who sits at a table and what they owe.</summary>
 public sealed record TableSummaryDto(

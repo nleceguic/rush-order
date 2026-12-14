@@ -133,6 +133,37 @@ public sealed class OrderRepository : Repository<Order>, IOrderRepository
             .OrderByDescending(o => o.CreatedAt)
             .ToListAsync(cancellationToken);
 
+    public async Task<IReadOnlyList<Order>> GetOpenByTableAsync(
+        Guid tableId,
+        CancellationToken cancellationToken = default)
+        => await DbSet
+            .AsNoTracking()
+            .Where(o => o.TableId == tableId
+                && o.Status != OrderStatus.Paid
+                && o.Status != OrderStatus.Cancelled)
+            .OrderBy(o => o.CreatedAt)
+            .ToListAsync(cancellationToken);
+
+    public async Task<bool> HasOpenOrdersOnTableAsync(
+        Guid tenantId,
+        Guid tableId,
+        CancellationToken cancellationToken = default)
+    {
+        var openInDatabase = await DbSet
+            .IgnoreQueryFilters()
+            .Where(o => o.TenantId == tenantId
+                && o.TableId == tableId
+                && o.Status != OrderStatus.Paid
+                && o.Status != OrderStatus.Cancelled)
+            .Select(o => o.Id)
+            .ToListAsync(cancellationToken);
+
+        // The order being closed is still open in the database until the save its handlers run in.
+        return openInDatabase.Any(id =>
+            DbSet.Local.FirstOrDefault(o => o.Id == id) is not { } tracked
+            || tracked.Status is not (OrderStatus.Paid or OrderStatus.Cancelled));
+    }
+
     public async Task<bool> HasUnpaidOrdersOnTableAsync(
         Guid tenantId,
         Guid tableId,

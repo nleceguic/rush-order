@@ -63,5 +63,6 @@ public sealed class GetActiveOrdersByTableQueryHandler
             i.Quantity,
             i.Notes,
             i.Modifiers,
-            i.LineTotal.Amount)).ToList().AsReadOnly());
+            i.LineTotal.Amount)).ToList().AsReadOnly(),
+        order.IsPaid);
 }
