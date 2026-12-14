@@ -21,6 +21,7 @@ public sealed class TillPaymentTests : IntegrationTestBase
         var table = await FreshTableAsync();
         var first = await PlaceOrderAsync(table.Id, 2);
         var second = await PlaceOrderAsync(table.Id, 1);
+        await ServeAsync(first, second);
         var guest = await Auth.GetTableSessionClientAsync(table.QrCode);
         (await guest.PostAsJsonAsync("/api/v1/service-requests", new { tableId = table.Id, type = "RequestBill" }))
             .EnsureSuccessStatusCode();
@@ -289,6 +290,15 @@ public sealed class TillPaymentTests : IntegrationTestBase
     {
         using var scope = Factory.Services.CreateScope();
         await check(scope.ServiceProvider.GetRequiredService<AppDbContext>());
+    }
+
+    private async Task ServeAsync(params Guid[] orderIds)
+    {
+        var owner = await Auth.GetOwnerClientAsync();
+        foreach (var orderId in orderIds)
+            foreach (var status in new[] { OrderStatus.Confirmed, OrderStatus.Preparing, OrderStatus.Ready, OrderStatus.Served })
+                (await owner.PatchAsJsonAsync($"/api/v1/orders/{orderId}/status", new { status = status.ToString(), note = (string?)null }))
+                    .StatusCode.Should().Be(HttpStatusCode.NoContent);
     }
 
     private async Task<Table> FreshTableAsync()
