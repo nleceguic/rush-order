@@ -2,7 +2,9 @@ using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Hosting;
 using Microsoft.Extensions.Logging;
 using Microsoft.Extensions.Options;
+using RushOrder.Application.Common.Interfaces;
 using RushOrder.Infrastructure.Persistence;
+using RushOrder.Infrastructure.Persistence.Seeders;
 using RushOrder.Infrastructure.Settings;
 
 namespace RushOrder.Infrastructure.Services;
@@ -55,6 +57,10 @@ public sealed class DemoActivityService : BackgroundService
             {
                 await using var scope = _scopes.CreateAsyncScope();
                 var ctx = scope.ServiceProvider.GetRequiredService<AppDbContext>();
+                // A job has no request to say which tenant it serves; Row-Level Security needs one.
+                var tenantId = await DatabaseSeeder.FindDemoTenantIdAsync(ctx, stoppingToken)
+                    ?? throw new InvalidOperationException("The demo restaurant is not seeded.");
+                scope.ServiceProvider.GetRequiredService<ICurrentTenantService>().BindTenant(tenantId);
                 var at = _time.GetUtcNow();
                 var outcome = await DemoActivity.RefreshAsync(ctx, at, TimeZoneInfo.ConvertTime(at, _zone).Hour, stoppingToken);
                 _logger.LogInformation(

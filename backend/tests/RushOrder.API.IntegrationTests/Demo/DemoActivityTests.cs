@@ -1,4 +1,6 @@
 using Microsoft.EntityFrameworkCore;
+using Microsoft.Extensions.DependencyInjection;
+using RushOrder.Application.Common.Interfaces;
 using RushOrder.API.IntegrationTests.Infrastructure;
 using RushOrder.Domain.Enums;
 using RushOrder.Infrastructure.Persistence;
@@ -23,7 +25,7 @@ public sealed class DemoActivityTests : RlsIntegrationTestBase
         seeded.Should().NotBeEmpty();
         await AgeEverythingAsync(TimeSpan.FromHours(9));
 
-        var outcome = await AsOwnerAsync(db => DemoActivity.RefreshAsync(db, now, run: 16, CancellationToken.None));
+        var outcome = await AsTheJobAsync(db => DemoActivity.RefreshAsync(db, now, run: 16, CancellationToken.None));
 
         outcome.Closed.Should().Be(seeded.Count);
         outcome.Placed.Should().Be(3);
@@ -57,17 +59,26 @@ public sealed class DemoActivityTests : RlsIntegrationTestBase
 
         for (var run = 0; run < 6; run++)
         {
-            var outcome = await AsOwnerAsync(db => DemoActivity.RefreshAsync(db, now, run, CancellationToken.None));
+            var outcome = await AsTheJobAsync(db => DemoActivity.RefreshAsync(db, now, run, CancellationToken.None));
             outcome.ActiveAfter.Should().BeInRange(1, DemoActivity.MaxActiveOrders);
             (await AsOwnerAsync(db => OpenOrderIdsAsync(db))).Should().HaveCount(outcome.ActiveAfter);
         }
 
         // Hours later every order is stale: they close and new ones take their place.
         await AgeEverythingAsync(TimeSpan.FromHours(3));
-        var later = await AsOwnerAsync(db => DemoActivity.RefreshAsync(db, now, run: 7, CancellationToken.None));
+        var later = await AsTheJobAsync(db => DemoActivity.RefreshAsync(db, now, run: 7, CancellationToken.None));
 
         later.ActiveAfter.Should().Be(2);
         (await AsOwnerAsync(db => OpenOrderIdsAsync(db))).Should().HaveCount(2);
+    }
+
+    // As the hourly service runs it: the API's own context, bound to the demo tenant.
+    private async Task<T> AsTheJobAsync<T>(Func<AppDbContext, Task<T>> work)
+    {
+        var tenantId = await AsOwnerAsync(async db => (await DatabaseSeeder.FindDemoTenantIdAsync(db))!.Value);
+        using var scope = Factory.Services.CreateScope();
+        scope.ServiceProvider.GetRequiredService<ICurrentTenantService>().BindTenant(tenantId);
+        return await work(scope.ServiceProvider.GetRequiredService<AppDbContext>());
     }
 
     private static async Task<List<Guid>> OpenOrderIdsAsync(AppDbContext db)
