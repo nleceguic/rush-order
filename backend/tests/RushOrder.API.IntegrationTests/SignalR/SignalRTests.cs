@@ -24,7 +24,7 @@ public sealed class SignalRTests : IntegrationTestBase
         Guid productId;
         using (var scope = Factory.Services.CreateScope())
         {
-            var db = scope.ServiceProvider.GetRequiredService<AppDbContext>();
+            var db = Factory.CreateOwnerDbContext(scope);
             var restaurant = await db.Restaurants.IgnoreQueryFilters().FirstAsync();
             restaurantId = restaurant.Id;
 
@@ -133,7 +133,7 @@ public sealed class SignalRTests : IntegrationTestBase
     private async Task<(Guid RestaurantId, Guid TableId, Guid ProductId)> SeededIdsAsync()
     {
         using var scope = Factory.Services.CreateScope();
-        var db = scope.ServiceProvider.GetRequiredService<AppDbContext>();
+        var db = Factory.CreateOwnerDbContext(scope);
         var restaurant = await db.Restaurants.IgnoreQueryFilters().FirstAsync();
         var table = await db.Tables.IgnoreQueryFilters()
             .FirstAsync(t => t.RestaurantId == restaurant.Id && t.Status == TableStatus.Free);

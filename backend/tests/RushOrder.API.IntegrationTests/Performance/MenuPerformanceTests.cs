@@ -16,7 +16,7 @@ public sealed class MenuPerformanceTests : IntegrationTestBase
         string qrCode;
         using (var scope = Factory.Services.CreateScope())
         {
-            var db = scope.ServiceProvider.GetRequiredService<AppDbContext>();
+            var db = Factory.CreateOwnerDbContext(scope);
             qrCode = await db.Tables.IgnoreQueryFilters()
                 .Select(t => t.QrCode)
                 .FirstAsync();

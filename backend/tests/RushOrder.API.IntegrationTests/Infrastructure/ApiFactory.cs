@@ -69,6 +69,7 @@ public class ApiFactory : WebApplicationFactory<Program>, IAsyncLifetime
         // UseSetting (not ConfigureAppConfiguration): Program reads these keys while
         // registering services, before ConfigureAppConfiguration callbacks are applied.
         builder.UseSetting("Database:ConnectionString", AppConnectionString);
+        builder.UseSetting("Database:MigrationConnectionString", PostgresConnectionString);
         builder.UseSetting("Redis:ConnectionString",    _redis.GetConnectionString());
         builder.UseSetting("Media:Path",                Path.Combine(Path.GetTempPath(), "rushorder-tests-media"));
         builder.UseSetting("DisableRateLimit",          "true");
@@ -128,11 +129,27 @@ public class ApiFactory : WebApplicationFactory<Program>, IAsyncLifetime
         NotificationCapture.Reset();
     }
 
-    /// <summary>Connection string the API under test uses for every request.</summary>
-    protected virtual string AppConnectionString => PostgresConnectionString;
+    private const string AppRolePassword = "app_role_test_password";
 
-    /// <summary>Runs once, as the database owner, after migrations and before the first seed.</summary>
-    protected virtual Task OnDatabaseMigratedAsync(NpgsqlConnection ownerConnection) => Task.CompletedTask;
+    /// <summary>
+    /// Connection string the API under test uses for every request: rushorder_app, as in production,
+    /// so Row-Level Security applies to every test. Migrations, seeding and test setup run as the owner.
+    /// </summary>
+    protected string AppConnectionString =>
+        new NpgsqlConnectionStringBuilder(PostgresConnectionString)
+        {
+            Username = OwnerDatabase.AppRole,
+            Password = AppRolePassword
+        }.ConnectionString;
+
+    /// <summary>Runs once, as the database owner, after migrations and before the first seed: lets
+    /// the application role sign in, as the API does on every start in production.</summary>
+    private static async Task OnDatabaseMigratedAsync(NpgsqlConnection ownerConnection)
+    {
+        await using var cmd = ownerConnection.CreateCommand();
+        cmd.CommandText = $"ALTER ROLE {OwnerDatabase.AppRole} WITH LOGIN PASSWORD '{AppRolePassword}';";
+        await cmd.ExecuteNonQueryAsync();
+    }
 
     /// <summary>
     /// A context on the database owner's connection, for migrating, seeding and test setup.

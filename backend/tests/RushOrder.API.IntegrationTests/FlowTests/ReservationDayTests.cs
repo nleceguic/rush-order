@@ -23,7 +23,7 @@ public sealed class ReservationDayTests : IntegrationTestBase
         Guid restaurantId;
         using (var scope = Factory.Services.CreateScope())
         {
-            var db = scope.ServiceProvider.GetRequiredService<AppDbContext>();
+            var db = Factory.CreateOwnerDbContext(scope);
             restaurantId = (await db.Restaurants.IgnoreQueryFilters().FirstAsync()).Id;
         }
 

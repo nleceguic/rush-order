@@ -22,7 +22,7 @@ public sealed class MultiTenancyTests : IntegrationTestBase
         Guid tenantARestaurantId;
         using (var scope = Factory.Services.CreateScope())
         {
-            var db = scope.ServiceProvider.GetRequiredService<AppDbContext>();
+            var db = Factory.CreateOwnerDbContext(scope);
             tenantARestaurantId = (await db.Restaurants.IgnoreQueryFilters()
                 .FirstAsync(r => r.Id != tenantBRestaurantId)).Id;
         }
@@ -54,7 +54,7 @@ public sealed class MultiTenancyTests : IntegrationTestBase
         int tenantAOrderCount;
         using (var scope = Factory.Services.CreateScope())
         {
-            var db = scope.ServiceProvider.GetRequiredService<AppDbContext>();
+            var db = Factory.CreateOwnerDbContext(scope);
             var restaurant = await db.Restaurants.IgnoreQueryFilters().FirstAsync();
             tenantARestaurantId = restaurant.Id;
             tenantAOrderCount = await db.Orders.IgnoreQueryFilters()

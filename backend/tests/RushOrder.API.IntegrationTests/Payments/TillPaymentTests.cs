@@ -288,7 +288,7 @@ public sealed class TillPaymentTests : IntegrationTestBase
     private async Task InDatabaseAsync(Func<AppDbContext, Task> check)
     {
         using var scope = Factory.Services.CreateScope();
-        await check(scope.ServiceProvider.GetRequiredService<AppDbContext>());
+        await check(Factory.CreateOwnerDbContext(scope));
     }
 
     private async Task<Table> FreshTableAsync()

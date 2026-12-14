@@ -21,7 +21,7 @@ public sealed class PrepTimeOutsideRequestsTests : IntegrationTestBase
         PrepTimeItem item;
         using (var scope = Factory.Services.CreateScope())
         {
-            var db = scope.ServiceProvider.GetRequiredService<AppDbContext>();
+            var db = Factory.CreateOwnerDbContext(scope);
             var product = await db.Products.IgnoreQueryFilters()
                 .OrderByDescending(p => p.PreparationMinutes)
                 .FirstAsync();

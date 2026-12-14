@@ -47,7 +47,7 @@ public sealed class BillPaymentTests : IntegrationTestBase
         (await GetBillAsync(guest, table.Id)).GetProperty("rounds").GetInt32().Should().Be(0);
 
         using var scope = Factory.Services.CreateScope();
-        var db = scope.ServiceProvider.GetRequiredService<AppDbContext>();
+        var db = Factory.CreateOwnerDbContext(scope);
         var orders = await db.Orders.IgnoreQueryFilters().Where(o => o.Id == first || o.Id == second).ToListAsync();
         orders.Should().OnlyContain(o => o.PaidAt != null);
         var payment = await db.Payments.IgnoreQueryFilters().SingleAsync(p => p.Id == paymentId);
@@ -284,7 +284,7 @@ public sealed class BillPaymentTests : IntegrationTestBase
     private async Task<(Guid Id, string QrCode)> FreshTableAsync(Guid? excluding = null)
     {
         using var scope = Factory.Services.CreateScope();
-        var db = scope.ServiceProvider.GetRequiredService<AppDbContext>();
+        var db = Factory.CreateOwnerDbContext(scope);
         var busy = await db.Orders.IgnoreQueryFilters()
             .Where(o => o.PaidAt == null && o.Status != OrderStatus.Paid && o.Status != OrderStatus.Cancelled)
             .Select(o => o.TableId)
@@ -299,7 +299,7 @@ public sealed class BillPaymentTests : IntegrationTestBase
     private async Task<Guid> PlaceOrderAsync(Guid tableId, int quantity, int distinctProducts = 1)
     {
         using var scope = Factory.Services.CreateScope();
-        var db = scope.ServiceProvider.GetRequiredService<AppDbContext>();
+        var db = Factory.CreateOwnerDbContext(scope);
         var table = await db.Tables.IgnoreQueryFilters().SingleAsync(t => t.Id == tableId);
         var products = await db.Products.IgnoreQueryFilters()
             .Where(p => p.RestaurantId == table.RestaurantId && p.IsAvailable && p.OptionGroups.Count == 0)
