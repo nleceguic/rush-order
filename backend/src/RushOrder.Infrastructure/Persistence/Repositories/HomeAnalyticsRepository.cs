@@ -38,8 +38,8 @@ public sealed class HomeAnalyticsRepository : IHomeAnalyticsRepository
             ),
             active AS (
                 SELECT
-                    COUNT(*) FILTER (WHERE "Status" = 'Pending')                    AS new_orders,
-                    COUNT(*) FILTER (WHERE "Status" IN ('Confirmed','Preparing'))   AS in_kitchen,
+                    COUNT(*) FILTER (WHERE "Status" IN ('Pending','Confirmed'))     AS new_orders,
+                    COUNT(*) FILTER (WHERE "Status" = 'Preparing')                  AS in_kitchen,
                     COUNT(*) FILTER (WHERE "Status" = 'Ready')                      AS ready,
                     COUNT(*) FILTER (WHERE "Status" = 'Served')                     AS served
                 FROM orders

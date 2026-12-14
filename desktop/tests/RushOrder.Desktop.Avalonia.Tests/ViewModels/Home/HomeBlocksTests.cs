@@ -67,6 +67,15 @@ public class HomeBlocksTests
         Assert.All(blocks, b => Assert.Equal(WidgetLoadState.Offline, b.State));
     }
 
+    [Theory]
+    [InlineData("Pending", StatusKind.New)]
+    [InlineData("Confirmed", StatusKind.New)]
+    [InlineData("Preparing", StatusKind.Cooking)]
+    [InlineData("Ready", StatusKind.Ready)]
+    [InlineData("Served", StatusKind.Served)]
+    public void An_order_shows_the_same_state_as_on_the_orders_board(string status, StatusKind expected) =>
+        Assert.Equal(expected, ActiveOrderRowViewModel.KindOf(status));
+
     [Fact]
     public async Task An_order_past_the_kitchen_target_is_late_until_it_is_ready()
     {

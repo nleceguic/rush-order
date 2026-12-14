@@ -47,8 +47,9 @@ public sealed partial class ActiveOrderRowViewModel : ObservableObject
 
     public static StatusKind KindOf(string status) => status switch
     {
-        "Pending" => StatusKind.New,
-        "Confirmed" or "Preparing" => StatusKind.Cooking,
+        // A confirmed order is still waiting to be sent to the kitchen, as on the orders board.
+        "Pending" or "Confirmed" => StatusKind.New,
+        "Preparing" => StatusKind.Cooking,
         "Ready" => StatusKind.Ready,
         _ => StatusKind.Served,
     };
