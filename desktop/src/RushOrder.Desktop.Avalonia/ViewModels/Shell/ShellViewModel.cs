@@ -4,6 +4,7 @@ using CommunityToolkit.Mvvm.ComponentModel;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Logging;
 using Microsoft.Extensions.Options;
+using RushOrder.Desktop.Avalonia.Audio;
 using RushOrder.Desktop.Avalonia.Updates;
 using RushOrder.Desktop.Avalonia.ViewModels.Access;
 using RushOrder.Desktop.Core.Auth;
@@ -97,6 +98,8 @@ public sealed partial class ShellViewModel : ObservableObject, IAccessFlow, IDis
         _session.SignIn(new UserInfo(user.Id, user.Email, displayName, initials, user.Role), new AuthTokens(access, refresh, expires));
 
         _shiftScope = _scopes.CreateScope();
+        // Listens for the whole shift and goes with the scope when it ends.
+        _shiftScope.ServiceProvider.GetRequiredService<NewOrderAlert>();
         var workspace = _shiftScope.ServiceProvider.GetRequiredService<WorkspaceViewModel>();
         workspace.EndRequested += EndShift;
         workspace.Start();

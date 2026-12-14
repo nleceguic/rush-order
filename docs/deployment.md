@@ -292,8 +292,18 @@ Con `DEMO_MODE=true` en `.env.production` el despliegue es la demo pública:
 - La webapp y el escritorio muestran "Demo · los datos se reinician cada noche".
 - La API no arranca si las claves de Stripe no son de test (`sk_test_`/`rk_test_` y `pk_test_`).
 - `https://app.<dominio>/demo` enseña los QR de las tres mesas e instrucciones para el móvil.
-- El personal y las mesas del tenant demo tienen límites más estrictos: 60 peticiones por minuto
-  por persona o mesa (300 en el resto) y 5 pedidos por mesa cada 15 minutos (10 en el resto).
+- El aviso de "tu pedido está listo" necesita `VAPID_SUBJECT`, `VAPID_PUBLIC_KEY` y
+  `VAPID_PRIVATE_KEY`. Sin ellas `GET /api/v1/web-push/public-key` responde 404 y ningún móvil
+  recibe el aviso. Las genero una vez en el servidor, las pongo en `.env.production` y reinicio la
+  API; la webapp lee la clave pública de la API, así que no hace falta volver a desplegar:
+
+  ```bash
+  docker run --rm node:20-alpine npx -y web-push generate-vapid-keys
+  <dir>/bin/rush up -d api
+  ```
+- El personal y las mesas del tenant demo tienen límites más estrictos: 120 peticiones por minuto
+  por persona y dirección IP (todos los visitantes entran con el mismo personal), 60 por mesa
+  (300 en el resto) y 5 pedidos por mesa cada 15 minutos (10 en el resto).
 - Nadie atiende la demo: si un visitante paga en una mesa, el pedido del siguiente la deja limpia
   en lugar de rechazarse hasta el reinicio. Fuera de la demo, una mesa por limpiar sigue sin
   aceptar pedidos.

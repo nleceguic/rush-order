@@ -39,10 +39,13 @@ public static class Routes
     private static readonly Destination MenuScreen = new(Menu, "Carta", "IconBookOpen");
     private static readonly Destination SettingsScreen = new(Settings, "Ajustes", "IconSlidersHorizontal");
 
+    /// <summary>Every screen of the app, in the order of an owner's sidebar.</summary>
+    public static IReadOnlyList<Destination> All { get; } =
+        [HomeScreen, TablesScreen, OrdersScreen, KitchenScreen, MenuScreen, SettingsScreen];
+
     public static RoleLayout For(StaffRole role) => role switch
     {
-        StaffRole.Owner or StaffRole.Manager => new(role, "Gestión",
-            [HomeScreen, TablesScreen, OrdersScreen, KitchenScreen, MenuScreen, SettingsScreen], Home),
+        StaffRole.Owner or StaffRole.Manager => new(role, "Gestión", All, Home),
         StaffRole.Waiter => new(role, "Sala", [TablesScreen, OrdersScreen], Tables),
         _ => new(role, "Cocina", [KitchenScreen], Kitchen),
     };

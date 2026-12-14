@@ -149,21 +149,6 @@ public class OrdersViewModelTests
     }
 
     [AvaloniaFact]
-    public async Task An_order_arriving_sounds_on_the_board_but_not_elsewhere()
-    {
-        var services = Staff().WithBoard();
-        services.Navigation.NavigateTo(Routes.Orders);
-        using var orders = await LoadedAsync(services);
-        var arrived = new OrderReceivedPayload(Guid.NewGuid(), "#1", RestaurantId, Mesa4, "Mesa 4", "Pending", "QR", [], 0, "EUR", null, Now);
-
-        await orders.OnOrderReceived(arrived);
-        services.Navigation.NavigateTo(Routes.Tables);
-        await orders.OnOrderReceived(arrived);
-
-        Assert.Equal([services.Preferences.Current.SoundVolume], services.Sound.Volumes);
-    }
-
-    [AvaloniaFact]
     public async Task Dishes_changing_on_another_terminal_reload_the_board()
     {
         var id = Guid.NewGuid();

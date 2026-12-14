@@ -58,6 +58,20 @@
                         Value="{Binding Volume}" VerticalAlignment="Center" AutomationProperties.Name="Volumen" />
                 <Button Grid.Column="1" Content="Probar" Command="{Binding TestSoundCommand}" AutomationProperties.Name="Probar el sonido" />
               </Grid>
+              <TextBlock Text="Suena con estas pantallas abiertas" Classes="field-label" Margin="0,8,0,0" />
+              <ItemsControl x:Name="SoundScreens" ItemsSource="{Binding SoundScreens}"
+                            AutomationProperties.Name="Pantallas en las que suena el aviso">
+                <ItemsControl.ItemsPanel>
+                  <ItemsPanelTemplate>
+                    <WrapPanel ItemSpacing="16" />
+                  </ItemsPanelTemplate>
+                </ItemsControl.ItemsPanel>
+                <ItemsControl.ItemTemplate>
+                  <DataTemplate x:DataType="settings:SoundScreenOption">
+                    <CheckBox Content="{Binding Label}" IsChecked="{Binding IsOn}" />
+                  </DataTemplate>
+                </ItemsControl.ItemTemplate>
+              </ItemsControl>
             </StackPanel>
           </Grid>
           <TextBlock Text="{Binding TerminalError}" Foreground="{DynamicResource StateLateFgBrush}" TextWrapping="Wrap"
