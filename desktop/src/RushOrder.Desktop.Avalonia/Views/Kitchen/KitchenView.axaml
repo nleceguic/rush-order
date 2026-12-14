@@ -159,22 +159,22 @@
                   <DockPanel>
                     <Border DockPanel.Dock="Top" Padding="16,14"
                             Background="{Binding Level, Converter={x:Static kitchen:KitchenConverters.Background}}">
-                      <Grid ColumnDefinitions="*,Auto" ColumnSpacing="10">
-                        <StackPanel Spacing="2">
-                          <TextBlock Text="{Binding TableName}" FontSize="{StaticResource FontSize24}" FontWeight="Bold"
-                                     TextTrimming="CharacterEllipsis" />
-                          <StackPanel Orientation="Horizontal" Spacing="8">
-                            <Border Background="{DynamicResource DarkSurfaceHoverBrush}" CornerRadius="{StaticResource RadiusSm}"
-                                    Padding="7,1" IsVisible="{Binding Shortcut, Converter={x:Static ObjectConverters.IsNotNull}}">
-                              <TextBlock Text="{Binding Shortcut}" Classes="mono" FontSize="{StaticResource FontSize13}" FontWeight="Bold" />
-                            </Border>
-                            <TextBlock Text="{Binding Meta}" Classes="mono secondary" FontSize="{StaticResource FontSize13}"
-                                       VerticalAlignment="Center" />
-                          </StackPanel>
-                        </StackPanel>
+                      <!-- The timer shares its row with the table name only: from an hour on it is wide
+                           enough to run over the order number if they share a row. -->
+                      <Grid ColumnDefinitions="*,Auto" RowDefinitions="Auto,Auto" ColumnSpacing="10" RowSpacing="2">
+                        <TextBlock Text="{Binding TableName}" FontSize="{StaticResource FontSize24}" FontWeight="Bold"
+                                   TextTrimming="CharacterEllipsis" VerticalAlignment="Center" />
                         <TextBlock Grid.Column="1" Text="{Binding TimerText}" Classes="mono" FontSize="{StaticResource FontSize28}"
                                    FontWeight="Bold" VerticalAlignment="Center"
                                    Foreground="{Binding Level, Converter={x:Static kitchen:KitchenConverters.Foreground}}" />
+                        <Grid Grid.Row="1" Grid.ColumnSpan="2" ColumnDefinitions="Auto,*" ColumnSpacing="8">
+                          <Border Background="{DynamicResource DarkSurfaceHoverBrush}" CornerRadius="{StaticResource RadiusSm}"
+                                  Padding="7,1" IsVisible="{Binding Shortcut, Converter={x:Static ObjectConverters.IsNotNull}}">
+                            <TextBlock Text="{Binding Shortcut}" Classes="mono" FontSize="{StaticResource FontSize13}" FontWeight="Bold" />
+                          </Border>
+                          <TextBlock Grid.Column="1" Text="{Binding Meta}" Classes="mono secondary" FontSize="{StaticResource FontSize13}"
+                                     VerticalAlignment="Center" TextTrimming="CharacterEllipsis" />
+                        </Grid>
                       </Grid>
                     </Border>
 
