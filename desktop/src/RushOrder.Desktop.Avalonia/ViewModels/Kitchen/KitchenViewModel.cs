@@ -187,13 +187,13 @@ public sealed partial class KitchenViewModel : WidgetViewModelBase, INavigationT
     }
 
     /// <summary>Sounds when a dish shows up that was not there before, while the kitchen screen is
-    /// the one on show: a new ticket, or more of a dish on one already there. The dishes found on
-    /// opening it, and those of a ticket taken back, are not news.</summary>
+    /// the one on show and the terminal has not silenced it: a new ticket, or more of a dish on one
+    /// already there. The dishes found on opening it, and those of a ticket taken back, are not news.</summary>
     private void Announce(IEnumerable<DishKey> dishes)
     {
         var news = false;
         foreach (var dish in dishes) news |= _seen.Add(dish);
-        if (news && _announce && _nav.CurrentRoute == Routes.Kitchen)
+        if (news && _announce && _nav.CurrentRoute == Routes.Kitchen && _preferences.Current.SoundsOn(Routes.Kitchen))
             _sound.PlayNewOrder(_preferences.Current.SoundVolume);
         _announce = true;
     }

@@ -126,7 +126,7 @@ public sealed class TestServices
         Session, realtime, Time, Navigation);
 
     public OrdersViewModel Orders() => new(
-        OrdersClient(), TablesClient(), Gateway(), Printer(), Session, Realtime(), Time, Navigation, Preferences, Sound);
+        OrdersClient(), TablesClient(), Gateway(), Printer(), Session, Realtime(), Time, Navigation);
 
     public MenuViewModel Menu() => new(
         new MenuApiClient(Api.CreateClient(), NullLogger<MenuApiClient>.Instance),

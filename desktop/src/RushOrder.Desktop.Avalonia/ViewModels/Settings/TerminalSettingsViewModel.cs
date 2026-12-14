@@ -17,6 +17,22 @@ public sealed record IdleChoice(int Minutes)
     public override string ToString() => Label;
 }
 
+/// <summary>A screen, and whether a new order sounds on this terminal while it is open.</summary>
+public sealed partial class SoundScreenOption : ObservableObject
+{
+    public string Route { get; }
+    public string Label { get; }
+
+    [ObservableProperty] private bool _isOn;
+
+    public SoundScreenOption(string route, string label, bool isOn)
+    {
+        Route = route;
+        Label = label;
+        _isOn = isOn;
+    }
+}
+
 /// <summary>This machine: its name and pairing, its sound and when it closes a forgotten shift.</summary>
 public sealed partial class TerminalSettingsViewModel : ObservableObject
 {
@@ -45,6 +61,7 @@ public sealed partial class TerminalSettingsViewModel : ObservableObject
     private bool _isBusy;
 
     public IReadOnlyList<IdleChoice> IdleChoices { get; }
+    public IReadOnlyList<SoundScreenOption> SoundScreens { get; }
 
     public string Version { get; } =
         $"Rush Order {Assembly.GetExecutingAssembly().GetName().Version?.ToString(3)}";
@@ -65,7 +82,13 @@ public sealed partial class TerminalSettingsViewModel : ObservableObject
         var idle = preferences.Current.IdleMinutes ?? Math.Max(1, (int)shift.Value.IdleTimeout.TotalMinutes);
         IdleChoices = [.. UsualMinutes.Append(idle).Distinct().Order().Select(m => new IdleChoice(m))];
         _selectedIdle = IdleChoices.First(c => c.Minutes == idle);
+
+        SoundScreens = [.. Routes.All.Select(d => new SoundScreenOption(d.RouteKey, d.Label, preferences.Current.SoundsOn(d.RouteKey)))];
+        foreach (var screen in SoundScreens) screen.PropertyChanged += (_, _) => SaveSoundScreens();
     }
+
+    private void SaveSoundScreens() =>
+        Save(_preferences.Current with { SilentScreens = [.. SoundScreens.Where(s => !s.IsOn).Select(s => s.Route)] });
 
     partial void OnSelectedIdleChanged(IdleChoice? value)
     {

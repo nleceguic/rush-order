@@ -3,6 +3,7 @@ using System.Net.Http.Json;
 using System.Text.Json;
 using Avalonia.Headless.XUnit;
 using RushOrder.Desktop.Avalonia.Tests.Support;
+using RushOrder.Desktop.Avalonia.ViewModels.Shell;
 using Xunit;
 using static RushOrder.Desktop.Avalonia.Tests.Support.KitchenHarness;
 
@@ -38,6 +39,20 @@ public class SettingsViewModelTests
 
         Assert.Equal((Cold, 35), (app.NewPreferences().Current.KitchenStationId, app.NewPreferences().Current.SoundVolume));
         Assert.Equal([35], app.Sound.Volumes);
+    }
+
+    [AvaloniaFact]
+    public async Task The_screens_where_a_new_order_sounds_are_kept_for_the_next_run()
+    {
+        using var app = new KitchenHarness();
+        var settings = await app.SettingsAsync();
+
+        Assert.Equal(["Inicio", "Mesas", "Pedidos", "Cocina", "Carta", "Ajustes"], settings.Terminal.SoundScreens.Select(s => s.Label));
+        Assert.All(settings.Terminal.SoundScreens, s => Assert.True(s.IsOn));
+
+        settings.Terminal.SoundScreens.Single(s => s.Label == "Mesas").IsOn = false;
+
+        Assert.Equal([Routes.Tables], app.NewPreferences().Current.SilentScreens);
     }
 
     [AvaloniaFact]

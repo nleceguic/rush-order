@@ -10,9 +10,14 @@ namespace RushOrder.Desktop.Core.Terminals;
 /// <param name="SoundVolume">From 0, silent, to 100.</param>
 /// <param name="IdleMinutes">How long a shift stays open with nobody touching it; null for the app's own.</param>
 /// <param name="KitchenPrinters">Null or empty when the kitchen works from the screen.</param>
+/// <param name="SilentScreens">Screens, by route, where a new order makes no sound; null or empty
+/// sounds on all of them, so a terminal set up before the choice existed sounds everywhere.</param>
 public sealed record TerminalPreferences(
     Guid? KitchenStationId = null, int SoundVolume = 70, int? IdleMinutes = null, PrinterConfig? TicketPrinter = null,
-    IReadOnlyList<KitchenPrinter>? KitchenPrinters = null);
+    IReadOnlyList<KitchenPrinter>? KitchenPrinters = null, IReadOnlyList<string>? SilentScreens = null)
+{
+    public bool SoundsOn(string route) => SilentScreens?.Contains(route) != true;
+}
 
 /// <summary>Keeps the terminal's preferences in a file under the app data folder.</summary>
 public sealed class TerminalPreferencesStore

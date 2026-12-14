@@ -232,6 +232,21 @@ public class KitchenViewModelTests
     }
 
     [AvaloniaFact]
+    public async Task A_kitchen_screen_the_terminal_silenced_does_not_sound()
+    {
+        using var app = new KitchenHarness();
+        app.Preferences.Save(app.Preferences.Current with { SilentScreens = [Routes.Kitchen] });
+        var first = Ticket(Guid.NewGuid());
+        app.Show(first);
+        var kitchen = await app.KitchenAsync();
+
+        app.Show(first, Ticket(Guid.NewGuid()));
+        await kitchen.OnOrderReceived(NewOrder);
+
+        Assert.Empty(app.Sound.Volumes);
+    }
+
+    [AvaloniaFact]
     public async Task More_of_a_dish_on_a_ticket_already_there_sounds_and_one_taken_off_does_not()
     {
         using var app = new KitchenHarness();
