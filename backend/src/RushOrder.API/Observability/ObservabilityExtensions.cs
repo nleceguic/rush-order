@@ -23,7 +23,7 @@ public static class ObservabilityExtensions
         var aiConnStr = configuration["ApplicationInsights:ConnectionString"];
 
         if (string.IsNullOrWhiteSpace(aiConnStr))
-            return services; // Dev: no AI connection string — logs go to console only
+            return services; // Dev: no Application Insights connection string — logs go to console only
 
         // OpenTelemetry SDK → Azure Monitor exporter.
         // UseAzureMonitor bundles:

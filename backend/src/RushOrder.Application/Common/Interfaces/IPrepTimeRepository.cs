@@ -14,7 +14,7 @@ public interface IPrepTimeRepository
         Guid tenantId, Guid restaurantId, CancellationToken cancellationToken = default);
 
     // Avg Preparing->Ready duration (minutes) of the most recent N completed
-    // orders — powers the desktop AI Dashboard's "ETA medio de cocina" widget.
+    // orders, for the kitchen ETA query.
     Task<decimal?> GetRecentAveragePrepMinutesAsync(
         Guid tenantId, Guid restaurantId, int take = 10, CancellationToken cancellationToken = default);
 }
