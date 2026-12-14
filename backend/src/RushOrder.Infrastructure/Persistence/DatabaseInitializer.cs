@@ -21,6 +21,7 @@ public sealed class DatabaseInitializer : IHostedService
     private readonly DemoOptions _demo;
     private readonly DemoMode _demoMode;
     private readonly ILogger<DatabaseInitializer> _logger;
+    private readonly OwnerDatabase _owner;
 
     // The demo staff share one password and the restaurant is meant to be shown to strangers, so a
     // guessable one would hand anyone the owner's screens.
@@ -33,7 +34,8 @@ public sealed class DatabaseInitializer : IHostedService
         IQrCodeSettings qrCodeSettings,
         IOptions<DemoOptions> demo,
         DemoMode demoMode,
-        ILogger<DatabaseInitializer> logger)
+        ILogger<DatabaseInitializer> logger,
+        OwnerDatabase owner)
     {
         _scopeFactory = scopeFactory;
         _environment = environment;
@@ -42,6 +44,7 @@ public sealed class DatabaseInitializer : IHostedService
         _demo = demo.Value;
         _demoMode = demoMode;
         _logger = logger;
+        _owner = owner;
     }
 
     /// <summary>
@@ -65,8 +68,7 @@ public sealed class DatabaseInitializer : IHostedService
         await using var scope = _scopeFactory.CreateAsyncScope();
         // As the owner: the application role may not change the schema, and seeding writes the rows
         // of several tenants.
-        var owner = scope.ServiceProvider.GetRequiredService<OwnerDatabase>();
-        await using var ctx = owner.CreateContext(scope.ServiceProvider);
+        await using var ctx = _owner.CreateContext(scope.ServiceProvider);
 
         try
         {
@@ -86,7 +88,7 @@ public sealed class DatabaseInitializer : IHostedService
                 _logger.LogInformation("Database schema is up to date");
             }
 
-            await owner.SetAppRolePasswordAsync(ctx, cancellationToken);
+            await _owner.SetAppRolePasswordAsync(ctx, cancellationToken);
 
             // Seed based on environment
             var seeder = new DatabaseSeeder(_qrCodeSettings.BaseUrl);

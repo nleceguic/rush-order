@@ -36,31 +36,31 @@ REVOKE ALL ON TABLE ""__EFMigrationsHistory"" FROM rushorder_app;
 CREATE FUNCTION resolve_tenant_by_user_email(p_email text)
 RETURNS uuid
 LANGUAGE sql STABLE SECURITY DEFINER
-SET search_path = public, pg_temp
+SET search_path = pg_catalog, public, pg_temp
 AS $$ SELECT ""TenantId"" FROM users WHERE email = p_email; $$;
 
 CREATE FUNCTION resolve_tenant_by_user_id(p_user_id uuid)
 RETURNS uuid
 LANGUAGE sql STABLE SECURITY DEFINER
-SET search_path = public, pg_temp
+SET search_path = pg_catalog, public, pg_temp
 AS $$ SELECT ""TenantId"" FROM users WHERE ""Id"" = p_user_id; $$;
 
 CREATE FUNCTION resolve_tenant_by_provider_payment_id(p_provider_payment_id text)
 RETURNS uuid
 LANGUAGE sql STABLE SECURITY DEFINER
-SET search_path = public, pg_temp
+SET search_path = pg_catalog, public, pg_temp
 AS $$ SELECT ""TenantId"" FROM payments WHERE ""ProviderPaymentId"" = p_provider_payment_id; $$;
 
 CREATE FUNCTION resolve_tenant_by_restaurant_id(p_restaurant_id uuid)
 RETURNS uuid
 LANGUAGE sql STABLE SECURITY DEFINER
-SET search_path = public, pg_temp
+SET search_path = pg_catalog, public, pg_temp
 AS $$ SELECT ""TenantId"" FROM restaurants WHERE ""Id"" = p_restaurant_id; $$;
 
 CREATE FUNCTION resolve_tenant_by_customer_id(p_customer_id uuid)
 RETURNS uuid
 LANGUAGE sql STABLE SECURITY DEFINER
-SET search_path = public, pg_temp
+SET search_path = pg_catalog, public, pg_temp
 AS $$ SELECT ""TenantId"" FROM customers WHERE ""Id"" = p_customer_id; $$;
 
 REVOKE ALL ON FUNCTION resolve_tenant_by_restaurant_id(uuid) FROM PUBLIC;
@@ -74,12 +74,26 @@ GRANT EXECUTE ON FUNCTION resolve_tenant_by_user_email(text) TO rushorder_app;
 GRANT EXECUTE ON FUNCTION resolve_tenant_by_user_id(uuid) TO rushorder_app;
 GRANT EXECUTE ON FUNCTION resolve_tenant_by_provider_payment_id(text) TO rushorder_app;
 ");
+
+            // Every function that runs as its owner names pg_catalog first and pg_temp last, so nothing
+            // a session creates can stand in for what it calls; the two earlier resolvers get the same
+            // path. No role creates objects in the schema either (PostgreSQL 15 and later already
+            // refuse it to PUBLIC; older servers do not).
+            migrationBuilder.Sql(@"
+ALTER FUNCTION resolve_table_by_qr_code(text) SET search_path = pg_catalog, public, pg_temp;
+ALTER FUNCTION resolve_terminal_by_token_hash(text) SET search_path = pg_catalog, public, pg_temp;
+REVOKE CREATE ON SCHEMA public FROM PUBLIC;
+REVOKE CREATE ON SCHEMA public FROM rushorder_app;
+");
         }
 
         /// <inheritdoc />
         protected override void Down(MigrationBuilder migrationBuilder)
         {
+            // CREATE on the schema stays revoked: giving it back would only reopen what Up closed.
             migrationBuilder.Sql(@"
+ALTER FUNCTION resolve_table_by_qr_code(text) SET search_path = public, pg_temp;
+ALTER FUNCTION resolve_terminal_by_token_hash(text) SET search_path = public, pg_temp;
 DROP FUNCTION IF EXISTS resolve_tenant_by_restaurant_id(uuid);
 DROP FUNCTION IF EXISTS resolve_tenant_by_customer_id(uuid);
 DROP FUNCTION IF EXISTS resolve_tenant_by_user_email(text);

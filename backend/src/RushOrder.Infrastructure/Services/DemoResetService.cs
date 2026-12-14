@@ -30,6 +30,7 @@ public sealed class DemoResetService : BackgroundService
     private readonly DemoOptions _options;
     private readonly TimeProvider _time;
     private readonly ILogger<DemoResetService> _logger;
+    private readonly OwnerDatabase _owner;
     private readonly TimeOnly _resetAt;
     private readonly TimeZoneInfo _zone;
 
@@ -40,7 +41,8 @@ public sealed class DemoResetService : BackgroundService
         IConfiguration configuration,
         IOptions<DemoOptions> options,
         TimeProvider time,
-        ILogger<DemoResetService> logger)
+        ILogger<DemoResetService> logger,
+        OwnerDatabase owner)
     {
         _scopes = scopes;
         _cache = cache;
@@ -49,6 +51,7 @@ public sealed class DemoResetService : BackgroundService
         _options = options.Value;
         _time = time;
         _logger = logger;
+        _owner = owner;
         _resetAt = TimeOnly.ParseExact(_options.ResetTime, "HH:mm", CultureInfo.InvariantCulture);
         _zone = TimeZoneInfo.FindSystemTimeZoneById(_options.TimeZone);
     }
@@ -130,7 +133,7 @@ public sealed class DemoResetService : BackgroundService
             await using var scope = _scopes.CreateAsyncScope();
             // As the owner, like the seed it repeats: it deletes and writes the demo tenant's rows in
             // one transaction, including the tables Row-Level Security guards.
-            await using var ctx = scope.ServiceProvider.GetRequiredService<OwnerDatabase>().CreateContext(scope.ServiceProvider);
+            await using var ctx = _owner.CreateContext(scope.ServiceProvider);
             var qrBaseUrl = scope.ServiceProvider.GetRequiredService<IQrCodeSettings>().BaseUrl;
             var seeder = new DatabaseSeeder(qrBaseUrl);
 
