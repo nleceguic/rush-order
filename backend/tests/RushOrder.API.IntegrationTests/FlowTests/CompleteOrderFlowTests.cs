@@ -111,7 +111,7 @@ public sealed class CompleteOrderFlowTests : IntegrationTestBase
     private async Task<(Guid RestaurantId, Guid TableId, string QrCode, List<Guid> ProductIds)> GetSeededDataAsync()
     {
         using var scope = Factory.Services.CreateScope();
-        var db = scope.ServiceProvider.GetRequiredService<AppDbContext>();
+        var db = Factory.CreateOwnerDbContext(scope);
 
         var restaurant = await db.Restaurants.IgnoreQueryFilters().FirstAsync();
         var table = await db.Tables.IgnoreQueryFilters()

@@ -22,7 +22,7 @@ public sealed class KitchenLoadMonitorTests : IntegrationTestBase
         int prepMinutes;
         using (var scope = Factory.Services.CreateScope())
         {
-            var db = scope.ServiceProvider.GetRequiredService<AppDbContext>();
+            var db = Factory.CreateOwnerDbContext(scope);
             var product = await db.Products.IgnoreQueryFilters()
                 .Where(p => p.IsAvailable && p.OptionGroups.Count == 0)
                 .OrderByDescending(p => p.PreparationMinutes)
@@ -55,7 +55,7 @@ public sealed class KitchenLoadMonitorTests : IntegrationTestBase
         DateTimeOffset placedAt;
         using (var scope = Factory.Services.CreateScope())
         {
-            var db = scope.ServiceProvider.GetRequiredService<AppDbContext>();
+            var db = Factory.CreateOwnerDbContext(scope);
             await db.Database.ExecuteSqlInterpolatedAsync(
                 $"""UPDATE orders SET "CreatedAt" = "CreatedAt" - interval '10 minutes' WHERE "Id" = {orderId}""");
             placedAt = (await db.Orders.IgnoreQueryFilters().AsNoTracking().FirstAsync(o => o.Id == orderId)).CreatedAt;
@@ -66,7 +66,7 @@ public sealed class KitchenLoadMonitorTests : IntegrationTestBase
 
         using (var scope = Factory.Services.CreateScope())
         {
-            var db = scope.ServiceProvider.GetRequiredService<AppDbContext>();
+            var db = Factory.CreateOwnerDbContext(scope);
             var order = await db.Orders.IgnoreQueryFilters().AsNoTracking().FirstAsync(o => o.Id == orderId);
             order.EstimatedReadyAt.Should().BeCloseTo(placedAt.AddMinutes(prepMinutes), TimeSpan.FromSeconds(1));
         }

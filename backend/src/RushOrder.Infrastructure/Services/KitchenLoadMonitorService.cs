@@ -57,12 +57,14 @@ public sealed class KitchenLoadMonitorService : BackgroundService
         }
     }
 
-    /// <summary>One pass over the in-flight orders; the service runs it every two minutes.</summary>
-    public async Task RecomputeEtasAsync(CancellationToken ct)
+    /// <summary>One pass over the in-flight orders of every tenant; the service runs it every two minutes.</summary>
+    public Task RecomputeEtasAsync(CancellationToken ct) =>
+        TenantRuns.ForEachTenantAsync(_scopeFactory, RecomputeEtasForTenantAsync, _logger, ct);
+
+    private async Task RecomputeEtasForTenantAsync(IServiceProvider services, CancellationToken ct)
     {
-        using var scope = _scopeFactory.CreateScope();
-        var context = scope.ServiceProvider.GetRequiredService<AppDbContext>();
-        var prepTimeService = scope.ServiceProvider.GetRequiredService<IPrepTimeService>();
+        var context = services.GetRequiredService<AppDbContext>();
+        var prepTimeService = services.GetRequiredService<IPrepTimeService>();
 
         var inFlightOrders = await context.Orders
             .IgnoreQueryFilters()

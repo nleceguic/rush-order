@@ -61,7 +61,7 @@ public sealed class ProductOptionsTests : IntegrationTestBase
             .GetProperty("data").GetProperty("orderId").GetGuid();
 
         using var scope = Factory.Services.CreateScope();
-        var db = scope.ServiceProvider.GetRequiredService<AppDbContext>();
+        var db = Factory.CreateOwnerDbContext(scope);
         var order = await db.Orders.IgnoreQueryFilters().Include(o => o.Items).SingleAsync(o => o.Id == orderId);
         var item = order.Items.Should().ContainSingle().Subject;
         item.UnitPrice.Amount.Should().Be(15.50m);
@@ -193,7 +193,7 @@ public sealed class ProductOptionsTests : IntegrationTestBase
     public async Task ProductsWithoutOptions_StoreAnEmptyListAndCanBeFilteredOn()
     {
         using var scope = Factory.Services.CreateScope();
-        var db = scope.ServiceProvider.GetRequiredService<AppDbContext>();
+        var db = Factory.CreateOwnerDbContext(scope);
 
         var withoutOptions = await db.Products.IgnoreQueryFilters()
             .Where(p => p.OptionGroups.Count == 0)
@@ -221,7 +221,7 @@ public sealed class ProductOptionsTests : IntegrationTestBase
         }
 
         using var readScope = Factory.Services.CreateScope();
-        var db = readScope.ServiceProvider.GetRequiredService<AppDbContext>();
+        var db = Factory.CreateOwnerDbContext(readScope);
         var orders = await db.Orders.IgnoreQueryFilters().ToListAsync();
 
         orders.Should().NotBeEmpty();
@@ -233,7 +233,7 @@ public sealed class ProductOptionsTests : IntegrationTestBase
     private async Task<(Table Table, Product Croquetas)> GetSeededAsync()
     {
         using var scope = Factory.Services.CreateScope();
-        var db = scope.ServiceProvider.GetRequiredService<AppDbContext>();
+        var db = Factory.CreateOwnerDbContext(scope);
         var croquetas = await db.Products.IgnoreQueryFilters().SingleAsync(p => p.Name == Croquetas);
         var table = await db.Tables.IgnoreQueryFilters()
             .FirstAsync(t => t.RestaurantId == croquetas.RestaurantId && t.Status == TableStatus.Free);
@@ -243,7 +243,7 @@ public sealed class ProductOptionsTests : IntegrationTestBase
     private async Task<Product> LoadAsync(Guid productId)
     {
         using var scope = Factory.Services.CreateScope();
-        var db = scope.ServiceProvider.GetRequiredService<AppDbContext>();
+        var db = Factory.CreateOwnerDbContext(scope);
         return await db.Products.IgnoreQueryFilters().AsNoTracking().SingleAsync(p => p.Id == productId);
     }
 }

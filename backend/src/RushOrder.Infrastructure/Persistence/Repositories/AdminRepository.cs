@@ -11,8 +11,10 @@ public sealed class AdminRepository : IAdminRepository
 {
     private readonly string _connectionString;
 
-    public AdminRepository(AppDbContext context)
-        => _connectionString = context.Database.GetConnectionString()!;
+    // The platform admin reads every tenant on purpose, which Row-Level Security forbids the
+    // application role: these reads, behind the Admin role, use the owner's connection.
+    public AdminRepository(OwnerDatabase owner)
+        => _connectionString = owner.ConnectionString;
 
     public async Task<IReadOnlyList<TenantMetricsRow>> GetTenantMetricsAsync(CancellationToken ct = default)
     {

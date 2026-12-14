@@ -25,7 +25,7 @@ public sealed class ReservationFlowTests : IntegrationTestBase
         Guid tableId;
         using (var scope = Factory.Services.CreateScope())
         {
-            var db = scope.ServiceProvider.GetRequiredService<AppDbContext>();
+            var db = Factory.CreateOwnerDbContext(scope);
             var restaurant = await db.Restaurants.IgnoreQueryFilters().FirstAsync();
             restaurantId = restaurant.Id;
             tableId = await db.Tables.IgnoreQueryFilters()
@@ -92,7 +92,7 @@ public sealed class ReservationFlowTests : IntegrationTestBase
         Guid restaurantId, small, large;
         using (var scope = Factory.Services.CreateScope())
         {
-            var db = scope.ServiceProvider.GetRequiredService<AppDbContext>();
+            var db = Factory.CreateOwnerDbContext(scope);
             restaurantId = (await db.Restaurants.IgnoreQueryFilters().FirstAsync()).Id;
             var tables = db.Tables.IgnoreQueryFilters().Where(t => t.RestaurantId == restaurantId);
             small = (await tables.FirstAsync(t => t.Capacity == 2)).Id;
@@ -114,7 +114,7 @@ public sealed class ReservationFlowTests : IntegrationTestBase
             .StatusCode.Should().Be(HttpStatusCode.NoContent);
 
         using var check = Factory.Services.CreateScope();
-        var reservation = await check.ServiceProvider.GetRequiredService<AppDbContext>().Reservations
+        var reservation = await Factory.CreateOwnerDbContext(check).Reservations
             .IgnoreQueryFilters().SingleAsync(r => r.Id == reservationId);
         reservation.TableId.Should().Be(large);
     }

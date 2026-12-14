@@ -91,9 +91,10 @@ public sealed class ApplicationPipelineTests : IntegrationTestBase
     private async Task InTransactionAsync(Func<AppDbContext, Task> work)
     {
         using var scope = Factory.Services.CreateScope();
+        // The unit of work is the request's own context, as rushorder_app: bound to a tenant first.
+        var tenantId = (await Factory.CreateOwnerDbContext(scope).Restaurants.IgnoreQueryFilters().FirstAsync()).TenantId;
+        scope.ServiceProvider.GetRequiredService<ICurrentTenantService>().BindTenant(tenantId);
         var db = scope.ServiceProvider.GetRequiredService<AppDbContext>();
-        var restaurant = await db.Restaurants.IgnoreQueryFilters().FirstAsync();
-        scope.ServiceProvider.GetRequiredService<ICurrentTenantService>().BindTenant(restaurant.TenantId);
 
         await scope.ServiceProvider.GetRequiredService<IUnitOfWork>()
             .ExecuteInTransactionAsync(async _ => { await work(db); return true; });
@@ -112,6 +113,6 @@ public sealed class ApplicationPipelineTests : IntegrationTestBase
     private async Task<T> WithDbAsync<T>(Func<AppDbContext, Task<T>> query)
     {
         using var scope = Factory.Services.CreateScope();
-        return await query(scope.ServiceProvider.GetRequiredService<AppDbContext>());
+        return await query(Factory.CreateOwnerDbContext(scope));
     }
 }

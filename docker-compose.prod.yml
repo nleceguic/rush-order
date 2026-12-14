@@ -108,7 +108,11 @@ services:
       # rate limits count per client address and HSTS needs the original scheme.
       ASPNETCORE_FORWARDEDHEADERS_ENABLED: "true"
       DataProtection__KeysPath: /app/dataprotection
-      Database__ConnectionString: "Host=postgres;Port=5432;Database=${POSTGRES_DB:?set POSTGRES_DB};Username=${POSTGRES_USER:?set POSTGRES_USER};Password=${POSTGRES_PASSWORD:?set POSTGRES_PASSWORD}"
+      # Requests run as rushorder_app, which Row-Level Security applies to; the owner only migrates,
+      # seeds and resets the demo. The API sets the role's password from POSTGRES_APP_PASSWORD on start.
+      Database__ConnectionString: "Host=postgres;Port=5432;Database=${POSTGRES_DB:?set POSTGRES_DB};Username=rushorder_app;Password=${POSTGRES_APP_PASSWORD:?set POSTGRES_APP_PASSWORD}"
+      Database__MigrationConnectionString: "Host=postgres;Port=5432;Database=${POSTGRES_DB:?set POSTGRES_DB};Username=${POSTGRES_USER:?set POSTGRES_USER};Password=${POSTGRES_PASSWORD:?set POSTGRES_PASSWORD}"
+      Database__AppRolePassword: "${POSTGRES_APP_PASSWORD:?set POSTGRES_APP_PASSWORD}"
       Redis__ConnectionString: "redis:6379,password=${REDIS_PASSWORD:?set REDIS_PASSWORD}"
       Jwt__Issuer: "${JWT_ISSUER:-rush-order-api}"
       Jwt__Audience: "${JWT_AUDIENCE:-rush-order-clients}"

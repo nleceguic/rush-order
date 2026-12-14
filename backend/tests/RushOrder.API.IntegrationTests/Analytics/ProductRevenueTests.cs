@@ -73,7 +73,7 @@ public sealed class ProductRevenueTests : IntegrationTestBase
         List<Guid> productIds;
         using (var scope = Factory.Services.CreateScope())
         {
-            var db = scope.ServiceProvider.GetRequiredService<AppDbContext>();
+            var db = Factory.CreateOwnerDbContext(scope);
             var restaurant = await db.Restaurants.IgnoreQueryFilters().FirstAsync();
             restaurantId = restaurant.Id;
             tableId = (await db.Tables.IgnoreQueryFilters()
@@ -109,7 +109,7 @@ public sealed class ProductRevenueTests : IntegrationTestBase
         Guid restaurantId, DateTimeOffset from, DateTimeOffset to)
     {
         using var scope = Factory.Services.CreateScope();
-        var db = scope.ServiceProvider.GetRequiredService<AppDbContext>();
+        var db = Factory.CreateOwnerDbContext(scope);
         var orders = await db.Orders.IgnoreQueryFilters()
             .Where(o => o.RestaurantId == restaurantId
                      && o.CreatedAt >= from && o.CreatedAt < to

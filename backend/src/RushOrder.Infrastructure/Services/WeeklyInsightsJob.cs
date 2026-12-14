@@ -56,11 +56,12 @@ public sealed class WeeklyInsightsJob : BackgroundService
         }
     }
 
-    private async Task RunAsync(CancellationToken ct)
+    private Task RunAsync(CancellationToken ct) => TenantRuns.ForEachTenantAsync(_scopeFactory, RunForTenantAsync, _logger, ct);
+
+    private async Task RunForTenantAsync(IServiceProvider services, CancellationToken ct)
     {
-        using var scope = _scopeFactory.CreateScope();
-        var repository = scope.ServiceProvider.GetRequiredService<IWeeklyInsightsRepository>();
-        var emailSender = scope.ServiceProvider.GetRequiredService<IEmailSender>();
+        var repository = services.GetRequiredService<IWeeklyInsightsRepository>();
+        var emailSender = services.GetRequiredService<IEmailSender>();
 
         var todayUtc = DateTime.UtcNow.Date;
         var weekEnd = new DateTimeOffset(todayUtc, TimeSpan.Zero); // start of today (Monday) = end of last week

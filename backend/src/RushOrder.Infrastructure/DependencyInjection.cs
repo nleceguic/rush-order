@@ -46,6 +46,12 @@ public static class DependencyInjection
         var connectionString = configuration.GetSection("Database")["ConnectionString"]
             ?? throw new InvalidOperationException("Database:ConnectionString is not configured.");
 
+        // Migrations and seeding run as the database owner; the API itself connects as rushorder_app.
+        var database = configuration.GetSection("Database");
+        services.AddSingleton(new OwnerDatabase(
+            database["MigrationConnectionString"] is { Length: > 0 } owner ? owner : connectionString,
+            database["AppRolePassword"]));
+
         services.AddDbContext<AppDbContext>((sp, options) =>
         {
             options.UseNpgsql(connectionString, npgsql =>
@@ -59,6 +65,7 @@ public static class DependencyInjection
 
         services.AddScoped<IUnitOfWork>(sp => sp.GetRequiredService<AppDbContext>());
         services.AddScoped<ITableQrResolver, TableQrResolver>();
+        services.AddScoped<ITenantResolver, TenantResolver>();
         services.AddScoped<ITerminalResolver, TerminalResolver>();
         services.AddSingleton(new QrSessionValidator(connectionString));
 

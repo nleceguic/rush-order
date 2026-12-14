@@ -8,16 +8,20 @@ namespace RushOrder.Infrastructure.Persistence.Repositories;
 public sealed class WeeklyInsightsRepository : IWeeklyInsightsRepository
 {
     private readonly string _connectionString;
+    private readonly ICurrentTenantService _tenant;
 
-    public WeeklyInsightsRepository(AppDbContext context)
+    // Row-Level Security reads the tenant from the session: requests bind it, jobs bind one per run.
+    private Guid CurrentTenant => _tenant.TenantId ?? Guid.Empty;
+
+    public WeeklyInsightsRepository(AppDbContext context, ICurrentTenantService tenant)
     {
         _connectionString = context.Database.GetConnectionString()!;
+        _tenant = tenant;
     }
 
     public async Task<IReadOnlyList<RestaurantOwnerRow>> GetActiveRestaurantOwnersAsync(CancellationToken cancellationToken = default)
     {
-        await using var conn = new NpgsqlConnection(_connectionString);
-        await conn.OpenAsync(cancellationToken);
+        await using var conn = await TenantConnection.OpenAsync(_connectionString, CurrentTenant, cancellationToken);
 
         const string sql = """
             SELECT
@@ -39,8 +43,7 @@ public sealed class WeeklyInsightsRepository : IWeeklyInsightsRepository
         Guid tenantId, Guid restaurantId, DateTimeOffset weekStart, DateTimeOffset weekEnd,
         DateOnly nextSaturday, DateOnly nextSunday, CancellationToken cancellationToken = default)
     {
-        await using var conn = new NpgsqlConnection(_connectionString);
-        await conn.OpenAsync(cancellationToken);
+        await using var conn = await TenantConnection.OpenAsync(_connectionString, CurrentTenant, cancellationToken);
 
         var lastWeekStart = weekStart.AddDays(-7);
         var lastWeekEnd = weekEnd.AddDays(-7);

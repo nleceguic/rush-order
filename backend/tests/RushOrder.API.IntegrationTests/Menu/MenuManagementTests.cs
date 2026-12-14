@@ -255,7 +255,7 @@ public sealed class MenuManagementTests : IntegrationTestBase
     private async Task<(Table Table, Product Dish)> SeededAsync()
     {
         using var scope = Factory.Services.CreateScope();
-        var db = scope.ServiceProvider.GetRequiredService<AppDbContext>();
+        var db = Factory.CreateOwnerDbContext(scope);
         var dish = await FindAsync(Pulpo);
         var table = await db.Tables.IgnoreQueryFilters().FirstAsync(t => t.QrCode == "DEMOTABLE001");
         return (table, dish);
@@ -264,7 +264,7 @@ public sealed class MenuManagementTests : IntegrationTestBase
     private async Task<Product> FindAsync(string name)
     {
         using var scope = Factory.Services.CreateScope();
-        var db = scope.ServiceProvider.GetRequiredService<AppDbContext>();
+        var db = Factory.CreateOwnerDbContext(scope);
         return await db.Products.IgnoreQueryFilters().AsNoTracking().SingleAsync(p => p.Name == name);
     }
 
