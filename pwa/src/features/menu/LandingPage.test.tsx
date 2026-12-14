@@ -1,5 +1,5 @@
 import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest'
-import { render, screen, waitFor } from '@testing-library/react'
+import { render, screen, within, waitFor } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
 import { RouterProvider, createMemoryRouter } from 'react-router-dom'
@@ -133,14 +133,23 @@ describe('LandingPage', () => {
     expect(screen.queryByRole('button', { name: 'Ver la cuenta de la mesa' })).not.toBeInTheDocument()
   })
 
+  it('names each language button starting with the code it shows', async () => {
+    get.mockResolvedValue({ data: QR })
+    renderLanding()
+
+    const group = await screen.findByRole('group', { name: 'Idioma' })
+    expect(within(group).getAllByRole('button').map((b) => [b.textContent, b.getAttribute('aria-label')]))
+      .toEqual([['es', 'ES, Español'], ['ca', 'CA, Català'], ['en', 'EN, English'], ['fr', 'FR, Français']])
+  })
+
   it('switches the language and keeps the choice', async () => {
     get.mockResolvedValue({ data: QR })
     renderLanding()
 
-    await userEvent.click(await screen.findByRole('button', { name: 'English' }))
+    await userEvent.click(await screen.findByRole('button', { name: 'EN, English' }))
 
     expect(await screen.findByText('Kitchen open until 23:30')).toBeInTheDocument()
-    expect(screen.getByRole('button', { name: 'English' })).toHaveAttribute('aria-pressed', 'true')
+    expect(screen.getByRole('button', { name: 'EN, English' })).toHaveAttribute('aria-pressed', 'true')
     expect(localStorage.getItem('i18nextLng')).toBe('en')
     expect(document.documentElement.lang).toBe('en')
   })

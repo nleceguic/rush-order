@@ -8,6 +8,12 @@ const NAMES: Record<(typeof LANGUAGES)[number], string> = {
   es: 'Español', ca: 'Català', en: 'English', fr: 'Français',
 }
 
+// The name starts with the code the button shows, so someone who says "CA" to speech input
+// reaches it, and goes on with the language named in itself.
+function accessibleName(lng: (typeof LANGUAGES)[number]): string {
+  return `${lng.toUpperCase()}, ${NAMES[lng]}`
+}
+
 // The language detector caches the choice in localStorage, so it holds on the next visit.
 export function LanguageSwitcher() {
   const { t, i18n } = useTranslation()
@@ -22,7 +28,7 @@ export function LanguageSwitcher() {
             key={lng}
             type="button"
             lang={lng}
-            aria-label={NAMES[lng]}
+            aria-label={accessibleName(lng)}
             aria-pressed={on}
             onClick={() => { void i18n.changeLanguage(lng) }}
             className={[
