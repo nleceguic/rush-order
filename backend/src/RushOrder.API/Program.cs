@@ -283,9 +283,12 @@ try
     // ── 12. DATABASE INITIALIZER (migrations + seeding on startup) ────────────
     builder.Services.AddHostedService<DatabaseInitializer>();
 
-    // After the initializer, which seeds the demo restaurant this resets.
+    // After the initializer, which seeds the demo restaurant these reset and keep busy.
     if (builder.Configuration.GetValue<bool>("Demo:Enabled"))
+    {
         builder.Services.AddHostedService<DemoResetService>();
+        builder.Services.AddHostedService<DemoActivityService>();
+    }
 
     // ── 13. OPENAPI / SWAGGER ────────────────────────────────────────────────
     builder.Services.AddEndpointsApiExplorer();
