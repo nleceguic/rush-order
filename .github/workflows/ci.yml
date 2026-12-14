@@ -45,6 +45,7 @@ jobs:
         run: |
           dotnet test rush-order.backend.slnf -c Release --no-build \
             --collect:"XPlat Code Coverage" \
+            --settings backend/tests/coverlet.runsettings \
             --results-directory ./coverage \
             --logger "trx;LogFileName=test-results.trx"
 

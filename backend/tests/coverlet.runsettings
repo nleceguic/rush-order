@@ -5,13 +5,10 @@
       <DataCollector friendlyName="XPlat Code Coverage">
         <Configuration>
           <Format>cobertura</Format>
-          <Include>[RushOrder.Domain]*,[RushOrder.Application]*</Include>
-          <Exclude>
-            [RushOrder.Infrastructure]*Migrations*,
-            [RushOrder.API]*Program*,
-            [RushOrder.API]*DependencyInjection*,
-            [*.Tests]*
-          </Exclude>
+          <Include>[RushOrder.Domain]*,[RushOrder.Application]*,[RushOrder.Infrastructure]*</Include>
+          <!-- EF Core migrations are generated, and the integration tests run every one of them, so
+               counting them would hide how much of the hand-written code is tested. -->
+          <Exclude>[RushOrder.Infrastructure]RushOrder.Infrastructure.Persistence.Migrations.*,[*.Tests]*</Exclude>
           <ExcludeByAttribute>ExcludeFromCodeCoverage,GeneratedCodeAttribute</ExcludeByAttribute>
           <ExcludeByFile>**/*.Designer.cs</ExcludeByFile>
           <SingleHit>false</SingleHit>
