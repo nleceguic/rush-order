@@ -11,7 +11,6 @@ Rush Order is an ordering system for small restaurants: guests order and pay fro
 
 - **Live demo:** https://app.rushorder-noah.duckdns.org
 - **Try it from a phone:** https://app.rushorder-noah.duckdns.org/demo shows the QR codes of three demo tables
-- **Video walkthrough:** [VIDEO_URL]
 
 The demo restaurant resets every night at 04:00 (Madrid time). Payments only accept [Stripe test cards](https://docs.stripe.com/testing), such as `4242 4242 4242 4242`. The desktop installers attached to each [release](https://github.com/nleceguic/rush-order/releases) connect to the demo as its terminal; every staff member's PIN is `1234`.
 
@@ -31,7 +30,7 @@ The demo dishes show a placeholder instead of a photo: the seed points them at l
 
 ### Desktop app
 
-Taken at 1440 × 900 from the installed app connected to the public demo.
+Taken at 1440 × 900 from a local run of the seeded demo restaurant.
 
 | Shift start | Home |
 |---|---|
@@ -117,7 +116,7 @@ docs/            deployment, design system, runbooks, design notes
 
 **EF Core for writes, Dapper for analytics.** Commands load aggregates through EF Core so the entities enforce their own transitions (which order states can follow which) and change tracking does the rest. The home dashboard, the forecast, recommendations and the weekly summary are aggregate reads over many rows; I write those in SQL with Dapper and cache the hot ones in Redis.
 
-**Row-Level Security.** Each tenant's rows carry a `TenantId`, and EF Core global query filters scope every query to the tenant in the token. Under that, PostgreSQL policies hide other tenants' rows from the restricted `rushorder_app` role, and the integration tests run the guest ordering flow as that role. The deployed API still connects as the table owner, which the policies do not restrict, because staff login, the Dapper analytics, the background jobs and the Stripe webhook do not set a tenant yet; in production today the query filters are the layer that isolates tenants. [`docs/product/qr-session-design.md`](docs/product/qr-session-design.md) has the details.
+**Row-Level Security.** Each tenant's rows carry a `TenantId`, and EF Core global query filters scope every query to the tenant in the token. The API serves requests as `rushorder_app`, a PostgreSQL role with Row-Level Security active: the tenant is set before each query, and the policies hide other tenants' rows even from a query that skips the EF Core filters. Migrations, seeding, the demo reset and the platform admin panel use a separate owner connection, which the policies do not restrict. Integration tests connect as `rushorder_app` and check that it cannot read or write another tenant's rows. [`docs/deployment.md`](docs/deployment.md) (in Spanish) describes both connections.
 
 **Signed table session.** A table's QR code only carries the table's code. Scanning it gets a short-lived token signed by the API and scoped to that table and tenant, which is all a guest needs to order, add rounds and pay. Regenerating the QR revokes every open session of that table, and order creation is rate-limited per table, so a photo of a QR code stops working once the restaurant decides.
 
@@ -197,17 +196,17 @@ dotnet test rush-order.sln -c Release
 cd pwa && npm run lint && npm run type-check && npm run test:ci && npm run build
 ```
 
-On 14 December 2026, on my Windows machine:
+On 16 December 2026, on my Windows machine:
 
 | Suite | Result |
 |---|---|
 | `RushOrder.Domain.Tests` | 178 passed |
-| `RushOrder.Application.Tests` | 216 passed |
-| `RushOrder.API.IntegrationTests` | 187 passed |
-| `RushOrder.Desktop.Avalonia.Tests` | 343 passed, 1 skipped (Linux only) |
-| Web app (Vitest, Node 20) | 294 passed |
+| `RushOrder.Application.Tests` | 221 passed |
+| `RushOrder.API.IntegrationTests` | 202 passed |
+| `RushOrder.Desktop.Avalonia.Tests` | 350 passed, 1 skipped (Linux only) |
+| Web app (Vitest, Node 20) | 295 passed |
 
-Across the backend suites, line coverage is 71 % for `Domain`, `Application` and `Infrastructure` together (81 %, 72 % and 65 %), leaving out the generated EF Core migrations. CI fails a push under 70 %, but its figure counts the migrations, which the integration tests run in full, and reads 94 %. CI runs the desktop tests on Windows and Linux; one test only applies to Linux and another only to Windows, and each skips itself on the other system.
+Across the backend suites, line coverage is 71.2 % for `Domain`, `Application` and `Infrastructure` together, leaving out the generated EF Core migrations. CI measures it the same way and fails a push under 70 %. CI runs the desktop tests on Windows and Linux; one test only applies to Linux and another only to Windows, and each skips itself on the other system.
 
 The end-to-end suite (Playwright, Chromium and WebKit on a 390 × 844 phone) walks a whole visit against a production build and the real API: QR, menu, dish, cart, kitchen, live tracking and card payment, with axe on every screen, an order placed with the keyboard alone and the menu read offline. It needs the API running in Development; card payments also need Stripe test keys and `stripe listen` forwarding webhooks, and are skipped without them.
 

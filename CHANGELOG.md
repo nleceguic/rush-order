@@ -1,6 +1,6 @@
 # Changelog
 
-## [1.0.0] - 2026-12-14
+## [1.0.0] - 2026-12-16
 
 First stable version. It runs as a public demo at https://app.rushorder-noah.duckdns.org.
 
@@ -36,14 +36,14 @@ First stable version. It runs as a public demo at https://app.rushorder-noah.duc
 - Table bills paid in full, in equal shares or by dish, safe against two guests paying the same dish.
 - Product option groups, waiter calls and bill requests, customer accounts and loyalty points.
 - Home analytics endpoints, low stock alerts and late order alerts.
-- Row-Level Security policies that guest ordering runs under in the integration tests.
+- The API serves requests as a restricted PostgreSQL role with Row-Level Security active; migrations, seeding, the demo reset and the platform admin panel use a separate owner connection.
 
 ### Deployment and operations
 
 - Production on a single server with Docker Compose behind Caddy, with automatic certificates.
 - A version tag publishes the images to GHCR and deploys them through a deploy gate that backs up the database, checks health and rolls back on its own.
 - Health watch that reports outages on Telegram.
-- Demo mode: nightly reset, a banner in both apps, test-only payments, a `/demo` page with table QR codes and per-user limits for demo staff.
+- Demo mode: nightly reset, recent orders created every hour, a banner in both apps, test-only payments, a `/demo` page with table QR codes and per-user limits for demo staff.
 
 ### Design
 
