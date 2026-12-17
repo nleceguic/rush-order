@@ -15,6 +15,9 @@ public sealed class DemoActivityTests : RlsIntegrationTestBase
     private static readonly OrderStatus[] Open =
         [OrderStatus.Pending, OrderStatus.Confirmed, OrderStatus.Preparing, OrderStatus.Ready, OrderStatus.Served];
 
+    private static readonly OrderStatus[] Order =
+        [OrderStatus.Pending, OrderStatus.Confirmed, OrderStatus.Preparing, OrderStatus.Ready, OrderStatus.Served, OrderStatus.Paid];
+
     public DemoActivityTests(RlsApiFactory factory) : base(factory) { }
 
     [Fact]
@@ -48,6 +51,35 @@ public sealed class DemoActivityTests : RlsIntegrationTestBase
             (await db.TableServiceRequests.IgnoreQueryFilters()
                     .AnyAsync(r => r.TenantId == tenantId && r.Status != TableServiceRequestStatus.Resolved))
                 .Should().BeFalse("the morning's bill request went with its table");
+            return 0;
+        });
+    }
+
+    [Fact]
+    public async Task ClosedOrders_LookCookedWithinTheKitchenLimit_NotAnHourLate()
+    {
+        var now = DateTimeOffset.UtcNow;
+        await AsTheJobAsync(db => DemoActivity.RefreshAsync(db, now, run: 16, CancellationToken.None));
+        await AgeEverythingAsync(TimeSpan.FromHours(2));
+
+        await AsTheJobAsync(db => DemoActivity.RefreshAsync(db, now, run: 17, CancellationToken.None));
+
+        await AsOwnerAsync(async db =>
+        {
+            var tenantId = (await DatabaseSeeder.FindDemoTenantIdAsync(db))!.Value;
+            var orders = await db.Orders.IgnoreQueryFilters().Where(o => o.TenantId == tenantId).ToListAsync();
+            var history = await db.OrderStatusHistories.IgnoreQueryFilters().Where(h => h.TenantId == tenantId).ToListAsync();
+            var readyAt = history.Where(h => h.ToStatus == OrderStatus.Ready)
+                .GroupBy(h => h.OrderId).ToDictionary(g => g.Key, g => g.Min(h => h.ChangedAt));
+
+            readyAt.Should().NotBeEmpty();
+            foreach (var order in orders.Where(o => readyAt.ContainsKey(o.Id)))
+                (readyAt[order.Id] - order.CreatedAt).Should().BeLessThanOrEqualTo(TimeSpan.FromMinutes(18),
+                    "the kitchen average counts from placed to ready, and the demo's kitchen keeps to its limit");
+            foreach (var steps in history.GroupBy(h => h.OrderId))
+                steps.OrderBy(h => Array.IndexOf(Order, h.ToStatus)).Select(h => h.ChangedAt)
+                    .Should().BeInAscendingOrder("each order's steps keep their order in time");
+            history.Should().OnlyContain(h => h.ChangedAt <= now);
             return 0;
         });
     }
@@ -98,6 +130,8 @@ public sealed class DemoActivityTests : RlsIntegrationTestBase
             .ExecuteUpdateAsync(t => t.SetProperty(x => x.OccupiedSince, x => x.OccupiedSince - by));
         await db.TableServiceRequests.IgnoreQueryFilters().Where(r => r.TenantId == tenantId)
             .ExecuteUpdateAsync(r => r.SetProperty(x => x.CreatedAt, x => x.CreatedAt - by));
+        await db.OrderStatusHistories.IgnoreQueryFilters().Where(h => h.TenantId == tenantId)
+            .ExecuteUpdateAsync(h => h.SetProperty(x => x.ChangedAt, x => x.ChangedAt - by));
         return 0;
     });
 }
