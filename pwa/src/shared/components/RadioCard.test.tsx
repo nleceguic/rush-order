@@ -20,7 +20,9 @@ describe('RadioCard', () => {
     render(<Harness />)
     expect(screen.getByRole('radiogroup', { name: 'Tamaño' })).toBeInTheDocument()
     expect(screen.getByRole('radio', { name: /Media ración/ })).toBeChecked()
-    expect(screen.getByRole('radio', { name: /Ración Para compartir/ })).not.toBeChecked()
+    // jsdom applies no stylesheet, so the label and description spans stay inline and their
+    // text joins without the space a browser puts between the two flex items.
+    expect(screen.getByRole('radio', { name: /Ración\s*Para compartir/ })).not.toBeChecked()
   })
 
   it('checks a card on click', async () => {

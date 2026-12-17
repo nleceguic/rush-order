@@ -5,7 +5,7 @@ import '@app/i18n'
 import i18n from '@app/i18n'
 import { TableSessionEnded } from './TableSessionEnded'
 
-const { renewTableSession } = vi.hoisted(() => ({ renewTableSession: vi.fn<[], Promise<string>>() }))
+const { renewTableSession } = vi.hoisted(() => ({ renewTableSession: vi.fn<() => Promise<string>>() }))
 vi.mock('@shared/api/tableSession', () => ({ renewTableSession }))
 
 describe('TableSessionEnded', () => {

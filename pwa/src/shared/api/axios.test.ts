@@ -4,7 +4,7 @@ import { AxiosError } from 'axios'
 import { apiClient, configureApiClient, CUSTOMER_TOKEN_HEADER } from './axios'
 import { useTableSessionStore } from '@shared/store/tableSessionStore'
 
-const { renewTableSession } = vi.hoisted(() => ({ renewTableSession: vi.fn<[], Promise<string>>() }))
+const { renewTableSession } = vi.hoisted(() => ({ renewTableSession: vi.fn<() => Promise<string>>() }))
 vi.mock('./tableSession', async (importOriginal) => ({
   ...(await importOriginal<typeof import('./tableSession')>()),
   renewTableSession,
