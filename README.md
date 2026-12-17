@@ -136,7 +136,7 @@ docs/            deployment, design system, runbooks, design notes
 | Auth | JWT signed with RSA, refresh tokens, BCrypt, TOTP (Otp.NET) |
 | Integrations | Stripe.net, web push (VAPID), SendGrid or SMTP, QuestPDF, ClosedXML |
 | Observability | Serilog, OpenTelemetry, health checks (`/health`, `/health/ready`, `/health/detailed`) |
-| Web app | React 19, TypeScript (strict), Vite 5, Tailwind CSS 4, TanStack Query 5, Zustand, i18next, vite-plugin-pwa (Workbox), Stripe Elements |
+| Web app | React 19, TypeScript (strict), Vite 8, Tailwind CSS 4, TanStack Query 5, Zustand, i18next, vite-plugin-pwa (Workbox), Stripe Elements |
 | Desktop app | Avalonia 12, CommunityToolkit.Mvvm, SQLite, Velopack |
 | Tests | xUnit, FluentAssertions, Moq, Bogus, Testcontainers, Respawn, Avalonia Headless, Vitest, Testing Library, Playwright, axe-core, Lighthouse CI |
 | Delivery | Docker Compose, Caddy, GitHub Actions, GHCR, Trivy, Terraform for Azure (kept, not in use) |

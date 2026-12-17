@@ -1,3 +1,4 @@
+/* eslint-disable react-refresh/only-export-components -- route module, not hot-reloaded as a component */
 import { Navigate, createBrowserRouter } from 'react-router-dom'
 import { lazy, Suspense, type ReactNode } from 'react'
 import { Spinner } from '@shared/components/Spinner'
@@ -19,7 +20,6 @@ const ProfilePage       = lazy(() => import('@features/profile/ProfilePage'))
 const OrderHistoryPage  = lazy(() => import('@features/profile/OrderHistoryPage'))
 const DemoPage          = lazy(() => import('@features/demo/DemoPage'))
 
-// eslint-disable-next-line react-refresh/only-export-components -- route module, not hot-reloaded as a component
 function PageFallback() {
   return (
     <div className="flex min-h-screen items-center justify-center">

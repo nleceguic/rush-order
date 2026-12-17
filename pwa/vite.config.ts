@@ -77,15 +77,14 @@ export default defineConfig(({ mode }) => ({
 
   resolve: {
     alias: {
-      '@app':      resolve(__dirname, 'src/app'),
-      '@features': resolve(__dirname, 'src/features'),
-      '@shared':   resolve(__dirname, 'src/shared'),
+      '@app':      resolve(import.meta.dirname, 'src/app'),
+      '@features': resolve(import.meta.dirname, 'src/features'),
+      '@shared':   resolve(import.meta.dirname, 'src/shared'),
     },
   },
 
   build: {
     target:    'esnext',
-    minify:    'esbuild',
     sourcemap: mode !== 'production',
     rollupOptions: {
       output: {
