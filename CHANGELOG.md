@@ -1,6 +1,6 @@
 # Changelog
 
-## [1.0.0] - 2026-12-16
+## [1.0.0] - 2026-12-17
 
 First stable version. It runs as a public demo at https://app.rushorder-noah.duckdns.org.
 
