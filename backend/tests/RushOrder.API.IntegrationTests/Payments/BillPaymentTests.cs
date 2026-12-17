@@ -363,7 +363,7 @@ public sealed class BillPaymentTests : IntegrationTestBase
     private async Task<TableStatus> TableStatusAsync(Guid tableId)
     {
         using var scope = Factory.Services.CreateScope();
-        var db = scope.ServiceProvider.GetRequiredService<AppDbContext>();
+        var db = Factory.CreateOwnerDbContext(scope);
         return (await db.Tables.IgnoreQueryFilters().SingleAsync(t => t.Id == tableId)).Status;
     }
 
