@@ -93,9 +93,11 @@ export default defineConfig(({ mode }) => ({
         manualChunks(id) {
           if (!id.includes('node_modules')) return undefined
 
-          if (id.includes('react-dom'))       return 'vendor-react'
+          // React itself only, by package path. Matching any id with "react" in it also swept
+          // in Radix, vaul and their helpers, which only the bottom sheets need, and every page
+          // downloaded them before its first paint.
+          if (/node_modules\/(react|react-dom|scheduler)\//.test(id)) return 'vendor-react'
           if (id.includes('react-router'))    return 'vendor-router'
-          if (id.includes('react') && !id.includes('@stripe')) return 'vendor-react'
           // zustand's React 18 subscription hook pulls in use-sync-external-store, which
           // needs a live reference to React — keep both in vendor-react so that reference
           // isn't split across a chunk boundary (see GUIA_DE_PRUEBAS.md §7.9, resuelto).
@@ -106,10 +108,10 @@ export default defineConfig(({ mode }) => ({
           if (id.includes('i18next') || id.includes('react-i18next')) return 'vendor-i18n'
           if (id.includes('axios'))           return 'vendor-misc'
 
-          // Anything else is left to Rollup. Forcing it into one catch-all chunk made a cycle
-          // with vendor-react once the bottom sheet shipped: Radix lands in vendor-react by
-          // name while its helpers (aria-hidden, tslib) and vaul landed here, so one of the two
-          // chunks ran before React existed.
+          // Anything else is left to Rollup, so a library travels with the pages that use it.
+          // Forcing the rest into one catch-all chunk once split Radix from its helpers
+          // (aria-hidden, tslib) and vaul across two chunks that each needed the other, and one
+          // of them ran before React existed.
           return undefined
         },
         // Deterministic chunk names for long-term caching

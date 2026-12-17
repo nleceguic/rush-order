@@ -1,9 +1,10 @@
-import { useDeferredValue, useEffect, useMemo, useRef, useState } from 'react'
+import { Suspense, lazy, useDeferredValue, useEffect, useMemo, useRef, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { useLocation, useNavigate, useSearchParams } from 'react-router-dom'
 import { useTableContext } from './TableLayout'
 import { useMenu } from './hooks/useMenu'
 import { useMenuAvailability } from './hooks/useMenuAvailability'
+import { useAfterPaint } from './hooks/useAfterPaint'
 import { useMenuFilters } from './hooks/useMenuFilters'
 import { useMenuSearch } from './hooks/useMenuSearch'
 import { usePromotions } from './hooks/usePromotions'
@@ -13,13 +14,11 @@ import { RestaurantSkeleton } from './components/RestaurantSkeleton'
 import { MenuHeader } from './components/MenuHeader'
 import { CategoryNav } from './components/CategoryNav'
 import { FilterBar } from './components/FilterBar'
-import { AllergenSheet } from './components/AllergenSheet'
 import { CategorySection } from './components/CategorySection'
 import { SearchResults } from './components/SearchResults'
 import { PromoCarousel } from './components/PromoCard'
 import { CartBar } from './components/CartBar'
 import { AccountButton } from './components/AccountButton'
-import { ProductDetailSheet } from './components/ProductDetailSheet'
 import { AuthSheet } from '@features/auth/AuthSheet'
 import { PastOrdersPanel } from '@features/cart/components/PastOrdersPanel'
 import { Button } from '@shared/components/Button'
@@ -28,6 +27,13 @@ import { useCartStore } from '@shared/store/cartStore'
 import type { MenuCategory, MenuProduct } from './types'
 
 const NO_CATEGORIES: MenuCategory[] = []
+
+// The two bottom sheets bring the drawer and its dialog primitives, which the menu does not need
+// to paint. They load once the menu is on screen, or as soon as the guest opens one.
+const AllergenSheet = lazy(() =>
+  import('./components/AllergenSheet').then((m) => ({ default: m.AllergenSheet })))
+const ProductDetailSheet = lazy(() =>
+  import('./components/ProductDetailSheet').then((m) => ({ default: m.ProductDetailSheet })))
 
 // The open dish lives in the address (?dish=<id>), so the phone's back button closes it
 // and a shared link opens it.
@@ -55,7 +61,6 @@ export default function QrMenuPage() {
   // The menu hangs off the code in the address, so it loads alongside the table, not after it.
   const menu = useMenu(qrToken, locale)
   const { data: promotions } = usePromotions(qr?.restaurantId)
-  useMenuAvailability(qrToken, menu.data !== undefined)
 
   const allCategories = menu.data?.categories ?? NO_CATEGORIES
   const {
@@ -71,6 +76,8 @@ export default function QrMenuPage() {
   // deferred copy lets React build the list in slices it can interrupt, once the header and the
   // chips are on screen; a filter change stays responsive the same way.
   const shownCategories = useDeferredValue(visibleCategories)
+  const menuOnScreen = useAfterPaint(menu.data !== undefined && shownCategories === visibleCategories)
+  useMenuAvailability(qrToken, menuOnScreen)
   const visibleIds = useMemo(() => visibleCategories.map((c) => c.id), [visibleCategories])
   const { activeId, navRef, scrollToCategory } = useCategoryScroll(visibleIds, headerRef)
 
@@ -186,16 +193,19 @@ export default function QrMenuPage() {
         )}
       </main>
 
-      <AllergenSheet
-        open={allergensOpen}
-        onOpenChange={setAllergensOpen}
-        options={allergenOptions}
-        excluded={excludedAllergens}
-        onChange={setExcludedAllergens}
-        dishCount={dishCount}
-      />
-
-      <ProductDetailSheet product={selected} onClose={closeProduct} />
+      {(menuOnScreen || allergensOpen || selected !== null) && (
+        <Suspense fallback={null}>
+          <AllergenSheet
+            open={allergensOpen}
+            onOpenChange={setAllergensOpen}
+            options={allergenOptions}
+            excluded={excludedAllergens}
+            onChange={setExcludedAllergens}
+            dishCount={dishCount}
+          />
+          <ProductDetailSheet product={selected} onClose={closeProduct} />
+        </Suspense>
+      )}
 
       <CartBar
         hidden={selected !== null}
