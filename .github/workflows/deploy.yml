@@ -84,6 +84,9 @@ jobs:
             org.opencontainers.image.version=${{ steps.version.outputs.version }}
           cache-from: type=gha,scope=api
           cache-to: type=gha,scope=api,mode=max
+          # The base stage upgrades Alpine's packages: rebuild it, and the final stage on top of
+          # it, so a release never ships a cached layer from before the latest security fixes.
+          no-cache-filters: base,final
 
       - name: Web app image
         uses: docker/build-push-action@v7
