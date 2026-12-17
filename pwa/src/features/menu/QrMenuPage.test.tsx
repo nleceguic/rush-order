@@ -180,7 +180,9 @@ describe('QrMenuPage', () => {
     const chips = within(screen.getByRole('navigation', { name: 'Categorías' })).getAllByRole('button')
     expect(chips.map((c) => c.textContent)).toEqual(['Entrantes', 'Postres'])
     // jsdom lays nothing out, so which section is under the header is left to the browser tests.
-    expect(chips.filter((c) => c.getAttribute('aria-pressed') === 'true')).toHaveLength(1)
+    // The active chip is measured on the next animation frame, after the dishes are on screen.
+    await vi.waitFor(() =>
+      expect(chips.filter((c) => c.getAttribute('aria-pressed') === 'true')).toHaveLength(1))
     expect(within(card('Croquetas de jamón ibérico')).getByText('Lo más pedido')).toBeInTheDocument()
   })
 
