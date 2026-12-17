@@ -22,6 +22,7 @@ scripts/
 backend/tests/
 .plan/
 .zap/
+**/*.md
 
 # Build output from local builds; the image restores and publishes on its own
 **/bin/

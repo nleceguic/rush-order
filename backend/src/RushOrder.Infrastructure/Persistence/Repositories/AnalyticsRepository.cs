@@ -451,7 +451,7 @@ public sealed class AnalyticsRepository : IAnalyticsRepository
             $"{l.TableName} lleva {(int)l.Minutes} min ocupada",
             "info")));
 
-        // ── Anomaly detection (IA) ──────────────────────────────────────────
+        // ── Anomaly detection ───────────────────────────────────────────────
 
         const string negativeRatingsBurstQuery = """
             WITH low_rated_orders AS (

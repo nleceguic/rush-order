@@ -136,8 +136,10 @@ para poder leer `table_id`.
 
 ## 8. Fuera de alcance
 
-- **RLS en toda la API.** Ya no queda fuera: la API entera se conecta como
-  `rushorder_app` y toda la suite de integración corre así. Cómo se resolvió
+- **RLS en el resto de la API.** Ya no queda fuera: la API sirve las peticiones
+  como `rushorder_app` y la suite de integración corre así. Las migraciones, la
+  siembra, el reinicio de la demo y el panel de administración usan una
+  conexión de propietario aparte. Cómo se resolvió
   cada caso que leía sin tenant está en `docs/deployment.md` («Row-Level
   Security: la API como `rushorder_app`»). En local, sin
   `Database:MigrationConnectionString`, la API sigue conectando como
