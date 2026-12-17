@@ -20,8 +20,7 @@ Revisado el 2026-12-11. Lo resuelto se ha quitado de la lista.
 
 ## Para otra tarea
 
-- [x] P23 (Carta): activar el control de stock de un plato (hoy solo por SQL o seed).
-- [ ] P24: botón «Imprimir ticket» y factura con CIF.
+- [ ] Escritorio: botón «Imprimir ticket» y factura con CIF.
 
 ## Pendiente
 

@@ -1,5 +1,8 @@
 # Runbook: Latencia alta
 
+> Este runbook es del despliegue en Azure de `infrastructure/terraform/`, que ya no uso. En el VPS,
+> `healthwatch.sh` avisa por Telegram y `docs/deployment.md` explica cómo volver atrás.
+
 **Trigger:** Alerta P99 > 5s (Critical) o P95 > 2s (Warning)  
 **Severidad:** Warning → Critical según umbral  
 **Tiempo objetivo de diagnóstico:** 10 min

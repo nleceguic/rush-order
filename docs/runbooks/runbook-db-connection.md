@@ -1,5 +1,8 @@
 # Runbook: Errores de conexión a base de datos
 
+> Este runbook es del despliegue en Azure de `infrastructure/terraform/`, que ya no uso. En el VPS,
+> `healthwatch.sh` avisa por Telegram y `docs/deployment.md` explica cómo volver atrás.
+
 **Trigger:** Logs con `NpgsqlException` / `connection pool exhausted` / health check `postgres: Unhealthy`  
 **Severidad:** Crítica (P0)  
 **Tiempo objetivo de resolución:** 20 min
