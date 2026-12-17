@@ -45,7 +45,7 @@ public static class DemoActivity
         var restaurant = await ctx.Restaurants.IgnoreQueryFilters().FirstAsync(r => r.TenantId == tenantId, ct);
         var staleBefore = now - StaleAfter;
 
-        var closed = await CloseStaleOrdersAsync(ctx, tenantId, staleBefore, ct);
+        var closed = await CloseStaleOrdersAsync(ctx, tenantId, now, ct);
         var freed = await FreeIdleTablesAsync(ctx, tenantId, staleBefore, ct);
 
         var active = await ctx.Orders.IgnoreQueryFilters()
@@ -56,10 +56,16 @@ public static class DemoActivity
         return new Outcome(closed, freed, placed, active + placed);
     }
 
-    private static async Task<int> CloseStaleOrdersAsync(AppDbContext ctx, Guid tenantId, DateTimeOffset staleBefore, CancellationToken ct)
+    private static async Task<int> CloseStaleOrdersAsync(AppDbContext ctx, Guid tenantId, DateTimeOffset now, CancellationToken ct)
     {
+        var staleBefore = now - StaleAfter;
         var stale = await ctx.Orders.IgnoreQueryFilters()
             .Where(o => o.TenantId == tenantId && OpenStatuses.Contains(o.Status) && o.CreatedAt < staleBefore)
+            .ToListAsync(ct);
+        var staleIds = stale.Select(o => o.Id).ToList();
+        var earlier = await ctx.OrderStatusHistories.IgnoreQueryFilters()
+            .Where(h => staleIds.Contains(h.OrderId))
+            .Select(h => new { h.Id, h.OrderId, h.ChangedAt })
             .ToListAsync(ct);
 
         foreach (var order in stale)
@@ -77,7 +83,48 @@ public static class DemoActivity
         foreach (var request in requests) request.Resolve(staffUserId: null);
 
         await ctx.SaveChangesAsync(ct);
+
+        // The steps above are recorded now, an hour or more after each order was placed, and the
+        // kitchen average counts from placed to ready: left as they are, the demo reports an hour
+        // in the kitchen. Date each step as a normal service would have.
+        var earlierIds = earlier.Select(h => h.Id).ToHashSet();
+        var lastKnown = earlier.GroupBy(h => h.OrderId).ToDictionary(g => g.Key, g => g.Max(h => h.ChangedAt));
+        var recorded = await ctx.OrderStatusHistories.IgnoreQueryFilters()
+            .Where(h => staleIds.Contains(h.OrderId))
+            .ToListAsync(ct);
+        foreach (var order in stale)
+        {
+            var after = lastKnown.GetValueOrDefault(order.Id, order.CreatedAt);
+            var steps = recorded.Where(h => h.OrderId == order.Id && !earlierIds.Contains(h.Id))
+                .OrderBy(h => Array.IndexOf(ClosingSteps, h.ToStatus));
+            foreach (var step in steps)
+            {
+                var at = order.CreatedAt + TypicalOffset(step.ToStatus, order.Id);
+                if (at < after) at = after;
+                if (at > now) at = now;
+                await ctx.OrderStatusHistories.IgnoreQueryFilters().Where(h => h.Id == step.Id)
+                    .ExecuteUpdateAsync(h => h.SetProperty(x => x.ChangedAt, at), ct);
+                after = at;
+            }
+        }
         return stale.Count;
+    }
+
+    private static readonly OrderStatus[] ClosingSteps =
+        [OrderStatus.Confirmed, OrderStatus.Preparing, OrderStatus.Ready, OrderStatus.Served, OrderStatus.Paid];
+
+    // Ready 10 to 16 minutes after being placed, under the kitchen's default 18-minute limit.
+    private static TimeSpan TypicalOffset(OrderStatus step, Guid orderId)
+    {
+        var kitchen = 10 + (int)((uint)orderId.GetHashCode() % 7);
+        return TimeSpan.FromMinutes(step switch
+        {
+            OrderStatus.Confirmed => 1,
+            OrderStatus.Preparing => 2,
+            OrderStatus.Ready => kitchen,
+            OrderStatus.Served => kitchen + 3,
+            _ => kitchen + 25,
+        });
     }
 
     // A table seated for over an hour with nothing open, or left for cleaning, is free again.
@@ -151,7 +198,7 @@ public static class DemoActivity
                 .ExecuteUpdateAsync(t => t.SetProperty(x => x.OccupiedSince, at.AddMinutes(-2)), ct);
             (OrderStatus Status, DateTimeOffset At)[] steps =
                 [(OrderStatus.Pending, at), (OrderStatus.Confirmed, at.AddMinutes(1)), (OrderStatus.Preparing, at.AddMinutes(2)),
-                 (OrderStatus.Ready, now.AddMinutes(-1))];
+                 (OrderStatus.Ready, at.AddMinutes(15))];
             foreach (var (step, stepAt) in steps)
                 await ctx.OrderStatusHistories.IgnoreQueryFilters()
                     .Where(h => h.OrderId == order.Id && h.ToStatus == step)
