@@ -8,7 +8,8 @@
 
 ### Changed
 
-- The web app builds with Vite 8 and is tested and linted with Vitest 4 and ESLint 10, still on Node 20.
+- The web app builds with Vite 8 and is tested and linted with Vitest 4 and ESLint 10.
+- Node 24 (LTS) replaces Node 20 for the web app, the design tokens, CI and the web image's build stage. `.nvmrc` sets the version, and CI reads it from there.
 - Radix UI, TanStack Query, lucide-react and Inter in the web app, and Avalonia 12.2.2 in the desktop app.
 - The weekly dependency scan keeps one open issue for npm and one for NuGet, and closes each when its scan comes back clean.
 
