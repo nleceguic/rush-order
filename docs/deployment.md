@@ -346,7 +346,7 @@ Con `DEMO_MODE=true` en `.env.production` el despliegue es la demo pública:
   API; la webapp lee la clave pública de la API, así que no hace falta volver a desplegar:
 
   ```bash
-  docker run --rm node:20-alpine npx -y web-push generate-vapid-keys
+  docker run --rm node:24-alpine npx -y web-push generate-vapid-keys
   <dir>/bin/rush up -d api
   ```
 - El personal y las mesas del tenant demo tienen límites más estrictos: 120 peticiones por minuto

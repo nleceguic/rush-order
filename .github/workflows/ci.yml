@@ -142,10 +142,10 @@ jobs:
     steps:
       - uses: actions/checkout@v7
 
-      - name: Setup Node 20
+      - name: Setup Node
         uses: actions/setup-node@v7
         with:
-          node-version: '20'
+          node-version-file: .nvmrc
           cache: 'npm'
           cache-dependency-path: |
             pwa/package-lock.json
@@ -211,10 +211,10 @@ jobs:
       - name: Start the API
         uses: ./.github/actions/start-api
 
-      - name: Setup Node 20
+      - name: Setup Node
         uses: actions/setup-node@v7
         with:
-          node-version: '20'
+          node-version-file: .nvmrc
           cache: 'npm'
           cache-dependency-path: pwa/package-lock.json
 
@@ -261,10 +261,10 @@ jobs:
           stripe-secret-key: ${{ secrets.STRIPE_TEST_SECRET_KEY }}
           stripe-publishable-key: ${{ secrets.STRIPE_TEST_PUBLISHABLE_KEY }}
 
-      - name: Setup Node 20
+      - name: Setup Node
         uses: actions/setup-node@v7
         with:
-          node-version: '20'
+          node-version-file: .nvmrc
           cache: 'npm'
           cache-dependency-path: pwa/package-lock.json
 
@@ -441,10 +441,10 @@ jobs:
           fi
           echo "No vulnerable NuGet packages found."
 
-      - name: Setup Node 20
+      - name: Setup Node
         uses: actions/setup-node@v7
         with:
-          node-version: '20'
+          node-version-file: .nvmrc
 
       - name: Check vulnerable npm packages
         working-directory: pwa

@@ -9,7 +9,7 @@ PowerShell; en Linux y macOS valen los comandos de Git Bash.
 | Herramienta | Versión | Para qué |
 |---|---|---|
 | .NET SDK | 10.0 (fijado en `global.json`) | API, escritorio, tests |
-| Node.js | 20 LTS | Webapp. Con Node 24 los tests unitarios de la webapp fallan (`AbortSignal`) |
+| Node.js | 24 LTS (fijado en `.nvmrc`) | Webapp y tokens de diseño |
 | Docker Desktop | Compose 2.x | PostgreSQL, Redis, pgAdmin, MailHog y los tests de integración |
 | Git | con Git Bash en Windows | Clonar y ejecutar los `.sh` |
 
@@ -92,7 +92,7 @@ variables de entorno como `Stripe__SecretKey`):
   y `Stripe:WebhookSecret`, y los webhooks reenviados con
   `stripe listen --forward-to localhost:5143/api/v1/payments/webhook`. Sin ellas se paga en caja.
 - **Aviso de pedido listo**: `WebPush:Subject`, `WebPush:PublicKey` y `WebPush:PrivateKey`. Las
-  genero con `docker run --rm node:20-alpine npx -y web-push generate-vapid-keys`. Sin ellas la
+  genero con `docker run --rm node:24-alpine npx -y web-push generate-vapid-keys`. Sin ellas la
   webapp explica que el aviso no está disponible.
 - **Correos** (contraseña olvidada, recibos): van a MailHog, ya configurado.
 
@@ -171,18 +171,11 @@ dotnet test rush-order.sln -c Release --filter "FullyQualifiedName!~IntegrationT
 # Todo, con los de integración: Testcontainers levanta Postgres y Redis propios (Docker en marcha)
 dotnet test rush-order.sln -c Release
 
-# Webapp: unitarios (Node 20), lint y tipos
+# Webapp: unitarios, lint y tipos
 cd pwa
 npm run test:ci
 npm run lint
 npm run type-check
-```
-
-Con Node 24 instalado, los unitarios de la webapp los paso en un contenedor de Node 20 (Git Bash):
-
-```bash
-MSYS_NO_PATHCONV=1 docker run --rm -v "$PWD:/app" -v rush-pwa-node20-modules:/app/node_modules \
-  -w /app node:20 sh -c "npm ci && npx vitest run"
 ```
 
 End to end (Playwright, un móvil de 390 × 844 en Chromium y WebKit) contra un build de

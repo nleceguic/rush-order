@@ -9,7 +9,7 @@
     "brand": "node scripts/build-brand.mjs"
   },
   "engines": {
-    "node": ">=20"
+    "node": ">=24"
   },
   "devDependencies": {
     "sharp": "^0.35.6",

@@ -136,14 +136,14 @@ docs/            deployment, design system, runbooks, design notes
 | Auth | JWT signed with RSA, refresh tokens, BCrypt, TOTP (Otp.NET) |
 | Integrations | Stripe.net, web push (VAPID), SendGrid or SMTP, QuestPDF, ClosedXML |
 | Observability | Serilog, OpenTelemetry, health checks (`/health`, `/health/ready`, `/health/detailed`) |
-| Web app | React 19, TypeScript (strict), Vite 8, Tailwind CSS 4, TanStack Query 5, Zustand, i18next, vite-plugin-pwa (Workbox), Stripe Elements |
+| Web app | Node.js 24 (build and tooling), React 19, TypeScript (strict), Vite 8, Tailwind CSS 4, TanStack Query 5, Zustand, i18next, vite-plugin-pwa (Workbox), Stripe Elements |
 | Desktop app | Avalonia 12, CommunityToolkit.Mvvm, SQLite, Velopack |
 | Tests | xUnit, FluentAssertions, Moq, Bogus, Testcontainers, Respawn, Avalonia Headless, Vitest, Testing Library, Playwright, axe-core, Lighthouse CI |
 | Delivery | Docker Compose, Caddy, GitHub Actions, GHCR, Trivy, Terraform for Azure (kept, not in use) |
 
 ## Running it locally
 
-You need the .NET 10 SDK (pinned in `global.json`), Node.js 20 and Docker with Compose.
+You need the .NET 10 SDK (pinned in `global.json`), Node.js 24 and Docker with Compose.
 
 ```bash
 git clone https://github.com/nleceguic/rush-order.git
@@ -196,7 +196,7 @@ dotnet test rush-order.sln -c Release
 cd pwa && npm run lint && npm run type-check && npm run test:ci && npm run build
 ```
 
-On 16 December 2026, on my Windows machine:
+On my Windows machine, on 16 December 2026 (the web app on 19 December):
 
 | Suite | Result |
 |---|---|
@@ -204,7 +204,7 @@ On 16 December 2026, on my Windows machine:
 | `RushOrder.Application.Tests` | 221 passed |
 | `RushOrder.API.IntegrationTests` | 202 passed |
 | `RushOrder.Desktop.Avalonia.Tests` | 350 passed, 1 skipped (Linux only) |
-| Web app (Vitest, Node 20) | 295 passed |
+| Web app (Vitest, Node 24) | 296 passed |
 
 Across the backend suites, line coverage is 71.2 % for `Domain`, `Application` and `Infrastructure` together, leaving out the generated EF Core migrations. CI measures it the same way and fails a push under 70 %. CI runs the desktop tests on Windows and Linux; one test only applies to Linux and another only to Windows, and each skips itself on the other system.
 
@@ -235,7 +235,6 @@ Pushing a `v*` tag deploys it through the deploy gate described above and builds
 - **Recommendations with machine learning.** Replace the pairing rules the restaurant writes by hand with a model trained on order history; [`docs/product/recommendations-ml-plan.md`](docs/product/recommendations-ml-plan.md) has the plan.
 - **POS integration.** Send charged bills to the restaurant's existing point-of-sale or fiscal system.
 - **Own domain.** Move the demo from DuckDNS to a domain of my own; only `RUSH_DOMAIN` and the DNS records change.
-- **Node 24.** CI and local development still use Node 20; the web app's unit tests fail under Node 24 until the test tooling is updated.
 
 ## License
 
