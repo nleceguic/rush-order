@@ -1,6 +1,5 @@
 using System.IO.Compression;
 using System.Security.Claims;
-using System.Text.Json;
 using System.Threading.RateLimiting;
 using FluentValidation;
 using Microsoft.AspNetCore.DataProtection;
@@ -11,6 +10,7 @@ using Microsoft.Extensions.Diagnostics.HealthChecks;
 using Microsoft.Extensions.FileProviders;
 using RushOrder.API;                           // ObservabilityExtensions
 using RushOrder.API.Filters;
+using RushOrder.API.Health;
 using RushOrder.API.Middleware;
 using RushOrder.API.Options;
 using RushOrder.API.RateLimiting;
@@ -388,30 +388,8 @@ try
     }
 
     // ── HEALTH CHECK ENDPOINTS ────────────────────────────────────────────────
-    var jsonOpts = new JsonSerializerOptions { WriteIndented = true };
-
     // /health — checks completos (db + redis + disco)
-    app.MapHealthChecks("/health", new HealthCheckOptions
-    {
-        ResponseWriter = async (ctx, report) =>
-        {
-            ctx.Response.ContentType = "application/json; charset=utf-8";
-            await ctx.Response.WriteAsync(JsonSerializer.Serialize(new
-            {
-                status         = report.Status.ToString(),
-                totalDurationMs = Math.Round(report.TotalDuration.TotalMilliseconds, 2),
-                checks         = report.Entries.Select(e => new
-                {
-                    name        = e.Key,
-                    status      = e.Value.Status.ToString(),
-                    description = e.Value.Description,
-                    durationMs  = Math.Round(e.Value.Duration.TotalMilliseconds, 2),
-                    tags        = e.Value.Tags,
-                    error       = e.Value.Exception?.Message
-                })
-            }, jsonOpts));
-        }
-    });
+    app.MapHealthChecks("/health", new HealthCheckOptions { ResponseWriter = HealthResponse.WriteAsync });
 
     // /health/ready — liveness check (solo responde 200/503, sin checks externos)
     app.MapHealthChecks("/health/ready", new HealthCheckOptions

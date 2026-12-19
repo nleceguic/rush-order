@@ -81,10 +81,11 @@ falle. Producción no se toca.
 ```bash
 rush ps                       # estado y healthchecks
 rush logs --tail 200 api
-curl -fsS https://api.<dominio>/health
+curl -fsS https://api.<dominio>/health               # solo el estado general
+rush exec api curl -s http://127.0.0.1:8080/health   # el detalle, solo desde el contenedor
 ```
 
-- `unhealthy` con `postgres` o `redis` en error en `/health`: ver escenario 2.
+- `unhealthy` con `postgres` o `redis` en error en el detalle: ver escenario 2.
 - La API se reinicia en bucle tras una actualización: la puerta ya vuelve sola a la versión
   anterior si la nueva no responde al desplegar. Si el problema aparece después, *Actions → Deploy
   → Run workflow → rollback*, o en el servidor `SSH_ORIGINAL_COMMAND=rollback <dir>/bin/deploy-gate.sh`.
