@@ -1,6 +1,7 @@
 # Despliegue en un servidor propio
 
-Así despliego Rush Order desde cero en un VPS con Docker: un único `docker-compose.prod.yml` con
+Guía vigente del despliegue de producción, el que sirve la demo. Así despliego Rush Order desde cero
+en un VPS con Docker: un único `docker-compose.prod.yml` con
 Caddy delante, la API, la webapp, PostgreSQL y Redis. Los valores entre `<…>` son tuyos:
 
 | Marcador | Qué es |
@@ -55,8 +56,8 @@ Todo lo que depende del dominio sale de `RUSH_DOMAIN`:
 La webapp lee la URL de la API en tiempo de ejecución: el build deja una marca en una etiqueta
 `<meta>` de `index.html` y el nginx del contenedor la sustituye al servirla, con `RUSH_DOMAIN`.
 La misma imagen sirve para cualquier dominio, y cambiar de dominio es cambiar una variable y
-reiniciar, sin reconstruir. Lo prefiero a una variable de build porque las imágenes se van a
-publicar en un registro y no deben llevar el dominio dentro.
+reiniciar, sin reconstruir. Lo prefiero a una variable de build porque las imágenes se
+publican en un registro y no deben llevar el dominio dentro.
 
 Copio `.env.production.example` a `<dir>/.env.production` y lo relleno; cada variable está
 explicada allí. Las obligatorias: `RUSH_DOMAIN`, `ACME_EMAIL`, `RUSH_VERSION`,

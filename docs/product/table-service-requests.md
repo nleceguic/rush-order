@@ -1,6 +1,6 @@
 # Avisos de mesa: llamar al camarero y pedir la cuenta
 
-Un comensal con la sesión de mesa del QR puede llamar al camarero o pedir la
+Diseño implementado y vigente. Un comensal con la sesión de mesa del QR puede llamar al camarero o pedir la
 cuenta. El personal lo ve al momento en el escritorio, lo reconoce ("voy") y
 lo resuelve; el comensal ve cada cambio en su móvil.
 

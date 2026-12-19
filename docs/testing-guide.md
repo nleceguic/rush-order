@@ -1,7 +1,7 @@
 # Guía de pruebas
 
-Cómo levanto Rush Order en local y lo pruebo de punta a punta: infraestructura, API, webapp de
-cliente, app de escritorio y tests. La sigo en Windows 11 con Docker Desktop, en Git Bash y en
+Guía vigente para levantar Rush Order en local y probarlo de punta a punta: infraestructura, API,
+webapp de cliente, app de escritorio y tests. La sigo en Windows 11 con Docker Desktop, en Git Bash y en
 PowerShell; en Linux y macOS valen los comandos de Git Bash.
 
 ## 0. Requisitos
@@ -165,7 +165,7 @@ Para desinstalar: *Configuración → Aplicaciones → Rush Order*. La carpeta d
 ## 5. Tests
 
 ```bash
-# Domain y Application, sin Docker
+# Domain, Application y escritorio, sin Docker
 dotnet test rush-order.sln -c Release --filter "FullyQualifiedName!~IntegrationTests"
 
 # Todo, con los de integración: Testcontainers levanta Postgres y Redis propios (Docker en marcha)
@@ -237,8 +237,8 @@ Con la API, la webapp y el escritorio en marcha:
 - **Impresoras virtuales.** "Imprimir prueba" manda los tickets en bruto (ESC/POS), pensados
   para una impresora térmica. Una impresora virtual como "Microsoft Print to PDF" deja un PDF
   vacío; para un PDF del ticket está "Ver ticket en PDF".
-- **Límites de peticiones.** La API limita por usuario y por mesa. Con los recorridos
-  automáticos los quito con `DisableRateLimit=true`.
+- **Límites de peticiones.** La API limita por usuario, por mesa y, sin sesión, por dirección
+  IP. Con los recorridos automáticos los quito con `DisableRateLimit=true`.
 
 ## 8. Checklist
 

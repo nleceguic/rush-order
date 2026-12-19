@@ -105,7 +105,7 @@ desktop/         Avalonia app (Avalonia), API and offline clients (Core), tests,
 pwa/             React web app, unit and end-to-end tests
 design/          design tokens and the scripts that generate them for both apps
 infrastructure/  local Docker stack, deploy gate and health watch, Terraform for Azure
-docs/            deployment, design system, runbooks, design notes
+docs/            deployment, testing guide, design system, disaster recovery, design notes
 ```
 
 ### Why I built it this way
@@ -181,7 +181,7 @@ dotnet run --project desktop/src/RushOrder.Desktop.Avalonia
 
 The desktop app reads `ApiBaseUrl` from `appsettings.json` (`http://localhost:5143`); `RUSHORDER_ApiBaseUrl` or `--ApiBaseUrl` overrides it. Its pairing, offline queue and logs live in `%LOCALAPPDATA%\RushOrder` on Windows and `~/.local/share/RushOrder` on Linux. If the dev ports clash with something else, they are in `.env`, and the API then needs `Database__ConnectionString`, `Redis__ConnectionString` and `Smtp__Port` to match.
 
-[`GUIA_DE_PRUEBAS.md`](GUIA_DE_PRUEBAS.md) (in Spanish) walks through a full service with the three apps, in PowerShell and bash.
+[`docs/testing-guide.md`](docs/testing-guide.md) (in Spanish) walks through a full service with the three apps, in PowerShell and bash.
 
 ## Tests
 
@@ -230,11 +230,13 @@ Pushing a `v*` tag deploys it through the deploy gate described above and builds
 
 ## What I would do next
 
-- **Reservations.** The API takes them and Home lists the next ones, but there is no screen yet to manage them or seat a reservation at a table.
-- **Reports.** Sales, dishes and staff over any period, with export, instead of only today's figures on Home.
-- **Recommendations with machine learning.** Replace the pairing rules the restaurant writes by hand with a model trained on order history; [`docs/product/recommendations-ml-plan.md`](docs/product/recommendations-ml-plan.md) has the plan.
-- **POS integration.** Send charged bills to the restaurant's existing point-of-sale or fiscal system.
-- **Own domain.** Move the demo from DuckDNS to a domain of my own; only `RUSH_DOMAIN` and the DNS records change.
+The full list is in the [roadmap issues](https://github.com/nleceguic/rush-order/issues?q=is%3Aissue+is%3Aopen+label%3Aroadmap). These come first:
+
+- **[Reservations](https://github.com/nleceguic/rush-order/issues/132).** The API takes them and Home lists the next ones, but there is no screen yet to manage them or seat a reservation at a table.
+- **[Reports](https://github.com/nleceguic/rush-order/issues/136).** Sales, dishes and staff over any period, with export, instead of only today's figures on Home.
+- **[Recommendations with machine learning](https://github.com/nleceguic/rush-order/issues/137).** Replace the pairing rules the restaurant writes by hand with a model trained on order history; [`docs/product/recommendations-ml-plan.md`](docs/product/recommendations-ml-plan.md) has the plan.
+- **[POS integration](https://github.com/nleceguic/rush-order/issues/138).** Send charged bills to the restaurant's existing point-of-sale or fiscal system.
+- **[Own domain](https://github.com/nleceguic/rush-order/issues/139).** Move the demo from DuckDNS to a domain of my own.
 
 ## License
 
