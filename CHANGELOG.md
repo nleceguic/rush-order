@@ -1,5 +1,17 @@
 # Changelog
 
+## [Unreleased]
+
+### Security
+
+- Cleared every `npm audit` advisory in the web app. Most were in development tooling; i18next 26 also reaches the app guests load.
+
+### Changed
+
+- The web app builds with Vite 8 and is tested and linted with Vitest 4 and ESLint 10, still on Node 20.
+- Radix UI, TanStack Query, lucide-react and Inter in the web app, and Avalonia 12.2.2 in the desktop app.
+- The weekly dependency scan keeps one open issue for npm and one for NuGet, and closes each when its scan comes back clean.
+
 ## [1.0.0] - 2026-12-17
 
 First stable version. It runs as a public demo at https://app.rushorder-noah.duckdns.org.
