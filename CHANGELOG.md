@@ -2,6 +2,8 @@
 
 ## [Unreleased]
 
+## [1.0.1] - 2026-12-19
+
 ### Security
 
 - The public `/health` only returns the overall status. The detail of each check stays inside the API's container.
