@@ -40,7 +40,7 @@ No se copian en `<backups>`:
 - Redis: caché, tokens revocados y bloqueos de PIN que caducan solos.
 
 Las copias están en el mismo disco que producción. Protegen de errores, borrados y corrupción, no
-de perder el servidor: para eso hay que llevarlas a otra máquina (pendiente).
+de perder el servidor: para eso hay que llevarlas a otra máquina ([pendiente](https://github.com/nleceguic/rush-order/issues/141)).
 
 ## Programación
 
