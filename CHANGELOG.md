@@ -4,6 +4,7 @@
 
 ### Security
 
+- The public `/health` only returns the overall status. The detail of each check stays inside the API's container.
 - Cleared every `npm audit` advisory in the web app. Most were in development tooling; i18next 26 also reaches the app guests load.
 
 ### Changed
@@ -11,7 +12,13 @@
 - The web app builds with Vite 8 and is tested and linted with Vitest 4 and ESLint 10.
 - Node 24 (LTS) replaces Node 20 for the web app, the design tokens, CI and the web image's build stage. `.nvmrc` sets the version, and CI reads it from there.
 - Radix UI, TanStack Query, lucide-react and Inter in the web app, and Avalonia 12.2.2 in the desktop app.
+- `Frontend:BaseUrl` is the only setting behind email links, table QR codes and Stripe's return pages; `QrCode:BaseUrl` is gone. The API does not start without it, nor without `Redis:ConnectionString`, and a failed start exits with code 1.
 - The weekly dependency scan keeps one open issue for npm and one for NuGet, and closes each when its scan comes back clean.
+
+### Fixed
+
+- After a subscription checkout, Stripe sends the owner back to the web app instead of the API.
+- In development, links and QR codes point to the web app's real port, 5173.
 
 ## [1.0.0] - 2026-12-17
 

@@ -1,6 +1,8 @@
 using MediatR;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
+using Microsoft.Extensions.Options;
+using RushOrder.Application.Common.Options;
 using RushOrder.Application.Subscriptions.Commands;
 using RushOrder.Application.Subscriptions.DTOs;
 using RushOrder.Application.Subscriptions.Queries;
@@ -12,8 +14,13 @@ namespace RushOrder.API.Controllers;
 public sealed class SubscriptionsController : ControllerBase
 {
     private readonly IMediator _mediator;
+    private readonly FrontendOptions _frontend;
 
-    public SubscriptionsController(IMediator mediator) => _mediator = mediator;
+    public SubscriptionsController(IMediator mediator, IOptions<FrontendOptions> frontend)
+    {
+        _mediator = mediator;
+        _frontend = frontend.Value;
+    }
 
     [HttpGet("current")]
     [Authorize(Roles = "Owner")]
@@ -30,14 +37,11 @@ public sealed class SubscriptionsController : ControllerBase
     public async Task<ActionResult<CheckoutSessionDto>> Upgrade(
         [FromBody] CreateCheckoutSessionRequest request, CancellationToken ct)
     {
-        var successUrl = $"{Request.Scheme}://{Request.Host}/subscriptions/success";
-        var cancelUrl = $"{Request.Scheme}://{Request.Host}/subscriptions";
-
         var result = await _mediator.Send(new CreateCheckoutSessionCommand(
             request.PlanId,
             request.BillingPeriod,
-            successUrl,
-            cancelUrl), ct);
+            _frontend.UrlFor("subscriptions/success"),
+            _frontend.UrlFor("subscriptions")), ct);
 
         return Ok(result);
     }
