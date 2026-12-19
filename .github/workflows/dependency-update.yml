@@ -34,66 +34,51 @@ jobs:
         run: dotnet restore rush-order.sln
 
       - name: List outdated NuGet packages
-        id: dotnet-outdated
+        run: dotnet list rush-order.sln package --outdated 2>&1 | tee dotnet-outdated.txt
+
+      - name: Scan for vulnerable NuGet packages
         run: |
-          dotnet list package --outdated 2>&1 | tee dotnet-outdated.txt
-          echo "---"
-          echo "Vulnerable packages:"
-          dotnet list package --vulnerable --include-transitive 2>&1 | tee dotnet-vulnerable.txt
-          HAS_VULN=0
-          grep -qi "has the following vulnerable packages" dotnet-vulnerable.txt && HAS_VULN=1
-          echo "has_vulnerable=${HAS_VULN}" >> "$GITHUB_OUTPUT"
+          dotnet list rush-order.sln package --vulnerable --include-transitive --format json > dotnet-vulnerable.json \
+            || { cat dotnet-vulnerable.json; exit 1; }
+          dotnet list rush-order.sln package --vulnerable --include-transitive > dotnet-vulnerable.txt
+          cat dotnet-vulnerable.txt
 
       - name: Upload outdated report
+        if: always()
         uses: actions/upload-artifact@v7
         with:
           name: dotnet-dependency-report
           path: |
             dotnet-outdated.txt
+            dotnet-vulnerable.json
             dotnet-vulnerable.txt
           retention-days: 7
 
-      - name: Open issue if vulnerable packages found
-        if: steps.dotnet-outdated.outputs.has_vulnerable == '1'
+      - name: Keep the NuGet audit issue in step with the scan
         uses: actions/github-script@v9
         with:
           script: |
             const fs = require('fs');
-            const report = fs.readFileSync('dotnet-vulnerable.txt', 'utf8');
-            const today  = new Date().toISOString().slice(0, 10);
-
-            // Close any existing open issue for this
-            const issues = await github.rest.issues.listForRepo({
-              owner: context.repo.owner,
-              repo:  context.repo.repo,
-              labels: 'security,dependencies',
-              state: 'open',
-            });
-            for (const issue of issues.data) {
-              if (issue.title.includes('Vulnerable NuGet')) {
-                await github.rest.issues.update({
-                  owner: context.repo.owner, repo: context.repo.repo,
-                  issue_number: issue.number, state: 'closed',
-                });
-              }
+            const trackAdvisories = require('./.github/scripts/track-advisories.cjs');
+            const scan = JSON.parse(fs.readFileSync('dotnet-vulnerable.json', 'utf8'));
+            const errors = (scan.problems ?? []).filter((problem) => problem.level === 'error');
+            if (!scan.projects?.length || errors.length > 0) {
+              // A scan that did not run must not read as a clean one and close the issue.
+              core.setFailed(`The NuGet scan returned no results: ${JSON.stringify(errors).slice(0, 500)}`);
+              return;
             }
-
-            await github.rest.issues.create({
-              owner: context.repo.owner,
-              repo:  context.repo.repo,
-              title: `🔴 Vulnerable NuGet packages detected (${today})`,
-              body: [
-                '## Vulnerable NuGet Packages',
-                '',
-                'Detected by weekly dependency scan:',
-                '',
-                '```',
-                report.slice(0, 4000),
-                '```',
-                '',
-                '**Action required:** Update affected packages and re-run CI.',
-              ].join('\n'),
-              labels: ['security', 'dependencies'],
+            const vulnerable = new Set(scan.projects
+              .flatMap((project) => project.frameworks ?? [])
+              .flatMap((framework) => [...(framework.topLevelPackages ?? []), ...(framework.transitivePackages ?? [])])
+              .filter((pkg) => pkg.vulnerabilities?.length > 0)
+              .map((pkg) => `${pkg.id} ${pkg.resolvedVersion}`));
+            await trackAdvisories({
+              github, context,
+              title:    'NuGet audit findings',
+              findings: vulnerable.size,
+              summary:  `vulnerable NuGet packages: ${[...vulnerable].sort().join(', ')}.`,
+              clean:    'no vulnerable NuGet packages.',
+              report:   fs.readFileSync('dotnet-vulnerable.txt', 'utf8'),
             });
 
   # ─── Check npm outdated packages ───────────────────────────────────────────
@@ -141,7 +126,7 @@ jobs:
         with:
           script: |
             const fs = require('fs');
-            const title = 'npm audit findings';
+            const trackAdvisories = require('./.github/scripts/track-advisories.cjs');
             const audit = JSON.parse(fs.readFileSync('pwa/npm-audit.json', 'utf8'));
             const counts = audit.metadata?.vulnerabilities;
             if (!counts) {
@@ -149,45 +134,14 @@ jobs:
               core.setFailed(`npm audit returned no results: ${JSON.stringify(audit.error ?? audit).slice(0, 500)}`);
               return;
             }
-            const findings = counts.moderate + counts.high + counts.critical;
-            const today = new Date().toISOString().slice(0, 10);
-            const repo = { owner: context.repo.owner, repo: context.repo.repo };
-
-            const open = (await github.paginate(github.rest.issues.listForRepo, { ...repo, state: 'open', per_page: 100 }))
-              .filter((issue) => !issue.pull_request && issue.title === title)
-              .sort((a, b) => a.number - b.number);
-            const [tracking, ...duplicates] = open;
-            for (const issue of duplicates) {
-              await github.rest.issues.update({ ...repo, issue_number: issue.number, state: 'closed', state_reason: 'not_planned' });
-            }
-
-            if (findings === 0) {
-              if (tracking) {
-                await github.rest.issues.createComment({
-                  ...repo, issue_number: tracking.number,
-                  body: `The scan on ${today} found no moderate, high or critical advisories in the web app.`,
-                });
-                await github.rest.issues.update({ ...repo, issue_number: tracking.number, state: 'closed', state_reason: 'completed' });
-              }
-              return;
-            }
-
-            const report = fs.readFileSync('pwa/npm-audit.txt', 'utf8');
-            const body = [
-              `Weekly scan of \`pwa/\` on ${today}: ${counts.critical} critical, ${counts.high} high, ${counts.moderate} moderate.`,
-              '',
-              '```',
-              report.slice(0, 60000),
-              '```',
-              '',
-              `[Workflow run](${context.serverUrl}/${repo.owner}/${repo.repo}/actions/runs/${context.runId})`,
-            ].join('\n');
-
-            if (tracking) {
-              await github.rest.issues.update({ ...repo, issue_number: tracking.number, body });
-            } else {
-              await github.rest.issues.create({ ...repo, title, body, labels: ['security', 'dependencies'] });
-            }
+            await trackAdvisories({
+              github, context,
+              title:    'npm audit findings',
+              findings: counts.moderate + counts.high + counts.critical,
+              summary:  `${counts.critical} critical, ${counts.high} high and ${counts.moderate} moderate in \`pwa/\`.`,
+              clean:    'no moderate, high or critical advisories in the web app.',
+              report:   fs.readFileSync('pwa/npm-audit.txt', 'utf8'),
+            });
 
   # ─── Dependabot reminder ────────────────────────────────────────────────────
   dependabot-status:
