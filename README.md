@@ -236,7 +236,7 @@ The full list is in the [roadmap issues](https://github.com/nleceguic/rush-order
 - **[Reports](https://github.com/nleceguic/rush-order/issues/136).** Sales, dishes and staff over any period, with export, instead of only today's figures on Home.
 - **[Recommendations with machine learning](https://github.com/nleceguic/rush-order/issues/137).** Replace the pairing rules the restaurant writes by hand with a model trained on order history; [`docs/product/recommendations-ml-plan.md`](docs/product/recommendations-ml-plan.md) has the plan.
 - **[POS integration](https://github.com/nleceguic/rush-order/issues/138).** Send charged bills to the restaurant's existing point-of-sale or fiscal system.
-- **[Own domain](https://github.com/nleceguic/rush-order/issues/139).** Move the demo from DuckDNS to a domain of my own; only `RUSH_DOMAIN` and the DNS records change.
+- **[Own domain](https://github.com/nleceguic/rush-order/issues/139).** Move the demo from DuckDNS to a domain of my own.
 
 ## License
 
