@@ -3,7 +3,7 @@
     "collect": {
       "url": ["http://localhost:4173/menu/DEMOTABLE001/order"],
       "startServerCommand": "npm run preview",
-      "startServerReadyPattern": "Local.*http://localhost:4173",
+      "startServerReadyPattern": "http://localhost:\\S*4173",
       "numberOfRuns": 3,
       "settings": {
         "formFactor": "mobile",
