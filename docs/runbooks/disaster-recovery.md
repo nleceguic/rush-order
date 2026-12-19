@@ -1,6 +1,6 @@
 # Recuperación ante desastres
 
-Producción corre en un único servidor con Docker Compose, proyecto `rush-prod`
+Procedimiento vigente de copias, restauración y respuesta a incidentes. Producción corre en un único servidor con Docker Compose, proyecto `rush-prod`
 (ver [`docs/deployment.md`](../deployment.md)). Los marcadores son los de esa guía: `<dir>`,
 `<backups>`, `<usuario>`, `<dominio>`.
 

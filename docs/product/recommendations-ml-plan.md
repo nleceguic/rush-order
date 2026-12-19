@@ -1,6 +1,7 @@
 # Plan de implementación — Fase Avanzada del motor de recomendaciones
 
-Estado actual: **no implementada**. `RecommendationService` cae de vuelta en la
+Propuesta sin empezar, vigente como idea salvo la infraestructura: la escribí cuando desplegaba en
+Azure, y dónde entrenar y servir el modelo está por decidir. Hoy `RecommendationService` cae de vuelta en la
 lógica de la Fase Intermedia (co-occurrence SQL) para restaurantes con más de
 1000 pedidos, hasta que el pipeline descrito aquí exista.
 
@@ -30,22 +31,19 @@ Por cada (cliente o dispositivo, producto candidato, momento del pedido):
 restaurante o con un modelo multi-tenant + embedding de `restaurantId` si el
 volumen por restaurante individual no alcanza para entrenar de forma aislada.
 
-Entrenamiento batch (Azure ML pipeline, semanal): extrae `orders` +
-`order_items` (JSONB) de Postgres → feature store → entrena → registra el
-modelo en el Azure ML Model Registry.
+Entrenamiento batch semanal: extrae `orders` + `order_items` (JSONB) de
+Postgres → calcula las features → entrena → guarda el modelo versionado.
 
 ## Serving
 
-`GET /api/v1/recommendations/{customerId}` (el endpoint ya reservado para
-esta fase — el endpoint actual, `GET /api/v1/recommendations`, seguiría
-sirviendo el resto de restaurantes). Un Azure ML Managed Online Endpoint
-expone el modelo; `RecommendationService` lo llamaría como una implementación
-alternativa de `IRecommendationRepository`/`IRecommendationService` sólo para
+El endpoint sigue siendo `GET /api/v1/recommendations`, que ya admite
+`customerId`. Un servicio aparte expone el modelo; `RecommendationService` lo
+llamaría como una implementación alternativa de `IRecommendationRepository`/`IRecommendationService` sólo para
 restaurantes en esta fase, cacheado igual que hoy (Redis, TTL corto).
 
 ## Por qué no está hecho todavía
 
 Requiere volumen real de pedidos para entrenar (que no existe fuera de
-producción), una pipeline de Azure ML y presupuesto de cómputo — fuera del
+producción), dónde entrenar y servir el modelo y presupuesto de cómputo — fuera del
 alcance de esta implementación inicial del motor de recomendaciones, que
 prioriza que cold start e intermedia funcionen end-to-end primero.

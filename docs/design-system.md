@@ -1,6 +1,6 @@
 # Sistema visual
 
-Lo llamo «grafito y brasa»: superficies grafito en el escritorio, claras en la PWA, y el naranja del logo (`#E37821`) como único color de marca. Tipografía Inter para texto y JetBrains Mono para cifras, horas e identificadores.
+Reglas y tokens vigentes del diseño de la webapp y del escritorio. Lo llamo «grafito y brasa»: superficies grafito en el escritorio, claras en la PWA, y el naranja del logo (`#E37821`) como único color de marca. Tipografía Inter para texto y JetBrains Mono para cifras, horas e identificadores.
 
 ## Reglas
 

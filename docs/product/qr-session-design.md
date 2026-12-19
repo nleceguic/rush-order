@@ -1,6 +1,6 @@
 # Diseño: sesión anónima QR → menú → pedido
 
-Estado: **implementado**. Un comensal sin cuenta escanea el QR de su mesa,
+Diseño implementado y vigente, salvo el punto 0, que cuenta cómo estaba antes. Un comensal sin cuenta escanea el QR de su mesa,
 recibe un token de sesión firmado y con él pide, añade rondas, consulta el
 estado y paga. Todo funciona con Row-Level Security activo, conectando a
 PostgreSQL con el rol `rushorder_app`, que no puede saltarse las políticas.
@@ -64,9 +64,11 @@ ningún endpoint de staff.
 | `POST /orders/{id}/items` | Sólo pedidos de su mesa; si no → 404. |
 | `GET /orders/{id}` | Sólo pedidos de su mesa; si no → 404. |
 | `POST /orders/{id}/rating` | Sólo pedidos de su mesa. Antes era `[AllowAnonymous]` sin comprobación. |
-| `POST /payments/intent`, `/payments/confirm`, `/payments/split` | Sólo pedidos de su mesa; si no → 404. |
+| `GET /orders/{id}/tracking`, `PUT` y `DELETE /orders/{id}/push-subscription` | Sólo pedidos de su mesa; si no → 404. |
+| `GET /tables/{id}/orders/active`, `/bill` y `/service-requests`, `POST /tables/{id}/bill/payments` | Sólo su mesa. |
+| `GET /payments/bill/{paymentId}`, `POST …/cancel` y `…/receipt` | Sólo pagos de su mesa. |
 | `POST /service-requests` | Sólo para la mesa de su token; otra mesa → 403. Ver [avisos de mesa](table-service-requests.md). |
-| Resto de `/orders` y `/payments` | Staff, sin cambios. |
+| Resto de `/orders`, `/tables` y `/payments` | Staff, salvo `GET /payments/config` y el webhook de Stripe, que son públicos. |
 
 La comprobación de mesa está en los handlers (`IQrSessionContext.CanAccessTable`).
 El aislamiento entre tenants lo dan RLS y el filtro global de EF: un token de
@@ -144,10 +146,11 @@ para poder leer `table_id`.
   Security: la API como `rushorder_app`»). En local, sin
   `Database:MigrationConnectionString`, la API sigue conectando como
   propietario.
-- **Seguimiento en tiempo real.** `OrderTrackingHub` sigue siendo anónimo, y
-  el seguimiento, la valoración y el pago de la PWA llaman a rutas y estados
-  que no coinciden con la API.
+- **Seguimiento en tiempo real.** Ya no queda fuera: `OrderTrackingHub` admite
+  conexiones anónimas, pero para recibir los cambios de una mesa hay que
+  conectar con su token de sesión (`JoinTableAsync`).
 - **Caché del menú.** Tras regenerar un QR, el menú cacheado con el código
   anterior puede servirse unos segundos más; no permite pedir.
 - **Cancelación por el comensal.** `Cancel` sigue siendo sólo para staff.
-- `trackingToken` / `IOrderVerificationService` siguen sin usarse.
+- La PWA no usa el `trackingToken` que devuelve `POST /orders`; el hub lo sigue
+  aceptando en `JoinOrderTrackingAsync`.
