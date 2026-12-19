@@ -82,9 +82,6 @@
     "workbox-window": "^7.4.1"
   },
   "overrides": {
-    "@lhci/cli": {
-      "chrome-launcher": "^1.2.3"
-    },
     "workbox-build": {
       "glob": "^15.0.5"
     }
