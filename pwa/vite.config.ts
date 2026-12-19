@@ -99,7 +99,7 @@ export default defineConfig(({ mode }) => ({
           if (id.includes('react-router'))    return 'vendor-router'
           // zustand's React 18 subscription hook pulls in use-sync-external-store, which
           // needs a live reference to React — keep both in vendor-react so that reference
-          // isn't split across a chunk boundary (see GUIA_DE_PRUEBAS.md §7.9, resuelto).
+          // isn't split across a chunk boundary.
           if (id.includes('zustand') || id.includes('use-sync-external-store')) return 'vendor-react'
           if (id.includes('@tanstack'))       return 'vendor-query'
           if (id.includes('@stripe'))         return 'vendor-stripe'

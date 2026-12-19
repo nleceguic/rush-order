@@ -105,7 +105,7 @@ desktop/         Avalonia app (Avalonia), API and offline clients (Core), tests,
 pwa/             React web app, unit and end-to-end tests
 design/          design tokens and the scripts that generate them for both apps
 infrastructure/  local Docker stack, deploy gate and health watch, Terraform for Azure
-docs/            deployment, design system, runbooks, design notes
+docs/            deployment, testing guide, design system, disaster recovery, design notes
 ```
 
 ### Why I built it this way
@@ -181,7 +181,7 @@ dotnet run --project desktop/src/RushOrder.Desktop.Avalonia
 
 The desktop app reads `ApiBaseUrl` from `appsettings.json` (`http://localhost:5143`); `RUSHORDER_ApiBaseUrl` or `--ApiBaseUrl` overrides it. Its pairing, offline queue and logs live in `%LOCALAPPDATA%\RushOrder` on Windows and `~/.local/share/RushOrder` on Linux. If the dev ports clash with something else, they are in `.env`, and the API then needs `Database__ConnectionString`, `Redis__ConnectionString` and `Smtp__Port` to match.
 
-[`GUIA_DE_PRUEBAS.md`](GUIA_DE_PRUEBAS.md) (in Spanish) walks through a full service with the three apps, in PowerShell and bash.
+[`docs/testing-guide.md`](docs/testing-guide.md) (in Spanish) walks through a full service with the three apps, in PowerShell and bash.
 
 ## Tests
 
