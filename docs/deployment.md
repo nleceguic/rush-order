@@ -50,7 +50,7 @@ Todo lo que depende del dominio sale de `RUSH_DOMAIN`:
 | CORS de la API | `https://app.<dominio>` |
 | URL de la API en la webapp y CSP | `https://api.<dominio>/api`, `wss://api.<dominio>` |
 | QR de las mesas | `https://app.<dominio>/menu/<código>` |
-| Enlaces de los emails | `https://app.<dominio>/…` |
+| Enlaces de los emails y vuelta desde Stripe | `https://app.<dominio>/…` |
 | Remitente por defecto | `noreply@<dominio>` |
 
 La webapp lee la URL de la API en tiempo de ejecución: el build deja una marca en una etiqueta
@@ -131,7 +131,8 @@ restaurante de demostración, con sus cuatro usuarios y la contraseña de
 Comprobaciones:
 
 ```bash
-curl -fsS https://api.<dominio>/health        # 200 y "Healthy"
+curl -fsS https://api.<dominio>/health        # 200 y "Healthy", sin más detalle
+rush exec api curl -s http://127.0.0.1:8080/health   # cada comprobación, con tiempos y disco
 curl -sI https://app.<dominio> | grep -i -e strict-transport -e content-security
 ```
 

@@ -1,7 +1,8 @@
 using FluentValidation;
 using MediatR;
-using Microsoft.Extensions.Configuration;
+using Microsoft.Extensions.Options;
 using RushOrder.Application.Common.Interfaces;
+using RushOrder.Application.Common.Options;
 
 namespace RushOrder.Application.Auth.Commands;
 
@@ -17,18 +18,18 @@ public sealed class ForgotPasswordCommandHandler : IRequestHandler<ForgotPasswor
     private readonly IUserRepository _userRepository;
     private readonly IAuthCacheService _authCacheService;
     private readonly INotificationService _notificationService;
-    private readonly IConfiguration _configuration;
+    private readonly FrontendOptions _frontend;
 
     public ForgotPasswordCommandHandler(
         IUserRepository userRepository,
         IAuthCacheService authCacheService,
         INotificationService notificationService,
-        IConfiguration configuration)
+        IOptions<FrontendOptions> frontend)
     {
         _userRepository = userRepository;
         _authCacheService = authCacheService;
         _notificationService = notificationService;
-        _configuration = configuration;
+        _frontend = frontend.Value;
     }
 
     public async Task<Unit> Handle(ForgotPasswordCommand request, CancellationToken cancellationToken)
@@ -37,8 +38,7 @@ public sealed class ForgotPasswordCommandHandler : IRequestHandler<ForgotPasswor
         if (user is null) return Unit.Value; // Don't leak whether email exists
 
         var rawToken = await _authCacheService.StorePasswordResetAsync(user.Id, cancellationToken);
-        var frontendUrl = _configuration["Frontend:BaseUrl"] ?? "http://localhost:3000";
-        var resetLink = $"{frontendUrl.TrimEnd('/')}/reset-password?token={rawToken}";
+        var resetLink = _frontend.UrlFor($"reset-password?token={rawToken}");
 
         await _notificationService.SendPasswordResetAsync(user.Email.Value, resetLink, cancellationToken);
 

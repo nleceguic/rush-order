@@ -1,9 +1,9 @@
 using MailKit.Net.Smtp;
 using MailKit.Security;
-using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.Options;
 using MimeKit;
 using RushOrder.Application.Common.Interfaces;
+using RushOrder.Application.Common.Options;
 using RushOrder.Domain.Entities;
 using RushOrder.Infrastructure.Settings;
 
@@ -12,12 +12,12 @@ namespace RushOrder.Infrastructure.Services;
 public sealed class SmtpNotificationService : INotificationService
 {
     private readonly SmtpSettings _settings;
-    private readonly string _frontendUrl;
+    private readonly FrontendOptions _frontend;
 
-    public SmtpNotificationService(IOptions<SmtpSettings> options, IConfiguration configuration)
+    public SmtpNotificationService(IOptions<SmtpSettings> options, IOptions<FrontendOptions> frontend)
     {
         _settings = options.Value;
-        _frontendUrl = (configuration["Frontend:BaseUrl"] ?? "http://localhost:3000").TrimEnd('/');
+        _frontend = frontend.Value;
     }
 
     public async Task SendReservationConfirmationAsync(Reservation reservation, CancellationToken cancellationToken = default)
@@ -163,7 +163,7 @@ public sealed class SmtpNotificationService : INotificationService
                 <h2>Pago pendiente en tu suscripción</h2>
                 <p>No hemos podido procesar el pago de tu plan <strong>{planName}</strong>.</p>
                 <p>Por favor, actualiza tu método de pago para evitar la suspensión del servicio.</p>
-                <p><a href="{_frontendUrl}/subscriptions">Actualizar método de pago</a></p>
+                <p><a href="{_frontend.UrlFor("subscriptions")}">Actualizar método de pago</a></p>
                 """);
         await SendAsync(message, cancellationToken);
     }
@@ -178,7 +178,7 @@ public sealed class SmtpNotificationService : INotificationService
                 <h2>Cuenta suspendida: {tenantName}</h2>
                 <p>Tu cuenta ha sido suspendida por falta de pago.</p>
                 <p>Para reactivarla, contacta con soporte en soporte@rushorder.io o actualiza tu plan.</p>
-                <p><a href="{_frontendUrl}/subscriptions">Ver opciones de suscripción</a></p>
+                <p><a href="{_frontend.UrlFor("subscriptions")}">Ver opciones de suscripción</a></p>
                 """);
         await SendAsync(message, cancellationToken);
     }

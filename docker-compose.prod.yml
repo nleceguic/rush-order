@@ -117,8 +117,8 @@ services:
       Jwt__Issuer: "${JWT_ISSUER:-rush-order-api}"
       Jwt__Audience: "${JWT_AUDIENCE:-rush-order-clients}"
       Cors__AllowedOrigins__0: "https://app.${RUSH_DOMAIN:?set RUSH_DOMAIN}"
+      # Links in emails, table QR codes and the way back from Stripe.
       Frontend__BaseUrl: "https://app.${RUSH_DOMAIN:?set RUSH_DOMAIN}"
-      QrCode__BaseUrl: "https://app.${RUSH_DOMAIN:?set RUSH_DOMAIN}/menu"
       Stripe__SecretKey: "${STRIPE_SECRET_KEY:?set STRIPE_SECRET_KEY}"
       Stripe__PublishableKey: "${STRIPE_PUBLISHABLE_KEY:?set STRIPE_PUBLISHABLE_KEY}"
       Stripe__WebhookSecret: "${STRIPE_WEBHOOK_SECRET:?set STRIPE_WEBHOOK_SECRET}"

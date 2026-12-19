@@ -12,6 +12,7 @@ using Microsoft.Extensions.Options;
 using Microsoft.IdentityModel.Tokens;
 using QuestPDF.Infrastructure;
 using RushOrder.Application.Common.Interfaces;
+using RushOrder.Application.Common.Options;
 using RushOrder.Application.Customers.Accounts;
 using RushOrder.Application.Common.Security;
 using RushOrder.Application.Forecasting;
@@ -125,11 +126,15 @@ public static class DependencyInjection
         services.Configure<SmtpSettings>(configuration.GetSection("Smtp"));
         services.AddScoped<INotificationService, SmtpNotificationService>();
 
-        var qrCodeSettings = new QrCodeSettings();
-        configuration.GetSection("QrCode").Bind(qrCodeSettings);
-        services.AddSingleton<IQrCodeSettings>(qrCodeSettings);
+        services.AddOptions<FrontendOptions>()
+            .Bind(configuration.GetSection(FrontendOptions.SectionName))
+            .Validate(options => options.IsValid(), FrontendOptions.InvalidMessage)
+            .ValidateOnStart();
+        services.AddSingleton<IQrCodeSettings, QrCodeSettings>();
 
-        var redisConnectionString = configuration["Redis:ConnectionString"] ?? "localhost:6379";
+        var redisConnectionString = configuration["Redis:ConnectionString"] is { Length: > 0 } redis
+            ? redis
+            : throw new InvalidOperationException("Redis:ConnectionString is not configured.");
         services.AddStackExchangeRedisCache(options => options.Configuration = redisConnectionString);
         // Register IConnectionMultiplexer so health checks and OTel Redis instrumentation can use it
         services.AddSingleton<IConnectionMultiplexer>(
