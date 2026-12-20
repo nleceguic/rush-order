@@ -2,6 +2,20 @@
 
 ## [Unreleased]
 
+### Added
+
+- The web app has a page to choose a new password from the reset email, and `/staff`, which explains that the staff sign in on the desktop app and links to the latest installers.
+- STARTTLS for the mail server. `SMTP_SECURITY` takes `starttls` (the default, port 587), `tls` or `none`, and replaces `SMTP_USE_SSL`, which is no longer read: a server on port 465 needs `SMTP_SECURITY=tls`.
+
+### Changed
+
+- The public demo does not send password resets to its own staff, nor subscription emails, and refuses to change or cancel a subscription.
+
+### Fixed
+
+- Emails no longer link to pages the web app does not have, and neither does the way back from a subscription checkout.
+- Asking for a password reset answers the same when the mail server fails as when the account does not exist.
+
 ## [1.0.1] - 2026-12-19
 
 ### Security
