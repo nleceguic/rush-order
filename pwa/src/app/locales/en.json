@@ -537,5 +537,34 @@
       "error": "The demo tables could not be loaded.",
       "retry": "Try again"
     }
+  },
+  "staff": {
+    "title": "Sign in from the desktop app",
+    "intro": "Restaurant staff use Rush Order from the computer, not from this website.",
+    "step1": "Download the installer on the restaurant's computer and open it.",
+    "step2": "Pair the terminal with the owner's or manager's email and password.",
+    "step3": "From then on, each person signs in with their PIN.",
+    "windows": "Download for Windows",
+    "linux": "Download for Linux",
+    "release": "See the latest version on GitHub",
+    "guest": "Here to eat? Scan the QR code on your table to see the menu."
+  },
+  "resetPassword": {
+    "title": "Choose a new password",
+    "intro": "This is the password of your restaurant account.",
+    "linkIntro": "This link cannot change the password.",
+    "password": "New password",
+    "repeat": "Repeat the password",
+    "hint": "At least {{min}} characters.",
+    "submit": "Save password",
+    "tooShort": "The password needs at least {{min}} characters.",
+    "different": "The two passwords do not match.",
+    "invalidLink": "The link is incomplete, has expired or was already used. Ask for another password reset email: each link works once, for an hour.",
+    "tooManyAttempts": "Too many attempts. Wait a few minutes and try again.",
+    "failed": "The password could not be saved. Check the connection and try again.",
+    "doneTitle": "Password changed",
+    "doneIntro": "The sessions you had open have been closed.",
+    "doneBody": "You can now sign in from the desktop app with your new password.",
+    "download": "Don't have the app? Download it"
   }
 }
