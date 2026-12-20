@@ -151,6 +151,54 @@ En el panel de Stripe (modo test), *Developers → Webhooks → Add endpoint*:
 El secreto de firma (`whsec_…`) va en `STRIPE_WEBHOOK_SECRET`; la API rechaza con 400 cualquier
 llamada cuya firma no valide. Tras cambiarlo: `rush up -d api`.
 
+## Correo
+
+Sin `SMTP_HOST` la web y los pedidos funcionan igual, pero no sale ningún email: ni el de
+restablecer la contraseña, ni los recibos, ni las confirmaciones de reserva. Sirve cualquier proveedor con SMTP;
+varios tienen un plan gratuito con un límite diario que sobra para un restaurante. Los pasos son
+los mismos en todos:
+
+1. Doy de alta en el proveedor el dominio que envía y creo en el DNS los registros que pide (SPF,
+   DKIM y, si lo ofrece, DMARC). Sin ellos los emails acaban en spam. Un subdominio gratuito como
+   los de DuckDNS no suele permitir esos registros: entonces verifico una única dirección como
+   remitente, si el proveedor lo admite.
+2. Creo unas credenciales SMTP. Casi siempre son distintas de las de entrar en el panel, y a veces
+   el usuario es una palabra fija o la clave es un token.
+3. Relleno `.env.production` con lo que indica el proveedor:
+
+   ```bash
+   SMTP_HOST=smtp.proveedor.example
+   SMTP_SECURITY=starttls
+   SMTP_PORT=587
+   SMTP_USERNAME=<usuario SMTP>
+   SMTP_PASSWORD=<clave SMTP>
+   SMTP_FROM_ADDRESS=noreply@<dominio verificado>
+   ```
+
+4. Reinicio la API con `<dir>/bin/rush up -d api`.
+
+| `SMTP_SECURITY` | Puerto habitual | Cuándo |
+|---|---|---|
+| `starttls` (por defecto) | 587 | Lo normal. Pasa a TLS antes de identificarse; si el servidor no lo ofrece, no se envía nada |
+| `tls` | 465 | El proveedor pide TLS directo, o la red bloquea el 587 |
+| `none` | 25 o 1025 | Solo un servidor de la misma red privada, como MailHog en desarrollo |
+
+Con otro valor la API no arranca. `SMTP_SECURITY` sustituye a `SMTP_USE_SSL`, que ya no se lee: quien
+usara el puerto 465 tiene que poner `SMTP_SECURITY=tls`.
+
+Para probarlo pido un restablecimiento de una cuenta cuyo buzón sea mío:
+
+```bash
+curl -i -X POST https://api.<dominio>/api/v1/auth/forgot-password \
+  -H 'Content-Type: application/json' -d '{"email":"<email de la cuenta>"}'
+```
+
+La respuesta es la misma exista o no la cuenta, y también si el envío falla: el motivo queda en el
+log (`<dir>/bin/rush logs api | grep "password reset email"`).
+
+Antes de configurar un SMTP conviene saber que la cuenta de administración de la plataforma se crea
+con la dirección `admin@rushorder.app`: quien lea ese buzón puede restablecer su contraseña.
+
 ## Despliegue automático
 
 Cada etiqueta `v*` (por ejemplo `v0.9.0-rc1`) dispara `.github/workflows/deploy.yml`, que:
@@ -360,6 +408,9 @@ Con `DEMO_MODE=true` en `.env.production` el despliegue es la demo pública:
 - Cualquiera con un instalador entra como propietario, así que en la demo no se revocan terminales
   (el token del terminal demo se cambia desde la configuración, ver abajo) ni se suben fotos, que
   sobrevivirían al reinicio y llenarían el disco.
+- El personal de la demo no puede pedir un email para restablecer la contraseña: sus direcciones son
+  inventadas, en un dominio que no es mío. Tampoco se puede contratar ni cancelar una suscripción
+  (la API responde 403), ni salen los emails de pago pendiente y cuenta suspendida.
 - El tenant demo no caduca (su prueba de 30 días pasa a cuenta activa) y su cocina no cierra: la
   webapp no deja pedir fuera del horario de cocina, y la demo se prueba a cualquier hora.
 

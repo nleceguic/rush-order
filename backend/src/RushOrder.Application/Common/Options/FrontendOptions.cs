@@ -10,6 +10,12 @@ public sealed class FrontendOptions
         "Frontend:BaseUrl is missing or is not an absolute http(s) address. Set it to the web app's "
         + "public address, for example Frontend__BaseUrl=https://app.example.org.";
 
+    /// <summary>Where the password reset email leads, with the token in the query.</summary>
+    public const string ResetPasswordPath = "reset-password";
+
+    /// <summary>Explains that the staff sign in on the desktop app and where to download it.</summary>
+    public const string StaffPath = "staff";
+
     public string BaseUrl { get; set; } = string.Empty;
 
     public string UrlFor(string path) => $"{BaseUrl.TrimEnd('/')}/{path.TrimStart('/')}";

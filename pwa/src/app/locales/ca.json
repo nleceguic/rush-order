@@ -537,5 +537,34 @@
       "error": "No s'han pogut carregar les taules de la demo.",
       "retry": "Torna-ho a provar"
     }
+  },
+  "staff": {
+    "title": "Entra des de l'aplicació d'escriptori",
+    "intro": "El personal del restaurant treballa amb Rush Order des de l'ordinador, no des d'aquest web.",
+    "step1": "Descarrega l'instal·lador a l'ordinador del restaurant i obre'l.",
+    "step2": "Vincula el terminal amb l'email i la contrasenya del propietari o de l'encarregat.",
+    "step3": "Després, cada persona entra amb el seu PIN.",
+    "windows": "Descarrega per a Windows",
+    "linux": "Descarrega per a Linux",
+    "release": "Mostra l'última versió a GitHub",
+    "guest": "Has vingut a menjar? Escaneja el codi QR de la teva taula per veure la carta."
+  },
+  "resetPassword": {
+    "title": "Tria una contrasenya nova",
+    "intro": "És la contrasenya del teu compte del restaurant.",
+    "linkIntro": "Aquest enllaç no serveix per canviar la contrasenya.",
+    "password": "Contrasenya nova",
+    "repeat": "Repeteix la contrasenya",
+    "hint": "Almenys {{min}} caràcters.",
+    "submit": "Desa la contrasenya",
+    "tooShort": "La contrasenya necessita almenys {{min}} caràcters.",
+    "different": "Les dues contrasenyes no coincideixen.",
+    "invalidLink": "L'enllaç està incomplet, ha caducat o ja s'ha fet servir. Demana un altre email per restablir la contrasenya: cada enllaç val una hora i una sola vegada.",
+    "tooManyAttempts": "Massa intents. Espera uns minuts i torna-ho a provar.",
+    "failed": "No s'ha pogut desar la contrasenya. Comprova la connexió i torna-ho a provar.",
+    "doneTitle": "Contrasenya canviada",
+    "doneIntro": "S'han tancat les sessions que tenies obertes.",
+    "doneBody": "Ja pots entrar des de l'aplicació d'escriptori amb la contrasenya nova.",
+    "download": "No tens l'aplicació? Descarrega-la"
   }
 }

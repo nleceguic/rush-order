@@ -537,5 +537,34 @@
       "error": "Impossible de charger les tables de la démo.",
       "retry": "Réessayer"
     }
+  },
+  "staff": {
+    "title": "Connectez-vous depuis l'application de bureau",
+    "intro": "Le personnel du restaurant utilise Rush Order depuis l'ordinateur, pas depuis ce site.",
+    "step1": "Téléchargez le programme d'installation sur l'ordinateur du restaurant et ouvrez-le.",
+    "step2": "Associez le terminal avec l'e-mail et le mot de passe du propriétaire ou du responsable.",
+    "step3": "Ensuite, chaque personne se connecte avec son code PIN.",
+    "windows": "Télécharger pour Windows",
+    "linux": "Télécharger pour Linux",
+    "release": "Voir la dernière version sur GitHub",
+    "guest": "Vous venez manger ? Scannez le code QR de votre table pour voir la carte."
+  },
+  "resetPassword": {
+    "title": "Choisissez un nouveau mot de passe",
+    "intro": "C'est le mot de passe de votre compte du restaurant.",
+    "linkIntro": "Ce lien ne permet pas de changer le mot de passe.",
+    "password": "Nouveau mot de passe",
+    "repeat": "Répétez le mot de passe",
+    "hint": "Au moins {{min}} caractères.",
+    "submit": "Enregistrer le mot de passe",
+    "tooShort": "Le mot de passe doit contenir au moins {{min}} caractères.",
+    "different": "Les deux mots de passe ne correspondent pas.",
+    "invalidLink": "Le lien est incomplet, a expiré ou a déjà été utilisé. Demandez un autre e-mail de réinitialisation : chaque lien fonctionne une seule fois, pendant une heure.",
+    "tooManyAttempts": "Trop de tentatives. Patientez quelques minutes et réessayez.",
+    "failed": "Le mot de passe n'a pas pu être enregistré. Vérifiez la connexion et réessayez.",
+    "doneTitle": "Mot de passe modifié",
+    "doneIntro": "Vos sessions ouvertes ont été fermées.",
+    "doneBody": "Vous pouvez maintenant vous connecter depuis l'application de bureau avec votre nouveau mot de passe.",
+    "download": "Vous n'avez pas l'application ? Téléchargez-la"
   }
 }

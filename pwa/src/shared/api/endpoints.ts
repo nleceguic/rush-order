@@ -8,6 +8,8 @@ export const ENDPOINTS = {
     refresh:      '/v1/auth/customer/refresh',
     logout:       '/auth/logout',
     me:           '/v1/auth/customer/me',
+    // The staff's accounts, not the guests': reached from the password reset email.
+    resetPassword: '/v1/auth/reset-password',
   },
   menu: {
     public:     (qrCode: string) => `/v1/menu/public/${qrCode}`,

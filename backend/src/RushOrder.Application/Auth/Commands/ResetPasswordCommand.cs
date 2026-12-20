@@ -42,7 +42,7 @@ public sealed class ResetPasswordCommandHandler : IRequestHandler<ResetPasswordC
     public async Task<Unit> Handle(ResetPasswordCommand request, CancellationToken cancellationToken)
     {
         var userId = await _authCacheService.GetPasswordResetUserIdAsync(request.Token, cancellationToken)
-            ?? throw new BusinessRuleException("Invalid or expired password reset token.");
+            ?? throw new BusinessRuleException("Invalid or expired password reset token.", "password_reset.invalid_token");
 
         var user = await _userRepository.GetByIdIgnoringTenantAsync(userId, cancellationToken)
             ?? throw new NotFoundException(nameof(User), userId);

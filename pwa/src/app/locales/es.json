@@ -537,5 +537,34 @@
       "error": "No se han podido cargar las mesas de la demo.",
       "retry": "Reintentar"
     }
+  },
+  "staff": {
+    "title": "Entra desde la aplicación de escritorio",
+    "intro": "El personal del restaurante trabaja con Rush Order desde el ordenador, no desde esta web.",
+    "step1": "Descarga el instalador en el ordenador del restaurante y ábrelo.",
+    "step2": "Vincula el terminal con el email y la contraseña del propietario o del encargado.",
+    "step3": "Después, cada persona entra con su PIN.",
+    "windows": "Descargar para Windows",
+    "linux": "Descargar para Linux",
+    "release": "Ver la última versión en GitHub",
+    "guest": "¿Has venido a comer? Escanea el código QR de tu mesa para ver la carta."
+  },
+  "resetPassword": {
+    "title": "Elige una contraseña nueva",
+    "intro": "Es la contraseña de tu cuenta del restaurante.",
+    "linkIntro": "Este enlace no sirve para cambiar la contraseña.",
+    "password": "Contraseña nueva",
+    "repeat": "Repite la contraseña",
+    "hint": "Al menos {{min}} caracteres.",
+    "submit": "Guardar contraseña",
+    "tooShort": "La contraseña necesita al menos {{min}} caracteres.",
+    "different": "Las dos contraseñas no coinciden.",
+    "invalidLink": "El enlace está incompleto, ha caducado o ya se ha usado. Pide otro email para restablecer la contraseña: cada enlace vale una hora y una sola vez.",
+    "tooManyAttempts": "Demasiados intentos. Espera unos minutos y vuelve a probar.",
+    "failed": "No se ha podido guardar la contraseña. Comprueba la conexión e inténtalo de nuevo.",
+    "doneTitle": "Contraseña cambiada",
+    "doneIntro": "Se han cerrado las sesiones que tenías abiertas.",
+    "doneBody": "Ya puedes entrar desde la aplicación de escritorio con tu contraseña nueva.",
+    "download": "¿No tienes la aplicación? Descárgala"
   }
 }

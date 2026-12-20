@@ -40,6 +40,23 @@ async function tabTo(page: Page, target: Locator, maxPresses = 80): Promise<void
 }
 
 test.describe('axe finds no serious violations', () => {
+  test('the pages the staff reach from an email', async ({ page }) => {
+    await page.goto('/staff')
+    await expect(page.getByRole('link', { name: 'Descargar para Windows' })).toBeVisible()
+    await expectNoSeriousViolations(page, 'staff')
+
+    await page.goto('/reset-password?token=not-a-token')
+    await page.getByRole('button', { name: 'Guardar contraseña' }).click()
+    await expect(page.getByRole('alert')).toBeVisible()
+    await expectNoSeriousViolations(page, 'reset password, too short')
+
+    await page.getByLabel('Contraseña nueva').fill('nueva-clave')
+    await page.getByLabel('Repite la contraseña').fill('nueva-clave')
+    await page.getByRole('button', { name: 'Guardar contraseña' }).click()
+    await expect(page.getByRole('alert')).toContainText('ha caducado')
+    await expectNoSeriousViolations(page, 'reset password, expired link')
+  })
+
   test('welcome, menu, dish sheet, filters and search @critical', async ({ page }) => {
     const menu = new MenuPage(page)
     await menu.scan(DEMO_QR)
