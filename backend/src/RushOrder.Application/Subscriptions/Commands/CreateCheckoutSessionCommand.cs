@@ -31,21 +31,28 @@ public sealed class CreateCheckoutSessionCommandHandler
 {
     private readonly ICurrentTenantService _currentTenant;
     private readonly ISubscriptionService _subscriptionService;
+    private readonly IDemoMode _demo;
     private readonly IPlanRepository _planRepo;
 
     public CreateCheckoutSessionCommandHandler(
         ICurrentTenantService currentTenant,
         ISubscriptionService subscriptionService,
-        IPlanRepository planRepo)
+        IPlanRepository planRepo,
+        IDemoMode demo)
     {
         _currentTenant = currentTenant;
         _subscriptionService = subscriptionService;
+        _demo = demo;
         _planRepo = planRepo;
     }
 
     public async Task<CheckoutSessionDto> Handle(
         CreateCheckoutSessionCommand request, CancellationToken cancellationToken)
     {
+        // Every visitor is the demo restaurant's owner, and nobody bills it.
+        if (_demo.Enabled)
+            throw new ForbiddenAccessException("Subscriptions cannot be changed in the public demo.");
+
         var tenantId = _currentTenant.TenantId
             ?? throw new BusinessRuleException("Tenant context is required.");
 
