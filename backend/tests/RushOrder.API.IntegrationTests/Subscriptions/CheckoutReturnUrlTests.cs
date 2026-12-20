@@ -3,6 +3,7 @@ using Microsoft.AspNetCore.Http;
 using Microsoft.AspNetCore.Mvc;
 using Moq;
 using RushOrder.API.Controllers;
+using RushOrder.API.IntegrationTests.Email;
 using RushOrder.Application.Common.Options;
 using RushOrder.Application.Subscriptions.Commands;
 using RushOrder.Application.Subscriptions.DTOs;
@@ -32,7 +33,10 @@ public sealed class CheckoutReturnUrlTests
 
         await controller.Upgrade(new CreateCheckoutSessionRequest(Guid.NewGuid()), CancellationToken.None);
 
-        sent!.SuccessUrl.Should().Be("https://app.example.org/subscriptions/success");
-        sent.CancelUrl.Should().Be("https://app.example.org/subscriptions");
+        foreach (var url in new[] { sent!.SuccessUrl, sent.CancelUrl })
+        {
+            url.Should().StartWith("https://app.example.org/");
+            WebAppRoutes.Contains(new Uri(url).AbsolutePath).Should().BeTrue($"the web app needs a page at {url}");
+        }
     }
 }

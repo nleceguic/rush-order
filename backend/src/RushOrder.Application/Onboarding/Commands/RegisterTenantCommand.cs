@@ -1,9 +1,7 @@
 using FluentValidation;
 using MediatR;
-using Microsoft.Extensions.Options;
 using RushOrder.Application.Common.Exceptions;
 using RushOrder.Application.Common.Interfaces;
-using RushOrder.Application.Common.Options;
 using RushOrder.Application.Onboarding.DTOs;
 using RushOrder.Domain.Entities;
 using RushOrder.Domain.Enums;
@@ -48,7 +46,6 @@ public sealed class RegisterTenantCommandHandler : IRequestHandler<RegisterTenan
     private readonly INotificationService _notifications;
     private readonly IUnitOfWork _unitOfWork;
     private readonly IQrCodeSettings _qrCodeSettings;
-    private readonly FrontendOptions _frontend;
     private readonly ICurrentTenantService _currentTenant;
 
     public RegisterTenantCommandHandler(
@@ -65,7 +62,6 @@ public sealed class RegisterTenantCommandHandler : IRequestHandler<RegisterTenan
         INotificationService notifications,
         IUnitOfWork unitOfWork,
         IQrCodeSettings qrCodeSettings,
-        IOptions<FrontendOptions> frontend,
         ICurrentTenantService currentTenant)
     {
         _tenantRepo = tenantRepo;
@@ -81,7 +77,6 @@ public sealed class RegisterTenantCommandHandler : IRequestHandler<RegisterTenan
         _notifications = notifications;
         _unitOfWork = unitOfWork;
         _qrCodeSettings = qrCodeSettings;
-        _frontend = frontend.Value;
         _currentTenant = currentTenant;
     }
 
@@ -182,7 +177,7 @@ public sealed class RegisterTenantCommandHandler : IRequestHandler<RegisterTenan
     {
         try
         {
-            await _notifications.SendWelcomeEmailAsync(email, name, _frontend.UrlFor("login"), ct);
+            await _notifications.SendWelcomeEmailAsync(email, name, ct);
         }
         catch { /* best-effort */ }
     }

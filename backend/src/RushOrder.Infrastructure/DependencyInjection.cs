@@ -123,7 +123,10 @@ public static class DependencyInjection
         services.AddScoped<ISubscriptionService, RushOrder.Infrastructure.Services.SubscriptionService>();
         services.AddScoped<ICurrentUserService, CurrentUserService>();
 
-        services.Configure<SmtpSettings>(configuration.GetSection("Smtp"));
+        services.AddOptions<SmtpSettings>()
+            .Bind(configuration.GetSection(SmtpSettings.SectionName))
+            .Validate(smtp => Enum.IsDefined(smtp.Security), SmtpSettings.InvalidSecurityMessage)
+            .ValidateOnStart();
         services.AddScoped<INotificationService, SmtpNotificationService>();
 
         services.AddOptions<FrontendOptions>()

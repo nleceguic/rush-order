@@ -90,7 +90,7 @@ public sealed class WeeklyInsightsJob : BackgroundService
         }
     }
 
-    private static string BuildEmailHtml(string restaurantName, string ownerName, WeeklyInsightsDto d)
+    internal static string BuildEmailHtml(string restaurantName, string ownerName, WeeklyInsightsDto d)
     {
         var revenueColor = d.RevenueChangePercent >= 0 ? "#16a34a" : "#dc2626";
         var revenueSign = d.RevenueChangePercent >= 0 ? "+" : "";

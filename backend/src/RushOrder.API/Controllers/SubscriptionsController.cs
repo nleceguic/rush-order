@@ -40,8 +40,9 @@ public sealed class SubscriptionsController : ControllerBase
         var result = await _mediator.Send(new CreateCheckoutSessionCommand(
             request.PlanId,
             request.BillingPeriod,
-            _frontend.UrlFor("subscriptions/success"),
-            _frontend.UrlFor("subscriptions")), ct);
+            // The plan has no screen of its own: either way the owner goes on in the desktop app.
+            _frontend.UrlFor(FrontendOptions.StaffPath),
+            _frontend.UrlFor(FrontendOptions.StaffPath)), ct);
 
         return Ok(result);
     }

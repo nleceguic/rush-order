@@ -1,8 +1,7 @@
 using FluentValidation;
 using MediatR;
-using Microsoft.Extensions.Options;
+using Microsoft.Extensions.Logging;
 using RushOrder.Application.Common.Interfaces;
-using RushOrder.Application.Common.Options;
 
 namespace RushOrder.Application.Auth.Commands;
 
@@ -18,18 +17,21 @@ public sealed class ForgotPasswordCommandHandler : IRequestHandler<ForgotPasswor
     private readonly IUserRepository _userRepository;
     private readonly IAuthCacheService _authCacheService;
     private readonly INotificationService _notificationService;
-    private readonly FrontendOptions _frontend;
+    private readonly IDemoMode _demo;
+    private readonly ILogger<ForgotPasswordCommandHandler> _logger;
 
     public ForgotPasswordCommandHandler(
         IUserRepository userRepository,
         IAuthCacheService authCacheService,
         INotificationService notificationService,
-        IOptions<FrontendOptions> frontend)
+        IDemoMode demo,
+        ILogger<ForgotPasswordCommandHandler> logger)
     {
         _userRepository = userRepository;
         _authCacheService = authCacheService;
         _notificationService = notificationService;
-        _frontend = frontend.Value;
+        _demo = demo;
+        _logger = logger;
     }
 
     public async Task<Unit> Handle(ForgotPasswordCommand request, CancellationToken cancellationToken)
@@ -37,10 +39,20 @@ public sealed class ForgotPasswordCommandHandler : IRequestHandler<ForgotPasswor
         var user = await _userRepository.GetActiveByEmailAsync(request.Email, cancellationToken);
         if (user is null) return Unit.Value; // Don't leak whether email exists
 
-        var rawToken = await _authCacheService.StorePasswordResetAsync(user.Id, cancellationToken);
-        var resetLink = _frontend.UrlFor($"reset-password?token={rawToken}");
+        // The demo staff's addresses are made up, on a domain that belongs to someone else: whoever
+        // reads that mail could change the password every visitor shares.
+        if (_demo.Enabled && user.TenantId == _demo.TenantId) return Unit.Value;
 
-        await _notificationService.SendPasswordResetAsync(user.Email.Value, resetLink, cancellationToken);
+        var rawToken = await _authCacheService.StorePasswordResetAsync(user.Id, cancellationToken);
+        try
+        {
+            await _notificationService.SendPasswordResetAsync(user.Email.Value, rawToken, cancellationToken);
+        }
+        catch (Exception ex) when (!cancellationToken.IsCancellationRequested)
+        {
+            // Failing here and not for an unknown address would tell the caller which accounts exist.
+            _logger.LogError(ex, "The password reset email for user {UserId} could not be sent.", user.Id);
+        }
 
         return Unit.Value;
     }

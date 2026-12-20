@@ -1,3 +1,4 @@
+using System.Net.Security;
 using MailKit.Net.Smtp;
 using MailKit.Security;
 using Microsoft.Extensions.Options;
@@ -11,13 +12,23 @@ namespace RushOrder.Infrastructure.Services;
 
 public sealed class SmtpNotificationService : INotificationService
 {
+    // A server that accepts the connection and never answers, as one expecting TLS from the start
+    // does when it is spoken to in the clear, would otherwise hold the request for minutes.
+    private static readonly TimeSpan SendTimeout = TimeSpan.FromSeconds(30);
+
     private readonly SmtpSettings _settings;
     private readonly FrontendOptions _frontend;
+    private readonly IDemoMode _demo;
 
-    public SmtpNotificationService(IOptions<SmtpSettings> options, IOptions<FrontendOptions> frontend)
+    /// <summary>Lets the tests trust their own certificate; unset, the system's rules apply.</summary>
+    internal RemoteCertificateValidationCallback? ServerCertificateValidation { get; init; }
+
+    public SmtpNotificationService(
+        IOptions<SmtpSettings> options, IOptions<FrontendOptions> frontend, IDemoMode demo)
     {
         _settings = options.Value;
         _frontend = frontend.Value;
+        _demo = demo;
     }
 
     public async Task SendReservationConfirmationAsync(Reservation reservation, CancellationToken cancellationToken = default)
@@ -73,8 +84,9 @@ public sealed class SmtpNotificationService : INotificationService
         await SendAsync(message, cancellationToken);
     }
 
-    public async Task SendPasswordResetAsync(string email, string resetLink, CancellationToken cancellationToken = default)
+    public async Task SendPasswordResetAsync(string email, string resetToken, CancellationToken cancellationToken = default)
     {
+        var resetLink = _frontend.UrlFor($"{FrontendOptions.ResetPasswordPath}?token={Uri.EscapeDataString(resetToken)}");
         var message = BuildMessage(
             toName: email,
             toAddress: email,
@@ -138,7 +150,7 @@ public sealed class SmtpNotificationService : INotificationService
         await SendAsync(message, cancellationToken);
     }
 
-    public async Task SendWelcomeEmailAsync(string email, string ownerName, string loginUrl, CancellationToken cancellationToken = default)
+    public async Task SendWelcomeEmailAsync(string email, string ownerName, CancellationToken cancellationToken = default)
     {
         var message = BuildMessage(
             toName: ownerName,
@@ -147,7 +159,8 @@ public sealed class SmtpNotificationService : INotificationService
             htmlBody: $"""
                 <h2>¡Bienvenido a Rush Order, {ownerName}!</h2>
                 <p>Tu cuenta está lista. Tienes <strong>30 días de prueba gratuita</strong>.</p>
-                <p><a href="{loginUrl}" style="background:#2563EB;color:#fff;padding:10px 20px;border-radius:6px;text-decoration:none">Acceder ahora</a></p>
+                <p>Entras con tu email y tu contraseña desde la aplicación de escritorio.</p>
+                <p><a href="{_frontend.UrlFor(FrontendOptions.StaffPath)}" style="background:#E37821;color:#1A1206;padding:10px 20px;border-radius:6px;text-decoration:none">Descargar la aplicación</a></p>
                 <p>Si tienes alguna duda, escríbenos a soporte@rushorder.io</p>
                 """);
         await SendAsync(message, cancellationToken);
@@ -155,6 +168,8 @@ public sealed class SmtpNotificationService : INotificationService
 
     public async Task SendSubscriptionPaymentDueAsync(string ownerEmail, string planName, CancellationToken cancellationToken = default)
     {
+        if (_demo.Enabled) return;
+
         var message = BuildMessage(
             toName: ownerEmail,
             toAddress: ownerEmail,
@@ -162,14 +177,15 @@ public sealed class SmtpNotificationService : INotificationService
             htmlBody: $"""
                 <h2>Pago pendiente en tu suscripción</h2>
                 <p>No hemos podido procesar el pago de tu plan <strong>{planName}</strong>.</p>
-                <p>Por favor, actualiza tu método de pago para evitar la suspensión del servicio.</p>
-                <p><a href="{_frontend.UrlFor("subscriptions")}">Actualizar método de pago</a></p>
+                <p>Para evitar la suspensión del servicio, contacta con nosotros y actualizaremos tu método de pago.</p>
                 """);
         await SendAsync(message, cancellationToken);
     }
 
     public async Task SendSubscriptionSuspendedAsync(string ownerEmail, string tenantName, CancellationToken cancellationToken = default)
     {
+        if (_demo.Enabled) return;
+
         var message = BuildMessage(
             toName: ownerEmail,
             toAddress: ownerEmail,
@@ -177,8 +193,7 @@ public sealed class SmtpNotificationService : INotificationService
             htmlBody: $"""
                 <h2>Cuenta suspendida: {tenantName}</h2>
                 <p>Tu cuenta ha sido suspendida por falta de pago.</p>
-                <p>Para reactivarla, contacta con soporte en soporte@rushorder.io o actualiza tu plan.</p>
-                <p><a href="{_frontend.UrlFor("subscriptions")}">Ver opciones de suscripción</a></p>
+                <p>Para reactivarla, contacta con soporte en soporte@rushorder.io.</p>
                 """);
         await SendAsync(message, cancellationToken);
     }
@@ -195,12 +210,25 @@ public sealed class SmtpNotificationService : INotificationService
 
     private async Task SendAsync(MimeMessage message, CancellationToken cancellationToken)
     {
+        using var timeout = CancellationTokenSource.CreateLinkedTokenSource(cancellationToken);
+        timeout.CancelAfter(SendTimeout);
+
         using var client = new SmtpClient();
-        var socketOptions = _settings.UseSsl ? SecureSocketOptions.SslOnConnect : SecureSocketOptions.None;
-        await client.ConnectAsync(_settings.Host, _settings.Port, socketOptions, cancellationToken);
+        if (ServerCertificateValidation is not null)
+            client.ServerCertificateValidationCallback = ServerCertificateValidation;
+
+        await client.ConnectAsync(_settings.Host, _settings.Port, SocketOptions(_settings.Security), timeout.Token);
         if (!string.IsNullOrEmpty(_settings.Username))
-            await client.AuthenticateAsync(_settings.Username, _settings.Password, cancellationToken);
-        await client.SendAsync(message, cancellationToken);
-        await client.DisconnectAsync(true, cancellationToken);
+            await client.AuthenticateAsync(_settings.Username, _settings.Password ?? string.Empty, timeout.Token);
+        await client.SendAsync(message, timeout.Token);
+        await client.DisconnectAsync(true, timeout.Token);
     }
+
+    private static SecureSocketOptions SocketOptions(SmtpSecurity security) => security switch
+    {
+        SmtpSecurity.None     => SecureSocketOptions.None,
+        SmtpSecurity.Tls      => SecureSocketOptions.SslOnConnect,
+        SmtpSecurity.StartTls => SecureSocketOptions.StartTls,
+        _                     => throw new InvalidOperationException(SmtpSettings.InvalidSecurityMessage)
+    };
 }
