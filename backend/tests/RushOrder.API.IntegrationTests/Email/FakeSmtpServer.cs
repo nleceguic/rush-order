@@ -44,8 +44,9 @@ internal sealed class FakeSmtpServer : IAsyncDisposable
     public async ValueTask DisposeAsync()
     {
         await _stop.CancelAsync();
-        _listener.Stop();
+        // The loop first: stopping the port under it would make its next accept throw.
         await _accepting;
+        _listener.Stop();
         _certificate.Dispose();
         _stop.Dispose();
     }
@@ -67,7 +68,7 @@ internal sealed class FakeSmtpServer : IAsyncDisposable
                 }
             }
         }
-        catch (Exception ex) when (ex is OperationCanceledException or SocketException or ObjectDisposedException)
+        catch (OperationCanceledException)
         {
             // Disposed.
         }
