@@ -2,6 +2,8 @@
 
 ## [Unreleased]
 
+## [1.0.2] - 2026-12-21
+
 ### Added
 
 - The web app has a page to choose a new password from the reset email, and `/staff`, which explains that the staff sign in on the desktop app and links to the latest installers.
