@@ -35,3 +35,11 @@ api.{$RUSH_DOMAIN} {
 	import common
 	reverse_proxy api:8080
 }
+
+# Estado público del VPS (solo lectura). Lo sirve el contenedor vps-status-web (proyecto
+# /opt/vps-status, fuera de este repo), que aplica el límite de peticiones y solo admite GET.
+status.{$RUSH_DOMAIN} {
+	import common
+	encode zstd gzip
+	reverse_proxy vps-status-web:8080
+}
