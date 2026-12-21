@@ -61,6 +61,22 @@ public sealed class DatabaseInitializer : IHostedService
         return password;
     }
 
+    /// <summary>The platform administrator's address outside development, where it has no default.</summary>
+    internal static string AdminEmail(IConfiguration configuration)
+    {
+        var email = configuration["Seed:AdminEmail"];
+        try
+        {
+            return new Domain.ValueObjects.Email(email ?? string.Empty).Value;
+        }
+        catch (ArgumentException)
+        {
+            throw new InvalidOperationException(
+                "Seed:AdminEmail must be the platform administrator's email address, on a domain this deployment owns: "
+                + "a password reset for that account is sent there.");
+        }
+    }
+
     public async Task StartAsync(CancellationToken cancellationToken)
     {
         _logger.LogInformation("Database initialization starting (environment: {Env})", _environment.EnvironmentName);
@@ -108,7 +124,7 @@ public sealed class DatabaseInitializer : IHostedService
             else
             {
                 _logger.LogInformation("Seeding production baseline data");
-                await seeder.SeedProductionDataAsync(ctx, cancellationToken);
+                await seeder.SeedProductionDataAsync(ctx, AdminEmail(_configuration), cancellationToken);
                 _logger.LogInformation("Production seed complete");
 
                 if (_demo.Enabled || _configuration.GetValue<bool>("Seed:DemoTenant"))

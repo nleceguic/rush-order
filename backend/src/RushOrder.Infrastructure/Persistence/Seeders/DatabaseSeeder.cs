@@ -509,26 +509,43 @@ public sealed class DatabaseSeeder
         await ctx.SaveChangesAsync(ct);
     }
 
-    public async Task SeedProductionDataAsync(AppDbContext ctx, CancellationToken ct = default)
+    /// <param name="adminEmail">
+    /// The platform administrator's address. Its password is random, so the way in is a reset email
+    /// to this address: it has to be one the deployment owns. An admin created with another address
+    /// is moved to this one.
+    /// </param>
+    public async Task SeedProductionDataAsync(AppDbContext ctx, string adminEmail, CancellationToken ct = default)
     {
         await SeedPlansAsync(ctx, ct);
 
-        if (await ctx.Tenants.AnyAsync(t => t.Slug == "rushorder-system", ct)) return;
+        var systemTenant = await ctx.Tenants.FirstOrDefaultAsync(t => t.Slug == "rushorder-system", ct);
+        if (systemTenant is null)
+        {
+            var enterprisePlan = await ctx.Plans.FirstAsync(p => p.Name == "Enterprise", ct);
+            systemTenant = Tenant.Create("Rush Order System", "rushorder-system", enterprisePlan.Id);
+            await ctx.Tenants.AddAsync(systemTenant, ct);
+            await ctx.SaveChangesAsync(ct);
+        }
 
-        var enterprisePlan = await ctx.Plans.FirstAsync(p => p.Name == "Enterprise", ct);
-        var systemTenant = Tenant.Create("Rush Order System", "rushorder-system", enterprisePlan.Id);
-        await ctx.Tenants.AddAsync(systemTenant, ct);
-        await ctx.SaveChangesAsync(ct);
+        var email = new Email(adminEmail).Value;
+        var admin = await ctx.Users.IgnoreQueryFilters()
+            .FirstOrDefaultAsync(u => u.TenantId == systemTenant.Id && u.Role == UserRole.Admin, ct);
+        if (admin?.Email.Value == email) return;
 
-        // Random password on first boot — must be changed via password-reset flow
-        var adminUser = User.Create(
-            systemTenant.Id,
-            "admin@rushorder.app",
-            BCrypt.Net.BCrypt.HashPassword(Guid.NewGuid().ToString("N"), workFactor: 12),
-            "System", "Admin",
-            UserRole.Admin);
+        if (await ctx.Users.IgnoreQueryFilters().AnyAsync(u => u.Email.Value == email, ct))
+            throw new InvalidOperationException(
+                $"Seed:AdminEmail is {email}, which another account already uses.");
 
-        await ctx.Users.AddAsync(adminUser, ct);
+        if (admin is null)
+            await ctx.Users.AddAsync(User.Create(
+                systemTenant.Id,
+                email,
+                BCrypt.Net.BCrypt.HashPassword(Guid.NewGuid().ToString("N"), workFactor: 12),
+                "System", "Admin",
+                UserRole.Admin), ct);
+        else
+            admin.ChangeEmail(email);
+
         await ctx.SaveChangesAsync(ct);
     }
 

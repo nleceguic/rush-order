@@ -58,6 +58,12 @@ public sealed class User : TenantEntity
         UserRole role)
         => new(tenantId, new Email(email), passwordHash, firstName, lastName, role);
 
+    public void ChangeEmail(string email)
+    {
+        Email = new Email(email);
+        UpdatedAt = DateTimeOffset.UtcNow;
+    }
+
     public void AddRestaurant(Guid restaurantId)
     {
         if (restaurantId == Guid.Empty)

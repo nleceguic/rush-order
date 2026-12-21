@@ -18,6 +18,9 @@ public sealed partial class EmailLinkTests
 {
     private const string WebApp = "https://app.example.org";
 
+    // What someone could type as a name to slip a link of theirs into an email the restaurant sends.
+    private const string Markup = "<a href=\"https://attacker.example\">Confirma</a>";
+
     public static TheoryData<string> Emails =>
         new(typeof(INotificationService).GetMethods().Select(method => method.Name));
 
@@ -31,13 +34,23 @@ public sealed partial class EmailLinkTests
         LinksIn(body!).Where(link => !OpensAPage(link)).Should().BeEmpty();
     }
 
-    [Fact]
-    public void WeeklySummary_HasNoBrokenLinks()
+    [Theory]
+    [MemberData(nameof(Emails))]
+    public async Task TextPeopleType_ArrivesAsText(string email)
     {
-        var html = WeeklyInsightsJob.BuildEmailHtml("Casa Ana", "Ana", new WeeklyInsightsDto(
-            100m, 80m, 25m, "Paella", 12, "Sopa", "Se pide poco", 21, new DateOnly(2026, 1, 10), 60m, 4, ["Paella"]));
+        var body = await SendAsync(email, demo: false, text: Markup);
 
-        LinksIn(html).Where(link => !OpensAPage(link)).Should().BeEmpty();
+        body.Should().NotContain(Markup);
+    }
+
+    [Fact]
+    public void WeeklySummary_HasNoBrokenLinks_AndShowsNamesAsText()
+    {
+        string Html(string text) => WeeklyInsightsJob.BuildEmailHtml(text, text, new WeeklyInsightsDto(
+            100m, 80m, 25m, text, 12, text, text, 21, new DateOnly(2026, 1, 10), 60m, 4, [text]));
+
+        LinksIn(Html("Casa Ana")).Where(link => !OpensAPage(link)).Should().BeEmpty();
+        Html(Markup).Should().NotContain(Markup);
     }
 
     [Fact]
@@ -68,7 +81,7 @@ public sealed partial class EmailLinkTests
     private static List<string> LinksIn(string html) =>
         Link().Matches(html).Select(match => WebUtility.HtmlDecode(match.Groups[1].Value)).ToList();
 
-    private static async Task<string?> SendAsync(string email, bool demo)
+    private static async Task<string?> SendAsync(string email, bool demo, string text = "Casa Ana")
     {
         await using var server = new FakeSmtpServer(SmtpSecurity.None);
         var service = new SmtpNotificationService(
@@ -77,33 +90,34 @@ public sealed partial class EmailLinkTests
             Mock.Of<IDemoMode>(d => d.Enabled == demo));
 
         var method = typeof(INotificationService).GetMethod(email)!;
-        await (Task)method.Invoke(service, method.GetParameters().Select(Sample).ToArray())!;
+        await (Task)method.Invoke(service, method.GetParameters().Select(parameter => Sample(parameter, text)).ToArray())!;
 
         return server.Messages.SingleOrDefault()?.HtmlBody;
     }
 
-    private static object Sample(ParameterInfo parameter)
+    /// <param name="text">What a person typed: names, reasons.</param>
+    private static object Sample(ParameterInfo parameter, string text)
     {
         var tenant = Guid.NewGuid();
         if (parameter.ParameterType == typeof(string))
         {
             if (parameter.Name!.Contains("email", StringComparison.OrdinalIgnoreCase)) return "ana@example.org";
-            return parameter.Name.Contains("token", StringComparison.OrdinalIgnoreCase) ? "a+b/c=" : "Casa Ana";
+            return parameter.Name.Contains("token", StringComparison.OrdinalIgnoreCase) ? "a+b/c=" : text;
         }
         if (parameter.ParameterType == typeof(int)) return 3;
         if (parameter.ParameterType == typeof(byte[])) return new byte[] { 1 };
         if (parameter.ParameterType == typeof(CancellationToken)) return CancellationToken.None;
         if (parameter.ParameterType == typeof(Reservation))
-            return Reservation.Create(tenant, Guid.NewGuid(), "Ana", "ana@example.org", "+34 600 000 000", 2,
+            return Reservation.Create(tenant, Guid.NewGuid(), text, "ana@example.org", "+34 600 000 000", 2,
                 DateTimeOffset.UtcNow.AddDays(1), "ABC123");
         if (parameter.ParameterType == typeof(Order))
             return Order.Create(tenant, Guid.NewGuid(), Guid.NewGuid(), 1, default(OrderSource));
         if (parameter.ParameterType == typeof(Product))
-            return Product.Create(tenant, Guid.NewGuid(), Guid.NewGuid(), "Paella", new Money(12m, "EUR"));
+            return Product.Create(tenant, Guid.NewGuid(), Guid.NewGuid(), text, new Money(12m, "EUR"));
         if (parameter.ParameterType == typeof(Customer))
         {
             var customer = Customer.Create(tenant, "device");
-            customer.OpenAccount("ana@example.org", "Ana Ruiz", "hash");
+            customer.OpenAccount("ana@example.org", text, "hash");
             return customer;
         }
         throw new NotSupportedException($"Add a sample {parameter.ParameterType.Name} so this email's links are checked.");

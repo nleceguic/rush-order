@@ -122,6 +122,8 @@ services:
       Stripe__SecretKey: "${STRIPE_SECRET_KEY:?set STRIPE_SECRET_KEY}"
       Stripe__PublishableKey: "${STRIPE_PUBLISHABLE_KEY:?set STRIPE_PUBLISHABLE_KEY}"
       Stripe__WebhookSecret: "${STRIPE_WEBHOOK_SECRET:?set STRIPE_WEBHOOK_SECRET}"
+      # The platform administrator signs in after a password reset sent to this address.
+      Seed__AdminEmail: "${SEED_ADMIN_EMAIL:-admin@${RUSH_DOMAIN}}"
       Seed__DemoTenant: "${SEED_DEMO_TENANT:-false}"
       Seed__DemoStaffPassword: "${SEED_DEMO_STAFF_PASSWORD:-}"
       Demo__Enabled: "${DEMO_MODE:-false}"
