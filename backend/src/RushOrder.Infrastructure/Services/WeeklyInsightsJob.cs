@@ -90,6 +90,8 @@ public sealed class WeeklyInsightsJob : BackgroundService
         }
     }
 
+    private static string H(string? text) => System.Net.WebUtility.HtmlEncode(text ?? string.Empty);
+
     internal static string BuildEmailHtml(string restaurantName, string ownerName, WeeklyInsightsDto d)
     {
         var revenueColor = d.RevenueChangePercent >= 0 ? "#16a34a" : "#dc2626";
@@ -105,10 +107,10 @@ public sealed class WeeklyInsightsJob : BackgroundService
                   <table role="presentation" width="600" cellpadding="0" cellspacing="0" style="background:#ffffff;border-radius:16px;overflow:hidden;">
                     <tr><td style="background:#dc2626;padding:24px 32px;">
                       <h1 style="margin:0;color:#fff;font-size:20px;">Resumen de la semana</h1>
-                      <p style="margin:4px 0 0;color:#fecaca;font-size:14px;">{{restaurantName}}</p>
+                      <p style="margin:4px 0 0;color:#fecaca;font-size:14px;">{{H(restaurantName)}}</p>
                     </td></tr>
                     <tr><td style="padding:24px 32px;">
-                      <p style="margin:0 0 16px;color:#374151;font-size:14px;">Hola {{ownerName}}, esto es lo que pasó la semana pasada:</p>
+                      <p style="margin:0 0 16px;color:#374151;font-size:14px;">Hola {{H(ownerName)}}, esto es lo que pasó la semana pasada:</p>
 
                       <table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="margin-bottom:20px;">
                         <tr>
@@ -124,14 +126,14 @@ public sealed class WeeklyInsightsJob : BackgroundService
         if (d.StarProductName is not null)
         {
             sb.Append($"""
-                <p style="margin:0 0 4px;color:#111827;font-size:14px;"><strong>⭐ Producto estrella:</strong> {d.StarProductName} ({d.StarProductQuantity} unidades)</p>
+                <p style="margin:0 0 4px;color:#111827;font-size:14px;"><strong>⭐ Producto estrella:</strong> {H(d.StarProductName)} ({d.StarProductQuantity} unidades)</p>
                 """);
         }
 
         if (d.ProductToReviewName is not null)
         {
             sb.Append($"""
-                <p style="margin:0 0 4px;color:#111827;font-size:14px;"><strong>⚠️ Producto a revisar:</strong> {d.ProductToReviewName} — {d.ProductToReviewReason}</p>
+                <p style="margin:0 0 4px;color:#111827;font-size:14px;"><strong>⚠️ Producto a revisar:</strong> {H(d.ProductToReviewName)} — {H(d.ProductToReviewReason)}</p>
                 """);
         }
 
@@ -156,7 +158,7 @@ public sealed class WeeklyInsightsJob : BackgroundService
         if (d.WeekendForecastTopProducts.Count > 0)
         {
             sb.Append($"""
-                <p style="margin:0 0 4px;color:#111827;font-size:14px;"><strong>🔮 Previsión del finde:</strong> {string.Join(", ", d.WeekendForecastTopProducts)}</p>
+                <p style="margin:0 0 4px;color:#111827;font-size:14px;"><strong>🔮 Previsión del finde:</strong> {H(string.Join(", ", d.WeekendForecastTopProducts))}</p>
                 """);
         }
 

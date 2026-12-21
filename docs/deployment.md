@@ -196,8 +196,10 @@ curl -i -X POST https://api.<dominio>/api/v1/auth/forgot-password \
 La respuesta es la misma exista o no la cuenta, y también si el envío falla: el motivo queda en el
 log (`<dir>/bin/rush logs api | grep "password reset email"`).
 
-Antes de configurar un SMTP conviene saber que la cuenta de administración de la plataforma se crea
-con la dirección `admin@rushorder.app`: quien lea ese buzón puede restablecer su contraseña.
+La cuenta de administración de la plataforma se crea con una contraseña aleatoria, y se entra en ella
+pidiendo un restablecimiento a su dirección, `SEED_ADMIN_EMAIL` (por defecto `admin@<dominio>`). Antes
+de configurar un SMTP compruebo que esa dirección es mía: quien lea ese buzón es el administrador de
+todos los restaurantes. Si la cambio, al reiniciar la API la cuenta pasa a la dirección nueva.
 
 ## Despliegue automático
 
