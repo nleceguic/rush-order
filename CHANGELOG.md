@@ -2,6 +2,11 @@
 
 ## [Unreleased]
 
+### Security
+
+- Emails show names and other text people type as text. A guest's name with markup could put a link of theirs in the reservation email the restaurant sends.
+- The platform administrator's address comes from `SEED_ADMIN_EMAIL`, by default `admin@<RUSH_DOMAIN>`, instead of a fixed address on a domain the deployment does not own. On start, an existing administrator moves to it.
+
 ## [1.0.2] - 2026-12-21
 
 ### Added
