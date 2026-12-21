@@ -2,6 +2,8 @@
 
 ## [Unreleased]
 
+## [1.0.3] - 2026-12-21
+
 ### Security
 
 - Emails show names and other text people type as text. A guest's name with markup could put a link of theirs in the reservation email the restaurant sends.
