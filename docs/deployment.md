@@ -497,6 +497,26 @@ demo. Se empareja como un terminal nuevo, con el email y la contraseña del prop
 `staging down` la para; con `-v` borra también sus datos. Producción no se entera: mientras no
 corre, los dos nombres responden 502.
 
+## Otros sitios en el mismo Caddy
+
+El Caddy de producción es la única entrada del servidor, así que otros servicios que quiera
+publicar pasan también por él. No los añado al `Caddyfile` del checkout: la puerta no puede
+cambiar de versión sobre un fichero modificado a mano y el despliegue se para. Cada sitio va en
+un fichero `*.caddy` de una carpeta fuera de `app/`, que nombro en `RUSH_CADDY_SITES_DIR`:
+
+```bash
+install -d -m 750 <dir>/caddy-sites
+cat > <dir>/caddy-sites/status.caddy <<'CADDY'
+status.{$RUSH_DOMAIN} {
+	import common
+	reverse_proxy <contenedor>:<puerto>
+}
+CADDY
+```
+
+El contenedor tiene que estar en la red `rush-prod_edge`. Caddy lee la carpeta al arrancar: tras
+añadir o cambiar un sitio, `rush exec caddy caddy reload --config /etc/caddy/Caddyfile`.
+
 ## Parar y retirar
 
 ```bash

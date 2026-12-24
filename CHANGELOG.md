@@ -2,6 +2,12 @@
 
 ## [Unreleased]
 
+## [1.0.5] - 2026-12-24
+
+### Added
+
+- The production Caddy also serves the `*.caddy` site files in `RUSH_CADDY_SITES_DIR`, a folder outside the checkout, for other services on the same host.
+
 ## [1.0.4] - 2026-12-24
 
 ### Added
