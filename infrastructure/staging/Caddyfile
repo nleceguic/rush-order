@@ -1,0 +1,19 @@
+# The staging gateway. The production Caddy terminates TLS and sends both staging host names
+# here over plain HTTP; this passes each to its service. The client address and scheme come from
+# the production Caddy, which is the only peer that can reach this port.
+{
+	auto_https off
+	servers {
+		trusted_proxies static private_ranges
+	}
+}
+
+http://app.{$RUSH_DOMAIN} {
+	reverse_proxy staging-pwa:80
+}
+
+http://api.{$RUSH_DOMAIN} {
+	reverse_proxy staging-api:8080 {
+		header_up X-Forwarded-For {client_ip}
+	}
+}

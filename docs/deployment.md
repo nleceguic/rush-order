@@ -452,6 +452,51 @@ Telegram; un solo aviso por caída y otro cuando vuelve. Lee `TELEGRAM_BOT_TOKEN
 Para probarlo sin tirar nada, apunto `RUSH_DOMAIN` de una copia del fichero a un nombre que no
 existe y lo ejecuto dos veces con `RUSH_ENV_FILE=<copia> RUSH_HEALTHWATCH_STATE=/tmp/hw.state`.
 
+## Instancia de pruebas
+
+Para que alguien pruebe la app con un restaurante suyo, sin la demo, levanto en el mismo servidor
+un segundo stack con su propia base de datos: `app.staging.<dominio>` y `api.staging.<dominio>`.
+El Caddy de producción tiene los puertos 80 y 443, así que saca los certificados de esos dos
+nombres y los reenvía a una pasarela del stack de pruebas
+(`infrastructure/staging/docker-compose.staging.yml`). Solo la pasarela entra en la red de
+producción, con el nombre `staging-gateway`; la API de pruebas no, porque allí respondería
+también a `api` y producción le mandaría peticiones.
+
+Lo instalo en una carpeta propia, con un checkout de la misma etiqueta que producción:
+
+```bash
+mkdir -p <staging> && cd <staging>
+git clone https://github.com/<propietario>/rush-order.git app
+cd app && git checkout <etiqueta>
+scripts/rotate-secrets.sh <staging>/secrets
+cp .env.production.example <staging>/.env && chmod 600 <staging>/.env
+```
+
+En `<staging>/.env` cambian respecto a producción: `RUSH_DOMAIN=staging.<dominio>`, contraseñas
+nuevas de PostgreSQL y Redis, `RUSH_SECRETS_DIR=<staging>/secrets`, `SEED_DEMO_TENANT=false` y
+`DEMO_MODE=false`. Sin el modo demo las claves de Stripe pueden ser de test; para cobrar con
+tarjeta hace falta además un webhook propio apuntando a `https://api.staging.<dominio>`.
+
+```bash
+alias staging='docker compose -f <staging>/app/docker-compose.prod.yml -f <staging>/app/infrastructure/staging/docker-compose.staging.yml --env-file <staging>/.env'
+staging pull --quiet api api-keys pwa
+staging up -d --no-build --wait
+curl -fsS https://api.staging.<dominio>/health
+```
+
+El primer arranque crea solo los planes y el administrador de la plataforma. Para dar de alta un
+restaurante llamo a `POST https://api.staging.<dominio>/api/v1/onboarding/register`, que le crea
+cinco mesas y unos platos de ejemplo; si tiene que empezar vacío, los borro con la cuenta del
+propietario desde la app de escritorio o la API.
+
+La app de escritorio publicada entra sola en la demo. Para la instancia de pruebas uso la versión
+portable, sin `appsettings.Demo.json` y con `ApiBaseUrl` apuntando a `https://api.staging.<dominio>`
+y `Updates:Source` vacío en su `appsettings.json`, para que una actualización no la devuelva a la
+demo. Se empareja como un terminal nuevo, con el email y la contraseña del propietario.
+
+`staging down` la para; con `-v` borra también sus datos. Producción no se entera: mientras no
+corre, los dos nombres responden 502.
+
 ## Parar y retirar
 
 ```bash
