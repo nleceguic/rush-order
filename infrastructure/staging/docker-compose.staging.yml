@@ -1,0 +1,66 @@
+# A second stack on the production host, for trying the app without the demo: its own database,
+# Redis, API and web app, reached at app.staging.<domain> and api.staging.<domain>. It goes on top
+# of the production file, from a checkout of the same tag, with its own env file:
+#
+#   docker compose -f docker-compose.prod.yml -f infrastructure/staging/docker-compose.staging.yml \
+#     --env-file <staging env file> up -d
+#
+# The env file sets RUSH_DOMAIN to staging.<domain>, so every address the API and the web app use
+# becomes app.staging.<domain> and api.staging.<domain>. See docs/deployment.md.
+#
+# The production Caddy owns ports 80 and 443 and forwards both host names to the gateway below.
+# Only the gateway joins the production network, under a name no production service uses: if the
+# staging API joined it, it would answer to "api" there too, and production would send it requests.
+# The other way round holds as well: on both networks, "api" and "pwa" also find production's, so
+# the gateway reaches the staging services by names that only exist on the staging network.
+
+name: rush-staging
+
+services:
+  caddy:
+    profiles: [disabled]
+
+  api:
+    networks:
+      edge:
+        aliases: [staging-api]
+
+  pwa:
+    networks:
+      edge:
+        aliases: [staging-pwa]
+
+  gateway:
+    image: caddy:2.11-alpine
+    environment:
+      RUSH_DOMAIN: ${RUSH_DOMAIN:?set RUSH_DOMAIN}
+    volumes:
+      - ./infrastructure/staging:/etc/caddy:ro
+    depends_on:
+      api:
+        condition: service_healthy
+      pwa:
+        condition: service_healthy
+    healthcheck:
+      test: ["CMD", "wget", "-qO-", "http://127.0.0.1:2019/config/"]
+      interval: 30s
+      timeout: 5s
+      retries: 3
+    deploy:
+      resources:
+        limits: { cpus: "0.25", memory: 64M }
+    logging:
+      driver: json-file
+      options:
+        max-size: "10m"
+        max-file: "3"
+    restart: unless-stopped
+    networks:
+      edge: {}
+      production:
+        aliases: [staging-gateway]
+
+networks:
+  production:
+    external: true
+    name: rush-prod_edge

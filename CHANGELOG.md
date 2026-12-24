@@ -2,6 +2,16 @@
 
 ## [Unreleased]
 
+## [1.0.4] - 2026-12-24
+
+### Added
+
+- A staging stack for trying the app without the demo, beside production on the same host: its own database, at `app.staging.<domain>` and `api.staging.<domain>`, through the production Caddy (`infrastructure/staging`).
+
+### Fixed
+
+- Caddy mounts its folder instead of the Caddyfile alone, so it reads the Caddyfile of the version checked out rather than the one it started with.
+
 ## [1.0.3] - 2026-12-21
 
 ### Security

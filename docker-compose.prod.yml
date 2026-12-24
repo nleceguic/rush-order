@@ -33,7 +33,9 @@ services:
       - "443:443"
       - "443:443/udp"
     volumes:
-      - ./infrastructure/caddy/Caddyfile:/etc/caddy/Caddyfile:ro
+      # The folder, not the file: a checkout replaces the file, and a container that mounted the
+      # file alone would keep reading the old one.
+      - ./infrastructure/caddy:/etc/caddy:ro
       - caddy_data:/data
       - caddy_config:/config
     depends_on:

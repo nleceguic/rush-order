@@ -35,3 +35,10 @@ api.{$RUSH_DOMAIN} {
 	import common
 	reverse_proxy api:8080
 }
+
+# The staging stack (infrastructure/staging), when it runs. Its gateway joins this network as
+# staging-gateway; until then these host names answer 502.
+app.staging.{$RUSH_DOMAIN}, api.staging.{$RUSH_DOMAIN} {
+	import common
+	reverse_proxy staging-gateway:80
+}
