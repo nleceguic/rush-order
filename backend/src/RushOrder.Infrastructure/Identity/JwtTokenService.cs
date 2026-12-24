@@ -21,7 +21,7 @@ public sealed class JwtTokenService : IJwtTokenService
         _settings = settings.Value;
     }
 
-    public AccessTokenResult GenerateAccessToken(User user, Guid tenantId)
+    public AccessTokenResult GenerateAccessToken(User user, Guid tenantId, Guid? terminalId = null)
     {
         var jti = Guid.NewGuid().ToString();
         var now = DateTimeOffset.UtcNow;
@@ -37,6 +37,8 @@ public sealed class JwtTokenService : IJwtTokenService
             new("tid", tenantId.ToString()),
             new("restaurant_ids", System.Text.Json.JsonSerializer.Serialize(user.RestaurantIds))
         };
+        if (terminalId is { } terminal)
+            claims.Add(new(StaffClaims.TerminalId, terminal.ToString()));
 
         var signingKey = new RsaSecurityKey(_rsaKeyProvider.GetPrivateKey());
         var credentials = new SigningCredentials(signingKey, SecurityAlgorithms.RsaSha256);

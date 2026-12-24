@@ -17,12 +17,16 @@ public sealed class RefreshToken : BaseEntity
     public string CreatedByIp { get; private set; } = string.Empty;
     public Guid FamilyId { get; private set; }
 
+    // The paired terminal a PIN sign-in came from, kept across refreshes so every access token of
+    // the session says which terminal it belongs to.
+    public Guid? TerminalId { get; private set; }
+
     public bool IsExpired => DateTimeOffset.UtcNow >= ExpiresAt;
     public bool IsActive => !IsRevoked && !IsExpired;
 
     private RefreshToken() { }
 
-    private RefreshToken(Guid userId, string tokenHash, DateTimeOffset expiresAt, string createdByIp, Guid familyId, TokenSubject subject)
+    private RefreshToken(Guid userId, string tokenHash, DateTimeOffset expiresAt, string createdByIp, Guid familyId, TokenSubject subject, Guid? terminalId)
     {
         UserId = userId;
         Subject = subject;
@@ -30,6 +34,7 @@ public sealed class RefreshToken : BaseEntity
         ExpiresAt = expiresAt;
         CreatedByIp = createdByIp;
         FamilyId = familyId;
+        TerminalId = terminalId;
     }
 
     public static RefreshToken Create(
@@ -38,8 +43,9 @@ public sealed class RefreshToken : BaseEntity
         DateTimeOffset expiresAt,
         string createdByIp,
         Guid? familyId = null,
-        TokenSubject subject = TokenSubject.Staff)
-        => new(userId, tokenHash, expiresAt, createdByIp, familyId ?? Guid.NewGuid(), subject);
+        TokenSubject subject = TokenSubject.Staff,
+        Guid? terminalId = null)
+        => new(userId, tokenHash, expiresAt, createdByIp, familyId ?? Guid.NewGuid(), subject, terminalId);
 
     public static string HashToken(string rawToken)
         => Convert.ToHexString(SHA256.HashData(Encoding.UTF8.GetBytes(rawToken))).ToLowerInvariant();

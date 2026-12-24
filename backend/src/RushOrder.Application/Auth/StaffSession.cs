@@ -14,16 +14,18 @@ internal static class StaffSession
         string? ipAddress,
         IJwtTokenService jwtTokenService,
         IRefreshTokenRepository refreshTokenRepository,
-        CancellationToken cancellationToken)
+        CancellationToken cancellationToken,
+        Guid? terminalId = null)
     {
         var rawRefreshToken = jwtTokenService.GenerateRefreshToken();
-        var accessToken = jwtTokenService.GenerateAccessToken(user, user.TenantId);
+        var accessToken = jwtTokenService.GenerateAccessToken(user, user.TenantId, terminalId);
 
         var refreshToken = RefreshToken.Create(
             userId: user.Id,
             tokenHash: RefreshToken.HashToken(rawRefreshToken),
             expiresAt: DateTimeOffset.UtcNow.Add(RefreshTokenLifetime),
-            createdByIp: ipAddress ?? "unknown");
+            createdByIp: ipAddress ?? "unknown",
+            terminalId: terminalId);
         await refreshTokenRepository.AddAsync(refreshToken, cancellationToken);
 
         return new LoginResult(
