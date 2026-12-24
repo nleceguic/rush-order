@@ -42,3 +42,7 @@ app.staging.{$RUSH_DOMAIN}, api.staging.{$RUSH_DOMAIN} {
 	import common
 	reverse_proxy staging-gateway:80
 }
+
+# Sites of this server that are not Rush Order, from RUSH_CADDY_SITES_DIR. They live outside the
+# checkout: a hand edit to this file would stop the deploy gate from checking out the next version.
+import sites/*.caddy
