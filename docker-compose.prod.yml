@@ -142,6 +142,10 @@ services:
       Smtp__FromAddress: "${SMTP_FROM_ADDRESS:-noreply@${RUSH_DOMAIN}}"
       Smtp__Security: "${SMTP_SECURITY:-starttls}"
       Smtp__AdminEmail: "${SMTP_ADMIN_EMAIL:-admin@${RUSH_DOMAIN}}"
+      Smtp__SupportAddress: "${SUPPORT_EMAIL:-soporte@${RUSH_DOMAIN}}"
+      # Weekly insights; without a key they are not sent.
+      SendGrid__ApiKey: "${SENDGRID_API_KEY:-}"
+      SendGrid__FromEmail: "${SENDGRID_FROM_EMAIL:-noreply@${RUSH_DOMAIN}}"
       ApplicationInsights__ConnectionString: "${APPINSIGHTS_CONNECTION_STRING:-}"
     volumes:
       - api_keys:/app/keys

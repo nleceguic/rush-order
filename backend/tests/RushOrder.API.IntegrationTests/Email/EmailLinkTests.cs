@@ -63,6 +63,24 @@ public sealed partial class EmailLinkTests
         LinksIn((await SendAsync(nameof(INotificationService.SendWelcomeEmailAsync), demo: false))!)
             .Should().Equal($"{WebApp}/staff");
 
+    // An address on a domain the deployment does not own would send customers to whoever owns it.
+    [Theory]
+    [MemberData(nameof(Emails))]
+    public async Task EveryAddressInAnEmail_ComesFromTheConfiguration(string email)
+    {
+        var body = await SendAsync(email, demo: false);
+
+        Address().Matches(body!).Select(match => match.Value)
+            .Where(address => address != FakeSmtpServer.SupportAddress && address != "ana@example.org")
+            .Should().BeEmpty();
+    }
+
+    [Theory]
+    [InlineData(nameof(INotificationService.SendWelcomeEmailAsync))]
+    [InlineData(nameof(INotificationService.SendSubscriptionSuspendedAsync))]
+    public async Task OwnersAreToldToWriteToTheConfiguredSupportAddress(string email) =>
+        (await SendAsync(email, demo: false)).Should().Contain(FakeSmtpServer.SupportAddress);
+
     [Theory]
     [InlineData(nameof(INotificationService.SendSubscriptionPaymentDueAsync))]
     [InlineData(nameof(INotificationService.SendSubscriptionSuspendedAsync))]
@@ -122,6 +140,9 @@ public sealed partial class EmailLinkTests
         }
         throw new NotSupportedException($"Add a sample {parameter.ParameterType.Name} so this email's links are checked.");
     }
+
+    [GeneratedRegex(@"[\w.+-]+@[\w-]+(?:\.[\w-]+)+")]
+    private static partial Regex Address();
 
     // Links written as text count too: mail clients turn them into real ones.
     [GeneratedRegex("""(?:href="|(?<!href=")(?=https?://))([^"<\s]+)""")]

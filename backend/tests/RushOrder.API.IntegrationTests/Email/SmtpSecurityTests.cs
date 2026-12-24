@@ -80,6 +80,15 @@ public sealed class SmtpSecurityTests
             .Should().Throw<Exception>().WithMessage("*Smtp:Security*");
     }
 
+    [Fact]
+    public void WithoutASupportAddress_TheApiDoesNotStart()
+    {
+        using var services = Services(null, supportAddress: null);
+
+        FluentActions.Invoking(() => services.GetRequiredService<IStartupValidator>().Validate())
+            .Should().Throw<Exception>().WithMessage("*Smtp:SupportAddress*");
+    }
+
     private static Task SendAsync(FakeSmtpServer server, SmtpSettings settings, bool trustCertificate)
     {
         settings.Username = "user";
@@ -96,7 +105,7 @@ public sealed class SmtpSecurityTests
         return service.SendPasswordResetAsync("ana@example.org", "token");
     }
 
-    private static ServiceProvider Services(string? security)
+    private static ServiceProvider Services(string? security, string? supportAddress = FakeSmtpServer.SupportAddress)
     {
         var keys = Path.Combine(Path.GetTempPath(), "rushorder-tests-unused");
         var settings = new Dictionary<string, string?>
@@ -106,6 +115,7 @@ public sealed class SmtpSecurityTests
             ["Jwt:PrivateKeyPath"]        = Path.Combine(keys, "private.pem"),
             ["Jwt:PublicKeyPath"]         = Path.Combine(keys, "public.pem"),
             ["Frontend:BaseUrl"]          = "https://app.example.org",
+            ["Smtp:SupportAddress"]       = supportAddress,
         };
         if (security is not null) settings["Smtp:Security"] = security;
         var configuration = new ConfigurationBuilder().AddInMemoryCollection(settings).Build();

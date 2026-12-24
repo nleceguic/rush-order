@@ -20,9 +20,9 @@ public sealed class SendGridEmailService : IEmailSender
 
     public async Task SendHtmlEmailAsync(string toEmail, string subject, string htmlBody, CancellationToken cancellationToken = default)
     {
-        if (string.IsNullOrWhiteSpace(_settings.ApiKey))
+        if (string.IsNullOrWhiteSpace(_settings.ApiKey) || string.IsNullOrWhiteSpace(_settings.FromEmail))
         {
-            _logger.LogWarning("SendGrid:ApiKey is not configured — skipping email to {ToEmail} ({Subject})", toEmail, subject);
+            _logger.LogWarning("SendGrid:ApiKey or SendGrid:FromEmail is not configured — skipping email to {ToEmail} ({Subject})", toEmail, subject);
             return;
         }
 

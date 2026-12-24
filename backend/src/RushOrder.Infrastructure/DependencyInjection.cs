@@ -126,6 +126,7 @@ public static class DependencyInjection
         services.AddOptions<SmtpSettings>()
             .Bind(configuration.GetSection(SmtpSettings.SectionName))
             .Validate(smtp => Enum.IsDefined(smtp.Security), SmtpSettings.InvalidSecurityMessage)
+            .Validate(smtp => !string.IsNullOrWhiteSpace(smtp.SupportAddress), SmtpSettings.MissingSupportMessage)
             .ValidateOnStart();
         services.AddScoped<INotificationService, SmtpNotificationService>();
 

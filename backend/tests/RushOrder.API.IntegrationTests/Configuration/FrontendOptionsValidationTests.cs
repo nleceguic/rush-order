@@ -52,6 +52,7 @@ public sealed class FrontendOptionsValidationTests : IDisposable
             ["Jwt:PrivateKeyPath"]        = Path.Combine(_keys, "private.pem"),
             ["Jwt:PublicKeyPath"]         = Path.Combine(_keys, "public.pem"),
             ["Frontend:BaseUrl"]          = baseUrl,
+            ["Smtp:SupportAddress"]       = "soporte@example.org",
         }).Build();
 
         return new ServiceCollection().AddInfrastructure(configuration).BuildServiceProvider();

@@ -162,7 +162,7 @@ public sealed class SmtpNotificationService : INotificationService
                 <p>Tu cuenta está lista. Tienes <strong>30 días de prueba gratuita</strong>.</p>
                 <p>Entras con tu email y tu contraseña desde la aplicación de escritorio.</p>
                 <p><a href="{H(_frontend.UrlFor(FrontendOptions.StaffPath))}" style="background:#E37821;color:#1A1206;padding:10px 20px;border-radius:6px;text-decoration:none">Descargar la aplicación</a></p>
-                <p>Si tienes alguna duda, escríbenos a soporte@rushorder.io</p>
+                <p>Si tienes alguna duda, escríbenos a {H(_settings.SupportAddress)}</p>
                 """);
         await SendAsync(message, cancellationToken);
     }
@@ -194,7 +194,7 @@ public sealed class SmtpNotificationService : INotificationService
             htmlBody: $"""
                 <h2>Cuenta suspendida: {H(tenantName)}</h2>
                 <p>Tu cuenta ha sido suspendida por falta de pago.</p>
-                <p>Para reactivarla, contacta con soporte en soporte@rushorder.io.</p>
+                <p>Para reactivarla, contacta con soporte en {H(_settings.SupportAddress)}.</p>
                 """);
         await SendAsync(message, cancellationToken);
     }

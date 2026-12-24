@@ -19,6 +19,7 @@ public sealed class SmtpSettings
     public const string SectionName = "Smtp";
 
     public const string InvalidSecurityMessage = "Smtp:Security must be none, tls or starttls.";
+    public const string MissingSupportMessage = "Smtp:SupportAddress must be set: customers are told to write to it.";
 
     public string Host { get; set; } = "localhost";
     public int Port { get; set; } = 587;
@@ -28,4 +29,8 @@ public sealed class SmtpSettings
     public string? Username { get; set; }
     public string? Password { get; set; }
     public string AdminEmail { get; set; } = "admin@rushorder.local";
+
+    /// <summary>Where the welcome and suspension emails tell an owner to write. It has no default
+    /// here: an address on a domain the deployment does not own would send customers elsewhere.</summary>
+    public string SupportAddress { get; set; } = string.Empty;
 }
