@@ -7,9 +7,9 @@
 # ── False positives / acceptable for SaaS API ───────────────────────────────
 # Absence of Anti-CSRF tokens — API uses JWT Bearer, no forms
 10202	IGNORE
-# X-Content-Type-Options not set — set by Azure CDN/Front Door at the edge
+# X-Content-Type-Options not set — the API and the web app's nginx both send nosniff
 10021	IGNORE
-# Cookie without SameSite — handled by Azure App Service auth cookies
+# Cookie without SameSite — the API sets no cookies; it signs requests with bearer tokens
 10054	IGNORE
 # Cache-Control for HTTPS — static assets are intentionally cached
 10015	IGNORE
@@ -19,7 +19,7 @@
 # ── Warnings (investigate but don't block) ──────────────────────────────────
 # Content Security Policy header not set — in progress
 10038	WARN
-# Strict-Transport-Security header not set — set at Front Door level
+# Strict-Transport-Security header not set — Caddy adds it to every response
 10035	WARN
 # X-Frame-Options not set — mitigated by CSP frame-ancestors
 10020	WARN

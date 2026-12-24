@@ -116,22 +116,10 @@ blob-report/
 Thumbs.db
 
 ## Infrastructure
-# Terraform
-**/.terraform/*
-*.tfstate
-*.tfstate.*
-*.tfvars
-*.tfvars.json
-crash.log
-crash.*.log
-override.tf
-override.tf.json
-*_override.tf
-*_override.tf.json
-.terraformrc
-terraform.rc
-
 # Secrets
+# Variable files of the removed Terraform setup can still sit in old checkouts.
+*.tfvars
+*.tfstate
 *.pfx
 *.p12
 *.key
