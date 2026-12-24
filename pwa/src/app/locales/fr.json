@@ -517,6 +517,14 @@
       "body": "La table n'a aucune tournée en attente.",
       "action": "Voir la carte"
     },
+    "nothingToPay": {
+      "title": "Cette addition s'élève à {{total}}",
+      "body": "Il n'y a rien à payer. Clôturez-la et l'équipe saura que votre table a terminé.",
+      "close": "Clôturer l'addition",
+      "closedTitle": "Addition clôturée",
+      "closedBody": "Rien ne vous a été facturé. Merci de votre visite !",
+      "failed": "L'addition n'a pas pu être clôturée. Réessayez."
+    },
     "error": {
       "title": "Impossible de charger l'addition",
       "body": "Vérifiez votre connexion et réessayez."

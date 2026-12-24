@@ -517,6 +517,14 @@
       "body": "La taula no té cap ronda pendent.",
       "action": "Veure la carta"
     },
+    "nothingToPay": {
+      "title": "Aquest compte suma {{total}}",
+      "body": "No hi ha res a cobrar. Tanca'l i l'equip sabrà que la taula ha acabat.",
+      "close": "Tancar el compte",
+      "closedTitle": "Compte tancat",
+      "closedBody": "No se t'ha cobrat res. Gràcies per venir!",
+      "failed": "No s'ha pogut tancar el compte. Torna-ho a provar."
+    },
     "error": {
       "title": "No s'ha pogut carregar el compte",
       "body": "Comprova la connexió i torna-ho a provar."

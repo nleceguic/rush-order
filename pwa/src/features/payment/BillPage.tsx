@@ -15,6 +15,7 @@ import { formatCurrency } from '@shared/utils/format'
 import { billKey, type SplitMode, type StartPaymentRequest } from './api'
 import { BillHeader } from './components/BillHeader'
 import { DishPicker } from './components/DishPicker'
+import { NothingToPay } from './components/NothingToPay'
 import { PayActions } from './components/PayActions'
 import { PaymentOutcome } from './components/PaymentOutcome'
 import { PeoplePicker } from './components/PeoplePicker'
@@ -83,6 +84,8 @@ export default function BillPage() {
   // bill first, and on the last share it leaves nothing to pay, which would take the card form,
   // and the payment with it, off the page.
   const [payingAmount, setPayingAmount] = useState<number | null>(null)
+  // Kept here: once closed, the bill reads back with no rounds and the closing screen is gone.
+  const [closedEmpty, setClosedEmpty] = useState(false)
 
   // Once someone at the table splits equally or by dish, open the screen the same way.
   const lockedMode = bill.data?.splitMode ?? null
@@ -135,6 +138,14 @@ export default function BillPage() {
     )
   }
 
+  if (closedEmpty) {
+    return (
+      <CenteredMessage title={t('bill.nothingToPay.closedTitle')} body={t('bill.nothingToPay.closedBody')}>
+        <Button size={56} className="w-full" onClick={() => { void navigate(menuPath) }}>{t('bill.outcome.backToTable')}</Button>
+      </CenteredMessage>
+    )
+  }
+
   if (qr === undefined || (bill.isPending && bill.fetchStatus !== 'idle')) return <RestaurantSkeleton />
 
   if (bill.data === undefined) {
@@ -153,6 +164,19 @@ export default function BillPage() {
       <CenteredMessage title={t('bill.empty.title')} body={t('bill.empty.body')}>
         <Button size={56} className="w-full" onClick={() => { void navigate(menuPath) }}>{t('bill.empty.action')}</Button>
       </CenteredMessage>
+    )
+  }
+
+  // No card payment can settle a bill of nothing; the guest closes it instead.
+  if (data.total === 0) {
+    return (
+      <NothingToPay
+        tableId={data.tableId}
+        tableName={data.tableName}
+        rounds={data.rounds}
+        onBack={goBack}
+        onClosed={() => setClosedEmpty(true)}
+      />
     )
   }
 

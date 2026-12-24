@@ -33,6 +33,8 @@ export const ENDPOINTS = {
     // The bill several guests pay from their own phones.
     bill:            (tableId: string) => `/v1/tables/${tableId}/bill`,
     billPayments:    (tableId: string) => `/v1/tables/${tableId}/bill/payments`,
+    // A bill of nothing, which no card payment can settle.
+    billClose:       (tableId: string) => `/v1/tables/${tableId}/bill/close`,
   },
   tracking: {
     order:            (id: string) => `/v1/orders/${id}/tracking`,

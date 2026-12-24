@@ -215,6 +215,48 @@ public sealed class BillPaymentTests : IntegrationTestBase
         await ShouldBeRefusedAsync(response, "bill.amount_changed");
     }
 
+    // Stripe cannot charge nothing, so the phone closes it, and it ends as at the till.
+    [Fact]
+    public async Task ABillOfNothing_IsClosedFromAGuestsPhone_WithoutRecordingAPayment()
+    {
+        var table = await FreshTableAsync();
+        var orderId = await PlaceOrderAsync(table.Id, quantity: 1);
+        using (var scope = Factory.Services.CreateScope())
+        {
+            var db = Factory.CreateOwnerDbContext(scope);
+            var order = await db.Orders.IgnoreQueryFilters().SingleAsync(o => o.Id == orderId);
+            order.ApplyDiscount(order.Subtotal);
+            await db.SaveChangesAsync();
+        }
+        var guest = await Auth.GetTableSessionClientAsync(table.QrCode);
+        (await GetBillAsync(guest, table.Id)).GetProperty("total").GetDecimal().Should().Be(0m);
+
+        (await guest.PostAsync($"/api/v1/tables/{table.Id}/bill/close", null)).StatusCode.Should().Be(HttpStatusCode.NoContent);
+
+        (await GetBillAsync(guest, table.Id)).GetProperty("rounds").GetInt32().Should().Be(0);
+        using (var scope = Factory.Services.CreateScope())
+        {
+            var db = Factory.CreateOwnerDbContext(scope);
+            (await db.Orders.IgnoreQueryFilters().SingleAsync(o => o.Id == orderId)).PaidAt.Should().NotBeNull();
+            (await db.Payments.IgnoreQueryFilters().AnyAsync(p => p.TableId == table.Id)).Should().BeFalse();
+        }
+        (await guest.PostAsync($"/api/v1/tables/{table.Id}/bill/close", null)).StatusCode
+            .Should().Be(HttpStatusCode.UnprocessableEntity, "there is no open round left");
+    }
+
+    [Fact]
+    public async Task ABillWithSomethingToPay_CannotBeClosedWithoutPaying_NorAnotherTablesBill()
+    {
+        var table = await FreshTableAsync();
+        await PlaceOrderAsync(table.Id, quantity: 1);
+        var other = await FreshTableAsync(excluding: table.Id);
+        var guest = await Auth.GetTableSessionClientAsync(table.QrCode);
+
+        await ShouldBeRefusedAsync(await guest.PostAsync($"/api/v1/tables/{table.Id}/bill/close", null), "bill.amount_changed");
+        (await guest.PostAsync($"/api/v1/tables/{other.Id}/bill/close", null)).StatusCode.Should().Be(HttpStatusCode.NotFound);
+        (await GetBillAsync(guest, table.Id)).GetProperty("rounds").GetInt32().Should().Be(1);
+    }
+
     [Fact]
     public async Task BillOfAnotherTable_IsNotFound()
     {

@@ -517,6 +517,14 @@
       "body": "The table has no rounds waiting to be paid.",
       "action": "See the menu"
     },
+    "nothingToPay": {
+      "title": "This bill comes to {{total}}",
+      "body": "There is nothing to charge. Close it and the staff will know your table is done.",
+      "close": "Close the bill",
+      "closedTitle": "Bill closed",
+      "closedBody": "You have not been charged anything. Thanks for coming!",
+      "failed": "The bill could not be closed. Please try again."
+    },
     "error": {
       "title": "The bill couldn't load",
       "body": "Check your connection and try again."
