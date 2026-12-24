@@ -24,6 +24,10 @@ public sealed partial class ShellViewModel : ObservableObject, IAccessFlow, IDis
     // Long enough for a working network to revoke the session, short enough not to hold up an update without one.
     private static readonly TimeSpan RevokeLimit = TimeSpan.FromSeconds(2);
 
+    // Ample for the installer to replace the app and open it again; a shift saved earlier was
+    // left behind by an install that never happened, and nobody is waiting for it.
+    private static readonly TimeSpan ResumeLimit = TimeSpan.FromMinutes(5);
+
     private readonly ITerminalCredentialStore _store;
     private readonly SessionState _session;
     private readonly IServiceScopeFactory _scopes;
@@ -31,6 +35,7 @@ public sealed partial class ShellViewModel : ObservableObject, IAccessFlow, IDis
     private readonly TerminalApiClient _terminals;
     private readonly ConnectivityService _connectivity;
     private readonly UpdateService _updates;
+    private readonly ShiftResumeStore _resume;
     private readonly TimeProvider _time;
     private readonly ILoggerFactory _loggerFactory;
     private readonly ILogger<ShellViewModel> _logger;
@@ -57,6 +62,7 @@ public sealed partial class ShellViewModel : ObservableObject, IAccessFlow, IDis
         TerminalApiClient terminals,
         ConnectivityService connectivity,
         UpdateService updates,
+        ShiftResumeStore resume,
         TimeProvider time,
         ILoggerFactory loggerFactory,
         IOptions<DemoOptions> demo)
@@ -69,18 +75,66 @@ public sealed partial class ShellViewModel : ObservableObject, IAccessFlow, IDis
         _terminals = terminals;
         _connectivity = connectivity;
         _updates = updates;
+        _resume = resume;
         _time = time;
         _loggerFactory = loggerFactory;
         _logger = loggerFactory.CreateLogger<ShellViewModel>();
         _session.Changed += OnSessionChanged;
+        _updates.InstallDuringShiftRequested += OnInstallDuringShiftRequested;
     }
 
     public void Start()
     {
         _terminal = _store.Load();
+        var resume = _resume.Take();
         // A demo build signs in as the demo terminal, whatever this machine was paired as before.
         if (_terminal is null || (_demoToken is not null && _terminal.Token != _demoToken)) ShowPairingScreen();
+        else if (resume is not null && resume.TerminalId == _terminal.TerminalId && _time.GetUtcNow() - resume.SavedAt < ResumeLimit)
+            _ = ResumeShiftAsync(resume);
         else ShowPinLogin();
+    }
+
+    /// <summary>Reopens the shift that was on screen when an update was installed during it.</summary>
+    private async Task ResumeShiftAsync(ShiftResume resume)
+    {
+        ShowPinLogin("Actualización instalada. Recuperando el turno…");
+        var refreshed = await _auth.RefreshAsync(resume.RefreshToken);
+        // Someone may have signed in by hand meanwhile.
+        if (Current is not LoginViewModel) return;
+
+        if (refreshed.Value is not { } tokens)
+        {
+            _logger.LogInformation("Could not reopen the shift of {UserId} after the update: {Kind}", resume.User.Id, refreshed.Error?.Kind);
+            ShowPinLogin("Actualización instalada. Vuelve a entrar.");
+            return;
+        }
+
+        var user = resume.User;
+        var signIn = new LoginResponse(false, null, tokens.AccessToken, tokens.RefreshToken, tokens.ExpiresAt,
+            new AuthUserDto(user.Id, user.Email, user.Role, null));
+        if (StartShift(signIn, user.DisplayName, user.Initials) is { } error) ShowPinLogin(error);
+    }
+
+    /// <summary>A quiet kitchen screen is installing an update. The shift is not closed: its session
+    /// is saved for the new version to reopen, and the token stays valid, so it is not revoked.</summary>
+    private void OnInstallDuringShiftRequested()
+    {
+        if (Current is not WorkspaceViewModel || _terminal is null) return;
+        if (_session is not { CurrentUser: { } user, Tokens: { } tokens }) return;
+
+        try
+        {
+            _resume.Save(new ShiftResume(_terminal.TerminalId, user, tokens.RefreshToken, _time.GetUtcNow()));
+        }
+        catch (Exception ex) when (ex is IOException or UnauthorizedAccessException or System.Security.Cryptography.CryptographicException)
+        {
+            // Restarting now would leave the kitchen on the sign-in screen; the update waits for the shift to end.
+            _logger.LogWarning(ex, "Could not keep the shift across the update");
+            return;
+        }
+
+        _logger.LogInformation("Installing the update during the shift of {UserId}", user.Id);
+        if (!_updates.InstallAndRestart()) _resume.Clear();
     }
 
     /// <summary>Any touch, click or key press on the window.</summary>
@@ -220,6 +274,7 @@ public sealed partial class ShellViewModel : ObservableObject, IAccessFlow, IDis
     public void Dispose()
     {
         _session.Changed -= OnSessionChanged;
+        _updates.InstallDuringShiftRequested -= OnInstallDuringShiftRequested;
         (Current as IDisposable)?.Dispose();
         _shiftScope?.Dispose();
     }

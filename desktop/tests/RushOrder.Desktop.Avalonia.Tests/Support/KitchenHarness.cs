@@ -1,6 +1,7 @@
 using Microsoft.Extensions.Logging.Abstractions;
 using Microsoft.Extensions.Options;
 using RushOrder.Desktop.Avalonia.Audio;
+using RushOrder.Desktop.Avalonia.Updates;
 using RushOrder.Desktop.Avalonia.ViewModels;
 using RushOrder.Desktop.Avalonia.ViewModels.Kitchen;
 using RushOrder.Desktop.Avalonia.ViewModels.Settings;
@@ -40,6 +41,8 @@ public sealed class KitchenHarness : IDisposable
     public StruckDishes Struck { get; } = new();
     public RecordedSound Sound { get; } = new();
     public InMemoryCredentialStore Credentials { get; } = new() { Stored = DemoTerminal.Credential };
+    public FakeUpdater Updater { get; } = new();
+    public UpdateService Updates { get; }
     public TerminalPreferencesStore Preferences { get; }
 
     public static object Settings(int warn = 10, int late = 18) => new
@@ -72,6 +75,8 @@ public sealed class KitchenHarness : IDisposable
     public KitchenHarness()
     {
         Preferences = NewPreferences();
+        Updates = new UpdateService(Updater, new FakeLifetime(), Services.Time, Options.Create(new UpdateOptions()),
+            NullLogger<UpdateService>.Instance);
         Show();
         Api.OnData(SettingsPath, Settings());
         Api.OnData("api/v1/menu/categories", new[]
@@ -94,7 +99,8 @@ public sealed class KitchenHarness : IDisposable
         Services.Navigation.NavigateTo(Routes.Kitchen);
         var kitchen = new KitchenViewModel(
             new KitchenApiClient(Api.CreateClient(), NullLogger<KitchenApiClient>.Instance),
-            Services.Gateway(), Services.Session, Services.Realtime(), Preferences, Struck, Sound, Services.Navigation, Services.Time);
+            Services.Gateway(), Services.Session, Services.Realtime(), Preferences, Struck, Sound, Services.Navigation, Services.Time,
+            Updates);
         _screens.Add(kitchen);
         await Eventually.UntilAsync(() => kitchen.State != WidgetLoadState.Loading);
         return kitchen;

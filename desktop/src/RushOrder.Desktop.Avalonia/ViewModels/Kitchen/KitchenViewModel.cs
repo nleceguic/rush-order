@@ -4,6 +4,7 @@ using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
 using RushOrder.Desktop.Avalonia.Audio;
 using RushOrder.Desktop.Avalonia.Navigation;
+using RushOrder.Desktop.Avalonia.Updates;
 using RushOrder.Desktop.Avalonia.ViewModels.Home;
 using RushOrder.Desktop.Avalonia.ViewModels.Orders;
 using RushOrder.Desktop.Avalonia.ViewModels.Shell;
@@ -66,9 +67,12 @@ public sealed partial class KitchenViewModel : WidgetViewModelBase, INavigationT
 
     public ObservableCollection<KitchenTicketViewModel> Tickets { get; } = [];
 
+    public QuietUpdateViewModel Update { get; }
+
     public KitchenViewModel(
         KitchenApiClient kitchen, RestaurantGateway gateway, SessionState session, RealtimeService realtime,
-        TerminalPreferencesStore preferences, StruckDishes done, INotificationSound sound, INavigationService nav, TimeProvider time)
+        TerminalPreferencesStore preferences, StruckDishes done, INotificationSound sound, INavigationService nav, TimeProvider time,
+        UpdateService updates)
     {
         _kitchen = kitchen;
         _gateway = gateway;
@@ -79,6 +83,7 @@ public sealed partial class KitchenViewModel : WidgetViewModelBase, INavigationT
         _sound = sound;
         _nav = nav;
         _time = time;
+        Update = new QuietUpdateViewModel(updates);
 
         _gateway.Queue.Changed += OnQueueChanged;
         _realtime.OrderReceived += OnOrderReceived;
@@ -298,7 +303,23 @@ public sealed partial class KitchenViewModel : WidgetViewModelBase, INavigationT
         RecallText = CanRecall
             ? $"Recuperar último ticket · {_recall!.TableName} ({KitchenFormat.Timer(left)})"
             : "Recuperar último ticket";
+
+        Update.Tick(_time.GetUtcNow(), IsQuiet);
     }
+
+    /// <summary>Nothing would be lost by restarting: a kitchen shift showing this screen with no
+    /// ticket, none that can be taken back, nothing waiting to be sent and an answer from the API.
+    /// Anyone else's shift ends on its own and installs the update then.</summary>
+    private bool IsQuiet =>
+        StaffRoles.Parse(_session.CurrentUser?.Role) == StaffRole.Kitchen
+        && _nav.CurrentRoute == Routes.Kitchen
+        && State is (WidgetLoadState.Ready or WidgetLoadState.Empty)
+        && Tickets.Count == 0
+        && !CanRecall
+        && StaleMessage is null
+        && ActionError is null
+        && !_gateway.IsOffline
+        && _gateway.Queue.Pending.Count == 0;
 
     public void Dispose()
     {
