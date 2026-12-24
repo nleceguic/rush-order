@@ -104,7 +104,7 @@ backend/         ASP.NET Core API and its tests
 desktop/         Avalonia app (Avalonia), API and offline clients (Core), tests, pack.sh
 pwa/             React web app, unit and end-to-end tests
 design/          design tokens and the scripts that generate them for both apps
-infrastructure/  local Docker stack, deploy gate and health watch, Terraform for Azure
+infrastructure/  local Docker stack, deploy gate and health watch
 docs/            deployment, testing guide, design system, disaster recovery, design notes
 ```
 
@@ -139,7 +139,7 @@ docs/            deployment, testing guide, design system, disaster recovery, de
 | Web app | Node.js 24 (build and tooling), React 19, TypeScript (strict), Vite 8, Tailwind CSS 4, TanStack Query 5, Zustand, i18next, vite-plugin-pwa (Workbox), Stripe Elements |
 | Desktop app | Avalonia 12, CommunityToolkit.Mvvm, SQLite, Velopack |
 | Tests | xUnit, FluentAssertions, Moq, Bogus, Testcontainers, Respawn, Avalonia Headless, Vitest, Testing Library, Playwright, axe-core, Lighthouse CI |
-| Delivery | Docker Compose, Caddy, GitHub Actions, GHCR, Trivy, Terraform for Azure (kept, not in use) |
+| Delivery | Docker Compose, Caddy, GitHub Actions, GHCR, Trivy |
 
 ## Running it locally
 
@@ -226,7 +226,7 @@ The demo runs on a single VPS with `docker-compose.prod.yml`: Caddy in front wit
 
 Pushing a `v*` tag deploys it through the deploy gate described above and builds the desktop installers into a draft GitHub release; installed terminals only see the new version once I publish that draft. A cron job checks `/health` every five minutes and messages me on Telegram after two failures in a row.
 
-[`docs/deployment.md`](docs/deployment.md) (in Spanish) covers a deployment from scratch, Stripe, the demo mode and rollback; [`docs/runbooks/disaster-recovery.md`](docs/runbooks/disaster-recovery.md) covers backups and restores. `infrastructure/terraform/` describes an Azure alternative that I no longer deploy.
+[`docs/deployment.md`](docs/deployment.md) (in Spanish) covers a deployment from scratch, Stripe, the demo mode and rollback; [`docs/runbooks/disaster-recovery.md`](docs/runbooks/disaster-recovery.md) covers backups and restores.
 
 ## What I would do next
 

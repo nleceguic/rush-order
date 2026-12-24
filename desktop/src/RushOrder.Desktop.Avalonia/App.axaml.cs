@@ -4,6 +4,7 @@ using Avalonia.Markup.Xaml;
 using Avalonia.Threading;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Hosting;
+using RushOrder.Desktop.Avalonia.Attention;
 using RushOrder.Desktop.Avalonia.ViewModels.Shell;
 using RushOrder.Desktop.Avalonia.Views.Shell;
 #if DEBUG
@@ -30,6 +31,7 @@ public sealed partial class App : Application
         {
             var shell = _services.GetRequiredService<ShellViewModel>();
             desktop.MainWindow = new MainWindow { DataContext = shell };
+            _services.GetRequiredService<WindowAttention>().Attach(desktop.MainWindow);
             shell.Start();
 
             // SIGTERM (logout, kill, a service manager) stops the host but not the UI loop, and

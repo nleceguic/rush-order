@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Post-deploy verification for Rush Order PWA on Azure Static Web Apps.
+# Post-deploy verification for the Rush Order web app behind Caddy.
 # Usage: ./scripts/verify-pwa-deploy.sh https://app.<domain>
 
 set -euo pipefail
@@ -93,7 +93,6 @@ if [ "$HTTP_STATUS" = "301" ] || [ "$HTTP_STATUS" = "302" ] || [ "$HTTP_STATUS" 
   green "HTTP redirects to HTTPS (HTTP $HTTP_STATUS)"
   PASS=$((PASS + 1))
 else
-  # Azure SWA handles this at the platform level — might not be checkable externally
   info "HTTP redirect check returned $HTTP_STATUS (platform may handle this transparently)"
 fi
 

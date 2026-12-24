@@ -53,7 +53,7 @@ try
                 path: "logs/rushorder-.log",
                 rollingInterval: Serilog.RollingInterval.Day,
                 retainedFileCountLimit: 30,
-                outputTemplate: "{Timestamp:yyyy-MM-dd HH:mm:ss.fff zzz} [{Level:u3}] {SourceContext} CorrelationId={CorrelationId} TenantId={tenant_id} {Message:lj}{NewLine}{Exception}");
+                outputTemplate: "{Timestamp:yyyy-MM-dd HH:mm:ss.fff zzz} [{Level:u3}] {SourceContext} CorrelationId={CorrelationId} {Message:lj}{NewLine}{Exception}");
         }
 
         // Serilog → Application Insights sink (Warning+ in prod, Info+ in staging)
@@ -349,6 +349,18 @@ try
     app.UseSerilogRequestLogging(opts => // 0. Log estructurado de requests (fuera del exception handler
                                      //    para registrar el status final, no un 500 por excepción manejada)
     {
+        // The ids are in the message, not only in properties, so the line reads whole in any sink.
+        opts.MessageTemplate =
+            "HTTP {RequestMethod} {RequestPath} responded {StatusCode} in {Elapsed:0.0000} ms " +
+            "CorrelationId={CorrelationId} TenantId={TenantId} UserId={UserId}";
+
+        // Production keeps Warning and above. A request refused for lack of permission is worth
+        // keeping: whether a role check or a handler refused it, this is its only line.
+        opts.GetLevel = (http, _, exception) =>
+            exception is not null || http.Response.StatusCode >= StatusCodes.Status500InternalServerError ? LogEventLevel.Error
+            : http.Response.StatusCode == StatusCodes.Status403Forbidden ? LogEventLevel.Warning
+            : LogEventLevel.Information;
+
         opts.EnrichDiagnosticContext = (diag, http) =>
         {
             diag.Set("UserId",        http.User.FindFirst("sub")?.Value ?? "anonymous");

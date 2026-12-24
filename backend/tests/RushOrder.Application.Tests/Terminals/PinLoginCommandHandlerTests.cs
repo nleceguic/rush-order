@@ -38,7 +38,7 @@ public sealed class PinLoginCommandHandlerTests
         _terminals.Setup(t => t.GetByIdAsync(_terminal.Id, It.IsAny<CancellationToken>())).ReturnsAsync(_terminal);
         _users.Setup(u => u.GetByIdAsync(_waiter.Id, It.IsAny<CancellationToken>())).ReturnsAsync(_waiter);
         _jwt.Setup(j => j.GenerateRefreshToken()).Returns("refresh");
-        _jwt.Setup(j => j.GenerateAccessToken(It.IsAny<User>(), It.IsAny<Guid>()))
+        _jwt.Setup(j => j.GenerateAccessToken(It.IsAny<User>(), It.IsAny<Guid>(), It.IsAny<Guid?>()))
             .Returns(new AccessTokenResult("access", "jti", DateTimeOffset.UtcNow.AddMinutes(15)));
 
         _handler = new PinLoginCommandHandler(
@@ -57,7 +57,8 @@ public sealed class PinLoginCommandHandlerTests
         result.User!.Role.Should().Be(nameof(UserRole.Waiter));
         _tenant.Verify(t => t.BindTenant(TenantDefaults.TenantId));
         _attempts.Verify(a => a.ResetAsync(_terminal.Id, _waiter.Id, It.IsAny<CancellationToken>()));
-        _refreshTokens.Verify(r => r.AddAsync(It.Is<RefreshToken>(t => t.UserId == _waiter.Id), It.IsAny<CancellationToken>()));
+        _refreshTokens.Verify(r => r.AddAsync(It.Is<RefreshToken>(t => t.UserId == _waiter.Id && t.TerminalId == _terminal.Id), It.IsAny<CancellationToken>()));
+        _jwt.Verify(j => j.GenerateAccessToken(_waiter, _waiter.TenantId, _terminal.Id));
         _terminal.LastUsedAt.Should().NotBeNull();
         _unitOfWork.Verify(u => u.SaveChangesAsync(It.IsAny<CancellationToken>()));
     }
@@ -69,7 +70,7 @@ public sealed class PinLoginCommandHandlerTests
 
         await act.Should().ThrowAsync<BusinessRuleException>().WithMessage(PinLoginCommandHandler.InvalidPinMessage);
         _attempts.Verify(a => a.RecordFailureAsync(_terminal.Id, _waiter.Id, It.IsAny<CancellationToken>()));
-        _jwt.Verify(j => j.GenerateAccessToken(It.IsAny<User>(), It.IsAny<Guid>()), Times.Never);
+        _jwt.Verify(j => j.GenerateAccessToken(It.IsAny<User>(), It.IsAny<Guid>(), It.IsAny<Guid?>()), Times.Never);
     }
 
     [Fact]

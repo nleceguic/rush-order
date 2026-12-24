@@ -106,6 +106,26 @@ public sealed class PinLoginTests : RlsIntegrationTestBase
         (await PinLoginAsync(DatabaseSeeder.DemoTerminalToken, waiterId, "1234")).StatusCode.Should().Be(HttpStatusCode.OK);
     }
 
+    // The global rate limit counts a PIN session per user and terminal, so the terminal has to
+    // survive every refresh of the session.
+    [Fact]
+    public async Task PinSignIn_NamesTheTerminalInTheToken_AndRefreshKeepsIt()
+    {
+        var token = await PairAsync("Barra");
+        var terminalId = await AsOwnerAsync(db => db.Terminals.IgnoreQueryFilters()
+            .Where(t => t.TokenHash == Terminal.HashToken(token)).Select(t => t.Id).SingleAsync());
+
+        var login = await DataAsync(await PinLoginAsync(token, await UserIdAsync("waiter@demo.com"), "1234"));
+        TerminalClaim(login.GetProperty("accessToken").GetString()!).Should().Be(terminalId.ToString());
+
+        var refreshed = await Factory.CreateClient().PostAsJsonAsync("/api/v1/auth/refresh",
+            new { refreshToken = login.GetProperty("refreshToken").GetString() });
+        refreshed.StatusCode.Should().Be(HttpStatusCode.OK);
+        TerminalClaim((await DataAsync(refreshed)).GetProperty("accessToken").GetString()!).Should().Be(terminalId.ToString());
+
+        TerminalClaim(await StaffTokenAsync("waiter@demo.com")).Should().BeNull();
+    }
+
     [Fact]
     public async Task UnknownUser_GetsTheSameAnswerAsAWrongPin()
     {
@@ -184,6 +204,10 @@ public sealed class PinLoginTests : RlsIntegrationTestBase
     }
 
     // ── helpers ────────────────────────────────────────────────────────────────
+
+    private static string? TerminalClaim(string accessToken) =>
+        new System.IdentityModel.Tokens.Jwt.JwtSecurityTokenHandler().ReadJwtToken(accessToken)
+            .Claims.SingleOrDefault(c => c.Type == RushOrder.Application.Common.Security.StaffClaims.TerminalId)?.Value;
 
     private Task<HttpResponseMessage> StaffRequestAsync(string terminalToken)
     {

@@ -97,7 +97,8 @@ public sealed class PinLoginCommandHandler : IRequestHandler<PinLoginCommand, Lo
         terminal.RecordUse();
         user!.RecordLogin();
 
-        var result = await StaffSession.IssueAsync(user, request.IpAddress, _jwtTokenService, _refreshTokens, cancellationToken);
+        var result = await StaffSession.IssueAsync(
+            user, request.IpAddress, _jwtTokenService, _refreshTokens, cancellationToken, terminal.Id);
         await _unitOfWork.SaveChangesAsync(cancellationToken);
         return result;
     }

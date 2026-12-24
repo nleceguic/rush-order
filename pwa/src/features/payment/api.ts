@@ -83,6 +83,11 @@ export async function startPayment(tableId: string, request: StartPaymentRequest
   return data
 }
 
+/** Closes a bill whose rounds add up to nothing, as staff do at the till. */
+export async function closeEmptyBill(tableId: string): Promise<void> {
+  await apiClient.post(ENDPOINTS.tables.billClose(tableId))
+}
+
 export async function fetchPayment(paymentId: string): Promise<BillPayment> {
   const { data } = await apiClient.get<BillPayment>(ENDPOINTS.payments.bill(paymentId))
   return data

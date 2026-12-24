@@ -32,6 +32,8 @@ public class ApiFactory : WebApplicationFactory<Program>, IAsyncLifetime
 
     public NotificationCapture NotificationCapture => Services.GetRequiredService<NotificationCapture>();
 
+    public CapturingLogSink Logs => Services.GetRequiredService<CapturingLogSink>();
+
     public async Task InitializeAsync()
     {
         await Task.WhenAll(_postgres.StartAsync(), _redis.StartAsync());
@@ -100,6 +102,9 @@ public class ApiFactory : WebApplicationFactory<Program>, IAsyncLifetime
                 services.Remove(sd);
             services.AddSingleton<CapturingWebPushSender>();
             services.AddSingleton<IWebPushSender>(sp => sp.GetRequiredService<CapturingWebPushSender>());
+
+            services.AddSingleton<CapturingLogSink>();
+            services.AddSingleton<Serilog.Core.ILogEventSink>(sp => sp.GetRequiredService<CapturingLogSink>());
 
             // Replace real TOTP service with a fixed-code fake for deterministic MFA tests
             var totpDescriptor = services.SingleOrDefault(d => d.ServiceType == typeof(ITotpService));

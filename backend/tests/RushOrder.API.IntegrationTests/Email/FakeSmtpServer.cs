@@ -39,7 +39,10 @@ internal sealed class FakeSmtpServer : IAsyncDisposable
         Host     = "localhost",
         Port     = ((IPEndPoint)_listener.LocalEndpoint).Port,
         Security = _security,
+        SupportAddress = SupportAddress,
     };
+
+    public const string SupportAddress = "soporte@example.org";
 
     public async ValueTask DisposeAsync()
     {

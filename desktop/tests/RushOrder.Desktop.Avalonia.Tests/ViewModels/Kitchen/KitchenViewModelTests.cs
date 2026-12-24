@@ -343,4 +343,90 @@ public class KitchenViewModelTests
         var loudest = Enumerable.Range(0, (wav.Length - 44) / 2).Max(i => Math.Abs((int)BitConverter.ToInt16(wav, 44 + i * 2)));
         Assert.InRange(loudest, peak * 0.99, peak);
     }
+
+    // ── Updates on a screen that never signs out ─────────────────────────────
+
+    private static async Task<int[]> WithDownloadedUpdateAsync(KitchenHarness app)
+    {
+        app.Updater.Available = "1.1.0";
+        await app.Updates.FetchAsync(CancellationToken.None);
+        var requested = new int[1];
+        app.Updates.InstallDuringShiftRequested += () => requested[0]++;
+        return requested;
+    }
+
+    [AvaloniaFact]
+    public async Task A_quiet_kitchen_warns_before_installing_an_update_and_a_ticket_stops_it()
+    {
+        using var app = new KitchenHarness();
+        var requested = await WithDownloadedUpdateAsync(app);
+        var kitchen = await app.KitchenAsync();
+        kitchen.Tick();
+        Assert.Null(kitchen.Update.Notice);
+
+        app.Services.Time.Advance(QuietUpdateViewModel.QuietFor);
+        kitchen.Tick();
+        Assert.Contains("en 60 s", kitchen.Update.Notice);
+
+        // An order comes in during the countdown: nothing restarts with a ticket on screen.
+        app.Show(Ticket(Guid.NewGuid()));
+        await kitchen.RefreshAsync();
+        Assert.Null(kitchen.Update.Notice);
+        app.Services.Time.Advance(QuietUpdateViewModel.Warning * 2);
+        kitchen.Tick();
+        Assert.Equal(0, requested[0]);
+
+        // Once it is cooked, the screen has to be quiet for the whole spell again.
+        app.Show();
+        await kitchen.RefreshAsync();
+        app.Services.Time.Advance(QuietUpdateViewModel.QuietFor - TimeSpan.FromSeconds(1));
+        kitchen.Tick();
+        Assert.Null(kitchen.Update.Notice);
+        app.Services.Time.Advance(TimeSpan.FromSeconds(1));
+        kitchen.Tick();
+        Assert.NotNull(kitchen.Update.Notice);
+
+        app.Services.Time.Advance(QuietUpdateViewModel.Warning - TimeSpan.FromSeconds(1));
+        kitchen.Tick();
+        Assert.Contains("en 1 s", kitchen.Update.Notice);
+        Assert.Equal(0, requested[0]);
+        app.Services.Time.Advance(TimeSpan.FromSeconds(1));
+        kitchen.Tick();
+        Assert.Equal(1, requested[0]);
+    }
+
+    [AvaloniaFact]
+    public async Task The_kitchen_can_put_the_update_off_for_another_quiet_spell()
+    {
+        using var app = new KitchenHarness();
+        var requested = await WithDownloadedUpdateAsync(app);
+        var kitchen = await app.KitchenAsync();
+        kitchen.Tick();
+        app.Services.Time.Advance(QuietUpdateViewModel.QuietFor);
+        kitchen.Tick();
+
+        kitchen.Update.PostponeCommand.Execute(null);
+        Assert.Null(kitchen.Update.Notice);
+        app.Services.Time.Advance(QuietUpdateViewModel.Warning);
+        kitchen.Tick();
+
+        Assert.Null(kitchen.Update.Notice);
+        Assert.Equal(0, requested[0]);
+    }
+
+    [AvaloniaFact]
+    public async Task Someone_else_on_the_kitchen_screen_gets_the_update_when_their_shift_ends()
+    {
+        using var app = new KitchenHarness();
+        app.Services.SignedInAs("Manager");
+        var requested = await WithDownloadedUpdateAsync(app);
+        var kitchen = await app.KitchenAsync();
+        kitchen.Tick();
+
+        app.Services.Time.Advance(QuietUpdateViewModel.QuietFor + QuietUpdateViewModel.Warning);
+        kitchen.Tick();
+
+        Assert.Null(kitchen.Update.Notice);
+        Assert.Equal(0, requested[0]);
+    }
 }

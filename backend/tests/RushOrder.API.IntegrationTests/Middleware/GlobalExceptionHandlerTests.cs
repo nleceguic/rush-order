@@ -14,7 +14,6 @@ public sealed class GlobalExceptionHandlerTests
     {
         { new ValidationException([new ValidationFailure("Pin", "bad")]), 400 },
         { new UnauthorizedAccessException("Invalid terminal token."), 401 },
-        { new ForbiddenAccessException("Only owners can do that."), 403 },
         { new NotFoundException("Order", Guid.Empty), 404 },
         { new BusinessRuleException("Invalid PIN."), 422 },
     };
@@ -28,6 +27,17 @@ public sealed class GlobalExceptionHandlerTests
         context.Response.StatusCode.Should().Be(status);
         logger.Entries.Should().ContainSingle().Which.Should().Match<LogEntry>(e =>
             e.Level == LogLevel.Warning && e.Exception == null && e.Message.Contains(exception.GetType().Name));
+    }
+
+    // The request log writes the 403's line, with the tenant and the user this handler lacks.
+    [Fact]
+    public async Task AForbiddenRequest_LeavesItsLineToTheRequestLog_WithTheReason()
+    {
+        var (logger, context, diagnostics) = await HandleWithDiagnosticsAsync(new ForbiddenAccessException("Only owners can do that."));
+
+        context.Response.StatusCode.Should().Be(403);
+        logger.Entries.Should().BeEmpty();
+        diagnostics.Properties.Should().Contain("Reason", "Only owners can do that.");
     }
 
     [Fact]
@@ -44,13 +54,30 @@ public sealed class GlobalExceptionHandlerTests
 
     private static async Task<(CapturingLogger Logger, HttpContext Context)> HandleAsync(Exception exception)
     {
+        var (logger, context, _) = await HandleWithDiagnosticsAsync(exception);
+        return (logger, context);
+    }
+
+    private static async Task<(CapturingLogger Logger, HttpContext Context, CapturingDiagnostics Diagnostics)> HandleWithDiagnosticsAsync(
+        Exception exception)
+    {
         var logger = new CapturingLogger();
+        var diagnostics = new CapturingDiagnostics();
         var context = new DefaultHttpContext { Response = { Body = new MemoryStream() } };
 
-        (await new GlobalExceptionHandler(logger).TryHandleAsync(context, exception, CancellationToken.None))
+        (await new GlobalExceptionHandler(logger, diagnostics).TryHandleAsync(context, exception, CancellationToken.None))
             .Should().BeTrue();
 
-        return (logger, context);
+        return (logger, context, diagnostics);
+    }
+
+    private sealed class CapturingDiagnostics : Serilog.IDiagnosticContext
+    {
+        public Dictionary<string, object?> Properties { get; } = [];
+
+        public void Set(string propertyName, object? value, bool destructureObjects = false) => Properties[propertyName] = value;
+
+        public void SetException(Exception exception) { }
     }
 
     public sealed record LogEntry(LogLevel Level, Exception? Exception, string Message);

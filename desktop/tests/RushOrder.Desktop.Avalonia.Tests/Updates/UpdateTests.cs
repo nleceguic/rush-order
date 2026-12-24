@@ -1,9 +1,11 @@
+using System.Net.Http.Json;
 using Avalonia.Headless.XUnit;
 using Microsoft.Extensions.DependencyInjection;
 using RushOrder.Desktop.Avalonia.Tests.Support;
 using RushOrder.Desktop.Avalonia.Updates;
 using RushOrder.Desktop.Avalonia.ViewModels.Access;
 using RushOrder.Desktop.Avalonia.ViewModels.Shell;
+using RushOrder.Desktop.Core.Session;
 using Xunit;
 
 namespace RushOrder.Desktop.Avalonia.Tests.Updates;
@@ -129,4 +131,84 @@ public class UpdateTests
 
         Assert.Contains(app.Services.GetServices<Microsoft.Extensions.Hosting.IHostedService>(), s => s is UpdateService);
     }
+
+    [AvaloniaFact]
+    public async Task A_terminal_left_running_looks_again_until_it_finds_one()
+    {
+        using var app = new ShellHarness(true, ("Updates:CheckInterval", "00:00:00.020"));
+        using var stop = new CancellationTokenSource();
+        await app.Updates.StartAsync(stop.Token);
+
+        await Eventually.UntilAsync(() => app.Updater.Fetches >= 3);
+        app.Updater.Available = "1.1.0";
+        await Eventually.UntilAsync(() => app.Updates.IsReady);
+        var fetches = app.Updater.Fetches;
+        await Task.Delay(200, TestContext.Current.CancellationToken);
+
+        Assert.Equal(fetches, app.Updater.Fetches);
+        await app.Updates.StopAsync(CancellationToken.None);
+    }
+
+    [AvaloniaFact]
+    public async Task A_quiet_kitchen_installs_it_without_ending_the_shift_and_the_new_version_reopens_it()
+    {
+        using var app = await WithDownloadedUpdateAsync();
+        string? sentRefreshToken = null;
+        app.Api.On("api/v1/auth/refresh", request =>
+        {
+            sentRefreshToken = request.Content!.ReadFromJsonAsync<System.Text.Json.JsonElement>().GetAwaiter().GetResult()
+                .GetProperty("refreshToken").GetString();
+            return StubApi.Data(new { accessToken = "access-2", refreshToken = "refresh-2", expiresAt = TestServices.Now.AddMinutes(15) });
+        });
+        await app.SignInAsync(DemoTerminal.Kitchen);
+
+        app.Updates.RequestInstallDuringShift();
+
+        Assert.Equal(1, app.Updater.Installs);
+        Assert.True(app.Lifetime.IsStopping);
+        Assert.DoesNotContain(app.Api.Requests, r => r.Path.EndsWith("auth/logout"));
+
+        // The new version starts on the same machine.
+        app.Shell.Start();
+        await Eventually.UntilAsync(() => app.Shell.Current is WorkspaceViewModel);
+
+        Assert.Equal("refresh-token", sentRefreshToken);
+        Assert.Equal(DemoTerminal.Kitchen.Id, app.Session.CurrentUser!.Id);
+        Assert.Equal("access-2", app.Session.Tokens!.AccessToken);
+        Assert.Equal(Routes.Kitchen, app.Workspace.ActiveRoute);
+        Assert.Null(app.Services.GetRequiredService<ShiftResumeStore>().Take());
+    }
+
+    [AvaloniaFact]
+    public async Task A_refused_session_after_the_update_asks_for_the_PIN()
+    {
+        using var app = new ShellHarness();
+        app.Api.On("api/v1/auth/refresh", _ => StubApi.Problem(System.Net.HttpStatusCode.UnprocessableEntity, "Invalid refresh token."));
+        app.Services.GetRequiredService<ShiftResumeStore>().Save(Resume(app, savedAgo: TimeSpan.FromSeconds(20)));
+
+        app.Shell.Start();
+
+        await Eventually.UntilAsync(() => app.Shell.Current is LoginViewModel { Notice: "Actualización instalada. Vuelve a entrar." });
+        Assert.False(app.Session.IsAuthenticated);
+    }
+
+    [AvaloniaFact]
+    public void A_shift_saved_by_an_install_that_never_happened_is_not_reopened()
+    {
+        using var app = new ShellHarness();
+        var store = app.Services.GetRequiredService<ShiftResumeStore>();
+        store.Save(Resume(app, savedAgo: TimeSpan.FromMinutes(10)));
+
+        app.Shell.Start();
+
+        Assert.IsType<LoginViewModel>(app.Shell.Current);
+        Assert.DoesNotContain(app.Api.Requests, r => r.Path.EndsWith("auth/refresh"));
+        Assert.Null(store.Take());
+    }
+
+    private static ShiftResume Resume(ShellHarness app, TimeSpan savedAgo) => new(
+        DemoTerminal.TerminalId,
+        new UserInfo(DemoTerminal.Kitchen.Id, DemoTerminal.Kitchen.Email, DemoTerminal.Kitchen.Name, DemoTerminal.Kitchen.Initials, DemoTerminal.Kitchen.Role),
+        "refresh-token",
+        app.Time.GetUtcNow() - savedAgo);
 }

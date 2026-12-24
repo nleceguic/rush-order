@@ -23,7 +23,7 @@ internal sealed class AuditActionFilter(ILogger<AuditActionFilter> logger) : IAs
             http.Request.Method,
             http.Request.Path.Value,
             http.User.FindFirst("sub")?.Value ?? "anonymous",
-            http.User.FindFirst("tenant_id")?.Value ?? "-",
+            http.User.FindFirst("tid")?.Value ?? "-",
             statusCode,
             sw.ElapsedMilliseconds);
     }

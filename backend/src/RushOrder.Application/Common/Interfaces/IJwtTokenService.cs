@@ -7,7 +7,8 @@ public record AccessTokenResult(string Token, string Jti, DateTimeOffset Expires
 
 public interface IJwtTokenService
 {
-    AccessTokenResult GenerateAccessToken(User user, Guid tenantId);
+    // terminalId is set for a PIN sign-in, and ends up in the StaffClaims.TerminalId claim.
+    AccessTokenResult GenerateAccessToken(User user, Guid tenantId, Guid? terminalId = null);
 
     // Signed for a separate audience, so the staff API never accepts it.
     AccessTokenResult GenerateCustomerAccessToken(Customer customer);

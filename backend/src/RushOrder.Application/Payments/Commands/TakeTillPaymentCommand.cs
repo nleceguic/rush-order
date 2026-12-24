@@ -129,15 +129,13 @@ public sealed class TakeTillPaymentCommandHandler : IRequestHandler<TakeTillPaym
         return ToDto(payment, settled ? 0 : bill.Remaining - quote.Amount, settled);
     }
 
-    /// <summary>A bill of nothing moves no money, so no payment is recorded: its orders are just paid.</summary>
     private async Task<TillPaymentDto> CloseWithoutPaymentAsync(
         Guid tableId, TableBill bill, TakeTillPaymentCommand request, CancellationToken cancellationToken)
     {
         if (request.TipAmount > 0)
             throw new BusinessRuleException("A bill of nothing takes no tip.", TableBill.Codes.AmountChanged);
 
-        foreach (var order in bill.Orders)
-            order.Pay();
+        bill.CloseWithNothingToPay();
         _notifier.BillChanged(tableId);
         await _unitOfWork.SaveChangesAsync(cancellationToken);
         return new TillPaymentDto(Guid.Empty, request.Method.ToString(), 0, 0, 0, bill.Currency, 0, true);

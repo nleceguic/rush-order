@@ -46,6 +46,7 @@ public static class ServiceCollectionExtensions
 
         services.AddSingleton<SessionState>();
         services.AddSingleton<ITerminalCredentialStore, TerminalCredentialStore>();
+        services.AddSingleton<ShiftResumeStore>();
         services.AddSingleton<TerminalPreferencesStore>();
         services.AddSingleton<ConnectivityService>();
         services.AddSingleton<ITokenRefresher>(sp => new TokenRefresher(

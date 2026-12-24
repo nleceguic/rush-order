@@ -154,6 +154,24 @@ public sealed class TablesController : ApiController
         ExecuteAsync(async () => OkData(await Mediator.Send(new StartBillPaymentCommand(
             id, req.Mode, req.SplitParts, req.OrderItemIds, req.TipAmount, req.ExpectedAmount, req.Method), ct)));
 
+    // POST /api/v1/tables/{id}/bill/close
+    [HttpPost("{id:guid}/bill/close")]
+    [Authorize(Policy = AuthPolicies.TableSessionOrStaff)]
+    [EndpointSummary("Close a bill with nothing to pay")]
+    [EndpointDescription(
+        "For a bill whose rounds add up to 0, which no card payment can settle: every order is paid " +
+        "without recording a payment, as at the till. Refused with bill.amount_changed when there is " +
+        "something to pay and bill.empty when there is no open round.")]
+    [ProducesResponseType(StatusCodes.Status204NoContent)]
+    [ProducesResponseType(typeof(ApiResponse<object>), StatusCodes.Status404NotFound)]
+    [ProducesResponseType(typeof(ApiResponse<object>), StatusCodes.Status422UnprocessableEntity)]
+    public Task<IActionResult> CloseEmptyBill(Guid id, CancellationToken ct) =>
+        ExecuteAsync(async () =>
+        {
+            await Mediator.Send(new CloseEmptyBillCommand(id), ct);
+            return NoContent();
+        });
+
     // POST /api/v1/tables/{id}/bill/till-payments
     [HttpPost("{id:guid}/bill/till-payments")]
     [Authorize(Roles = "Admin,Owner,Manager,Waiter")]

@@ -10,9 +10,13 @@ public sealed class FakeUpdater : IAppUpdater
     public bool IsUnreachable { get; set; }
     public bool CannotInstall { get; set; }
     public int Installs { get; private set; }
+    public int Fetches { get; private set; }
 
-    public Task<string?> FetchAsync(CancellationToken ct) =>
-        IsUnreachable ? Task.FromException<string?>(new HttpRequestException("No network.")) : Task.FromResult(Available);
+    public Task<string?> FetchAsync(CancellationToken ct)
+    {
+        Fetches++;
+        return IsUnreachable ? Task.FromException<string?>(new HttpRequestException("No network.")) : Task.FromResult(Available);
+    }
 
     public void InstallWhenClosed()
     {

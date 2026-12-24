@@ -407,6 +407,41 @@ describe('BillPage', () => {
     expect(await screen.findByRole('heading', { name: 'No hay nada por pagar' })).toBeInTheDocument()
   })
 
+  // Stripe cannot charge 0, so the guest closes it instead, as staff would at the till.
+  it('closes a bill of nothing without going through Stripe', async () => {
+    const user = userEvent.setup()
+    const free = bill({ rounds: 1, total: 0, remaining: 0, lines: [line('i1', 'Café de la casa', 0)] })
+    post.mockImplementation(() => {
+      currentBill = bill({ rounds: 0, total: 0, remaining: 0, lines: [] })
+      return Promise.resolve({ data: undefined })
+    })
+    renderBill(free)
+
+    expect(await screen.findByRole('heading', { name: /Esta cuenta suma 0,00/ })).toBeInTheDocument()
+    expect(screen.queryByRole('button', { name: 'Pagar con tarjeta' })).not.toBeInTheDocument()
+    await user.click(screen.getByRole('button', { name: 'Cerrar la cuenta' }))
+
+    expect(await screen.findByRole('heading', { name: 'Cuenta cerrada' })).toBeInTheDocument()
+    expect(post).toHaveBeenCalledWith('/v1/tables/t1/bill/close')
+    expect(stripe.confirmPayment).not.toHaveBeenCalled()
+    await user.click(screen.getByRole('button', { name: 'Volver a la carta' }))
+    expect(await screen.findByText('Carta')).toBeInTheDocument()
+  })
+
+  it('says so when a bill of nothing gained a dish before it was closed', async () => {
+    const user = userEvent.setup()
+    post.mockRejectedValue(new AxiosError('refused', undefined, undefined, undefined, {
+      status: 422, statusText: '', headers: {}, config: { headers: new AxiosHeaders() },
+      data: { status: 'error', message: 'changed', errors: ['bill.amount_changed'] },
+    }))
+    renderBill(bill({ rounds: 1, total: 0, remaining: 0, lines: [line('i1', 'Café de la casa', 0)] }))
+
+    await user.click(await screen.findByRole('button', { name: 'Cerrar la cuenta' }))
+
+    expect(await screen.findByText('La cuenta ha cambiado. Revisa el importe y vuelve a pagar.')).toBeInTheDocument()
+    expect(screen.queryByRole('heading', { name: 'Cuenta cerrada' })).not.toBeInTheDocument()
+  })
+
   it('offers a retry when the bill cannot load', async () => {
     renderBill(bill())
     get.mockImplementation((url: string) => {

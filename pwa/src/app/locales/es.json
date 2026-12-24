@@ -517,6 +517,14 @@
       "body": "La mesa no tiene ninguna ronda pendiente.",
       "action": "Ver la carta"
     },
+    "nothingToPay": {
+      "title": "Esta cuenta suma {{total}}",
+      "body": "No hay nada que cobrar. Ciérrala y el equipo sabrá que la mesa ha terminado.",
+      "close": "Cerrar la cuenta",
+      "closedTitle": "Cuenta cerrada",
+      "closedBody": "No se te ha cobrado nada. ¡Gracias por venir!",
+      "failed": "No se ha podido cerrar la cuenta. Inténtalo de nuevo."
+    },
     "error": {
       "title": "No se ha podido cargar la cuenta",
       "body": "Comprueba la conexión e inténtalo de nuevo."

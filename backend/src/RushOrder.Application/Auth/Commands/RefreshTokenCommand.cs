@@ -60,7 +60,7 @@ public sealed class RefreshTokenCommandHandler : IRequestHandler<RefreshTokenCom
 
         var rawNewRefreshToken = _jwtTokenService.GenerateRefreshToken();
         var newTokenHash = RefreshToken.HashToken(rawNewRefreshToken);
-        var accessTokenResult = _jwtTokenService.GenerateAccessToken(user, user.TenantId);
+        var accessTokenResult = _jwtTokenService.GenerateAccessToken(user, user.TenantId, existingToken.TerminalId);
 
         existingToken.Revoke(replacedByTokenHash: newTokenHash);
 
@@ -69,7 +69,8 @@ public sealed class RefreshTokenCommandHandler : IRequestHandler<RefreshTokenCom
             tokenHash: newTokenHash,
             expiresAt: DateTimeOffset.UtcNow.AddDays(30),
             createdByIp: request.IpAddress ?? "unknown",
-            familyId: existingToken.FamilyId);
+            familyId: existingToken.FamilyId,
+            terminalId: existingToken.TerminalId);
 
         await _refreshTokenRepository.AddAsync(newRefreshToken, cancellationToken);
         await _unitOfWork.SaveChangesAsync(cancellationToken);

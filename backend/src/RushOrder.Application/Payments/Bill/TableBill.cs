@@ -139,6 +139,19 @@ public sealed class TableBill
         return EqualSharesTaken >= parts - 1 ? Remaining : Math.Min(share, Remaining);
     }
 
+    /// <summary>A bill of nothing moves no money, so no payment is recorded: its orders are just
+    /// paid. The till and the guests' phones close it alike.</summary>
+    public void CloseWithNothingToPay()
+    {
+        if (Orders.Count == 0)
+            throw new BusinessRuleException("The table has nothing left to pay.", Codes.Empty);
+        if (Total != 0)
+            throw new BusinessRuleException($"The bill is {Total:F2}, not 0.", Codes.AmountChanged);
+
+        foreach (var order in Orders)
+            order.Pay();
+    }
+
     /// <summary>Works out what a guest pays for the chosen way of splitting, or refuses it.</summary>
     public BillQuote Quote(BillSplitMode mode, int? parts, IReadOnlyCollection<Guid>? itemIds)
     {

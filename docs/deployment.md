@@ -175,6 +175,9 @@ los mismos en todos:
    SMTP_FROM_ADDRESS=noreply@<dominio verificado>
    ```
 
+   Los emails de bienvenida y de cuenta suspendida piden escribir a `SUPPORT_EMAIL`, que por defecto
+   es `soporte@<RUSH_DOMAIN>`: ese buzón tiene que existir, o pongo otra dirección.
+
 4. Reinicio la API con `<dir>/bin/rush up -d api`.
 
 | `SMTP_SECURITY` | Puerto habitual | Cuándo |

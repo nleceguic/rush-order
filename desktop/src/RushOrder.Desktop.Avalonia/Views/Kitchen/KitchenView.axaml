@@ -122,8 +122,17 @@
       </Grid>
     </Border>
 
-    <!-- What could not be done, and why the tickets may be old -->
+    <!-- What could not be done, why the tickets may be old, and a restart on its way -->
     <StackPanel DockPanel.Dock="Top">
+      <Border x:Name="UpdateBar" Padding="28,10" Background="{DynamicResource StateNewBgBrush}"
+              DataContext="{Binding Update}" x:DataType="kitchen:QuietUpdateViewModel"
+              IsVisible="{Binding Notice, Converter={x:Static ObjectConverters.IsNotNull}}">
+        <Grid ColumnDefinitions="*,Auto" ColumnSpacing="16">
+          <TextBlock x:Name="UpdateNotice" Text="{Binding Notice}" Foreground="{DynamicResource StateNewFgBrush}"
+                     FontSize="{StaticResource FontSize16}" TextWrapping="Wrap" VerticalAlignment="Center" />
+          <Button Grid.Column="1" x:Name="PostponeUpdate" Content="Más tarde" Command="{Binding PostponeCommand}" />
+        </Grid>
+      </Border>
       <Border x:Name="StaleBar" Padding="28,10" Background="{DynamicResource StateCookingBgBrush}"
               IsVisible="{Binding StaleMessage, Converter={x:Static ObjectConverters.IsNotNull}}">
         <Grid ColumnDefinitions="*,Auto" ColumnSpacing="16">

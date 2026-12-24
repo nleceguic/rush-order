@@ -1,3 +1,4 @@
+using RushOrder.Desktop.Avalonia.Attention;
 using RushOrder.Desktop.Avalonia.Audio;
 using RushOrder.Desktop.Avalonia.Tests.Support;
 using RushOrder.Desktop.Avalonia.ViewModels.Shell;
@@ -11,10 +12,36 @@ public class NewOrderAlertTests
     private static readonly OrderReceivedPayload Arrived = new(
         Guid.NewGuid(), "#1", Guid.NewGuid(), Guid.NewGuid(), "Mesa 4", "Pending", "QR", [], 0, "EUR", null, TestServices.Now);
 
-    private static (TestServices Services, NewOrderAlert Alert) Alert()
+    private sealed class RecordedAttention : IWindowAttention
+    {
+        public int Requests { get; private set; }
+        public void Request() => Requests++;
+    }
+
+    private static (TestServices Services, NewOrderAlert Alert) Alert() => Alert(new RecordedAttention());
+
+    private static (TestServices Services, NewOrderAlert Alert) Alert(IWindowAttention attention)
     {
         var services = new TestServices();
-        return (services, new NewOrderAlert(services.Realtime(), services.Navigation, services.Preferences, services.Sound));
+        return (services, new NewOrderAlert(services.Realtime(), services.Navigation, services.Preferences, services.Sound, attention));
+    }
+
+    // A minimised app, or one behind another window, cannot be heard by everyone, nor seen.
+    [Theory]
+    [InlineData(Routes.Orders)]
+    [InlineData(Routes.Kitchen)]
+    public async Task A_new_order_asks_for_the_window_to_be_looked_at_even_if_the_screen_is_silenced(string route)
+    {
+        var attention = new RecordedAttention();
+        var (services, alert) = Alert(attention);
+        using var _ = alert;
+        services.Preferences.Save(services.Preferences.Current with { SilentScreens = [route] });
+        services.Navigation.NavigateTo(route);
+
+        await alert.OnOrderReceived(Arrived);
+
+        Assert.Empty(services.Sound.Volumes);
+        Assert.Equal(1, attention.Requests);
     }
 
     [Theory]

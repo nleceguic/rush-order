@@ -33,9 +33,17 @@ public static class GlobalRateLimit
 
             var subject = user.FindFirstValue(JwtRegisteredClaimNames.Sub) ?? user.FindFirstValue(ClaimTypes.NameIdentifier);
             if (subject is not null)
+            {
+                // One person may hold a shift on several terminals at once, and each needs its
+                // own allowance. The terminal comes from the signed token, so a caller cannot
+                // invent new ones; a password sign-in has none and is counted per user.
+                var key = user.FindFirstValue(StaffClaims.TerminalId) is { } terminal
+                    ? $"user:{subject}:terminal:{terminal}"
+                    : $"user:{subject}";
                 return demo
-                    ? ($"user:{subject}:ip:{address}", DemoStaffPermitsPerMinute)
-                    : ($"user:{subject}", SignedInPermitsPerMinute);
+                    ? ($"{key}:ip:{address}", DemoStaffPermitsPerMinute)
+                    : (key, SignedInPermitsPerMinute);
+            }
         }
 
         return ($"ip:{address}", AnonymousPermitsPerMinute);
