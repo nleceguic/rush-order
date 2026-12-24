@@ -1,3 +1,4 @@
+using Avalonia;
 using Avalonia.Controls;
 using Avalonia.Headless;
 using Avalonia.Headless.XUnit;
@@ -73,6 +74,40 @@ public class MainWindowTests
     }
 
     [AvaloniaFact]
+    public async Task A_dialog_dims_the_sidebar_too_and_takes_its_clicks()
+    {
+        using var app = new ShellHarness();
+        var window = new MainWindow { DataContext = app.Shell };
+        window.Show();
+        await app.SignInAsync(DemoTerminal.Waiter);
+        var workspace = app.Workspace;
+        workspace.NavigateCommand.Execute(workspace.NavEntries.Single(e => e.RouteKey == Routes.Orders));
+        Dispatcher.UIThread.RunJobs();
+
+        var view = window.GetVisualDescendants().OfType<WorkspaceView>().Single();
+        var scrim = view.FindControl<Border>("SidebarScrim")!;
+        Assert.False(scrim.IsVisible);
+
+        var orders = Assert.IsType<RushOrder.Desktop.Avalonia.ViewModels.Orders.OrdersViewModel>(workspace.CurrentContent);
+        orders.NewOrder.ShowNew(null);
+        Dispatcher.UIThread.RunJobs();
+        Assert.True(scrim.IsVisible);
+        // Hit testing reads the rendered scene, which lags the visual tree until the next frame.
+        window.UpdateLayout();
+        AvaloniaHeadlessPlatform.ForceRenderTimerTick();
+        Dispatcher.UIThread.RunJobs();
+        var sidebar = view.FindControl<Border>("Sidebar")!;
+        var onFirstItem = view.GetVisualDescendants().OfType<RushOrder.Desktop.Avalonia.Controls.SidebarItem>().First()
+            .TranslatePoint(new global::Avalonia.Point(20, 20), window)!.Value;
+        Assert.Same(scrim, window.InputHitTest(onFirstItem));
+        Assert.Equal(sidebar.Bounds.Size, scrim.Bounds.Size);
+
+        orders.NewOrder.Close();
+        Dispatcher.UIThread.RunJobs();
+        Assert.False(scrim.IsVisible);
+    }
+
+    [AvaloniaFact]
     public async Task A_kitchen_shift_hides_the_sidebar_and_goes_full_screen()
     {
         using var app = new ShellHarness();
@@ -82,7 +117,7 @@ public class MainWindowTests
         Dispatcher.UIThread.RunJobs();
 
         var view = window.GetVisualDescendants().OfType<WorkspaceView>().Single();
-        Assert.False(view.FindControl<Border>("Sidebar")!.IsVisible);
+        Assert.False(view.FindControl<Border>("Sidebar")!.IsEffectivelyVisible);
         Assert.Equal(WindowState.FullScreen, window.WindowState);
 
         var exit = window.GetVisualDescendants().OfType<KitchenView>().Single().FindControl<Button>("ExitButton")!;
