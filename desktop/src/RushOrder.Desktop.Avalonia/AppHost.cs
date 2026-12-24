@@ -5,6 +5,7 @@ using Microsoft.Extensions.FileProviders;
 using Microsoft.Extensions.Hosting;
 using Microsoft.Extensions.Logging;
 using Microsoft.Extensions.Options;
+using RushOrder.Desktop.Avalonia.Attention;
 using RushOrder.Desktop.Avalonia.Audio;
 using RushOrder.Desktop.Avalonia.Navigation;
 using RushOrder.Desktop.Avalonia.Photos;
@@ -156,6 +157,8 @@ internal static class AppHost
 
         services.AddSingleton<StruckDishes>();
         services.AddSingleton<INotificationSound, NotificationSound>();
+        services.AddSingleton<WindowAttention>();
+        services.AddSingleton<IWindowAttention>(sp => sp.GetRequiredService<WindowAttention>());
 
         services.AddSingleton<ConnectivityStatusViewModel>();
         services.AddTransient<WorkspaceViewModel>();
